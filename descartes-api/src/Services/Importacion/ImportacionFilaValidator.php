@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Importacion;
 
+use Descartes\Api\Config\EntityConfig;
+
 /**
  * Validacion de una fila importada (sin base de datos): obligatorias, longitudes y tipos.
  * Las reglas de negocio y referencias las comprueba ImportacionService.
@@ -27,6 +29,29 @@ final class ImportacionFilaValidator
   {
     $cfg = self::config();
     return $cfg['hojas'][$entidad] ?? null;
+  }
+
+  /**
+   * Modulo y accion de permiso que exige importar la hoja: por defecto "crear" en el modulo de la entidad;
+   * una hoja puede indicar otros (los contadores actualizan tiendas: "editar" en tiendas).
+   *
+   * @return array{modulo: string, accion: string}|null null si la hoja no existe
+   */
+  public static function permisoDe(string $entidad): ?array
+  {
+    $hoja = self::hoja($entidad);
+    if ($hoja === null) {
+      return null;
+    }
+    $modulo = trim((string) ($hoja['modulo'] ?? ''));
+    if ($modulo === '') {
+      $modulo = trim((string) (EntityConfig::get($entidad)['modulo'] ?? ''));
+    }
+    if ($modulo === '') {
+      return null;
+    }
+
+    return ['modulo' => $modulo, 'accion' => trim((string) ($hoja['permiso'] ?? 'crear')) ?: 'crear'];
   }
 
   /**

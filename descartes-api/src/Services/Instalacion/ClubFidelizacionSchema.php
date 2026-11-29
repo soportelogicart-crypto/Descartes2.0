@@ -117,32 +117,52 @@ final class ClubFidelizacionSchema
     }
   }
 
+  /**
+   * Completa el catalogo de tipos de calculo en MySQL. Barato e idempotente: se puede llamar
+   * en cada peticion. En SQL Server no hace nada (lo siembran las migraciones 009, 017 y 025).
+   */
+  public static function asegurarTiposCalculo(PDO $pdo): void
+  {
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+      return;
+    }
+    self::semillaTipoCalculoMysql($pdo);
+  }
+
+  /**
+   * Catalogo de tipos de calculo de fidelizacion. En SQL Server lo sembraron las migraciones
+   * 009 (EUROS, PUNTOS), 017 (VALE_SEMESTRAL) y 025 (club). En MySQL las migraciones no se
+   * ejecutan, asi que aqui. Cada tipo se inserta solo si falta; no se asigna a ninguna tienda.
+   */
   private static function semillaTipoCalculoMysql(PDO $pdo): void
   {
     if (!self::tableExists($pdo, 'TiposCalculoFidelizacion')) {
       return;
     }
-    $stmt = $pdo->prepare(
-      'SELECT 1 FROM TiposCalculoFidelizacion WHERE TRIM(Codigo) = :c LIMIT 1'
-    );
-    $stmt->execute(['c' => 'CLUB_CA_AGUSTI']);
-    if ($stmt->fetchColumn()) {
-      return;
-    }
-    $cfg = '{"pjeAcumulacion":2.5,"caducidadMeses":12,"minSaldoCanjeVisibleEuros":1,'
+    $cfgClub = '{"pjeAcumulacion":2.5,"caducidadMeses":12,"minSaldoCanjeVisibleEuros":1,'
       . '"bienvenida":{"importe":5,"minCompraElegible":30,"diasValidez":30},'
       . '"cumpleanos":{"importe":5,"minCompraElegible":30,"diasAltaMinimos":30},'
       . '"promoIncompatiblePct":10,"exclusiones":[]}';
-    $ins = $pdo->prepare(
+    $tipos = [
+      ['EUROS', 'Saldo en euros (%)', 'EUROS', ''],
+      ['PUNTOS', 'Puntos (1 / €)', 'PUNTOS', ''],
+      ['VALE_SEMESTRAL', 'Vale semestral (1 punto por euro)', 'VALE_SEMESTRAL', '{"pjeCanje":3,"mesesCaducidad":6}'],
+      ['CLUB_CA_AGUSTI', 'Club Ca l\'Agustí (saldo 2,5%)', 'CLUB_SALDO', $cfgClub],
+    ];
+    $existentes = [];
+    foreach ($pdo->query('SELECT TRIM(Codigo) AS c FROM TiposCalculoFidelizacion') as $fila) {
+      $existentes[strtoupper((string) ($fila['c'] ?? ''))] = true;
+    }
+    $insertar = $pdo->prepare(
       'INSERT INTO TiposCalculoFidelizacion (Codigo, Nombre, Motor, Factor, Configuracion, Baja)
        VALUES (:c, :n, :m, 1, :cfg, 0)'
     );
-    $ins->execute([
-      'c' => 'CLUB_CA_AGUSTI',
-      'n' => 'Club Ca l\'Agustí (saldo 2,5%)',
-      'm' => 'CLUB_SALDO',
-      'cfg' => $cfg,
-    ]);
+    foreach ($tipos as [$codigo, $nombre, $motor, $cfg]) {
+      if (isset($existentes[$codigo])) {
+        continue;
+      }
+      $insertar->execute(['c' => $codigo, 'n' => $nombre, 'm' => $motor, 'cfg' => $cfg]);
+    }
   }
 
   private static function tableExists(PDO $pdo, string $table): bool

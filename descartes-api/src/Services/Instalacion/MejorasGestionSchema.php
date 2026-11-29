@@ -60,6 +60,11 @@ final class MejorasGestionSchema
     }
     if ($driver === 'mysql') {
       self::asegurarEsquemaMysqlCompleto($pdo);
+      try {
+        ClubFidelizacionSchema::asegurarTiposCalculo($pdo);
+      } catch (\Throwable $e) {
+        error_log('Tipos de calculo de fidelizacion: ' . $e->getMessage());
+      }
     }
     self::asegurarPagosACuenta($pdo, $driver);
     self::asegurarPagosACuentaPedido($pdo, $driver);

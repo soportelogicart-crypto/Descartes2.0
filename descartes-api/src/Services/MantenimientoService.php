@@ -332,6 +332,24 @@ final class MantenimientoService
   }
 
   /**
+   * Almacenes que el archivo de importacion crearia (solo simulacro): las tiendas los dan por existentes.
+   *
+   * @var array<int, true>
+   */
+  private array $almacenesSimulados = [];
+
+  /** @param list<int|string> $codigos */
+  public function setAlmacenesSimulados(array $codigos): void
+  {
+    $this->almacenesSimulados = [];
+    foreach ($codigos as $codigo) {
+      if (is_numeric($codigo) && (int) $codigo > 0) {
+        $this->almacenesSimulados[(int) $codigo] = true;
+      }
+    }
+  }
+
+  /**
    * Validacion de alta para importaciones en simulacro: mismas reglas que create(),
    * sin escribir nada ni reservar numeracion.
    *
@@ -370,6 +388,19 @@ final class MantenimientoService
         $this->prepararDatosCliente($data);
         $this->prepararFechaAltaFidelizacion($data);
         $this->validarCliente($data, null);
+        break;
+      case 'almacenes':
+        $this->validarAlmacen($data, null);
+        break;
+      case 'tiendas':
+        $this->rellenarObligatoriosAltaTienda($data);
+        $this->validarTienda($data, null);
+        break;
+      case 'trabajadores':
+        $this->validarTrabajador($data, null);
+        break;
+      case 'puestos-trabajo':
+        // Sin reglas de negocio propias: basta con el validador de columnas de la importacion.
         break;
       default:
         throw new \InvalidArgumentException('Entidad no importable');
@@ -1747,7 +1778,9 @@ final class MantenimientoService
       if ($almacen === null || $almacen === '' || (int) $almacen <= 0) {
         throw new \InvalidArgumentException('El almacen es obligatorio');
       }
-      $this->tiendaAlmacenService->assertAlmacenActivo((int) $almacen);
+      if (!isset($this->almacenesSimulados[(int) $almacen])) {
+        $this->tiendaAlmacenService->assertAlmacenActivo((int) $almacen);
+      }
     }
 
     if ($debe('divisa') && trim((string) ($data['divisa'] ?? '')) === '') {

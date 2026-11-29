@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Ventas;
 
+use Descartes\Api\Services\Instalacion\ClubFidelizacionSchema;
 use PDO;
 
 /**
@@ -62,6 +63,11 @@ final class FidelizacionValesSemestreService
     $empresa = trim($empresa);
     if ($empresa === '') {
       throw new \InvalidArgumentException('empresa es obligatoria');
+    }
+    try {
+      ClubFidelizacionSchema::asegurarTiposCalculo($this->pdo);
+    } catch (\Throwable $e) {
+      error_log('Tipos de calculo de fidelizacion: ' . $e->getMessage());
     }
     $st = $this->pdo->prepare(
       'SELECT RTRIM(ISNULL(TipoCalculoFidelizacion, \'\')) FROM Empresas_Ges

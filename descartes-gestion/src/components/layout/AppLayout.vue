@@ -186,7 +186,9 @@ const menuMantenimiento = computed(() =>
         slug !== 'puestos-trabajo' &&
         slug !== 'clientes' &&
         slug !== 'proveedores' &&
-        slug !== 'empresas'
+        slug !== 'empresas' &&
+        // Los planes de fidelización se gestionan solo desde Configuración > Fidelización.
+        slug !== 'tipos-calculo-fidelizacion'
     )
     .map(([slug, cfg]) => ({
       slug,

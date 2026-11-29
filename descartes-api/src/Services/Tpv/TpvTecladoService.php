@@ -112,6 +112,21 @@ final class TpvTecladoService
     return ['codigo' => $codigo, 'nombre' => $nombre];
   }
 
+  /** Indica si ya existe la cabecera de un teclado táctil (DefPlusC). */
+  public function existePlantilla(string $codigo): bool
+  {
+    $st = $this->pdo->prepare('SELECT 1 FROM DefPlusC WHERE RTRIM(H_GENERAL) = :g');
+    $st->execute(['g' => trim($codigo)]);
+    return (bool) $st->fetchColumn();
+  }
+
+  /** Indica si la posición de un nivel ya tiene botón (la importación no lo sobrescribe). */
+  public function posicionOcupada(string $general, string $nivel, int $posicion): bool
+  {
+    $tecla = $this->teclaDePosicion(trim($nivel), $posicion);
+    return $this->fila(trim($general), trim($nivel), $tecla) !== null;
+  }
+
   /**
    * Grupos (nivel 000) y botones del nivel pedido.
    *

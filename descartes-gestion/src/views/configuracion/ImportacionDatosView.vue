@@ -30,17 +30,6 @@ const TAMANO_LOTE = 200
 /** Errores que se muestran en pantalla (el informe descargable los trae todos). */
 const MAX_ERRORES_VISIBLES = 300
 
-const MODULO_POR_ENTIDAD: Record<ImportacionEntidad, string> = {
-  impuestos: 'impuestos',
-  'formas-pago': 'formas-pago',
-  macrofamilias: 'macrofamilias',
-  familias: 'familias',
-  subfamilias: 'subfamilias',
-  proveedores: 'proveedores',
-  articulos: 'articulos',
-  clientes: 'clientes',
-}
-
 interface Resumen {
   hoja: string
   entidad: ImportacionEntidad
@@ -83,11 +72,19 @@ const totalFilas = computed(() => hojasConDatos.value.reduce((n, h) => n + h.fil
 const hayErrores = computed(() => errores.value.length > 0)
 const erroresVisibles = computed(() => errores.value.slice(0, MAX_ERRORES_VISIBLES))
 const sinPermiso = computed(() =>
-  hojasConDatos.value.filter((h) => !puede(MODULO_POR_ENTIDAD[h.entidad], 'crear')).map((h) => h.hoja)
+  hojasConDatos.value.filter((h) => !puedeImportar(h.entidad)).map((h) => h.hoja)
 )
+const hayContadores = computed(() => resumenes.value.some((r) => r.entidad === 'contadores'))
+const hayTeclados = computed(() => resumenes.value.some((r) => r.entidad === 'teclados-tpv'))
 
 function definicionDe(entidad: ImportacionEntidad): ImportacionHoja | undefined {
   return definicion.value?.hojas.find((h) => h.entidad === entidad)
+}
+
+/** El permiso lo marca la API por hoja: crear en el módulo de la entidad (los contadores editan tiendas). */
+function puedeImportar(entidad: ImportacionEntidad): boolean {
+  const def = definicionDe(entidad)
+  return def ? puede(def.modulo, def.permiso) : false
 }
 
 function reiniciarResultados() {
@@ -152,7 +149,21 @@ function separarRepetidas(
     let rechazo: ImportacionMensaje | null = null
 
     const codigo = String(f.datos[def.claveCodigo] ?? '').trim()
-    if (codigo !== '') {
+    // Hojas con clave compuesta (p. ej. teclado + nivel + posición): el código se repite a propósito.
+    const compuesta = def.clavesCompuestas
+      ? def.clavesCompuestas.map((c) => normalizarCodigo(String(f.datos[c] ?? '').trim())).join('|')
+      : null
+    if (compuesta !== null) {
+      const previa = codigos.get(compuesta)
+      if (previa !== undefined) {
+        rechazo = {
+          hoja: def.hoja,
+          fila: f.fila,
+          campo: def.claveCodigo,
+          mensaje: `Esta combinación ya aparece en la fila ${previa}`,
+        }
+      }
+    } else if (codigo !== '') {
       const k = normalizarCodigo(codigo)
       const previa = codigos.get(k)
       if (previa !== undefined) {
@@ -186,7 +197,8 @@ function separarRepetidas(
       rechazadas.push(rechazo)
       continue
     }
-    if (codigo !== '') codigos.set(normalizarCodigo(codigo), f.fila)
+    if (compuesta !== null) codigos.set(compuesta, f.fila)
+    else if (codigo !== '') codigos.set(normalizarCodigo(codigo), f.fila)
     for (const campo of def.unicos) {
       const valor = String(f.datos[campo] ?? '').trim().toLowerCase()
       if (valor !== '') unicos.get(campo)?.set(valor, f.fila)
@@ -208,6 +220,9 @@ function contextoDelArchivo(): ImportacionContexto {
   return {
     impuestos: codigosDe('impuestos'),
     'formas-pago': codigosDe('formas-pago'),
+    almacenes: codigosDe('almacenes'),
+    tiendas: codigosDe('tiendas'),
+    trabajadores: codigosDe('trabajadores'),
     macrofamilias: codigosDe('macrofamilias'),
     familias: filasDe('familias')
       .map((f) => ({
@@ -217,6 +232,10 @@ function contextoDelArchivo(): ImportacionContexto {
       .filter((f) => f.codigo !== '' && f.macroFamiliaCodigo !== ''),
     subfamilias: codigosDe('subfamilias'),
     proveedores: codigosDe('proveedores'),
+    articulos: codigosDe('articulos'),
+    'teclados-tpv': filasDe('teclados-tpv')
+      .map((f) => String(f.datos.teclado ?? '').trim())
+      .filter((c) => c !== ''),
   }
 }
 
@@ -243,12 +262,12 @@ async function ejecutar(simulacro: boolean) {
       }
       resumenes.value.push(resumen)
 
-      if (!puede(MODULO_POR_ENTIDAD[def.entidad], 'crear')) {
+      if (!puedeImportar(def.entidad)) {
         errores.value.push({
           hoja: def.hoja,
           fila: 0,
           campo: '',
-          mensaje: `No tiene permiso para crear ${def.titulo.toLowerCase()}: la hoja no se procesa`,
+          mensaje: `No tiene permiso para ${def.permiso === 'editar' ? 'modificar' : 'crear'} ${def.titulo.toLowerCase()}: la hoja no se procesa`,
         })
         resumen.errores = hoja.filas.length
         continue
@@ -304,8 +323,9 @@ const etiquetaImportar = computed(() =>
     <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
     <h2>Importación de datos</h2>
     <p class="intro">
-      Cargue impuestos, formas de pago, macrofamilias, familias, subfamilias, proveedores, artículos y clientes desde un Excel. Primero se hace una simulación
-      (no guarda nada) y después la importación. Lo que ya existe no se modifica.
+      Cargue impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo, macrofamilias, familias,
+      subfamilias, proveedores, artículos, teclados del TPV, clientes y los contadores de documentos desde un Excel. Primero se hace una
+      simulación (no guarda nada) y después la importación. Lo que ya existe no se modifica (los contadores solo suben).
     </p>
 
     <p v-if="cargando">Cargando…</p>
@@ -410,6 +430,14 @@ const etiquetaImportar = computed(() =>
             </tr>
           </tbody>
         </table>
+        <p v-if="hayContadores" class="nota">
+          En «Contadores», «{{ fase === 'importado' ? 'Creadas' : 'Se crearían' }}» son las tiendas cuyo contador se
+          actualiza y «Omitidas» las que ya estaban iguales o por encima.
+        </p>
+        <p v-if="hayTeclados" class="nota">
+          En «Teclados TPV», cada fila es un botón: «{{ fase === 'importado' ? 'Creadas' : 'Se crearían' }}» cuenta los
+          botones. El teclado se crea la primera vez que aparece.
+        </p>
 
         <template v-if="errores.length > 0 || avisos.length > 0">
           <div class="fila informe">

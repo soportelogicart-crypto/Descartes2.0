@@ -3,12 +3,18 @@ import { api } from './client'
 export type ImportacionEntidad =
   | 'impuestos'
   | 'formas-pago'
+  | 'almacenes'
+  | 'tiendas'
+  | 'trabajadores'
+  | 'puestos-trabajo'
   | 'macrofamilias'
   | 'familias'
   | 'subfamilias'
   | 'proveedores'
   | 'articulos'
+  | 'teclados-tpv'
   | 'clientes'
+  | 'contadores'
 
 export interface ImportacionColumna {
   clave: string
@@ -30,6 +36,13 @@ export interface ImportacionHoja {
   codigoAutomatico: boolean
   unicos: string[]
   columnas: ImportacionColumna[]
+  /** Modulo de permisos que exige importar la hoja (crear por defecto; los contadores editan tiendas). */
+  modulo: string
+  permiso: 'crear' | 'editar'
+  /** 'contadores': actualiza registros existentes. 'teclados': una fila por boton de teclado TPV. */
+  modo?: 'contadores' | 'teclados'
+  /** Campos que forman la clave única de una fila (si no, se usa claveCodigo). */
+  clavesCompuestas?: string[]
 }
 
 export interface ImportacionDefinicion {
@@ -65,6 +78,11 @@ export interface ImportacionResultadoLote {
 export interface ImportacionContexto {
   impuestos?: string[]
   'formas-pago'?: string[]
+  almacenes?: string[]
+  tiendas?: string[]
+  trabajadores?: string[]
+  articulos?: string[]
+  'teclados-tpv'?: string[]
   macrofamilias?: string[]
   familias?: { codigo: string; macroFamiliaCodigo: string }[]
   subfamilias?: string[]
