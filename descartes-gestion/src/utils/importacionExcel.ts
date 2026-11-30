@@ -6,6 +6,8 @@ import type {
   ImportacionHoja,
   ImportacionMensaje,
 } from '@/api/importacion'
+import { markRaw } from 'vue'
+import { LibroXlsxLector } from '@/utils/xlsxHojas'
 
 /** Filas con formato texto ya preparadas en la plantilla (los códigos conservan los ceros). */
 const FILAS_PREFORMATEADAS = 500
@@ -54,9 +56,19 @@ function anchoColumna(col: ImportacionColumna): number {
   return Math.max(12, Math.min(base, 45))
 }
 
+/**
+ * 'nueva': solo los maestros (empresa que empieza de cero). 'migracion': ademas las tablas completas
+ * (ventas, stock, codigos de barras...) para quien viene de otro programa con su base de datos.
+ */
+export type TipoPlantilla = 'nueva' | 'migracion'
+
 /** Libro .xlsx vacío: hoja "Instrucciones" y una hoja por entidad con las cabeceras. */
-export async function generarPlantillaXlsx(def: ImportacionDefinicion): Promise<Blob> {
+export async function generarPlantillaXlsx(definicion: ImportacionDefinicion, tipo: TipoPlantilla = 'nueva'): Promise<Blob> {
   const { default: writeExcelFile } = await import('write-excel-file/universal')
+  const def = {
+    ...definicion,
+    hojas: definicion.hojas.filter((h) => tipo === 'migracion' || h.enPlantilla !== false),
+  }
 
   const negrita = { fontWeight: 'bold' } as const
 
@@ -75,6 +87,17 @@ export async function generarPlantillaXlsx(def: ImportacionDefinicion): Promise<
     ],
   ]
   for (const hoja of def.hojas) {
+    // Las tablas completas tienen decenas de columnas: en Instrucciones basta con una linea.
+    if (hoja.modo === 'tabla') {
+      instrucciones.push([
+        hoja.hoja,
+        'Todas las columnas de la tabla',
+        'Según la clave',
+        '',
+        'Las cabeceras de la hoja son las columnas de la base de datos (* = clave primaria). Una fila = una fila de la tabla.',
+      ])
+      continue
+    }
     for (const col of hoja.columnas) {
       instrucciones.push([
         hoja.hoja,
@@ -100,9 +123,12 @@ export async function generarPlantillaXlsx(def: ImportacionDefinicion): Promise<
       fontWeight: 'bold',
       backgroundColor: col.obligatoria ? COLOR_OBLIGATORIA : COLOR_OPCIONAL,
     }))
-    const vacia = hoja.columnas.map(() => ({ value: '', type: String, format: '@' }))
     const data: unknown[][] = [cabecera]
-    for (let i = 0; i < FILAS_PREFORMATEADAS; i++) data.push(vacia)
+    // Hojas de tablas: solo cabeceras (son para volcar datos, no para rellenar a mano en la plantilla).
+    if (hoja.modo !== 'tabla') {
+      const vacia = hoja.columnas.map(() => ({ value: '', type: String, format: '@' }))
+      for (let i = 0; i < FILAS_PREFORMATEADAS; i++) data.push(vacia)
+    }
     hojas.push({
       sheet: hoja.hoja,
       data,
@@ -121,39 +147,119 @@ export interface HojaLeida {
   filas: ImportacionFila[]
 }
 
+/** Tabla completa (ventas, stock...) que trae el archivo: se lee hoja a hoja al simular/importar, no de golpe. */
+export interface HojaTabla {
+  entidad: ImportacionEntidad
+  hoja: string
+  /** Hojas del Excel que forman la tabla, en orden ("Tabla", "Tabla 2"...). */
+  hojasExcel: string[]
+}
+
 export interface LecturaLibro {
+  /** Hojas de maestros y contadores, leidas enteras (son pocas filas). */
   hojas: HojaLeida[]
+  tablas: HojaTabla[]
+  /** Acceso al libro para leer las tablas por trozos. */
+  lector: LibroXlsxLector
   /** Problemas del archivo en sí (hoja o columna obligatoria que falta, cabeceras desconocidas). */
   avisos: string[]
 }
 
-/** Lee el libro .xlsx y lo traduce a filas por entidad (claves de campo de la API). */
+/** Hojas del Excel de una tabla grande: "Tabla", "Tabla 2", "Tabla 3"... mientras existan. */
+function hojasExcelDeTabla(lector: LibroXlsxLector, nombre: string): string[] {
+  const hojas: string[] = []
+  for (let n = 1; ; n++) {
+    const real = lector.buscarHoja(n === 1 ? nombre : `${nombre} ${n}`)
+    if (!real) break
+    hojas.push(real)
+  }
+  return hojas
+}
+
+/**
+ * Lee el libro .xlsx y lo traduce a filas por entidad (claves de campo de la API).
+ * Solo carga entera la hoja de maestros; las tablas completas se leen luego con `leerFilasTabla`.
+ */
 export async function leerLibroXlsx(archivo: File, def: ImportacionDefinicion): Promise<LecturaLibro> {
-  const { default: readExcelFile } = await import('read-excel-file/universal')
   const buffer = await archivo.arrayBuffer()
-  const libro = (await readExcelFile(buffer)) as { sheet: string; data: unknown[][] }[]
+  // markRaw: el libro es un Uint8Array de cientos de MB; Vue no debe envolverlo en un proxy reactivo.
+  const lector = markRaw(new LibroXlsxLector(buffer))
 
   const avisos: string[] = []
   const hojas: HojaLeida[] = []
-  const porNombre = new Map(libro.map((s) => [normalizarCabecera(s.sheet), s]))
+  const tablas: HojaTabla[] = []
 
-  const algunaHoja = def.hojas.some((h) => porNombre.has(normalizarCabecera(h.hoja)))
+  const algunaHoja = def.hojas.some((h) => lector.buscarHoja(h.hoja) !== null)
   if (!algunaHoja) {
     avisos.push(
       'El archivo no tiene ninguna de las hojas esperadas (' +
-        def.hojas.map((h) => h.hoja).join(', ') +
+        def.hojas
+          .filter((h) => h.enPlantilla !== false)
+          .map((h) => h.hoja)
+          .join(', ') +
         '). Use la plantilla descargada.'
     )
   }
 
   for (const hoja of def.hojas) {
-    const s = porNombre.get(normalizarCabecera(hoja.hoja))
-    if (!s) continue
-    const lectura = leerHoja(hoja, s.data, avisos)
+    if (hoja.modo === 'tabla') {
+      const hojasExcel = hojasExcelDeTabla(lector, hoja.hoja)
+      if (hojasExcel.length > 0) tablas.push({ entidad: hoja.entidad, hoja: hoja.hoja, hojasExcel })
+      continue
+    }
+    const real = lector.buscarHoja(hoja.hoja)
+    if (!real) continue
+    const lectura = leerHoja(hoja, await lector.leerHoja(real), avisos)
     if (lectura) hojas.push(lectura)
   }
 
-  return { hojas, avisos }
+  return { hojas, tablas, lector, avisos }
+}
+
+function textoCeldaTabla(valor: unknown): string {
+  if (valor instanceof Date) {
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${valor.getFullYear()}-${p(valor.getMonth() + 1)}-${p(valor.getDate())} ${p(valor.getHours())}:${p(valor.getMinutes())}:${p(valor.getSeconds())}`
+  }
+  return textoCelda(valor)
+}
+
+export interface FilasTabla {
+  /** Columnas de la hoja que existen en la tabla (claves de la API). */
+  columnas: string[]
+  filas: ImportacionFila[]
+  /** Cabeceras que no existen en la tabla (no se importan). */
+  desconocidas: string[]
+}
+
+/**
+ * Lee una hoja de tabla completa. Las celdas vacias se envian como '' (NULL en la base de datos) y el texto "''" es
+ * una cadena vacia de verdad. `fila` es el numero de fila del Excel.
+ */
+export async function leerFilasTabla(lector: LibroXlsxLector, hojaExcel: string, def: ImportacionHoja): Promise<FilasTabla> {
+  const data = await lector.leerHoja(hojaExcel)
+  if (data.length === 0) return { columnas: [], filas: [], desconocidas: [] }
+
+  const porCabecera = new Map(def.columnas.map((c) => [normalizarCabecera(c.cabecera), c.clave]))
+  const cabeceras = (data[0] ?? []).map((c) => textoCelda(c))
+  const claves: (string | null)[] = cabeceras.map((c) => porCabecera.get(normalizarCabecera(c)) ?? null)
+  const desconocidas = cabeceras.filter((c, i) => c !== '' && claves[i] === null)
+  const columnas = claves.filter((c): c is string => c !== null)
+
+  const filas: ImportacionFila[] = []
+  for (let i = 1; i < data.length; i++) {
+    const fila = data[i] ?? []
+    const datos: Record<string, unknown> = {}
+    let alguno = false
+    claves.forEach((clave, j) => {
+      if (clave === null) return
+      const t = textoCeldaTabla(fila[j])
+      datos[clave] = t
+      if (t !== '') alguno = true
+    })
+    if (alguno) filas.push({ fila: i + 1, datos })
+  }
+  return { columnas, filas, desconocidas }
 }
 
 function leerHoja(hoja: ImportacionHoja, data: unknown[][], avisos: string[]): HojaLeida | null {

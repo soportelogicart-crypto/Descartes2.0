@@ -1,4 +1,4 @@
-import { api } from './client'
+﻿import { api } from './client'
 
 export type ImportacionEntidad =
   | 'impuestos'
@@ -15,6 +15,8 @@ export type ImportacionEntidad =
   | 'teclados-tpv'
   | 'clientes'
   | 'contadores'
+  /** Tablas completas del programa anterior (ventas, stock, barras...): "tabla-<nombre en minusculas>". */
+  | `tabla-${string}`
 
 export interface ImportacionColumna {
   clave: string
@@ -39,8 +41,12 @@ export interface ImportacionHoja {
   /** Modulo de permisos que exige importar la hoja (crear por defecto; los contadores editan tiendas). */
   modulo: string
   permiso: 'crear' | 'editar'
-  /** 'contadores': actualiza registros existentes. 'teclados': una fila por boton de teclado TPV. */
-  modo?: 'contadores' | 'teclados'
+  /** 'contadores': actualiza registros existentes. 'teclados': una fila por boton de teclado TPV.
+   * 'tabla': una fila del Excel = una fila de la tabla (columnas leidas de la base de datos). */
+  modo?: 'contadores' | 'teclados' | 'tabla'
+  /** false = la hoja no va en la plantilla vacia (solo se importa si el archivo la trae). */
+  enPlantilla?: boolean
+  grupo?: string
   /** Campos que forman la clave única de una fila (si no, se usa claveCodigo). */
   clavesCompuestas?: string[]
 }
@@ -72,6 +78,8 @@ export interface ImportacionResultadoLote {
   omitidas: number
   errores: ImportacionMensaje[]
   avisos: ImportacionMensaje[]
+  /** Tabla sin clave primaria que ya tenia datos: no se carga y no hace falta enviar mas lotes. */
+  tablaOmitida?: boolean
 }
 
 /** Códigos del propio archivo que el simulacro necesita para validar referencias. */
@@ -97,7 +105,14 @@ export async function obtenerDefinicionImportacion(): Promise<ImportacionDefinic
 export async function importarLote(
   entidad: ImportacionEntidad,
   filas: ImportacionFila[],
-  opciones: { simulacro: boolean; contexto?: ImportacionContexto; empresaCodigo?: string }
+  opciones: {
+    simulacro: boolean
+    contexto?: ImportacionContexto
+    empresaCodigo?: string
+    /** Hojas de tabla: columnas que trae el archivo y si es el primer lote de la hoja. */
+    columnas?: string[]
+    inicio?: boolean
+  }
 ): Promise<ImportacionResultadoLote> {
   const { data } = await api.post<ImportacionResultadoLote>(
     `/api/importacion/${entidad}`,
@@ -106,6 +121,8 @@ export async function importarLote(
       simulacro: opciones.simulacro,
       contexto: opciones.contexto ?? {},
       empresaCodigo: opciones.empresaCodigo ?? '',
+      columnas: opciones.columnas ?? [],
+      inicio: opciones.inicio ?? false,
     },
     { timeout: 120000 }
   )

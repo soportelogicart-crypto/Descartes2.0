@@ -878,8 +878,30 @@ $cfg = [
     'Antes de importar use "Simular": revisa todo sin guardar y avisa de los errores por fila.',
     'Los codigos van como texto (por ejemplo 001). Los precios con coma o punto decimal.',
     'Si deja el codigo vacio (clientes, proveedores, articulos) se numera solo, pero solo si la tienda tiene la numeracion automatica activada.',
+    'Datos historicos (ventas, facturas con Verifactu, stock, codigos de barras, vales, arqueos...): van en hojas con el nombre de cada tabla, despues de las anteriores. Solo estan en la plantilla de migracion (las genera el programa de migracion). Se copian tal cual (una fila = una fila de la tabla), sin sobrescribir lo que ya exista. Una hoja grande puede repartirse en varias ("AlbaranesVentasLin", "AlbaranesVentasLin 2"...). Celda vacia = sin valor; \'\' = texto vacio. Las tablas sin clave unica solo se cargan si estan vacias.',
   ],
 ];
+
+// Tablas completas (datos historicos): una hoja por tabla, al final. Las columnas las lee ImportacionTablaService.
+foreach (require __DIR__ . '/importacion-tablas.php' as $t) {
+  $id = 'tabla-' . strtolower($t['tabla']);
+  $cfg['orden'][] = $id;
+  $cfg['hojas'][$id] = [
+    'hoja' => $t['tabla'],
+    'titulo' => $t['titulo'],
+    'descripcion' => 'Datos historicos: copia de la tabla ' . $t['tabla'] . ' sin sobrescribir lo que ya exista.',
+    'modo' => 'tabla',
+    'tabla' => $t['tabla'],
+    'grupo' => 'historico',
+    'enPlantilla' => false,
+    'modulo' => 'tiendas',
+    'permiso' => 'editar',
+    'claveCodigo' => '',
+    'codigoAutomatico' => false,
+    'unicos' => [],
+    'columnas' => [],
+  ];
+}
 
 // En Descartes 1.0 los contadores estan en la tabla Empresas (campos UltXxx): se indica en la ayuda de cada columna.
 foreach ($cfg['hojas']['contadores']['columnas'] as $i => $col) {

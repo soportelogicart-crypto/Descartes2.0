@@ -45,7 +45,12 @@ final class ImportacionController
         array_values($filas),
         (bool) ($body['simulacro'] ?? false),
         $contexto,
-        trim((string) ($body['empresaCodigo'] ?? ''))
+        trim((string) ($body['empresaCodigo'] ?? '')),
+        [
+          // Hojas de tabla: columnas de la cabecera del Excel e indicador de primer lote de la hoja.
+          'columnas' => is_array($body['columnas'] ?? null) ? array_values($body['columnas']) : [],
+          'inicio' => (bool) ($body['inicio'] ?? false),
+        ]
       );
       return $this->json(200, $resultado);
     } catch (\InvalidArgumentException $e) {

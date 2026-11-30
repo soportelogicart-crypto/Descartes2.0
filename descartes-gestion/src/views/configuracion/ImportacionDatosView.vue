@@ -18,15 +18,20 @@ import { descargarCsv } from '@/utils/csvExcel'
 import {
   descargarBlob,
   generarPlantillaXlsx,
+  leerFilasTabla,
+  type TipoPlantilla,
   leerLibroXlsx,
   lineasInformeErrores,
   normalizarCodigo,
   type HojaLeida,
   type LecturaLibro,
 } from '@/utils/importacionExcel'
+import type { LibroXlsxLector } from '@/utils/xlsxHojas'
 
 /** Filas por petición: evita pasar del tiempo máximo de PHP en el hosting. */
 const TAMANO_LOTE = 200
+/** Tablas completas (ventas, stock...): son muchas filas y la API las inserta de golpe sin validar referencias. */
+const TAMANO_LOTE_TABLA = 500
 /** Errores que se muestran en pantalla (el informe descargable los trae todos). */
 const MAX_ERRORES_VISIBLES = 300
 
@@ -55,7 +60,7 @@ const progreso = ref('')
 const resumenes = ref<Resumen[]>([])
 const errores = ref<ImportacionMensaje[]>([])
 const avisos = ref<ImportacionMensaje[]>([])
-const descargandoPlantilla = ref(false)
+const descargandoPlantilla = ref<TipoPlantilla | null>(null)
 
 onMounted(async () => {
   try {
@@ -68,11 +73,13 @@ onMounted(async () => {
 })
 
 const hojasConDatos = computed<HojaLeida[]>(() => lectura.value?.hojas.filter((h) => h.filas.length > 0) ?? [])
+const tablasDelArchivo = computed(() => lectura.value?.tablas ?? [])
+const hayDatos = computed(() => hojasConDatos.value.length > 0 || tablasDelArchivo.value.length > 0)
 const totalFilas = computed(() => hojasConDatos.value.reduce((n, h) => n + h.filas.length, 0))
 const hayErrores = computed(() => errores.value.length > 0)
 const erroresVisibles = computed(() => errores.value.slice(0, MAX_ERRORES_VISIBLES))
 const sinPermiso = computed(() =>
-  hojasConDatos.value.filter((h) => !puedeImportar(h.entidad)).map((h) => h.hoja)
+  [...hojasConDatos.value, ...tablasDelArchivo.value].filter((h) => !puedeImportar(h.entidad)).map((h) => h.hoja)
 )
 const hayContadores = computed(() => resumenes.value.some((r) => r.entidad === 'contadores'))
 const hayTeclados = computed(() => resumenes.value.some((r) => r.entidad === 'teclados-tpv'))
@@ -94,17 +101,20 @@ function reiniciarResultados() {
   progreso.value = ''
 }
 
-async function descargarPlantilla() {
+async function descargarPlantilla(tipo: TipoPlantilla) {
   if (!definicion.value) return
   error.value = ''
-  descargandoPlantilla.value = true
+  descargandoPlantilla.value = tipo
   try {
-    const blob = await generarPlantillaXlsx(definicion.value)
-    descargarBlob('plantilla-importacion-descartes.xlsx', blob)
+    const blob = await generarPlantillaXlsx(definicion.value, tipo)
+    descargarBlob(
+      tipo === 'migracion' ? 'plantilla-importacion-descartes-migracion.xlsx' : 'plantilla-importacion-descartes.xlsx',
+      blob
+    )
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'No se pudo generar la plantilla'
   } finally {
-    descargandoPlantilla.value = false
+    descargandoPlantilla.value = null
   }
 }
 
@@ -292,12 +302,78 @@ async function ejecutar(simulacro: boolean) {
         avisos.value.push(...r.avisos)
       }
     }
+    await ejecutarTablas(simulacro, empresaCodigo)
     fase.value = simulacro ? 'simulado' : 'importado'
   } catch (e) {
     error.value = extractApiError(e, 'Se interrumpió el proceso')
   } finally {
     trabajando.value = false
     progreso.value = ''
+  }
+}
+
+/**
+ * Tablas completas (ventas, stock, barras...): se lee una hoja del Excel cada vez para no llenar la memoria, y se envían
+ * por lotes. Las filas que ya existen (misma clave) se omiten, así que se puede repetir si se corta a medias.
+ */
+async function ejecutarTablas(simulacro: boolean, empresaCodigo: string) {
+  const lect = lectura.value
+  if (!definicion.value || !lect) return
+  for (const tabla of lect.tablas) {
+    const def = definicionDe(tabla.entidad)
+    if (!def) continue
+    const resumen: Resumen = { hoja: def.hoja, entidad: def.entidad, total: 0, creadas: 0, omitidas: 0, errores: 0 }
+    resumenes.value.push(resumen)
+
+    if (!puedeImportar(def.entidad)) {
+      errores.value.push({
+        hoja: def.hoja,
+        fila: 0,
+        campo: '',
+        mensaje: `No tiene permiso para ${def.permiso === 'editar' ? 'modificar' : 'crear'} ${def.titulo.toLowerCase()}: la hoja no se procesa`,
+      })
+      resumen.errores = 1
+      continue
+    }
+
+    let primerLote = true
+    let omitida = false
+    for (const hojaExcel of tabla.hojasExcel) {
+      if (omitida) break
+      progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${hojaExcel}: leyendo hoja…`
+      const { columnas, filas, desconocidas } = await leerFilasTabla(lect.lector as LibroXlsxLector, hojaExcel, def)
+      if (desconocidas.length > 0) {
+        avisos.value.push({
+          hoja: hojaExcel,
+          fila: 0,
+          campo: '',
+          mensaje: `Columnas que no existen en la base de datos (no se importan): ${desconocidas.join(', ')}`,
+        })
+      }
+      resumen.total += filas.length
+
+      for (let i = 0; i < filas.length; i += TAMANO_LOTE_TABLA) {
+        const lote = filas.slice(i, i + TAMANO_LOTE_TABLA)
+        progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${hojaExcel}: ${Math.min(i + lote.length, filas.length)} de ${filas.length}`
+        const r = await importarLote(def.entidad, lote, {
+          simulacro,
+          empresaCodigo,
+          columnas,
+          inicio: primerLote,
+        })
+        primerLote = false
+        resumen.creadas += r.creadas
+        resumen.omitidas += r.omitidas
+        resumen.errores += r.errores.length
+        // En las tablas partidas en varias hojas el numero de fila solo vale dentro de su hoja: se indica cual.
+        errores.value.push(...r.errores.map((e) => ({ ...e, hoja: hojaExcel })))
+        avisos.value.push(...r.avisos.map((a) => ({ ...a, hoja: hojaExcel })))
+        if (r.tablaOmitida) {
+          omitida = true
+          break
+        }
+      }
+    }
   }
 }
 
@@ -324,7 +400,9 @@ const etiquetaImportar = computed(() =>
     <h2>Importación de datos</h2>
     <p class="intro">
       Cargue impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo, macrofamilias, familias,
-      subfamilias, proveedores, artículos, teclados del TPV, clientes y los contadores de documentos desde un Excel. Primero se hace una
+      subfamilias, proveedores, artículos, teclados del TPV, clientes y los contadores de documentos desde un Excel.
+      Un Excel de migración también puede traer tablas completas (ventas, líneas, facturas con Verifactu, stock, códigos de
+      barras…), una fila del Excel por fila de la base de datos. Primero se hace una
       simulación (no guarda nada) y después la importación. Lo que ya existe no se modifica (los contadores solo suben).
     </p>
 
@@ -335,9 +413,29 @@ const etiquetaImportar = computed(() =>
         <p class="nota">
           Una hoja por tipo de dato y una hoja «Instrucciones». Las columnas con * son obligatorias.
         </p>
-        <button type="button" class="principal" :disabled="descargandoPlantilla" @click="descargarPlantilla">
-          {{ descargandoPlantilla ? 'Generando…' : 'Descargar plantilla (.xlsx)' }}
-        </button>
+        <div class="fila">
+          <button
+            type="button"
+            class="principal"
+            :disabled="descargandoPlantilla !== null"
+            @click="descargarPlantilla('nueva')"
+          >
+            {{ descargandoPlantilla === 'nueva' ? 'Generando…' : 'Plantilla para empresa nueva (.xlsx)' }}
+          </button>
+          <button
+            type="button"
+            :disabled="descargandoPlantilla !== null"
+            @click="descargarPlantilla('migracion')"
+          >
+            {{ descargandoPlantilla === 'migracion' ? 'Generando…' : 'Plantilla de migración (.xlsx)' }}
+          </button>
+        </div>
+        <p class="nota">
+          <strong>Empresa nueva:</strong> impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo,
+          macrofamilias, familias, subfamilias, proveedores, artículos, teclados TPV, clientes y contadores.
+          <strong>Migración:</strong> lo mismo más las tablas completas del programa anterior (ventas, facturas con
+          Verifactu, stock, códigos de barras…), que se rellenan con el programa de migración.
+        </p>
       </div>
 
       <div class="panel">
@@ -352,11 +450,18 @@ const etiquetaImportar = computed(() =>
         </ul>
 
         <template v-if="lectura">
-          <p v-if="hojasConDatos.length === 0" class="aviso">
+          <p v-if="!hayDatos" class="aviso">
             El archivo no tiene filas para importar.
           </p>
           <template v-else>
-            <p class="ok">{{ totalFilas }} filas leídas en {{ hojasConDatos.length }} hoja(s).</p>
+            <p v-if="hojasConDatos.length > 0" class="ok">
+              {{ totalFilas }} filas leídas en {{ hojasConDatos.length }} hoja(s).
+            </p>
+            <p v-if="tablasDelArchivo.length > 0" class="ok">
+              {{ tablasDelArchivo.length }} tabla(s) completas (ventas, stock, códigos de barras…) en
+              {{ tablasDelArchivo.reduce((n, t) => n + t.hojasExcel.length, 0) }} hoja(s): se leen y envían por trozos
+              al simular e importar, así que puede tardar varios minutos.
+            </p>
             <p v-if="sinPermiso.length > 0" class="aviso">
               Sin permiso para crear en: {{ sinPermiso.join(', ') }}. Esas hojas no se procesarán.
             </p>
@@ -383,7 +488,7 @@ const etiquetaImportar = computed(() =>
         </template>
       </div>
 
-      <div v-if="hojasConDatos.length > 0" class="panel">
+      <div v-if="hayDatos" class="panel">
         <h3>3. Simular e importar</h3>
         <div class="fila">
           <button type="button" :disabled="trabajando" @click="ejecutar(true)">Simular (no guarda)</button>

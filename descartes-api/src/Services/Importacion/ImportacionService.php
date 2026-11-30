@@ -21,6 +21,7 @@ final class ImportacionService
   private PDO $pdo;
   private MantenimientoService $mantenimiento;
   private TpvTecladoService $teclados;
+  private ImportacionTablaService $tablas;
 
   /** @var array<string, array<string, true>> */
   private array $cacheReferencias = [];
@@ -30,6 +31,7 @@ final class ImportacionService
     $this->pdo = $pdo;
     $this->mantenimiento = $mantenimiento;
     $this->teclados = new TpvTecladoService($pdo);
+    $this->tablas = new ImportacionTablaService($pdo);
   }
 
   /**
@@ -40,9 +42,23 @@ final class ImportacionService
   public function columnas(): array
   {
     $cfg = ImportacionFilaValidator::config();
+    $this->tablas->precargar(array_values(array_map(
+      static fn (string $e): string => (string) $cfg['hojas'][$e]['tabla'],
+      array_filter($cfg['orden'], static fn (string $e): bool => ($cfg['hojas'][$e]['modo'] ?? '') === 'tabla')
+    )));
     $hojas = [];
     foreach ($cfg['orden'] as $entidad) {
       $hoja = $cfg['hojas'][$entidad];
+      if (($hoja['modo'] ?? '') === 'tabla') {
+        // Hoja de tabla completa: las columnas salen de la base de datos; si la tabla no existe, la hoja no se ofrece.
+        $def = $this->tablas->definicion((string) $hoja['tabla']);
+        if ($def === null) {
+          continue;
+        }
+        $hoja['columnas'] = $def['columnas'];
+        $hoja['claveCodigo'] = $def['pk'][0] ?? '';
+        $hoja['clavesCompuestas'] = $def['pk'];
+      }
       $permiso = ImportacionFilaValidator::permisoDe($entidad);
       $hojas[] = array_merge(['entidad' => $entidad], $hoja, [
         'modulo' => $permiso['modulo'] ?? '',
@@ -67,7 +83,8 @@ final class ImportacionService
     array $filas,
     bool $simulacro,
     array $contexto = [],
-    string $empresaCodigo = ''
+    string $empresaCodigo = '',
+    array $opciones = []
   ): array {
     $hoja = ImportacionFilaValidator::hoja($entidad);
     if ($hoja === null) {
@@ -75,6 +92,10 @@ final class ImportacionService
     }
     if (count($filas) > self::MAX_FILAS_LOTE) {
       throw new \InvalidArgumentException('Demasiadas filas en una peticion (maximo ' . self::MAX_FILAS_LOTE . ')');
+    }
+
+    if (($hoja['modo'] ?? '') === 'tabla') {
+      return $this->tablas->importar($entidad, $hoja, $filas, $simulacro, $opciones);
     }
 
     if (($hoja['modo'] ?? '') === 'contadores') {
