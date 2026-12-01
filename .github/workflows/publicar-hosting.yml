@@ -93,6 +93,7 @@ jobs:
               "api-descartes/src/.ftp-deploy-sync-state.json",
               "api-descartes/public/.ftp-deploy-sync-state.json",
               "api-descartes/database/.ftp-deploy-sync-state.json",
+              "api-descartes/scripts/.ftp-deploy-sync-state.json",
           ]
           ftp = ftplib.FTP()
           ftp.connect(os.environ["FTP_SERVER"], 21, timeout=60)
@@ -155,6 +156,25 @@ jobs:
           protocol: ftp
           local-dir: descartes-api/database/
           server-dir: ${{ steps.destino.outputs.base }}api-descartes/database/
+          dry-run: ${{ inputs.simulacro }}
+          dangerous-clean-slate: false
+          timeout: 600000
+      # Solo el script de copias de seguridad (no todo scripts/, que tiene utilidades de diagnostico).
+      # El cron de hPanel lo ejecuta desde api-descartes/scripts/backup-bd.php.
+      - name: Preparar el script de copias
+        run: |
+          mkdir -p ci-backup
+          cp descartes-api/scripts/backup-bd.php ci-backup/backup-bd.php
+      - name: Subir el script de copias
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ci-backup/
+          server-dir: ${{ steps.destino.outputs.base }}api-descartes/scripts/
           dry-run: ${{ inputs.simulacro }}
           dangerous-clean-slate: false
           timeout: 600000
