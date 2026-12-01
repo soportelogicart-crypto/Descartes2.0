@@ -96,6 +96,7 @@ final class ImportacionTablaService
     if ($esq === null) {
       throw new \InvalidArgumentException("La tabla {$tabla} no existe en esta base de datos");
     }
+    $res['sinClave'] = $esq['pk'] === [];
     $columnas = $esq['columnas'];
     $porNombre = [];
     foreach ($columnas as $c) {
