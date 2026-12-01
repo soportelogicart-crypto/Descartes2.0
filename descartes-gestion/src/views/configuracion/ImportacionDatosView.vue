@@ -294,6 +294,7 @@ async function ejecutar(simulacro: boolean) {
           simulacro,
           contexto,
           empresaCodigo,
+          alReintentar: avisarReintento(def.hoja),
         })
         resumen.creadas += r.creadas
         resumen.omitidas += r.omitidas
@@ -309,6 +310,13 @@ async function ejecutar(simulacro: boolean) {
   } finally {
     trabajando.value = false
     progreso.value = ''
+  }
+}
+
+/** Texto de progreso cuando el hosting corta un lote y se vuelve a enviar. */
+function avisarReintento(hoja: string) {
+  return (intento: number, estado: number | undefined) => {
+    progreso.value = `${hoja}: el servidor no respondió (${estado ?? 'sin conexión'}), reintento ${intento}…`
   }
 }
 
@@ -338,6 +346,8 @@ async function ejecutarTablas(simulacro: boolean, empresaCodigo: string) {
 
     let primerLote = true
     let omitida = false
+    // Tabla sin clave: a partir del segundo lote no se repite un lote por error del hosting (podría duplicar filas).
+    let sinClave = false
     for (const hojaExcel of tabla.hojasExcel) {
       if (omitida) break
       progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${hojaExcel}: leyendo hoja…`
@@ -360,8 +370,11 @@ async function ejecutarTablas(simulacro: boolean, empresaCodigo: string) {
           empresaCodigo,
           columnas,
           inicio: primerLote,
+          reintentar: primerLote || !sinClave,
+          alReintentar: avisarReintento(hojaExcel),
         })
         primerLote = false
+        sinClave = r.sinClave === true
         resumen.creadas += r.creadas
         resumen.omitidas += r.omitidas
         resumen.errores += r.errores.length
