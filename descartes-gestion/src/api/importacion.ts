@@ -114,17 +114,44 @@ export async function importarLote(
     inicio?: boolean
   }
 ): Promise<ImportacionResultadoLote> {
-  const { data } = await api.post<ImportacionResultadoLote>(
-    `/api/importacion/${entidad}`,
-    {
-      filas,
-      simulacro: opciones.simulacro,
-      contexto: opciones.contexto ?? {},
-      empresaCodigo: opciones.empresaCodigo ?? '',
-      columnas: opciones.columnas ?? [],
-      inicio: opciones.inicio ?? false,
-    },
-    { timeout: 120000 }
-  )
-  return data
+  const cuerpo = {
+    filas,
+    simulacro: opciones.simulacro,
+    contexto: opciones.contexto ?? {},
+    empresaCodigo: opciones.empresaCodigo ?? '',
+    columnas: opciones.columnas ?? [],
+    inicio: opciones.inicio ?? false,
+  }
+  // #region agent log
+  const t0 = Date.now()
+  const bytes = JSON.stringify(cuerpo).length
+  const dbg = (message: string, data: Record<string, unknown>, hypothesisId: string) => { fetch('http://127.0.0.1:7584/ingest/0f1f3667-dd3e-47f6-820d-e79b40345fcc',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'0d3608'},body:JSON.stringify({sessionId:'0d3608',location:'api/importacion.ts:importarLote',message,data,hypothesisId,timestamp:Date.now()})}).catch(()=>{}) }
+  dbg('lote:envio', { entidad, filas: filas.length, bytes, simulacro: opciones.simulacro, inicio: opciones.inicio ?? false, origen: window.location.host }, 'A,C')
+  // #endregion
+  try {
+    const { data } = await api.post<ImportacionResultadoLote>(`/api/importacion/${entidad}`, cuerpo, { timeout: 120000 })
+    // #region agent log
+    dbg('lote:ok', { entidad, ms: Date.now() - t0, creadas: data.creadas, omitidas: data.omitidas, errores: data.errores.length }, 'A')
+    // #endregion
+    return data
+  } catch (e) {
+    // #region agent log
+    const err = e as { code?: string; message?: string; response?: { status?: number; data?: unknown; headers?: Record<string, unknown> } }
+    const cuerpoResp = err.response?.data
+    dbg('lote:error', {
+      entidad,
+      filas: filas.length,
+      bytes,
+      ms: Date.now() - t0,
+      code: err.code,
+      message: err.message,
+      status: err.response?.status,
+      contentType: err.response?.headers?.['content-type'],
+      server: err.response?.headers?.['server'],
+      tipoCuerpo: typeof cuerpoResp,
+      cuerpo: typeof cuerpoResp === 'string' ? cuerpoResp.slice(0, 300) : JSON.stringify(cuerpoResp ?? null).slice(0, 300),
+    }, 'A,B,C,D,E')
+    // #endregion
+    throw e
+  }
 }
