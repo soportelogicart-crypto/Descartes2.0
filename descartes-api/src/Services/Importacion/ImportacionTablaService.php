@@ -185,9 +185,15 @@ final class ImportacionTablaService
       }
     }
 
+    // #region agent log
+    self::dbgTabla('tabla:convertidas', ['tabla' => $tabla, 'filas' => count($filas), 'validas' => count($validas), 'errores' => count($res['errores'])]);
+    // #endregion
     // 2) Descartar las que ya existen (misma clave primaria).
     if ($esq['pk'] !== [] && $validas !== []) {
       $existentes = $this->clavesExistentes($tabla, $presentes, $esq['pk'], $validas);
+      // #region agent log
+      self::dbgTabla('tabla:existencia-ok', ['tabla' => $tabla, 'existentes' => count($existentes)]);
+      // #endregion
       foreach ($validas as $fila => $v) {
         if (isset($existentes[$v['clave']])) {
           unset($validas[$fila]);
@@ -378,7 +384,13 @@ final class ImportacionTablaService
     $condicion = '(' . implode(' AND ', array_map(static fn (array $p): string => '[' . $p[1]['nombre'] . '] = ?', $indicePk)) . ')';
 
     $existentes = [];
+    // #region agent log
+    $dbgN = 0;
+    // #endregion
     foreach (array_chunk(array_values($validas), self::FILAS_POR_CONSULTA_EXISTENCIA) as $grupo) {
+      // #region agent log
+      $dbgN++;
+      // #endregion
       $sql = "SELECT {$columnasPk} FROM [{$tabla}] WHERE " . implode(' OR ', array_fill(0, count($grupo), $condicion));
       $stmt = $this->pdo->prepare($sql);
       $params = [];
@@ -387,6 +399,9 @@ final class ImportacionTablaService
           $params[] = $v['valores'][$n];
         }
       }
+      // #region agent log
+      self::dbgTabla('tabla:existencia-chunk-antes', ['tabla' => $tabla, 'chunk' => $dbgN, 'filasChunk' => count($grupo), 'params' => count($params), 'sqlLen' => strlen($sql)]);
+      // #endregion
       $stmt->execute($params);
       while (($row = $stmt->fetch(PDO::FETCH_NUM)) !== false) {
         $partes = [];
@@ -395,10 +410,21 @@ final class ImportacionTablaService
         }
         $existentes[implode("\x1f", $partes)] = true;
       }
+      // #region agent log
+      self::dbgTabla('tabla:existencia-chunk-despues', ['tabla' => $tabla, 'chunk' => $dbgN, 'acumuladas' => count($existentes)]);
+      // #endregion
     }
 
     return $existentes;
   }
+
+  // #region agent log
+  private static function dbgTabla(string $mensaje, array $datos): void
+  {
+    $ruta = dirname(__DIR__, 3) . '/var/debug-0d3608.ndjson';
+    @file_put_contents($ruta, json_encode(['sessionId' => '0d3608', 'timestamp' => (int) (microtime(true) * 1000), 'location' => 'ImportacionTablaService.php', 'message' => $mensaje, 'hypothesisId' => 'F,H,I', 'data' => $datos + ['memMB' => round(memory_get_usage(true) / 1048576, 1), 'picoMB' => round(memory_get_peak_usage(true) / 1048576, 1)]], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+  }
+  // #endregion
 
   private function tieneFilas(string $tabla): bool
   {
