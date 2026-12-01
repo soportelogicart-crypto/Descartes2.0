@@ -123,7 +123,7 @@ function escFontB() {
   return Buffer.from([0x1b, 0x4d, 0x01, 0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00])
 }
 
-/** Font A en negrita; `doble` duplica solo el alto (el ancho sigue en 42 columnas). */
+/** Font A en negrita; `doble` duplica solo el alto (el ancho sigue en 48 columnas). */
 function escFontGrande(doble) {
   return Buffer.from([0x1b, 0x4d, 0x00, 0x1d, 0x21, doble ? 0x01 : 0x00, 0x1b, 0x45, 0x01])
 }
@@ -157,13 +157,24 @@ function escCode128(data) {
   ])
 }
 
-function pushLineaTexto(parts, line, ancho) {
+/**
+ * Margen izquierdo de los tiquetes de venta y de cocina, en columnas de letra B (≈ 5 mm).
+ * Se consigue con espacios delante de cada línea: el texto que llega ya viene calculado para
+ * `ancho - margen` columnas, así que ninguna línea se sale del papel.
+ */
+const MARGEN_COLUMNAS = 4
+const MARGEN_POR_TIPO = { ticket: MARGEN_COLUMNAS, comanda: MARGEN_COLUMNAS, mensaje: MARGEN_COLUMNAS }
+
+/** @param {number} anchoTotal columnas del papel (64 en Font B) */
+function pushLineaTexto(parts, line, anchoTotal, margen = 0) {
+  const pre = ' '.repeat(margen)
+  const w = Math.max(1, anchoTotal - margen)
   let l = line
-  while (l.length > ancho) {
-    parts.push(toPrinterBytes(l.slice(0, ancho) + '\n'))
-    l = l.slice(ancho)
+  while (l.length > w) {
+    parts.push(toPrinterBytes(pre + l.slice(0, w) + '\n'))
+    l = l.slice(w)
   }
-  parts.push(toPrinterBytes(l + '\n'))
+  parts.push(toPrinterBytes(pre + l + '\n'))
 }
 
 /**
@@ -172,29 +183,34 @@ function pushLineaTexto(parts, line, ancho) {
  * @param {boolean} [opts.cortar]
  * @param {boolean} [opts.abrirCajon]
  * @param {number} [opts.feed]
- * @param {number} [opts.ancho] caracteres por línea (default 56, Font B en 80 mm)
+ * @param {number} [opts.ancho] caracteres por línea (default 64, Font B en 80 mm)
+ * @param {string} [opts.tipo] tipo de trabajo; ticket, comanda y mensaje llevan margen izquierdo
  */
 function buildTicketBuffer(opts = {}) {
   const texto = String(opts.texto ?? '')
-  const ancho = Math.max(24, Math.min(64, Number(opts.ancho) || 56))
+  const ancho = Math.max(24, Math.min(64, Number(opts.ancho) || 64))
   const parts = [escInit()]
 
+  // Margen izquierdo según el tipo de trabajo (tiquet de venta, comanda, mensaje de mesa).
+  const margen = MARGEN_POR_TIPO[String(opts.tipo || '')] || 0
+  const margenGrande = Math.round((margen * 48) / 64)
+
   const lines = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
-  // Font A tiene 42 columnas en 80 mm (también a doble alto); Font B, 56.
-  const anchoGrande = Math.round((ancho * 42) / 56)
+  // Font A tiene 48 columnas en 80 mm (también a doble alto); Font B, 64.
+  const anchoGrande = Math.round((ancho * 48) / 64)
   for (const line of lines) {
     if (line.startsWith(MARCA_BARRAS)) {
       parts.push(escCode128(line.slice(MARCA_BARRAS.length)))
     } else if (line.startsWith(MARCA_DOBLE)) {
       parts.push(escFontGrande(true))
-      pushLineaTexto(parts, line.slice(MARCA_DOBLE.length), anchoGrande)
+      pushLineaTexto(parts, line.slice(MARCA_DOBLE.length), anchoGrande, margenGrande)
       parts.push(escFontB())
     } else if (line.startsWith(MARCA_GRANDE)) {
       parts.push(escFontGrande(false))
-      pushLineaTexto(parts, line.slice(MARCA_GRANDE.length), anchoGrande)
+      pushLineaTexto(parts, line.slice(MARCA_GRANDE.length), anchoGrande, margenGrande)
       parts.push(escFontB())
     } else {
-      pushLineaTexto(parts, line, ancho)
+      pushLineaTexto(parts, line, ancho, margen)
     }
   }
 

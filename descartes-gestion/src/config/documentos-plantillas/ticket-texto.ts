@@ -8,6 +8,8 @@ import {
 } from '@/config/documentos-plantillas/preview-datos'
 import {
   ANCHO_TICKET,
+  anchoGrandeTicket,
+  anchoTicketPuesto,
   centrarTicket,
   lineasComprobanteTarjeta,
   type ComprobanteTarjetaDatos,
@@ -16,6 +18,17 @@ import {
 function str(datos: DocumentoPreviewDatos, path: string): string {
   const v = getByPath(datos, path)
   return v == null ? '' : String(v)
+}
+
+/**
+ * Margen izquierdo que pone Electron a los tiquetes (MARGEN_COLUMNAS en escpos-encode.js).
+ * El texto se compone para las columnas que quedan después del margen.
+ */
+export const MARGEN_TICKET_COLUMNAS = 4
+
+/** Columnas útiles del tiquet: las de la impresora del puesto menos el margen izquierdo. */
+export function anchoDe(d: DocumentoPreviewDatos): number {
+  return anchoTicketPuesto(d.anchoTicket) - MARGEN_TICKET_COLUMNAS
 }
 
 function padLinea(izq: string, der: string, ancho = ANCHO_TICKET): string {
@@ -29,16 +42,25 @@ function importeTicket(n: number, decimales: number): string {
   return n.toFixed(decimales).replace('.', ',')
 }
 
-const SEPARADOR_TICKET = '-'.repeat(ANCHO_TICKET)
-
-/** Anchos de CANT. | ARTICULO | PVP | DTO | TOTAL; suman ANCHO_TICKET con los espacios. */
+/** Anchos de CANT. | ARTICULO | PVP | DTO | TOTAL; el artículo ocupa lo que sobra. */
 const COL = { cant: 5, pvp: 7, dto: 5, total: 8 }
-const COL_ARTICULO = ANCHO_TICKET - COL.cant - COL.pvp - COL.dto - COL.total - 4
 
-function filaArticulo(cant: string, articulo: string, pvp: string, dto: string, total: string) {
+function colArticulo(ancho: number): number {
+  return ancho - COL.cant - COL.pvp - COL.dto - COL.total - 4
+}
+
+function filaArticulo(
+  cant: string,
+  articulo: string,
+  pvp: string,
+  dto: string,
+  total: string,
+  ancho: number
+) {
+  const colArt = colArticulo(ancho)
   return [
     cant.slice(0, COL.cant).padEnd(COL.cant),
-    articulo.slice(0, COL_ARTICULO).padEnd(COL_ARTICULO),
+    articulo.slice(0, colArt).padEnd(colArt),
     pvp.padStart(COL.pvp),
     dto.padStart(COL.dto),
     total.padStart(COL.total),
@@ -50,18 +72,18 @@ function cantidadTicket(n: number): string {
 }
 
 /** Cabecera y filas de artículo en 5 columnas: CANT. ARTICULO PVP DTO TOTAL. */
-export function lineasTablaArticulos(lineas: DocumentoPreviewLinea[]): string[] {
-  const out: string[] = [filaArticulo('CANT.', 'ARTICULO', 'PVP', 'DTO', 'TOTAL')]
+export function lineasTablaArticulos(lineas: DocumentoPreviewLinea[], ancho = ANCHO_TICKET): string[] {
+  const out: string[] = [filaArticulo('CANT.', 'ARTICULO', 'PVP', 'DTO', 'TOTAL', ancho)]
   for (const ln of lineas) {
     if (ln.nota) {
-      out.push(ln.nota.slice(0, ANCHO_TICKET))
+      out.push(ln.nota.slice(0, ancho))
       continue
     }
     if (ln.albaranCabecera) {
-      out.push(ln.albaranCabecera.slice(0, ANCHO_TICKET))
+      out.push(ln.albaranCabecera.slice(0, ancho))
       continue
     }
-    if (ln.articulo) out.push(' '.repeat(COL.cant + 1) + String(ln.articulo).slice(0, COL_ARTICULO))
+    if (ln.articulo) out.push(' '.repeat(COL.cant + 1) + String(ln.articulo).slice(0, colArticulo(ancho)))
     const dto = Number(ln.dto) || 0
     out.push(
       filaArticulo(
@@ -69,7 +91,8 @@ export function lineasTablaArticulos(lineas: DocumentoPreviewLinea[]): string[] 
         ln.descripcion,
         importeTicket(Number(ln.precio ?? ln.pvp ?? ln.importe) || 0, 3),
         dto ? importeTicket(dto, 2) : '',
-        importeTicket(Number(ln.importe) || 0, 2)
+        importeTicket(Number(ln.importe) || 0, 2),
+        ancho
       )
     )
   }
@@ -77,8 +100,9 @@ export function lineasTablaArticulos(lineas: DocumentoPreviewLinea[]): string[] 
 }
 
 /** La plantilla ya suele traer un separador justo antes de la tabla o los totales. */
-function pushSeparador(lines: string[]) {
-  if (lines[lines.length - 1] !== SEPARADOR_TICKET) lines.push(SEPARADOR_TICKET)
+function pushSeparador(lines: string[], ancho: number) {
+  const separador = '-'.repeat(ancho)
+  if (lines[lines.length - 1] !== separador) lines.push(separador)
 }
 
 /** Venta rápida sin cliente real (legacy ZZZZZZZZZ). */
@@ -90,24 +114,32 @@ function esClienteContado(d: DocumentoPreviewDatos): boolean {
 export function lineasClienteTicket(d: DocumentoPreviewDatos): string[] {
   if (esClienteContado(d)) return ['CLIENTE DE CONTADO']
   const out = [
-    `CLIENTE:${str(d, 'cliente.codigo')} ${str(d, 'cliente.nombre')}`.trim().slice(0, ANCHO_TICKET),
+    `CLIENTE:${str(d, 'cliente.codigo')} ${str(d, 'cliente.nombre')}`.trim().slice(0, anchoDe(d)),
   ]
   if (str(d, 'cliente.cif')) out.push(`NIF: ${str(d, 'cliente.cif')}`)
   return out
 }
 
-/** Nombre y datos fiscales de la tienda, centrados como en legacy. */
-export function lineasCabeceraEmpresa(d: DocumentoPreviewDatos): string[] {
+/**
+ * Nombre y datos fiscales de la tienda, centrados como en legacy.
+ * `nombreGrande`: el nombre sale a doble alto (ticket impreso); la vista previa lo deja normal.
+ */
+export function lineasCabeceraEmpresa(d: DocumentoPreviewDatos, nombreGrande = false): string[] {
   const provincia = str(d, 'empresa.provincia').trim()
   const localidad = `${str(d, 'empresa.cp')} ${str(d, 'empresa.poblacion')}`.trim()
-  return [
-    str(d, 'empresa.nombre'),
+  const nombre = str(d, 'empresa.nombre').trim()
+  const ancho = anchoDe(d)
+  const datos = [
     str(d, 'empresa.nif') ? `NIF : ${str(d, 'empresa.nif')}` : '',
     str(d, 'empresa.direccion'),
     provincia ? `${localidad} ( ${provincia} )` : localidad,
   ]
     .filter((l) => l.trim())
-    .map((l) => centrarTicket(l))
+    .map((l) => centrarTicket(l, ancho))
+  if (!nombre) return datos
+  if (!nombreGrande) return [centrarTicket(nombre, ancho), ...datos]
+  // Una línea en blanco separa el nombre (doble alto) de los datos fiscales.
+  return [TICKET_MARCA_DOBLE + centrarTicket(nombre, anchoGrandeTicket(ancho)), '', ...datos]
 }
 
 /**
@@ -145,7 +177,7 @@ export const TICKET_MARCA_GRANDE = '@@GRANDE@@'
 export const TICKET_MARCA_DOBLE = '@@DOBLE@@'
 export const TICKET_MARCA_BARRAS = '@@BARRAS@@'
 /** Columnas en Font A (grande, 80 mm); la línea TOTAL va a doble alto con el mismo ancho. */
-export const ANCHO_TICKET_GRANDE = 42
+export const ANCHO_TICKET_GRANDE = 48
 
 function importeCorto(n: number): string {
   return formatImporte(n).replace(/\s/g, '')
@@ -155,9 +187,10 @@ function importeCorto(n: number): string {
 export function lineasTotalesTicket(
   d: DocumentoPreviewDatos
 ): { tipo: 'grande' | 'doble'; texto: string }[] {
+  const anchoGrande = anchoGrandeTicket(anchoDe(d))
   const g = (izq: string, der: string) => ({
     tipo: 'grande' as const,
-    texto: padLinea(izq, der, ANCHO_TICKET_GRANDE),
+    texto: padLinea(izq, der, anchoGrande),
   })
   const out: { tipo: 'grande' | 'doble'; texto: string }[] = []
   const sub = subtotalLineas(d)
@@ -173,7 +206,7 @@ export function lineasTotalesTicket(
   }
   out.push({
     tipo: 'doble',
-    texto: padLinea('TOTAL', importeCorto(d.totales.importe), ANCHO_TICKET_GRANDE),
+    texto: padLinea('TOTAL', importeCorto(d.totales.importe), anchoGrande),
   })
   const aCuenta = Number(d.totales.pagoACuenta) || 0
   const cobradoAhora = Math.max(0, Math.round((d.totales.importe - aCuenta) * 100) / 100)
@@ -196,6 +229,12 @@ export function lineasTotalesTicket(
       const importe = pagos.length === 1 ? pagos[0].importe : d.totales.importe
       out.push(g(fp.toUpperCase().startsWith('ENTREGA') ? fp : `ENTREGA ${fp}`, importeCorto(importe)))
     }
+  }
+  const cambio = Number(d.documento.cambio) || 0
+  if (cambio > 0.004) {
+    // Con dos formas de pago el cambio solo sale del efectivo: se aclara qué es lo recibido.
+    out.push(g(pagos.length > 1 ? 'EFECTIVO RECIBIDO' : 'RECIBIDO', importeCorto(Number(d.documento.entregado) || 0)))
+    out.push(g('CAMBIO', importeCorto(cambio)))
   }
   if (d.fidelizacion) {
     out.push({ tipo: 'grande', texto: '' })
@@ -231,17 +270,17 @@ export function textoTicketDesdePlantilla(
   const blocks = [...plantilla.blocks].sort((a, b) => a.y - b.y || a.x - b.x)
   const lines: string[] = []
   const tieneEmblema = blocks.some((b) => b.type === 'emblema')
-  const urlEmblema = str(d, 'empresa.emblemaUrl').trim()
-
   for (const b of blocks) {
     switch (b.type) {
       case 'emblema':
-        if (tieneEmblema && urlEmblema) {
+        // La marca va siempre que la plantilla tenga logo: el móvil no tiene la imagen y la pone el
+        // Electron del puesto (o la quita si la tienda no tiene logo).
+        if (tieneEmblema) {
           lines.push(TICKET_MARCA_EMBLEMA)
         }
         break
       case 'empresa-cabecera':
-        lines.push(...lineasCabeceraEmpresa(d))
+        lines.push(...lineasCabeceraEmpresa(d, true))
         break
       case 'titulo-documento':
         lines.push(...lineasTituloTicket(d, b.label))
@@ -250,12 +289,12 @@ export function textoTicketDesdePlantilla(
         lines.push(...lineasMetaTicket(d))
         break
       case 'tabla-lineas':
-        pushSeparador(lines)
-        lines.push(...lineasTablaArticulos(d.lineas))
+        pushSeparador(lines, anchoDe(d))
+        lines.push(...lineasTablaArticulos(d.lineas, anchoDe(d)))
         break
       case 'totales-ticket':
       case 'totales-iva':
-        pushSeparador(lines)
+        pushSeparador(lines, anchoDe(d))
         for (const t of lineasTotalesTicket(d)) {
           lines.push((t.tipo === 'doble' ? TICKET_MARCA_DOBLE : TICKET_MARCA_GRANDE) + t.texto)
         }
@@ -263,7 +302,7 @@ export function textoTicketDesdePlantilla(
       case 'literales-puesto': {
         const lits = Array.isArray(d.puesto?.literales) ? d.puesto.literales : []
         for (const lit of lits) {
-          if (String(lit).trim()) lines.push(centrarTicket(String(lit)))
+          if (String(lit).trim()) lines.push(centrarTicket(String(lit), anchoDe(d)))
         }
         break
       }
@@ -278,13 +317,13 @@ export function textoTicketDesdePlantilla(
       case 'comprobante-tarjeta': {
         const t = d.tarjeta as ComprobanteTarjetaDatos | null | undefined
         if (t) {
-          pushSeparador(lines)
-          lines.push(...lineasComprobanteTarjeta(t))
+          pushSeparador(lines, anchoDe(d))
+          lines.push(...lineasComprobanteTarjeta(t, anchoDe(d)))
         }
         break
       }
       case 'separador':
-        if (!b.label || /^-+$/.test(b.label.trim())) pushSeparador(lines)
+        if (!b.label || /^-+$/.test(b.label.trim())) pushSeparador(lines, anchoDe(d))
         else lines.push(b.label)
         break
       case 'texto':

@@ -7,12 +7,16 @@ const db = require('./db')
 const { peticionJson } = require('./http')
 const { normalizar, claveCache, leerJson } = require('./calculo')
 
-const VERSION_DATOS = 3
+const VERSION_DATOS = 4
 
 function cargarBloque(nombre, datos) {
   switch (nombre) {
     case 'empresa':
       db.meta('empresa', JSON.stringify(datos))
+      return
+    case 'restaurante':
+      // Plano de salas y mesas, cocinas, impresoras y qué cocina prepara cada artículo (null: sin restaurante).
+      db.meta('restaurante', datos ? JSON.stringify(datos) : null)
       return
     case 'articulos':
       db.ejecutar('DELETE FROM articulos')
@@ -97,6 +101,8 @@ function cargarBloque(nombre, datos) {
       return
     case 'cache': {
       const ahora = new Date().toISOString()
+      // Las cuentas de mesa abiertas vienen enteras en cada foto: las guardadas antes ya no valen.
+      db.ejecutar("DELETE FROM cache WHERE clave LIKE '/api/ventas/albaranes/%'")
       for (const item of datos) {
         let cuerpo = item.datos
         if (typeof cuerpo === 'string') {

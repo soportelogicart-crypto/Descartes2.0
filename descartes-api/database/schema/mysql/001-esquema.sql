@@ -1044,10 +1044,10 @@ CREATE TABLE IF NOT EXISTS `Articulos` (
   `Codigo` varchar(18) NOT NULL,
   `Alternativo` varchar(18),
   `Descripcion` varchar(50),
-  `Subfamilia` int DEFAULT 0,
+  `Subfamilia` varchar(6) DEFAULT NULL,
   `Sectorial` varchar(1),
-  `Familia` smallint DEFAULT 0,
-  `UltProveedor` varchar(4),
+  `Familia` varchar(6) DEFAULT NULL,
+  `UltProveedor` varchar(6) DEFAULT NULL,
   `Impuesto` varchar(2),
   `Siglas` varchar(2),
   `Empaquetado` float DEFAULT 0,
@@ -2900,7 +2900,7 @@ CREATE TABLE IF NOT EXISTS `failed_jobs` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `Familias` (
-  `Codigo` smallint NOT NULL DEFAULT 0,
+  `Codigo` varchar(6) NOT NULL,
   `Descripcion` varchar(40),
   `MacroFamilia` smallint DEFAULT 0,
   `CuentaCtb` double,
@@ -4141,7 +4141,7 @@ CREATE TABLE IF NOT EXISTS `ProvCompras` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `Proveedores` (
-  `Codigo` varchar(4) NOT NULL,
+  `Codigo` varchar(6) NOT NULL,
   `RazonSocial` varchar(50),
   `CodigoClte` varchar(20),
   `NIF` varchar(16),
@@ -4758,9 +4758,9 @@ CREATE TABLE IF NOT EXISTS `Stock` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `Subfamilias` (
-  `Subfamilia` int NOT NULL DEFAULT 0,
+  `Subfamilia` varchar(6) NOT NULL,
   `Descripción` varchar(40),
-  `Familia` smallint,
+  `Familia` varchar(6) DEFAULT NULL,
   `CuentaCtb` double DEFAULT 0,
   `idWeb` int DEFAULT 0,
   `idWeb2` int DEFAULT 0,

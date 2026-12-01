@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -453,48 +454,48 @@ onActivated(() => {
   <section class="ventas-view">
     <div class="head">
       <div>
-        <h2>Ventas</h2>
+        <h2>{{ tx('Ventas') }}</h2>
         <p class="hint">
-          Tienda: <strong class="tienda-activa">{{ tiendaLabel }}</strong>
+          {{ tx('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
           — Escriba bajo cada columna para filtrar. Albarán, Cliente y Factura buscan en toda la
           base de datos; el resto filtra lo ya cargado.
         </p>
       </div>
-      <button type="button" class="btn-nuevo" @click="nueva">Nueva venta</button>
+      <button type="button" class="btn-nuevo" @click="nueva">{{ tx('Nueva venta') }}</button>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>Búsqueda</h3>
+        <h3>{{ tx('Búsqueda') }}</h3>
 
         <label class="filtro-barras">
-          Código de barras
+          {{ tx('Código de barras') }}
           <input
             ref="barrasInput"
             v-model="codigoBarras"
             type="text"
             inputmode="numeric"
             autocomplete="off"
-            placeholder="Lector: tienda + albarán"
-            title="Pase el lector por la etiqueta del encargo o por el ticket (tienda + albarán) y pulse Intro"
+            :placeholder="tx('Lector: tienda + albarán')"
+            :title="tx('Pase el lector por la etiqueta del encargo o por el ticket (tienda + albarán) y pulse Intro')"
           />
         </label>
 
         <label class="filtro-tienda">
-          Tienda
-          <select v-model="filtros.empresa" title="Tienda">
-            <option value="">Todas</option>
+          {{ tx('Tienda') }}
+          <select v-model="filtros.empresa" :title="tx('Tienda')">
+            <option value="">{{ tx('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
 
         <div class="fechas-row">
           <label>
-            Desde
+            {{ tx('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            Hasta
+            {{ tx('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -502,35 +503,35 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.puesto"
           label="Puesto (caja/TPV)"
-          title="Código del puesto de trabajo (caja / TPV)"
-          placeholder="Código"
+          :title="tx('Código del puesto de trabajo (caja / TPV)')"
+          :placeholder="tx('Código')"
           maxlength="2"
           @buscar="abrirBuscar('puesto')"
         />
         <FiltroLupaField
           v-model="filtros.vendedor"
           label="Vendedor"
-          placeholder="Código"
+          :placeholder="tx('Código')"
           maxlength="4"
           @buscar="abrirBuscar('vendedor')"
         />
         <FiltroLupaField
           v-model="filtros.cliente"
           label="Cliente"
-          placeholder="Código / nombre"
+          :placeholder="tx('Código / nombre')"
           @buscar="abrirBuscar('cliente')"
         />
         <label>
-          Tipo documento
-          <select v-model="filtros.claseDocumento" title="Clase comercial del documento">
+          {{ tx('Tipo documento') }}
+          <select v-model="filtros.claseDocumento" :title="tx('Clase comercial del documento')">
             <option v-for="c in CLASES_DOCUMENTO" :key="c.value || 'todos'" :value="c.value">
               {{ c.label }}
             </option>
           </select>
         </label>
         <label>
-          Estado
-          <select v-model="filtros.estado" title="Situación del documento (código legacy entre paréntesis)">
+          {{ tx('Estado') }}
+          <select v-model="filtros.estado" :title="tx('Situación del documento (código legacy entre paréntesis)')">
             <option v-for="e in ESTADOS_VENTA" :key="e.value || 'todos'" :value="e.value">
               {{ e.label }}
             </option>
@@ -636,7 +637,7 @@ onActivated(() => {
             class="btn-limpiar"
             @click="limpiarFiltrosColumna"
           >
-            Limpiar filtros
+            {{ tx('Limpiar filtros') }}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref } from 'vue'
 import { usePuestoContextoResuelto } from '@/composables/usePuestoContextoResuelto'
 import { usePermisos } from '@/composables/usePermisos'
@@ -29,7 +30,7 @@ function onConfirmado() {
 
 <template>
   <section class="parametros-puesto-view">
-    <h2>Parametros del puesto</h2>
+    <h2>{{ tx('Parametros del puesto') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver puestos de trabajo.</p>
 
@@ -39,38 +40,38 @@ function onConfirmado() {
       </p>
 
       <div v-if="puestoContexto.configurado" class="panel">
-        <p v-if="loading" class="hint">Cargando...</p>
+        <p v-if="loading" class="hint">{{ tx('Cargando...') }}</p>
         <p v-else-if="error" class="error">{{ error }}</p>
 
         <template v-else-if="contexto">
           <dl class="contexto-grid">
             <div class="fila">
-              <dt>Equipo</dt>
+              <dt>{{ tx('Equipo') }}</dt>
               <dd>
                 <span class="codigo">{{ puestoContexto.equipoId }}</span>
               </dd>
             </div>
             <div class="fila">
-              <dt>Empresa</dt>
+              <dt>{{ tx('Empresa') }}</dt>
               <dd>
                 <span class="codigo">{{ contexto.empresa.codigo }}</span>
                 {{ contexto.empresa.nombre }}
               </dd>
             </div>
             <div class="fila">
-              <dt>Puesto</dt>
+              <dt>{{ tx('Puesto') }}</dt>
               <dd>
                 <span class="codigo">{{ contexto.puesto.codigo }}</span>
                 {{ contexto.puesto.descripcion }}
               </dd>
             </div>
             <div class="fila">
-              <dt>Almacen</dt>
+              <dt>{{ tx('Almacen') }}</dt>
               <dd v-if="contexto.almacen">
                 <span class="codigo">{{ contexto.almacen.codigo }}</span>
                 {{ contexto.almacen.descripcion }}
               </dd>
-              <dd v-else class="sin-dato">Sin almacen en la tienda</dd>
+              <dd v-else class="sin-dato">{{ tx('Sin almacen en la tienda') }}</dd>
             </div>
           </dl>
         </template>

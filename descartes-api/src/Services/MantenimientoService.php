@@ -317,7 +317,10 @@ final class MantenimientoService
     return array_values(array_unique($variants));
   }
 
-  public function create(string $entidad, array $data): array
+  /**
+   * @param bool $codigoManual Artículos: respeta el código recibido (importación) sin generar uno nuevo.
+   */
+  public function create(string $entidad, array $data, bool $codigoManual = false): array
   {
     if ($entidad === 'puestos-trabajo') {
       $this->ensurePuestosFormatoPlantillas();
@@ -334,7 +337,9 @@ final class MantenimientoService
       $this->ensureArticulosRegistroSanitario();
       $empresaCodigo = trim((string) ($data['empresaCodigo'] ?? ''));
       unset($data['empresaCodigo']);
-      $this->articuloGeneracionCodigos()->aplicarEnAlta($data, $empresaCodigo);
+      if (!$codigoManual) {
+        $this->articuloGeneracionCodigos()->aplicarEnAlta($data, $empresaCodigo);
+      }
       $this->validarArticulo($data, null);
     }
     if ($entidad === 'clientes') {

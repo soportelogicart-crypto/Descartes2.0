@@ -51,6 +51,11 @@ const CONSULTA_LOCAL = [
 function permisosOffline(permisos) {
   const tpv = (permisos && permisos.tpv) || {}
   const out = { tpv: { ver: !!tpv.ver, editar: !!tpv.editar, eliminar: !!tpv.eliminar, crear: !!tpv.crear } }
+  // Mesas y cuentas del restaurante: ver el plano y trabajar con las cuentas (no configurar ni borrar).
+  const rest = permisos && permisos.restaurante
+  if (rest && (rest.ver || rest.editar)) {
+    out.restaurante = { ver: !!rest.ver, crear: false, editar: !!rest.editar, eliminar: false }
+  }
   for (const modulo of CONSULTA_LOCAL) {
     const p = permisos && permisos[modulo]
     if (p && (p.ver || p.editar)) out[modulo] = { ver: true, crear: false, editar: false, eliminar: false }

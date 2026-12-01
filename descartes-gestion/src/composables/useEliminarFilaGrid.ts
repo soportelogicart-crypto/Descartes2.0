@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref, type MaybeRefOrGetter, toValue } from 'vue'
+import { onActivated, onDeactivated, onMounted, onUnmounted, ref, type MaybeRefOrGetter, toValue } from 'vue'
 import { extractApiError } from '@/composables/useMantenimiento'
 
 type FilaEliminable = {
@@ -70,8 +70,27 @@ export function useEliminarFilaGrid(options: {
     solicitarEliminar()
   }
 
-  onMounted(() => window.addEventListener('keydown', onKeydown))
-  onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+  // La tecla Supr da de baja la fila de la rejilla. Con las pestañas en caché (KeepAlive) la vista
+  // sigue montada al cambiar de pantalla: el atajo y el diálogo solo valen mientras esta vista está delante.
+  let escuchando = false
+
+  function escuchar() {
+    if (escuchando) return
+    window.addEventListener('keydown', onKeydown)
+    escuchando = true
+  }
+
+  function dejarDeEscuchar() {
+    if (!escuchando) return
+    window.removeEventListener('keydown', onKeydown)
+    escuchando = false
+    confirmOpen.value = false
+  }
+
+  onMounted(escuchar)
+  onActivated(escuchar)
+  onDeactivated(dejarDeEscuchar)
+  onUnmounted(dejarDeEscuchar)
 
   return {
     confirmOpen,

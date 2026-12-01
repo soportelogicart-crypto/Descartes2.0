@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { contadoresFieldsDer, contadoresFieldsIzq } from '@/config/tiendas-tabs'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -90,9 +91,9 @@ function onCerrar() {
 
       <footer class="modal-footer">
         <button v-if="!readonly" type="button" class="primary" :disabled="saving" @click="onGuardar">
-          Guardar
+          {{ tx('Guardar') }}
         </button>
-        <button type="button" @click="onCerrar">Cerrar</button>
+        <button type="button" @click="onCerrar">{{ tx('Cerrar') }}</button>
       </footer>
     </div>
   </div>

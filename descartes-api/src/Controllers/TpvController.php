@@ -121,6 +121,15 @@ final class TpvController
     }
   }
 
+  public function imagenBoton(Request $request, Response $response): Response
+  {
+    $ruta = (string) ($request->getQueryParams()['ruta'] ?? '');
+    try {
+      return $this->json($response, 200, $this->teclado->imagenBoton($ruta));
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
   public function getNivelTeclado(Request $request, Response $response, array $args): Response
   {
     $general = trim((string) ($args['general'] ?? ''));
@@ -161,6 +170,24 @@ final class TpvController
       }
       $nivelDestino = $this->teclado->guardarBoton($general, $nivel, $posicion, $body);
       return $this->json($response, 200, ['nivelDestino' => $nivelDestino]);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  /** Familias o subfamilias para asignar a una tecla: ?tipo=familia|subfamilia&q=texto. */
+  public function buscarClasificacionTeclado(Request $request, Response $response): Response
+  {
+    $q = $request->getQueryParams();
+    try {
+      $items = $this->teclado->buscarClasificacion(
+        (string) ($q['tipo'] ?? ''),
+        (string) ($q['q'] ?? ''),
+        (int) ($q['limite'] ?? 30)
+      );
+      return $this->json($response, 200, ['items' => $items]);
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
     } catch (\Throwable $e) {
@@ -391,6 +418,26 @@ final class TpvController
         return ErrorResponse::json($response, 404, 'Artículo no encontrado', 'NO_ENCONTRADO');
       }
       return $this->json($response, 200, $data);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  /** Guarda en el artículo el precio de venta de una tarifa (1 a 9) tecleado en caja o en sala. */
+  public function guardarPrecioTarifaArticulo(Request $request, Response $response, array $args): Response
+  {
+    $codigo = trim((string) ($args['codigo'] ?? ''));
+    $body = (array) ($request->getParsedBody() ?? []);
+    if ($body === []) {
+      $body = (array) json_decode((string) $request->getBody(), true);
+    }
+    $tarifa = (int) ($body['tarifa'] ?? 0);
+    $precio = (float) str_replace(',', '.', (string) ($body['precio'] ?? 0));
+
+    try {
+      return $this->json($response, 200, $this->articulos->guardarPrecioTarifa($codigo, $tarifa, $precio));
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
     } catch (\Throwable $e) {

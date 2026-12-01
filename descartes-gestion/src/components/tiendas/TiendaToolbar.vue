@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -30,27 +31,27 @@ defineEmits<{
 <template>
   <div class="toolbar">
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" title="Nuevo" @click="$emit('nuevo')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" :title="tx('Nuevo')" @click="$emit('nuevo')">
         <ToolIcon name="nuevo" />
-        <span>Nuevo</span>
+        <span>{{ tx('Nuevo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion"
-        title="Modificar"
+        :title="tx('Modificar')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>Modificar</span>
+        <span>{{ tx('Modificar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" title="Borrar" @click="$emit('borrar')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" :title="tx('Borrar')" @click="$emit('borrar')">
         <ToolIcon name="borrar" />
-        <span>Borrar</span>
+        <span>{{ tx('Borrar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading" title="Buscar" @click="$emit('buscar')">
+      <button type="button" class="tool-btn" :disabled="loading" :title="tx('Buscar')" @click="$emit('buscar')">
         <ToolIcon name="buscar" />
-        <span>Buscar</span>
+        <span>{{ tx('Buscar') }}</span>
       </button>
     </div>
 
@@ -77,9 +78,9 @@ defineEmits<{
     </div>
 
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading" title="Contadores" @click="$emit('contadores')">
+      <button type="button" class="tool-btn" :disabled="loading" :title="tx('Contadores')" @click="$emit('contadores')">
         <ToolIcon name="contadores" />
-        <span>Contadores</span>
+        <span>{{ tx('Contadores') }}</span>
       </button>
       <button
         v-if="modoEdicion"
@@ -89,10 +90,10 @@ defineEmits<{
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>Guardar</span>
+        <span>{{ tx('Guardar') }}</span>
       </button>
       <button v-if="modoEdicion" type="button" class="tool-btn" :disabled="loading" @click="$emit('cancelar')">
-        Cancelar
+        {{ tx('Cancelar') }}
       </button>
     </div>
   </div>

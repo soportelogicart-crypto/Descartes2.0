@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref } from 'vue'
 import {
   arbolExclusionFidelizacion,
@@ -132,7 +133,7 @@ function etiqueta(n: { codigo: string; descripcion: string }): string {
 <template>
   <div class="arbol-exclusion">
     <div class="arbol" role="tree">
-      <p v-if="cargando.has(RAIZ)" class="nota">Cargando…</p>
+      <p v-if="cargando.has(RAIZ)" class="nota">{{ tx('Cargando…') }}</p>
       <div
         v-for="fila in filas"
         :key="fila.clave"
@@ -165,12 +166,12 @@ function etiqueta(n: { codigo: string; descripcion: string }): string {
           <span class="nivel">{{ NIVELES[fila.nodo.tipo] }}</span>
           <span class="texto">{{ etiqueta(fila.nodo) }}</span>
         </label>
-        <span v-if="cargando.has(fila.clave)" class="nota">Cargando…</span>
+        <span v-if="cargando.has(fila.clave)" class="nota">{{ tx('Cargando…') }}</span>
         <span
           v-else-if="abiertos.has(fila.clave) && (hijos.get(fila.clave)?.length ?? 0) === 0"
           class="nota"
         >
-          Vacío
+          {{ tx('Vacío') }}
         </span>
         <span
           v-else-if="fila.nodo.tipo === 'S' && (hijos.get(fila.clave)?.length ?? 0) >= MAX_ARTICULOS_NODO"

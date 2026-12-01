@@ -261,7 +261,7 @@ final class VentaEscrituraService
         $ctxSesion = $this->arqueo->asegurarSesionPuesto($puesto, $empresa);
         $this->pdo->prepare(
           'UPDATE AlbaranesVentasCab SET
-              FacturaTipo = NULL, Factura = 0, Estado = NULL,
+              FacturaTipo = NULL, Factura = 0, Estado = NULL, FechaFactura = NULL,
               Sesion = :sesion, RebajeStock = 1
            WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
         )->execute([
@@ -323,6 +323,35 @@ final class VentaEscrituraService
     }
   }
 
+  /**
+   * Control de concurrencia opcional (lo usa el restaurante, donde varios terminales trabajan sobre
+   * la misma cuenta). Si el cliente envía la huella con la que cargó la cuenta, se bloquea la
+   * cabecera y se rechaza el guardado cuando otro terminal ya la ha cambiado: las líneas se
+   * reemplazan enteras, así que sin esta comprobación el último en guardar borraría lo del otro.
+   * Debe llamarse dentro de la transacción.
+   */
+  private function comprobarHuellaBase(string $empresa, string $tipo, int $albaran, string $huellaBase): void
+  {
+    $huellaBase = trim($huellaBase);
+    if ($huellaBase === '') {
+      return;
+    }
+    $mysql = $this->motorDbEsMysql();
+    $bloqueo = $this->pdo->prepare(
+      'SELECT Albaran FROM AlbaranesVentasCab' . ($mysql ? '' : ' WITH (UPDLOCK, ROWLOCK)')
+      . ' WHERE Empresa = :e AND Tipo = :t AND Albaran = :a' . ($mysql ? ' FOR UPDATE' : '')
+    );
+    $bloqueo->execute(['e' => $empresa, 't' => $tipo, 'a' => $albaran]);
+    $bloqueo->fetchAll();
+    $fresca = $this->consulta->obtenerFicha($empresa, $tipo, $albaran);
+    if ($fresca === null || (string) ($fresca['huellaLineas'] ?? '') !== $huellaBase) {
+      throw new \RuntimeException(
+        'La cuenta ha sido modificada desde otro terminal. Se ha recargado: revise las líneas y repita la última acción.',
+        409
+      );
+    }
+  }
+
   /** @param array<string, mixed> $body */
   public function actualizar(string $empresa, string $tipo, int $albaran, array $body): array
   {
@@ -357,6 +386,7 @@ final class VentaEscrituraService
 
     $this->pdo->beginTransaction();
     try {
+      $this->comprobarHuellaBase($empresa, $tipo, $albaran, (string) ($body['huellaBase'] ?? ''));
       $sql = 'UPDATE AlbaranesVentasCab SET
           Puesto = :puesto, Cliente = :cliente, RazonSocial = :razonSocial, RazonSocial2 = :razonSocial2,
           NIF = :nif, Fecha = CONVERT(datetime, :fecha, 120), Vendedor = :vendedor, Representante = :representante,
@@ -811,12 +841,14 @@ final class VentaEscrituraService
                 FacturaTipo = :facturaTipo, Factura = :factura, Estado = :estado,
                 FechaCobro = NULL, Fpago1 = NULL, ImpFpago1 = 0,
                 Sesion = :sesion, RebajeStock = 1,
-                EmpresaFacturacion = :empresaFacturacion
+                EmpresaFacturacion = :empresaFacturacion,
+                FechaFactura = CONVERT(datetime, :fechaFactura, 120)
              WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
           )->execute([
             'facturaTipo' => $facturaTipoDoc,
             'factura' => $factura,
             'estado' => $estadoAlb,
+            'fechaFactura' => $ahora,
             'sesion' => $sesion,
             'empresaFacturacion' => $empresa,
             'e' => $empresa,
@@ -831,13 +863,15 @@ final class VentaEscrituraService
                 Fpago1 = :fpago1, ImpFpago1 = :impFpago1,
                 Fpago2 = :fpago2, ImpFpago2 = :impFpago2,
                 Sesion = :sesion, RebajeStock = 1,
-                EmpresaFacturacion = :empresaFacturacion
+                EmpresaFacturacion = :empresaFacturacion,
+                FechaFactura = CONVERT(datetime, :fechaFactura, 120)
              WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
           )->execute([
             'facturaTipo' => $facturaTipoDoc,
             'factura' => $factura,
             'estado' => $estadoAlb,
             'fechaCobro' => $ahora,
+            'fechaFactura' => $ahora,
             'fpago1' => $fpago1,
             'impFpago1' => $impFpago1,
             'fpago2' => $this->spaceIfEmpty($fpago2),
@@ -852,7 +886,7 @@ final class VentaEscrituraService
       } elseif ($opcion === 'P') {
         $this->pdo->prepare(
           'UPDATE AlbaranesVentasCab SET
-              FacturaTipo = \'R\', Factura = 0, Estado = \'B\',
+              FacturaTipo = \'R\', Factura = 0, Estado = \'B\', FechaFactura = NULL,
               Sesion = :sesion, RebajeStock = 0
            WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
         )->execute([
@@ -865,7 +899,7 @@ final class VentaEscrituraService
         // Albaran cerrado (legacy): FacturaTipo NULL, Estado NULL, Sesion.
         $this->pdo->prepare(
           'UPDATE AlbaranesVentasCab SET
-              FacturaTipo = NULL, Factura = 0, Estado = NULL,
+              FacturaTipo = NULL, Factura = 0, Estado = NULL, FechaFactura = NULL,
               Sesion = :sesion, RebajeStock = 1
            WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
         )->execute([
@@ -1268,6 +1302,7 @@ final class VentaEscrituraService
           FacturaTipo = :facturaTipo, Factura = :factura, Estado = \'F\',
           Fecha = CONVERT(datetime, :fecha, 120),
           FechaCobro = CONVERT(datetime, :fechaCobro, 120),
+          FechaFactura = CONVERT(datetime, :fechaFactura, 120),
           Fpago1 = :fpago, ImpFpago1 = Importe,
           Sesion = :sesion, RebajeStock = 0, Impreso = 0,
           EmpresaFacturacion = :empresaFacturacion,
@@ -1278,6 +1313,7 @@ final class VentaEscrituraService
       'factura' => $creada['factura'],
       'fecha' => $ahora,
       'fechaCobro' => $ahora,
+      'fechaFactura' => $ahora,
       'fpago' => $fpago,
       'sesion' => $sesion,
       'empresaFacturacion' => $empresa,
@@ -2180,7 +2216,7 @@ final class VentaEscrituraService
   /**
    * Vendedor del puesto para el alta de venta (sin exigir permiso de Mantenimiento).
    *
-   * @return array{puesto: string, existe: bool, vendedor: ?string, vendedorNombre: ?string}
+   * @return array{puesto: string, existe: bool, vendedor: ?string, vendedorNombre: ?string, ocultarMenuTpv: bool}
    */
   public function datosPuesto(string $puesto): array
   {
@@ -2192,7 +2228,21 @@ final class VentaEscrituraService
       'existe' => $existe,
       'vendedor' => $vendedor,
       'vendedorNombre' => $vendedor !== null ? $this->nombreVendedor($vendedor) : null,
+      'ocultarMenuTpv' => $existe && $this->puestoOcultaMenu($puesto),
     ];
+  }
+
+  /** Parámetro del puesto: TPV a pantalla completa, sin menú lateral. */
+  private function puestoOcultaMenu(string $puesto): bool
+  {
+    try {
+      $stmt = $this->pdo->prepare('SELECT OcultarMenuTpv FROM Puestos WHERE RTRIM(Puesto) = :p');
+      $stmt->execute(['p' => $puesto]);
+      return (int) $stmt->fetchColumn() === 1;
+    } catch (\Throwable $e) {
+      // Columna aún no creada (base sin migrar): el menú se muestra como siempre.
+      return false;
+    }
   }
 
   private function puestoExiste(string $puesto): bool
@@ -2359,17 +2409,18 @@ final class VentaEscrituraService
     $asignarNroLin = $this->motorDbEsMysql();
     $nroLinSeq = $asignarNroLin ? $this->maxNroLinVenta($empresa, $tipo, $albaran) : 0;
 
-    $colsNroLin = $asignarNroLin ? 'NroLin, ' : '';
-    $valsNroLin = $asignarNroLin ? ':nroLin, ' : '';
+    // Comensal: solo en MySQL (restaurante). Sin valor se guarda null.
+    $colsNroLin = $asignarNroLin ? 'NroLin, ImpresaCocina, Comensal, ' : '';
+    $valsNroLin = $asignarNroLin ? ':nroLin, :impresaCocina, :comensal, ' : '';
     $ins = $this->pdo->prepare(
       'INSERT INTO AlbaranesVentasLin (
          Empresa, Tipo, Albaran, ' . $colsNroLin . 'Articulo, Descripcion, Cantidad, Precio, PjeDto, Importe, PjeIva, PjeRec,
          RebajeStock, PrecioMedio, Plato, Cocina, PrecioMenu, PrecioAlterado, PrecioHabitacion,
-         PrecioTarifa, Ean, UnidadesPaquete, LoteVenta, LoteFito
+         PrecioTarifa, Ean, UnidadesPaquete, LoteVenta, LoteFito, Anotacion
        ) VALUES (
          :e, :t, :a, ' . $valsNroLin . ':articulo, :descripcion, :cantidad, :precio, :pjeDto, :importe, :pjeIva, 0,
          0, :precioMedio, 0, 0, 0, :precioAlterado, 0,
-         :precioTarifa, :ean, :unidadesPaquete, :loteVenta, :loteFito
+         :precioTarifa, :ean, :unidadesPaquete, :loteVenta, :loteFito, :anotacion
        )'
     );
 
@@ -2436,9 +2487,16 @@ final class VentaEscrituraService
         'loteFito' => $this->spaceIfEmpty(
           $this->loteFitoParaPersistir($lin, $this->fitoDeLinea($fitos, $articulo))
         ),
+        // Nota de la línea (en el restaurante, para cocina: «sin cebolla»). Columna de 80 caracteres.
+        'anotacion' => $esComentario ? '' : mb_substr(trim((string) ($lin['anotacion'] ?? '')), 0, 80),
       ];
       if ($asignarNroLin) {
         $params['nroLin'] = $nroLinSeq;
+        // Restaurante: al reemplazar las líneas se conserva qué se ha enviado ya a cocina.
+        $params['impresaCocina'] = !empty($lin['impresaCocina']) ? 1 : 0;
+        // Comensal que pidió el producto (restaurante); null si la tienda no pide comensal.
+        $comensal = (int) ($lin['comensal'] ?? 0);
+        $params['comensal'] = $esComentario || $comensal <= 0 ? null : $comensal;
       }
       $ins->execute($params);
     }

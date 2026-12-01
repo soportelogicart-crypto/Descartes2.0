@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -291,34 +292,34 @@ onActivated(() => {
 
     <div class="head">
       <div>
-        <h2>Pedidos</h2>
+        <h2>{{ tx('Pedidos') }}</h2>
         <p class="hint">
-          Tienda: <strong class="tienda-activa">{{ tiendaLabel }}</strong>
+          {{ tx('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
           — Doble clic para abrir
         </p>
       </div>
-      <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">Nuevo pedido</button>
+      <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">{{ tx('Nuevo pedido') }}</button>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>Búsqueda</h3>
+        <h3>{{ tx('Búsqueda') }}</h3>
 
         <label class="filtro-tienda">
-          Tienda
-          <select v-model="filtros.empresa" title="Tienda">
-            <option value="">Todas</option>
+          {{ tx('Tienda') }}
+          <select v-model="filtros.empresa" :title="tx('Tienda')">
+            <option value="">{{ tx('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
 
         <div class="fechas-row">
           <label>
-            Desde
+            {{ tx('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            Hasta
+            {{ tx('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -326,75 +327,75 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.puesto"
           label="Puesto (caja/TPV)"
-          title="Código del puesto de trabajo (caja / TPV)"
-          placeholder="Código"
+          :title="tx('Código del puesto de trabajo (caja / TPV)')"
+          :placeholder="tx('Código')"
           maxlength="2"
           @buscar="abrirBuscar('puesto')"
         />
         <FiltroLupaField
           v-model="filtros.vendedor"
           label="Vendedor"
-          placeholder="Código"
+          :placeholder="tx('Código')"
           maxlength="4"
           @buscar="abrirBuscar('vendedor')"
         />
         <FiltroLupaField
           v-model="filtros.cliente"
           label="Cliente"
-          placeholder="Código / nombre / NIF"
+          :placeholder="tx('Código / nombre / NIF')"
           @buscar="abrirBuscar('cliente')"
         />
         <label>
-          Referencia
+          {{ tx('Referencia') }}
           <input
             v-model="filtros.texto"
             type="search"
-            placeholder="Referencia, observaciones o la del cliente"
+            :placeholder="tx('Referencia, observaciones o la del cliente')"
           />
         </label>
         <label>
-          Código postal
-          <input v-model="filtros.codigoPostal" type="search" maxlength="12" placeholder="C.P." />
+          {{ tx('Código postal') }}
+          <input v-model="filtros.codigoPostal" type="search" maxlength="12" :placeholder="tx('C.P.')" />
         </label>
         <label class="check-pendientes">
           <input v-model="filtros.pendientes" type="checkbox" />
-          Pendientes de servir
+          {{ tx('Pendientes de servir') }}
         </label>
         <label>
-          Situación
-          <select v-model="filtros.situacion" title="Situación del pedido">
+          {{ tx('Situación') }}
+          <select v-model="filtros.situacion" :title="tx('Situación del pedido')">
             <option v-for="s in SITUACIONES" :key="s.value || 'todas'" :value="s.value">
               {{ s.label }}
             </option>
           </select>
         </label>
 
-        <button type="submit" class="btn-buscar" :disabled="loading">Buscar</button>
+        <button type="submit" class="btn-buscar" :disabled="loading">{{ tx('Buscar') }}</button>
         <button type="button" class="btn-buscar" :disabled="loading || !items.length" @click="descargarListado">
-          Listado
+          {{ tx('Listado') }}
         </button>
         <button type="button" class="btn-buscar" :disabled="loading" @click="descargarComisiones">
-          Comisiones
+          {{ tx('Comisiones') }}
         </button>
       </form>
 
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
-        <p v-if="loading" class="msg">Cargando...</p>
+        <p v-if="loading" class="msg">{{ tx('Cargando...') }}</p>
 
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th class="col-tienda">Tienda</th>
-                <th class="col-fecha">Fecha</th>
-                <th class="col-pedido">Pedido</th>
-                <th>Cliente</th>
-                <th class="col-corto">Puesto</th>
-                <th class="col-corto">Vendedor</th>
-                <th class="col-sit">Situación</th>
-                <th class="num col-imp">Importe</th>
-                <th class="col-su">Su pedido</th>
+                <th class="col-tienda">{{ tx('Tienda') }}</th>
+                <th class="col-fecha">{{ tx('Fecha') }}</th>
+                <th class="col-pedido">{{ tx('Pedido') }}</th>
+                <th>{{ tx('Cliente') }}</th>
+                <th class="col-corto">{{ tx('Puesto') }}</th>
+                <th class="col-corto">{{ tx('Vendedor') }}</th>
+                <th class="col-sit">{{ tx('Situación') }}</th>
+                <th class="num col-imp">{{ tx('Importe') }}</th>
+                <th class="col-su">{{ tx('Su pedido') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -425,7 +426,7 @@ onActivated(() => {
                 <td class="col-su">{{ p.suPedido || '—' }}</td>
               </tr>
               <tr v-if="!loading && items.length === 0">
-                <td colspan="9">Sin resultados</td>
+                <td colspan="9">{{ tx('Sin resultados') }}</td>
               </tr>
             </tbody>
           </table>

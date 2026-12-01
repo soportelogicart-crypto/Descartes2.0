@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   actualizarRecuento,
@@ -263,7 +264,7 @@ onMounted(async () => {
   <section class="ventas-view inventario-view">
     <div class="head head-compact">
       <div>
-        <h2>Recuento de inventario</h2>
+        <h2>{{ tx('Recuento de inventario') }}</h2>
         <p class="hint">
           Congela el stock, anota lo contado y actualiza la diferencia. Lo no contado se da por cero.
         </p>
@@ -275,7 +276,7 @@ onMounted(async () => {
           :disabled="cargando || guardando || !puedeEditar"
           @click="descartar"
         >
-          Descartar
+          {{ tx('Descartar') }}
         </button>
         <button
           type="button"
@@ -291,9 +292,9 @@ onMounted(async () => {
     <div class="layout-busqueda layout-inventario">
       <form class="panel-filtros panel-filtros-compact" @submit.prevent="congelar">
         <fieldset class="bloque-opciones opciones-fila">
-          <legend>Opciones</legend>
+          <legend>{{ tx('Opciones') }}</legend>
           <label>
-            <span>Almacén</span>
+            <span>{{ tx('Almacén') }}</span>
             <select v-model.number="almacen" :disabled="cargando || guardando" @change="cargar">
               <option :value="0">—</option>
               <option v-for="a in estado?.almacenes ?? []" :key="a.codigo" :value="a.codigo">
@@ -302,28 +303,28 @@ onMounted(async () => {
             </select>
           </label>
           <label>
-            <span>Excluir bajas</span>
+            <span>{{ tx('Excluir bajas') }}</span>
             <select v-model="filtros.excluirBajas" :disabled="guardando">
-              <option :value="true">Sí</option>
-              <option :value="false">No</option>
+              <option :value="true">{{ tx('Sí') }}</option>
+              <option :value="false">{{ tx('No') }}</option>
             </select>
           </label>
           <label>
-            <span>Reservas</span>
+            <span>{{ tx('Reservas') }}</span>
             <select v-model="filtros.reservas" :disabled="guardando">
-              <option value="no">No añadir</option>
-              <option value="inventariadas">Añadir como inventariadas</option>
+              <option value="no">{{ tx('No añadir') }}</option>
+              <option value="inventariadas">{{ tx('Añadir como inventariadas') }}</option>
             </select>
           </label>
         </fieldset>
 
         <fieldset class="bloque-intervalos bloque-intervalos-col">
-          <legend>Intervalos</legend>
+          <legend>{{ tx('Intervalos') }}</legend>
           <div class="intervalos-col">
             <div class="rango-head">
               <span />
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ tx('Desde') }}</span>
+              <span>{{ tx('Hasta') }}</span>
             </div>
             <div v-for="row in rangos" :key="row.key" class="rango-row">
               <span class="rango-label">{{ row.label }}</span>
@@ -385,7 +386,7 @@ onMounted(async () => {
       <div class="panel-listado">
         <form class="barra-conteo" @submit.prevent="anotar">
           <label>
-            <span>Artículo / EAN</span>
+            <span>{{ tx('Artículo / EAN') }}</span>
             <input
               ref="articuloInput"
               v-model="articulo"
@@ -395,7 +396,7 @@ onMounted(async () => {
             />
           </label>
           <label>
-            <span>Cantidad</span>
+            <span>{{ tx('Cantidad') }}</span>
             <input
               v-model="cantidad"
               type="text"
@@ -404,10 +405,10 @@ onMounted(async () => {
               :disabled="guardando"
             />
           </label>
-          <button type="submit" class="btn-accion" :disabled="guardando || !puedeCrear">Añadir</button>
+          <button type="submit" class="btn-accion" :disabled="guardando || !puedeCrear">{{ tx('Añadir') }}</button>
           <label class="check">
             <input v-model="soloDiferencias" type="checkbox" />
-            <span>Solo con diferencia</span>
+            <span>{{ tx('Solo con diferencia') }}</span>
           </label>
         </form>
 
@@ -422,11 +423,11 @@ onMounted(async () => {
           <table class="grid">
             <thead>
               <tr>
-                <th>Artículo</th>
-                <th>Descripción</th>
-                <th class="num">Congelado</th>
-                <th class="num">Contado</th>
-                <th class="num">Diferencia</th>
+                <th>{{ tx('Artículo') }}</th>
+                <th>{{ tx('Descripción') }}</th>
+                <th class="num">{{ tx('Congelado') }}</th>
+                <th class="num">{{ tx('Contado') }}</th>
+                <th class="num">{{ tx('Diferencia') }}</th>
               </tr>
             </thead>
             <tbody>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { obtenerFacturaCompra } from '@/api/compras'
@@ -154,58 +155,58 @@ watch(
         <h2>{{ titulo }}</h2>
         <p class="hint">Consulta solo lectura — bases, IVA y vencimientos</p>
       </div>
-      <p class="badge-bloqueo">Solo lectura</p>
+      <p class="badge-bloqueo">{{ tx('Solo lectura') }}</p>
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="loading && !ficha" class="msg">Cargando...</p>
+    <p v-if="loading && !ficha" class="msg">{{ tx('Cargando...') }}</p>
 
     <template v-if="ficha">
       <div class="panel cabecera">
-        <h3>Cabecera</h3>
+        <h3>{{ tx('Cabecera') }}</h3>
         <div class="grid-cab">
           <label>
-            Factura
+            {{ tx('Factura') }}
             <input :value="ficha.factura" readonly />
           </label>
           <label>
-            Su factura
+            {{ tx('Su factura') }}
             <input :value="ficha.suFactura || ''" readonly />
           </label>
           <label>
-            Fecha
+            {{ tx('Fecha') }}
             <input :value="fmtFecha(ficha.fecha)" readonly />
           </label>
           <label>
-            Estado
+            {{ tx('Estado') }}
             <input :value="ficha.estado || ''" readonly />
           </label>
           <label>
-            Proveedor
+            {{ tx('Proveedor') }}
             <input :value="ficha.proveedor || ''" readonly />
           </label>
           <label class="span-2">
-            Razón social
+            {{ tx('Razón social') }}
             <input :value="ficha.razonSocial || ''" readonly />
           </label>
           <label>
-            Forma pago
+            {{ tx('Forma pago') }}
             <input :value="ficha.fpago || ''" readonly />
           </label>
         </div>
       </div>
 
       <div class="panel">
-        <h3>Bases e IVA</h3>
+        <h3>{{ tx('Bases e IVA') }}</h3>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
                 <th class="col-n">#</th>
-                <th class="num">Base imponible</th>
-                <th class="num">% IVA</th>
-                <th class="num">% Recargo</th>
-                <th class="num">Cuota IVA</th>
+                <th class="num">{{ tx('Base imponible') }}</th>
+                <th class="num">{{ tx('% IVA') }}</th>
+                <th class="num">{{ tx('% Recargo') }}</th>
+                <th class="num">{{ tx('Cuota IVA') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +218,7 @@ watch(
                 <td class="num">{{ fmtNum(b.base * b.iva / 100) }}</td>
               </tr>
               <tr v-if="bases.length === 0">
-                <td colspan="5">Sin bases</td>
+                <td colspan="5">{{ tx('Sin bases') }}</td>
               </tr>
             </tbody>
           </table>
@@ -225,15 +226,15 @@ watch(
       </div>
 
       <div class="panel">
-        <h3>Vencimientos</h3>
+        <h3>{{ tx('Vencimientos') }}</h3>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
                 <th class="col-n">#</th>
-                <th>Fecha</th>
-                <th class="num">Importe</th>
-                <th>Estado</th>
+                <th>{{ tx('Fecha') }}</th>
+                <th class="num">{{ tx('Importe') }}</th>
+                <th>{{ tx('Estado') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -244,7 +245,7 @@ watch(
                 <td>{{ v.estado }}</td>
               </tr>
               <tr v-if="vencimientos.length === 0">
-                <td colspan="4">Sin vencimientos</td>
+                <td colspan="4">{{ tx('Sin vencimientos') }}</td>
               </tr>
             </tbody>
           </table>

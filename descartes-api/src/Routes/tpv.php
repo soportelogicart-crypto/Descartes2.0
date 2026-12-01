@@ -32,6 +32,10 @@ return function (App $app): void {
       ->add($setPermiso('tpv', 'ver'));
     $group->get('/teclados', [TpvController::class, 'listTeclados'])
       ->add($setPermiso('tpv', 'editar'));
+    $group->get('/clasificacion', [TpvController::class, 'buscarClasificacionTeclado'])
+      ->add($setPermiso('tpv', 'editar'));
+    $group->get('/imagen-boton', [TpvController::class, 'imagenBoton'])
+      ->add($setPermiso('tpv', 'ver'));
     $group->get('/teclados/{general}/niveles/{nivel}', [TpvController::class, 'getNivelTeclado'])
       ->add($setPermiso('tpv', 'ver'));
     $group->put('/teclados/{general}/niveles/{nivel}/posiciones/{posicion}', [TpvController::class, 'guardarBotonTeclado'])
@@ -60,6 +64,8 @@ return function (App $app): void {
       ->add($setPermiso('tpv', 'editar'));
     $group->get('/articulos/{codigo}/precio', [TpvController::class, 'getArticuloPrecio'])
       ->add($setPermiso('tpv', 'ver'));
+    $group->put('/articulos/{codigo}/precio-tarifa', [TpvController::class, 'guardarPrecioTarifaArticulo'])
+      ->add($setPermiso('tpv', 'editar'));
     $group->delete('/ventas/{empresa}/{tipo}/{albaran}', [VentasController::class, 'deleteVenta'])
       ->add($setPermiso('tpv', 'eliminar'));
     $group->post('/ventas/{empresa}/{tipo}/{albaran}/email', [TpvController::class, 'emailVenta'])

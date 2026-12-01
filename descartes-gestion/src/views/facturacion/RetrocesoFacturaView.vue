@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ejecutarRetrocesoFactura, previewRetrocesoFactura } from '@/api/facturacion'
@@ -165,31 +166,31 @@ onMounted(async () => {
   <section class="page">
     <div class="toolbar">
       <div>
-        <h2>Retroceso / rectificativa</h2>
+        <h2>{{ tx('Retroceso / rectificativa') }}</h2>
         <p class="hint">
-          Emite un <strong>abono (factura rectificativa)</strong> que anula la factura. La original
-          no se borra. Puede indicar el <strong>nº de factura</strong> o el de un
-          <strong>albarán ya facturado</strong>.
+          Emite un <strong>{{ tx('abono (factura rectificativa)') }}</strong> que anula la factura. La original
+          no se borra. Puede indicar el <strong>{{ tx('nº de factura') }}</strong> o el de un
+          <strong>{{ tx('albarán ya facturado') }}</strong>.
         </p>
       </div>
     </div>
 
     <form class="form" @submit.prevent="consultar">
       <label>
-        <span>Tipo</span>
+        <span>{{ tx('Tipo') }}</span>
         <select v-model="form.facturaTipo" :disabled="loading || saving">
-          <option value="F">Factura (F)</option>
+          <option value="F">{{ tx('Factura (F)') }}</option>
         </select>
       </label>
       <label>
-        <span>Tienda</span>
+        <span>{{ tx('Tienda') }}</span>
         <select v-model="form.empresa" :disabled="loadingOpts || loading || saving" required>
           <option value="">—</option>
           <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.value }}</option>
         </select>
       </label>
       <label>
-        <span>Nº factura o albarán</span>
+        <span>{{ tx('Nº factura o albarán') }}</span>
         <input
           ref="facturaInput"
           v-model="form.factura"
@@ -197,8 +198,8 @@ onMounted(async () => {
           inputmode="numeric"
           pattern="[0-9]*"
           autocomplete="off"
-          placeholder="Ej. 26000440"
-          title="Nº de factura F, o nº de albarán ya facturado"
+          :placeholder="tx('Ej. 26000440')"
+          :title="tx('Nº de factura F, o nº de albarán ya facturado')"
           :disabled="loading || saving"
         />
       </label>
@@ -206,7 +207,7 @@ onMounted(async () => {
         {{ loading ? 'Consultando…' : 'Consultar' }}
       </button>
       <button type="button" class="btn" :disabled="loading || saving" @click="nuevaConsulta">
-        Nueva
+        {{ tx('Nueva') }}
       </button>
     </form>
 
@@ -215,32 +216,32 @@ onMounted(async () => {
 
     <div v-if="resultado?.abono" class="post-ok">
       <p class="ok">
-        Abono creado: <strong>{{ resultado.abono.facturaTipo }}-{{ resultado.abono.factura }}</strong>
+        {{ tx('Abono creado:') }} <strong>{{ resultado.abono.facturaTipo }}-{{ resultado.abono.factura }}</strong>
         ({{ resultado.abono.importe.toFixed(2) }} €) · Original
         {{ resultado.facturaTipo }}-{{ resultado.factura }} conservada.
       </p>
       <div class="post-actions">
-        <button type="button" class="btn" @click="nuevaConsulta">Rectificar otra</button>
-        <button type="button" class="btn" @click="irDiario">Ver diario</button>
-        <button type="button" class="btn primary" @click="irImpresion">Ir a impresión</button>
+        <button type="button" class="btn" @click="nuevaConsulta">{{ tx('Rectificar otra') }}</button>
+        <button type="button" class="btn" @click="irDiario">{{ tx('Ver diario') }}</button>
+        <button type="button" class="btn primary" @click="irImpresion">{{ tx('Ir a impresión') }}</button>
       </div>
     </div>
 
     <div v-if="preview" class="preview">
-      <h3>Vista previa</h3>
+      <h3>{{ tx('Vista previa') }}</h3>
       <p v-if="preview.resueltoDesdeAlbaran" class="aviso info">
         Resuelto desde albarán {{ preview.resueltoDesdeAlbaran }} → factura
         {{ preview.facturaTipo }}-{{ preview.factura }}
       </p>
       <dl>
-        <div><dt>Factura</dt><dd>{{ preview.facturaTipo }}-{{ preview.factura }}</dd></div>
-        <div><dt>Fecha</dt><dd>{{ preview.fecha }}</dd></div>
-        <div><dt>Cliente</dt><dd>{{ preview.cliente }} — {{ preview.razonSocial }}</dd></div>
-        <div><dt>NIF</dt><dd>{{ preview.nif }}</dd></div>
-        <div><dt>Importe</dt><dd>{{ preview.importe.toFixed(2) }} €</dd></div>
-        <div><dt>Estado</dt><dd>{{ preview.estado || '—' }}</dd></div>
+        <div><dt>{{ tx('Factura') }}</dt><dd>{{ preview.facturaTipo }}-{{ preview.factura }}</dd></div>
+        <div><dt>{{ tx('Fecha') }}</dt><dd>{{ preview.fecha }}</dd></div>
+        <div><dt>{{ tx('Cliente') }}</dt><dd>{{ preview.cliente }} — {{ preview.razonSocial }}</dd></div>
+        <div><dt>{{ tx('NIF') }}</dt><dd>{{ preview.nif }}</dd></div>
+        <div><dt>{{ tx('Importe') }}</dt><dd>{{ preview.importe.toFixed(2) }} €</dd></div>
+        <div><dt>{{ tx('Estado') }}</dt><dd>{{ preview.estado || '—' }}</dd></div>
         <div>
-          <dt>Abono a crear</dt>
+          <dt>{{ tx('Abono a crear') }}</dt>
           <dd>A (importe {{ (-preview.importe).toFixed(2) }} €)</dd>
         </div>
       </dl>
@@ -254,11 +255,11 @@ onMounted(async () => {
         <table>
           <thead>
             <tr>
-              <th>Tie.</th>
-              <th>Alb.</th>
-              <th>Fecha</th>
-              <th>Cliente</th>
-              <th class="num">Importe</th>
+              <th>{{ tx('Tie.') }}</th>
+              <th>{{ tx('Alb.') }}</th>
+              <th>{{ tx('Fecha') }}</th>
+              <th>{{ tx('Cliente') }}</th>
+              <th class="num">{{ tx('Importe') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -272,7 +273,7 @@ onMounted(async () => {
           </tbody>
         </table>
       </div>
-      <p v-else class="empty">Sin albaranes enlazados.</p>
+      <p v-else class="empty">{{ tx('Sin albaranes enlazados.') }}</p>
 
       <button
         type="button"

@@ -208,6 +208,8 @@ export async function obtenerVendedorPuesto(puesto: string) {
     existe?: boolean
     vendedor: string | null
     vendedorNombre?: string | null
+    /** Parámetro del puesto: TPV sin menú lateral. */
+    ocultarMenuTpv?: boolean
   }>(`/api/ventas/puestos/${encodeURIComponent(puesto)}`)
   return data
 }

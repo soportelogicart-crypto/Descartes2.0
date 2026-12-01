@@ -1,9 +1,11 @@
 import { api } from '@/api/client'
+import { useSkinTiendaStore } from '@/stores/skinTienda'
 import type {
   TpvArticuloPrecio,
   TpvArticuloResuelto,
   TpvBotonAsignacion,
   TpvCliente,
+  TpvClasificacion,
   TpvContexto,
   TpvNivel,
   TpvTecladoPlantilla,
@@ -21,6 +23,8 @@ export async function obtenerContextoTpv(empresa: string, puesto: string): Promi
   const { data } = await api.get<TpvContexto>('/api/tpv/contexto', {
     params: { empresa, puesto },
   })
+  // Aspecto de la tienda: la barra superior de las pantallas TPV se tiñe con su skin.
+  useSkinTiendaStore().fijar(data.empresa || empresa, data.restSkin)
   return {
     ...data,
     formasPago: Array.isArray(data.formasPago) ? data.formasPago : [],
@@ -34,6 +38,12 @@ export async function listarTecladosTpv(): Promise<TpvTecladoPlantilla[]> {
 
 export async function obtenerNivelTeclado(general: string, nivel: string): Promise<TpvNivel> {
   const { data } = await api.get<TpvNivel>(`/api/tpv/teclados/${encodeURIComponent(general)}/niveles/${encodeURIComponent(nivel)}`)
+  return data
+}
+
+/** Imagen de un botón/artículo leída por la API (para navegadores que no ven el disco del PC de caja). */
+export async function obtenerImagenBoton(ruta: string): Promise<{ ok: boolean; dataUrl: string }> {
+  const { data } = await api.get<{ ok: boolean; dataUrl: string }>('/api/tpv/imagen-boton', { params: { ruta } })
   return data
 }
 
@@ -86,6 +96,18 @@ export async function intercambiarBotonesTeclado(
   await api.post(`${rutaNivel(general, nivel)}/intercambio`, { origen, destino })
 }
 
+/** Familias o subfamilias para asignar a una tecla (permiso tpv.editar). */
+export async function buscarClasificacionTpv(
+  tipo: 'familia' | 'subfamilia',
+  texto: string,
+  limite = 30
+): Promise<TpvClasificacion[]> {
+  const { data } = await api.get<{ items: TpvClasificacion[] }>('/api/tpv/clasificacion', {
+    params: { tipo, q: texto, limite },
+  })
+  return Array.isArray(data.items) ? data.items : []
+}
+
 /** Clientes por código, NIF, nombre o teléfono (permiso tpv.ver). */
 export async function buscarClientesTpv(query: string, limite = 30): Promise<TpvCliente[]> {
   const { data } = await api.get<{ items: TpvCliente[] }>('/api/tpv/clientes', {
@@ -130,6 +152,19 @@ export async function obtenerPrecioArticuloTpv(
   const { data } = await api.get<TpvArticuloPrecio>(
     `/api/tpv/articulos/${encodeURIComponent(codigo)}/precio`,
     { params }
+  )
+  return data
+}
+
+/** Guarda en el artículo el precio de venta de una tarifa (1 a 9). */
+export async function guardarPrecioTarifaTpv(
+  codigo: string,
+  tarifa: number,
+  precio: number
+): Promise<TpvArticuloPrecio> {
+  const { data } = await api.put<TpvArticuloPrecio>(
+    `/api/tpv/articulos/${encodeURIComponent(codigo)}/precio-tarifa`,
+    { tarifa, precio }
   )
   return data
 }

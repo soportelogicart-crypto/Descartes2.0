@@ -172,7 +172,23 @@ export function comprobanteDesdeXmlRedsys(
 }
 
 /** Font B en papel de 80 mm: caben las 4 columnas de artículo y el recibo a dos columnas. */
-export const ANCHO_TICKET = 56
+/** Columnas en Font B (80 mm) por defecto: la Epson TM-T88 del puesto 01 admite 64. */
+export const ANCHO_TICKET = 64
+
+/**
+ * Columnas de la impresora de tickets del puesto (`CaracteresPorLinea`, letra pequeña).
+ * 0 o vacío = sin configurar: 64. Límites de Font B en 80 mm (24–64).
+ */
+export function anchoTicketPuesto(valor: unknown): number {
+  const n = Math.round(Number(valor) || 0)
+  if (n <= 0) return ANCHO_TICKET
+  return Math.max(24, Math.min(64, n))
+}
+
+/** Columnas de la letra grande (Font A) para el mismo papel: el 75 % de la letra pequeña. */
+export function anchoGrandeTicket(ancho: number): number {
+  return Math.round(ancho * 0.75)
+}
 
 export function centrarTicket(texto: string, ancho = ANCHO_TICKET): string {
   const t = texto.trim().slice(0, ancho)
@@ -199,8 +215,8 @@ function dosColumnas(izq: string, der: string, ancho = ANCHO_TICKET): string {
   return padLinea(izquierda, derecha, ancho)
 }
 
-function pushPar(lines: string[], izq: string, der: string) {
-  const fila = dosColumnas(izq, der)
+function pushPar(lines: string[], izq: string, der: string, ancho = ANCHO_TICKET) {
+  const fila = dosColumnas(izq, der, ancho)
   if (!fila.trim()) return
   for (const parte of fila.split('\n')) {
     if (parte.trim()) lines.push(parte)
@@ -208,29 +224,29 @@ function pushPar(lines: string[], izq: string, der: string) {
 }
 
 /** Texto del recibo de tarjeta (bloque inferior del ticket legacy). */
-export function lineasComprobanteTarjeta(c: ComprobanteTarjetaDatos): string[] {
+export function lineasComprobanteTarjeta(c: ComprobanteTarjetaDatos, ancho = ANCHO_TICKET): string[] {
   const imp = c.importe.toFixed(2).replace('.', ',')
-  const lines: string[] = ['', centrarTicket(c.titulo)]
-  if (c.nombreComercio) lines.push(`NOMBRE:${c.nombreComercio}`.slice(0, ANCHO_TICKET))
-  if (c.ciudad) lines.push(`CIUDAD:${c.ciudad}`.slice(0, ANCHO_TICKET))
-  pushPar(lines, `OP.:${c.operacion}`, c.aid ? `AID:${c.aid}` : '')
-  pushPar(lines, c.marca ? `LBL:${c.marca.toUpperCase()}` : '', c.tarjeta ? `Trj:${c.tarjeta}` : '')
-  pushPar(lines, c.comercio ? `COM:${c.comercio}` : '', c.terminal ? `TRM:${c.terminal}` : '')
-  pushPar(lines, c.arc ? `ARC:${c.arc}` : '', c.ope ? `OPE:${c.ope}` : '')
-  pushPar(lines, c.aut ? `AUT:${c.aut}` : '', c.clr ? `CLR:${c.clr}` : '')
-  pushPar(lines, c.fecha ? `FEC:${c.fecha}` : '', c.hora ? `HOR:${c.hora}` : '')
-  pushPar(lines, c.pedidoRedsys ? `PED:${c.pedidoRedsys}` : '', c.rts ? `RTS:${c.rts}` : '')
-  lines.push(padLinea('', `${imp} Eur`))
+  const lines: string[] = ['', centrarTicket(c.titulo, ancho)]
+  if (c.nombreComercio) lines.push(`NOMBRE:${c.nombreComercio}`.slice(0, ancho))
+  if (c.ciudad) lines.push(`CIUDAD:${c.ciudad}`.slice(0, ancho))
+  pushPar(lines, `OP.:${c.operacion}`, c.aid ? `AID:${c.aid}` : '', ancho)
+  pushPar(lines, c.marca ? `LBL:${c.marca.toUpperCase()}` : '', c.tarjeta ? `Trj:${c.tarjeta}` : '', ancho)
+  pushPar(lines, c.comercio ? `COM:${c.comercio}` : '', c.terminal ? `TRM:${c.terminal}` : '', ancho)
+  pushPar(lines, c.arc ? `ARC:${c.arc}` : '', c.ope ? `OPE:${c.ope}` : '', ancho)
+  pushPar(lines, c.aut ? `AUT:${c.aut}` : '', c.clr ? `CLR:${c.clr}` : '', ancho)
+  pushPar(lines, c.fecha ? `FEC:${c.fecha}` : '', c.hora ? `HOR:${c.hora}` : '', ancho)
+  pushPar(lines, c.pedidoRedsys ? `PED:${c.pedidoRedsys}` : '', c.rts ? `RTS:${c.rts}` : '', ancho)
+  lines.push(padLinea('', `${imp} Eur`, ancho))
   for (const lit of c.literales) {
-    if (lit.trim()) lines.push(lit.trim().slice(0, ANCHO_TICKET))
+    if (lit.trim()) lines.push(lit.trim().slice(0, ancho))
   }
-  if (c.reciboCliente) lines.push(centrarTicket('** RECIBO PARA EL CLIENTE **'))
+  if (c.reciboCliente) lines.push(centrarTicket('** RECIBO PARA EL CLIENTE **', ancho))
   return lines
 }
 
 /** Justificante independiente que se imprime después del ticket del cliente. */
-export function textoComprobanteEstablecimiento(c: ComprobanteTarjetaDatos): string {
-  const lineas = lineasComprobanteTarjeta({ ...c, reciboCliente: false })
-  lineas.push('', centrarTicket('** COPIA PARA EL ESTABLECIMIENTO **'))
+export function textoComprobanteEstablecimiento(c: ComprobanteTarjetaDatos, ancho = ANCHO_TICKET): string {
+  const lineas = lineasComprobanteTarjeta({ ...c, reciboCliente: false }, ancho)
+  lineas.push('', centrarTicket('** COPIA PARA EL ESTABLECIMIENTO **', ancho))
   return lineas.join('\n')
 }

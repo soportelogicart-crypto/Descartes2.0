@@ -77,6 +77,13 @@ const CorreoConfigView = vista(() => import('@/views/configuracion/CorreoConfigV
 const DocumentosPlantillasView = vista(() => import('@/views/configuracion/DocumentosPlantillasView.vue'))
 const TpvVentaView = vista(() => import('@/views/tpv/TpvVentaView.vue'))
 const ConsultaSinConexionView = vista(() => import('@/views/tpv/ConsultaSinConexionView.vue'))
+const RestauranteMapaView = vista(() => import('@/views/restaurante/RestauranteMapaView.vue'))
+const RestauranteConfigView = vista(() => import('@/views/restaurante/RestauranteConfigView.vue'))
+const RestauranteCuentaView = vista(() => import('@/views/restaurante/RestauranteCuentaView.vue'))
+const RestauranteCocinaView = vista(() => import('@/views/restaurante/RestauranteCocinaView.vue'))
+const UtilidadesCatalogoExcelView = vista(() => import('@/views/utilidades/UtilidadesCatalogoExcelView.vue'))
+const UtilidadesTecladoExcelView = vista(() => import('@/views/utilidades/UtilidadesTecladoExcelView.vue'))
+const UtilidadesFactusolView = vista(() => import('@/views/utilidades/UtilidadesFactusolView.vue'))
 const ListadosHubView = vista(() => import('@/views/listados/ListadosHubView.vue'))
 const NovedadesView = vista(() => import('@/views/NovedadesView.vue'))
 const StockListadoShell = vista(() => import('@/views/listados/StockListadoShell.vue'))
@@ -244,13 +251,60 @@ const router = createRouter({
           path: 'tpv',
           name: 'tpv',
           component: TpvVentaView,
-          meta: { titulo: 'TPV', modulo: 'tpv', accion: 'ver', contentFlush: true },
+          // tpvSinMenu: con el parámetro de puesto «Ocultar menú en el TPV» se muestra sin menú lateral.
+          meta: { titulo: 'TPV', modulo: 'tpv', accion: 'ver', contentFlush: true, tpvSinMenu: true },
         },
         {
           path: 'tpv/consulta',
           name: 'tpv-consulta',
           component: ConsultaSinConexionView,
           meta: { titulo: 'Consulta de clientes y artículos', modulo: 'tpv', accion: 'ver' },
+        },
+        {
+          path: 'restaurante',
+          name: 'restaurante',
+          component: RestauranteMapaView,
+          meta: { titulo: 'Restaurante', modulo: 'restaurante', accion: 'ver', contentFlush: true, tpvSinMenu: true },
+        },
+        {
+          path: 'restaurante/mesa/:mesa',
+          name: 'restaurante-mesa',
+          component: RestauranteCuentaView,
+          meta: { titulo: 'Cuenta de mesa', modulo: 'restaurante', accion: 'editar', contentFlush: true, tpvSinMenu: true },
+        },
+        {
+          path: 'restaurante/configuracion',
+          name: 'restaurante-configuracion',
+          component: RestauranteConfigView,
+          meta: { titulo: 'Salas y mesas', modulo: 'restaurante', accion: 'editar' },
+        },
+        {
+          path: 'utilidades',
+          redirect: { name: 'utilidades-catalogo-excel' },
+        },
+        {
+          path: 'utilidades/catalogo-excel',
+          name: 'utilidades-catalogo-excel',
+          component: UtilidadesCatalogoExcelView,
+          meta: { titulo: 'Catálogo en Excel', modulo: 'articulos', accion: 'ver' },
+        },
+        {
+          path: 'utilidades/teclado-excel',
+          name: 'utilidades-teclado-excel',
+          component: UtilidadesTecladoExcelView,
+          meta: { titulo: 'Teclado en Excel', modulo: 'tpv', accion: 'ver' },
+        },
+        {
+          path: 'utilidades/factusol',
+          name: 'utilidades-factusol',
+          component: UtilidadesFactusolView,
+          meta: { titulo: 'Ventas para Factusol', modulo: 'ventas', accion: 'ver' },
+        },
+        {
+          path: 'restaurante/cocina/:cocina',
+          name: 'restaurante-cocina',
+          component: RestauranteCocinaView,
+          meta: { titulo: 'Pantalla de cocina', modulo: 'restaurante', accion: 'ver', contentFlush: true },
         },
         {
           path: 'compras',

@@ -29,11 +29,17 @@ final class MejorasGestionSchema
       ['AlbaranesVentasCab', 'ImporteDtoFidelizacion', 'DOUBLE NOT NULL DEFAULT 0', 'FLOAT NOT NULL DEFAULT 0'],
       ['AlbaranesVentasCab', 'PuntosFidelizacionCompra', 'DOUBLE NOT NULL DEFAULT 0', 'FLOAT NOT NULL DEFAULT 0'],
       ['AlbaranesVentasCab', 'PuntosFidelizacionAcumulados', 'DOUBLE NOT NULL DEFAULT 0', 'FLOAT NOT NULL DEFAULT 0'],
+      // Fecha de la factura a la que va el albarán (migración 031). Las estadísticas la usan si existe.
+      ['AlbaranesVentasCab', 'FechaFactura', 'DATETIME NULL', 'DATETIME NULL'],
       ['AlbaranesVentasLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],
       ['Articulos', 'LlevaSobre', 'TINYINT NULL DEFAULT 0', 'BIT NULL DEFAULT 0'],
       ['Articulos', 'SobresPorUnidad', 'INT NULL DEFAULT 1', 'INT NULL DEFAULT 1'],
       ['Puestos', 'ImpresoraEtiquetasEncargo', 'VARCHAR(100) NULL', 'NVARCHAR(100) NULL'],
       ['Puestos', 'FormatoEtiquetasEncargo', 'VARCHAR(100) NULL', 'NVARCHAR(100) NULL'],
+      // TPV a pantalla completa: oculta el menú lateral en el TPV de tienda y en el restaurante (migración 032).
+      ['Puestos', 'OcultarMenuTpv', 'TINYINT NULL DEFAULT 0', 'BIT NULL DEFAULT 0'],
+      // Puesto físico (con Electron) por cuyas impresoras sale lo que se imprime desde este puesto, p. ej. un móvil (migración 034).
+      ['Puestos', 'PuestoImpresion', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
       // Vendedor y usuario del puesto: en bases recuperadas de SQL Server no existen y el guardado los omitia en silencio.
       ['Puestos', 'Trabajador', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
       ['Puestos', 'Usuario', 'VARCHAR(6) NULL', 'NVARCHAR(6) NULL'],

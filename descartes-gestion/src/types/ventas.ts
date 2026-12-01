@@ -71,6 +71,8 @@ export type VentaLinea = {
   /** Clave solo de pantalla, para no reutilizar la fila al reordenar. */
   clave?: string
   nroLin?: number
+  /** Restaurante: la línea ya se envió a cocina (no se reenvía al guardar). */
+  impresaCocina?: boolean
   articulo: string | null
   descripcion: string | null
   loteVenta?: string | null
@@ -85,6 +87,8 @@ export type VentaLinea = {
   /** Precio de tarifa de venta, para imprimir el albarán del jardinero sin guardar otro importe. */
   precioTarifa?: number
   anotacion?: string | null
+  /** Restaurante: comensal que pidió la línea (null si la tienda no pide comensal). */
+  comensal?: number | null
   pjeDto: number
   importe: number
   pjeIva?: number
@@ -95,10 +99,17 @@ export type VentaLinea = {
 }
 
 export type VentaDetalle = VentaResumen & {
+  /** Restaurante: comensales de la mesa (cabecera). */
+  cubiertos?: number
   /** Ticket emitido sin conexión (base local), pendiente de enviar al servidor. */
   offline?: boolean
   /** Número provisional de la serie del puesto (OFF-P01-000123). */
   numeroOffline?: string | null
+  /**
+   * Huella de las líneas y del cliente tal como están en el servidor. Se devuelve al guardar como
+   * `huellaBase`: si otro terminal cambió la cuenta mientras tanto, el servidor rechaza el guardado.
+   */
+  huellaLineas?: string
   razonSocial2?: string | null
   nif?: string | null
   representante?: string | null
@@ -210,6 +221,8 @@ export type VentaPayload = {
   empresa: string
   tipo?: string
   albaran?: number
+  /** Control de concurrencia (restaurante): `huellaLineas` con la que se cargó la cuenta. */
+  huellaBase?: string
   puesto?: string | null
   cliente?: string | null
   razonSocial?: string | null

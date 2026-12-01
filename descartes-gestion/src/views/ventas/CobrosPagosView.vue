@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref } from 'vue'
 import { listarCobrosPagos } from '@/api/ventas'
 import type { CobroPago } from '@/types/ventas'
@@ -131,7 +132,7 @@ onMounted(async () => {
   <section class="cobros-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Cobros y Pagos</h2>
+        <h2>{{ tx('Cobros y Pagos') }}</h2>
         <p class="hint">Clasificación según FormasPago.CobroPago (C = cobro, P = pago).</p>
       </div>
     </div>
@@ -140,33 +141,33 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel filtros-form" @submit.prevent="buscar">
           <div class="fila">
-            <span class="fila-label">Tipo</span>
+            <span class="fila-label">{{ tx('Tipo') }}</span>
             <select v-model="filtros.tipo" class="fila-control">
-              <option value="todos">Todos</option>
-              <option value="cobro">Cobro</option>
-              <option value="pago">Pago</option>
+              <option value="todos">{{ tx('Todos') }}</option>
+              <option value="cobro">{{ tx('Cobro') }}</option>
+              <option value="pago">{{ tx('Pago') }}</option>
             </select>
           </div>
           <div class="fila">
-            <span class="fila-label">Forma pago</span>
+            <span class="fila-label">{{ tx('Forma pago') }}</span>
             <select v-model="filtros.formaPago" class="fila-control" :disabled="loadingOpts">
-              <option value="">Todas</option>
+              <option value="">{{ tx('Todas') }}</option>
               <option v-for="f in formasPago" :key="f.value" :value="f.value">{{ f.label }}</option>
             </select>
           </div>
           <div class="fila">
-            <span class="fila-label">Puesto</span>
+            <span class="fila-label">{{ tx('Puesto') }}</span>
             <select v-model="filtros.puesto" class="fila-control" :disabled="loadingOpts">
-              <option value="">Todos</option>
+              <option value="">{{ tx('Todos') }}</option>
               <option v-for="p in puestos" :key="p.value" :value="p.value">{{ p.label }}</option>
             </select>
           </div>
           <div class="fila fechas">
-            <span class="fila-label">Desde</span>
+            <span class="fila-label">{{ tx('Desde') }}</span>
             <input v-model="filtros.fechaDesde" type="date" class="fila-control" />
           </div>
           <div class="fila fechas">
-            <span class="fila-label">Hasta</span>
+            <span class="fila-label">{{ tx('Hasta') }}</span>
             <input v-model="filtros.fechaHasta" type="date" class="fila-control" />
           </div>
           <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
@@ -178,20 +179,20 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="avisoLimite" class="hint aviso-limite">{{ avisoLimite }}</p>
-        <p v-if="loading && !hayResultados" class="hint">Cargando movimientos…</p>
+        <p v-if="loading && !hayResultados" class="hint">{{ tx('Cargando movimientos…') }}</p>
 
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th>Movimiento</th>
-                <th>Forma pago</th>
-                <th class="num">Importe</th>
-                <th>Fecha</th>
-                <th>Puesto</th>
-                <th>Empresa</th>
-                <th>Tipo doc.</th>
-                <th class="num">Albarán</th>
+                <th>{{ tx('Movimiento') }}</th>
+                <th>{{ tx('Forma pago') }}</th>
+                <th class="num">{{ tx('Importe') }}</th>
+                <th>{{ tx('Fecha') }}</th>
+                <th>{{ tx('Puesto') }}</th>
+                <th>{{ tx('Empresa') }}</th>
+                <th>{{ tx('Tipo doc.') }}</th>
+                <th class="num">{{ tx('Albarán') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -206,7 +207,7 @@ onMounted(async () => {
                 <td class="num">{{ m.albaran }}</td>
               </tr>
               <tr v-if="!loading && !items.length">
-                <td colspan="8">Sin movimientos</td>
+                <td colspan="8">{{ tx('Sin movimientos') }}</td>
               </tr>
             </tbody>
           </table>

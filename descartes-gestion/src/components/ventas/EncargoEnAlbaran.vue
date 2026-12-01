@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -236,14 +237,14 @@ function volver() {
             <span>{{ encargo.origenNombre }} → {{ encargo.destinoNombre }}</span>
             <span v-if="llevaEtiquetas">{{ encargo.etiquetasPedidas }} sobre(s)</span>
             <label v-if="encargo.estado !== 'entregado'" class="modalidad">
-              Entrega
+              {{ tx('Entrega') }}
               <select
                 :value="encargo.modalidad"
                 :disabled="ocupado"
                 @change="cambiarModalidad(($event.target as HTMLSelectElement).value)"
               >
-                <option value="recogida">Recogida en tienda</option>
-                <option value="envio">Mensajero</option>
+                <option value="recogida">{{ tx('Recogida en tienda') }}</option>
+                <option value="envio">{{ tx('Mensajero') }}</option>
               </select>
             </label>
             <span v-else>{{ encargo.modalidad === 'envio' ? 'Mensajero' : 'Recogida en tienda' }}</span>
@@ -280,9 +281,9 @@ function volver() {
             :disabled="ocupado"
             @click="entregar"
           >
-            Marcar entregado
+            {{ tx('Marcar entregado') }}
           </button>
-          <button type="button" class="btn btn-secundario" @click="volver">Volver a encargos</button>
+          <button type="button" class="btn btn-secundario" @click="volver">{{ tx('Volver a encargos') }}</button>
         </div>
       </div>
     </template>

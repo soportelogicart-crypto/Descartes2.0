@@ -3,8 +3,8 @@ import { useAuthStore } from '@/stores/auth'
 import { MODULO_PADRE } from '@/config/modulo-padre'
 import { modoLocal } from '@/offline/estadoConexion'
 
-/** Sin conexión solo funciona el TPV y la consulta de los catálogos copiados. */
-const MODULOS_SIN_CONEXION = new Set(['tpv'])
+/** Sin conexión funciona el TPV, las mesas del restaurante y la consulta de los catálogos copiados. */
+const MODULOS_SIN_CONEXION = new Set(['tpv', 'restaurante'])
 /** Solo lectura: estos catálogos sí están en la copia local. */
 const CONSULTA_LOCAL = new Set([
   'articulos',

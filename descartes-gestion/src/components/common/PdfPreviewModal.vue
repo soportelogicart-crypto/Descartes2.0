@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 defineProps<{
   open: boolean
   url: string | null
@@ -17,8 +18,8 @@ const emit = defineEmits<{
         <header class="pdf-head">
           <h3>{{ titulo || 'Previsualización PDF' }}</h3>
           <div class="pdf-actions">
-            <a class="btn" :href="url" target="_blank" rel="noopener">Abrir en pestaña</a>
-            <button type="button" class="btn primary" @click="emit('cerrar')">Cerrar</button>
+            <a class="btn" :href="url" target="_blank" rel="noopener">{{ tx('Abrir en pestaña') }}</a>
+            <button type="button" class="btn primary" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
           </div>
         </header>
         <iframe class="pdf-frame" :src="url" title="Previsualización PDF" />

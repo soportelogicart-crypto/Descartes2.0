@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -30,7 +31,7 @@ defineEmits<{
       <button
         type="button"
         class="btn-lupa"
-        title="Buscar"
+        :title="tx('Buscar')"
         @click.stop.prevent="$emit('buscar')"
       >
         <ToolIcon name="buscar" />

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -193,25 +194,25 @@ async function onEliminar() {
     <div class="modal">
       <header class="modal-header">
         <h3>Contactos — {{ proveedorCodigo }}</h3>
-        <button type="button" class="btn" @click="emit('cerrar')">Salir</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ tx('Salir') }}</button>
       </header>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ tx('Cargando...') }}</p>
 
       <div v-else class="body">
         <section class="lista">
           <div class="lista-header">
-            <h4>Existentes</h4>
-            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">Nuevo</button>
+            <h4>{{ tx('Existentes') }}</h4>
+            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">{{ tx('Nuevo') }}</button>
           </div>
           <table class="grid">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Departamento</th>
-                <th>Telefono</th>
-                <th>E-mail</th>
+                <th>{{ tx('Nombre') }}</th>
+                <th>{{ tx('Departamento') }}</th>
+                <th>{{ tx('Telefono') }}</th>
+                <th>{{ tx('E-mail') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -227,7 +228,7 @@ async function onEliminar() {
                 <td>{{ item.email }}</td>
               </tr>
               <tr v-if="items.length === 0">
-                <td colspan="4">Sin contactos</td>
+                <td colspan="4">{{ tx('Sin contactos') }}</td>
               </tr>
             </tbody>
           </table>
@@ -237,38 +238,38 @@ async function onEliminar() {
           <h4>{{ esNueva || !seleccion ? 'Nuevo contacto' : 'Editar contacto' }}</h4>
           <div class="fields">
             <label>
-              Departamento
+              {{ tx('Departamento') }}
               <input v-model="form.departamento" maxlength="30" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Nombre
+              {{ tx('Nombre') }}
               <input v-model="form.nombre" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label class="span-2">
-              E-mail
+              {{ tx('E-mail') }}
               <input v-model="form.email" type="email" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Telefono
+              {{ tx('Telefono') }}
               <input v-model="form.telefono" maxlength="15" :disabled="!puedeEscribir" />
             </label>
             <label class="span-2">
-              Observaciones
+              {{ tx('Observaciones') }}
               <input v-model="form.observaciones" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label class="check">
               <input v-model="form.facturas" type="checkbox" :disabled="!puedeEscribir" />
-              <span>Facturas</span>
+              <span>{{ tx('Facturas') }}</span>
             </label>
             <label class="check">
               <input v-model="form.comercial" type="checkbox" :disabled="!puedeEscribir" />
-              <span>Comercial</span>
+              <span>{{ tx('Comercial') }}</span>
             </label>
           </div>
 
           <div v-if="puedeEscribir" class="acciones">
             <button type="button" class="btn btn-primary" :disabled="!puedeGuardar" @click="onGuardar">
-              Guardar
+              {{ tx('Guardar') }}
             </button>
             <button
               type="button"
@@ -276,7 +277,7 @@ async function onEliminar() {
               :disabled="!seleccion || esNueva || saving"
               @click="onEliminar"
             >
-              Eliminar
+              {{ tx('Eliminar') }}
             </button>
           </div>
         </section>

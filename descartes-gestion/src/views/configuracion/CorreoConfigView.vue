@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
@@ -93,8 +94,8 @@ async function guardar() {
   <section class="correo-config">
     <form @submit.prevent="guardar">
       <div class="toolbar">
-        <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
-        <span class="toolbar-titulo">Correo</span>
+        <RouterLink to="/configuracion" class="volver">{{ tx('← Configuración') }}</RouterLink>
+        <span class="toolbar-titulo">{{ tx('Correo') }}</span>
         <div class="toolbar-spacer"></div>
         <button type="button" class="tool-btn" :disabled="cargando || guardando || probando" @click="probar">
           {{ probando ? 'Comprobando…' : 'Probar envío' }}
@@ -112,7 +113,7 @@ async function guardar() {
 
       <div class="tab-form">
         <section class="section">
-          <h3>Uso</h3>
+          <h3>{{ tx('Uso') }}</h3>
           <label class="field checkbox">
             <input v-model="form.activo" type="checkbox" :disabled="cargando" />
             <span>Usar esta cuenta al enviar facturas y documentos</span>
@@ -120,14 +121,14 @@ async function guardar() {
         </section>
 
         <section class="section">
-          <h3>Servidor</h3>
+          <h3>{{ tx('Servidor') }}</h3>
           <div class="fields cols-4">
             <label class="field span-2">
-              <span class="label">Servidor</span>
+              <span class="label">{{ tx('Servidor') }}</span>
               <input v-model="form.servidor" maxlength="200" :disabled="cargando" />
             </label>
             <label class="field">
-              <span class="label">Puerto</span>
+              <span class="label">{{ tx('Puerto') }}</span>
               <input v-model.number="form.puerto" type="number" min="1" max="65535" :disabled="cargando" />
             </label>
           </div>
@@ -144,14 +145,14 @@ async function guardar() {
         </section>
 
         <section class="section">
-          <h3>Cuenta</h3>
+          <h3>{{ tx('Cuenta') }}</h3>
           <div class="fields cols-2">
             <label class="field">
-              <span class="label">Usuario</span>
+              <span class="label">{{ tx('Usuario') }}</span>
               <input v-model="form.usuarioSmtp" maxlength="200" autocomplete="off" :disabled="cargando" />
             </label>
             <label class="field">
-              <span class="label">Contraseña</span>
+              <span class="label">{{ tx('Contraseña') }}</span>
               <input
                 v-model="clave"
                 type="password"
@@ -162,15 +163,15 @@ async function guardar() {
               />
             </label>
             <label class="field">
-              <span class="label">Nombre del remitente</span>
+              <span class="label">{{ tx('Nombre del remitente') }}</span>
               <input v-model="form.nombreRemitente" maxlength="200" :disabled="cargando" />
             </label>
             <label class="field">
-              <span class="label">Email del remitente</span>
+              <span class="label">{{ tx('Email del remitente') }}</span>
               <input v-model="form.emailRemitente" type="email" maxlength="200" :disabled="cargando" />
             </label>
             <label class="field span-2">
-              <span class="label">Copia (CC)</span>
+              <span class="label">{{ tx('Copia (CC)') }}</span>
               <input v-model="form.copia" type="email" maxlength="200" :disabled="cargando" />
             </label>
           </div>

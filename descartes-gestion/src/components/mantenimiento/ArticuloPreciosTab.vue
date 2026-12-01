@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { ref, watch } from 'vue'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 
@@ -51,15 +52,15 @@ function onChange() {
 <template>
   <section class="precios-tab">
     <header>
-      <h3>Precios escalonados</h3>
-      <button v-if="!readonly" type="button" @click="anadir">Anadir tramo</button>
+      <h3>{{ tx('Precios escalonados') }}</h3>
+      <button v-if="!readonly" type="button" @click="anadir">{{ tx('Anadir tramo') }}</button>
     </header>
     <p class="hint">Precio base en el formulario principal (Precio venta). Tramos adicionales por cantidad minima.</p>
     <table v-if="filas.length">
       <thead>
         <tr>
-          <th>Desde cantidad</th>
-          <th>Precio</th>
+          <th>{{ tx('Desde cantidad') }}</th>
+          <th>{{ tx('Precio') }}</th>
           <th v-if="!readonly" />
         </tr>
       </thead>
@@ -82,7 +83,7 @@ function onChange() {
             />
           </td>
           <td v-if="!readonly">
-            <button type="button" @click="quitar(index)">Quitar</button>
+            <button type="button" @click="quitar(index)">{{ tx('Quitar') }}</button>
           </td>
         </tr>
       </tbody>

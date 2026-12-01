@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { puenteOffline, useEstadoConexion } from '@/offline/estadoConexion'
@@ -109,7 +110,7 @@ function importe(n: number) {
   <div v-if="banda" class="banda" :class="banda.clase" role="status">
     <span class="banda__texto">{{ banda.texto }}</span>
     <button v-if="estado.pendientes > 0 || estado.errores > 0" type="button" class="banda__btn" @click="abrirPanel">
-      Ventas pendientes
+      {{ tx('Ventas pendientes') }}
     </button>
   </div>
 
@@ -137,24 +138,24 @@ function importe(n: number) {
         El reloj de este equipo no coincide con el del servidor. Revise la fecha y la hora.
       </p>
       <div class="modal__acciones">
-        <button type="button" class="btn" @click="cerrarModalCorte">Entendido</button>
-        <button type="button" class="btn btn--primario" @click="irAlTpv">Ir al TPV</button>
+        <button type="button" class="btn" @click="cerrarModalCorte">{{ tx('Entendido') }}</button>
+        <button type="button" class="btn btn--primario" @click="irAlTpv">{{ tx('Ir al TPV') }}</button>
       </div>
     </div>
   </div>
 
   <div v-if="panelAbierto" class="modal-fondo" @click.self="panelAbierto = false">
     <div class="modal modal--ancho" role="dialog" aria-labelledby="pend-titulo">
-      <h2 id="pend-titulo">Ventas pendientes de enviar</h2>
-      <p v-if="cargando">Cargando…</p>
+      <h2 id="pend-titulo">{{ tx('Ventas pendientes de enviar') }}</h2>
+      <p v-if="cargando">{{ tx('Cargando…') }}</p>
       <p v-else-if="pendientes.length === 0">No hay ventas sin conexión.</p>
       <table v-else class="tabla">
         <thead>
           <tr>
-            <th>Número</th>
-            <th>Fecha</th>
-            <th class="num">Importe</th>
-            <th>Estado</th>
+            <th>{{ tx('Número') }}</th>
+            <th>{{ tx('Fecha') }}</th>
+            <th class="num">{{ tx('Importe') }}</th>
+            <th>{{ tx('Estado') }}</th>
             <th />
           </tr>
         </thead>
@@ -171,7 +172,7 @@ function importe(n: number) {
             </td>
             <td>
               <button v-if="v.estado !== 'enviada'" type="button" class="btn btn--peque" @click="reintentar(v.uuid)">
-                Reintentar
+                {{ tx('Reintentar') }}
               </button>
             </td>
           </tr>
@@ -179,9 +180,9 @@ function importe(n: number) {
       </table>
       <p v-if="mensajePanel" class="modal__nota">{{ mensajePanel }}</p>
       <div class="modal__acciones">
-        <button type="button" class="btn" @click="exportar">Exportar</button>
-        <button type="button" class="btn" @click="reintentar()">Reintentar todas</button>
-        <button type="button" class="btn btn--primario" @click="panelAbierto = false">Cerrar</button>
+        <button type="button" class="btn" @click="exportar">{{ tx('Exportar') }}</button>
+        <button type="button" class="btn" @click="reintentar()">{{ tx('Reintentar todas') }}</button>
+        <button type="button" class="btn btn--primario" @click="panelAbierto = false">{{ tx('Cerrar') }}</button>
       </div>
     </div>
   </div>

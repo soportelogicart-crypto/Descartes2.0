@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { extractApiError, useMantenimiento } from '@/composables/useMantenimiento'
@@ -366,7 +367,7 @@ async function onUltimo() {
 
 <template>
   <section class="actividades-view">
-    <h2>Actividades</h2>
+    <h2>{{ tx('Actividades') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver actividades.</p>
 
@@ -385,7 +386,7 @@ async function onUltimo() {
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
             <ToolIcon name="nuevo" />
-            <span>Nuevo</span>
+            <span>{{ tx('Nuevo') }}</span>
           </button>
           <button
             type="button"
@@ -393,7 +394,7 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            Ficha
+            {{ tx('Ficha') }}
           </button>
           <div class="toolbar-spacer"></div>
           <button
@@ -404,7 +405,7 @@ async function onUltimo() {
             @click="solicitarEliminar"
           >
             <ToolIcon name="borrar" />
-            <span>Eliminar</span>
+            <span>{{ tx('Eliminar') }}</span>
           </button>
         </div>
 
@@ -421,21 +422,21 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Filtra por <strong>Codigo</strong>, <strong>Descripcion</strong> y <strong>Centro coste</strong> escribiendo
-          bajo cada columna. Doble clic o <strong>Ficha</strong> abre el detalle.
+          {{ tx('Filtra por') }} <strong>{{ tx('Codigo') }}</strong>, <strong>{{ tx('Descripcion') }}</strong> y <strong>{{ tx('Centro coste') }}</strong> escribiendo
+          bajo cada columna. Doble clic o <strong>{{ tx('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">Volver a la rejilla</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('Volver a la rejilla') }}</button>
 
           <div class="toolbar ficha-toolbar">
             <div class="toolbar-group">
               <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" @click="onNuevo">
                 <ToolIcon name="nuevo" />
-                <span>Nuevo</span>
+                <span>{{ tx('Nuevo') }}</span>
               </button>
               <button
                 type="button"
@@ -444,7 +445,7 @@ async function onUltimo() {
                 @click="onModificar"
               >
                 <ToolIcon name="modificar" />
-                <span>Modificar</span>
+                <span>{{ tx('Modificar') }}</span>
               </button>
               <button
                 type="button"
@@ -453,11 +454,11 @@ async function onUltimo() {
                 @click="onBorrarFicha"
               >
                 <ToolIcon name="borrar" />
-                <span>Borrar</span>
+                <span>{{ tx('Borrar') }}</span>
               </button>
               <button type="button" class="tool-btn" :disabled="loading" @click="volverAlGrid">
                 <ToolIcon name="buscar" />
-                <span>Buscar</span>
+                <span>{{ tx('Buscar') }}</span>
               </button>
             </div>
 
@@ -495,7 +496,7 @@ async function onUltimo() {
                 :disabled="loading || !puedeGuardarFicha"
                 @click="onGuardarFicha"
               >
-                Guardar
+                {{ tx('Guardar') }}
               </button>
               <button
                 v-if="modoEdicion || esNuevo"
@@ -504,7 +505,7 @@ async function onUltimo() {
                 :disabled="loading"
                 @click="onCancelarFicha"
               >
-                Cancelar
+                {{ tx('Cancelar') }}
               </button>
             </div>
           </div>
@@ -512,7 +513,7 @@ async function onUltimo() {
 
         <div class="ficha-header">
           <label :class="{ 'campo-invalido': camposInvalidos.includes('codigo') }">
-            Codigo *
+            {{ tx('Codigo *') }}
             <input
               ref="codigoInput"
               v-model="ficha.codigo"
@@ -526,7 +527,7 @@ async function onUltimo() {
             class="descripcion-input"
             :class="{ 'campo-invalido': camposInvalidos.includes('descripcion') }"
           >
-            Descripcion *
+            {{ tx('Descripcion *') }}
             <input
               v-model="ficha.descripcion"
               data-field-key="descripcion"
@@ -537,10 +538,10 @@ async function onUltimo() {
         </div>
 
         <fieldset class="form-section">
-          <legend>Centro de coste</legend>
+          <legend>{{ tx('Centro de coste') }}</legend>
           <div class="section-grid centro-coste-grid">
             <label class="field">
-              <span class="field-label">Codigo centro coste</span>
+              <span class="field-label">{{ tx('Codigo centro coste') }}</span>
               <EntidadLookupField
                 :model-value="(ficha.codigoCentroCoste as string) ?? null"
                 entidad="centros-coste"
@@ -552,7 +553,7 @@ async function onUltimo() {
               />
             </label>
             <label class="field">
-              <span class="field-label">Descripcion centro coste</span>
+              <span class="field-label">{{ tx('Descripcion centro coste') }}</span>
               <input
                 v-model="ficha.descripcionCentroCoste"
                 type="text"

@@ -190,6 +190,9 @@ export function ventaAPreviewDatos(
     const art = String(l.articulo ?? '').trim()
     if (art === '') continue
     if (art.toUpperCase() === 'NO') {
+      // En una mesa del restaurante las líneas «NO» son apartados para cocina (ENTRANTES, PRIMEROS…):
+      // no van al ticket del cliente.
+      if (Number(venta.mesa) > 0) continue
       const nota = String(l.descripcion ?? '').trim()
       if (nota) {
         lineas.push({

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
-import { buscarArticulosTpv, resolverArticuloTpv } from '@/api/tpv'
+import { buscarArticulosTpv, buscarClasificacionTpv, resolverArticuloTpv } from '@/api/tpv'
 import TpvTecladoNumerico from '@/components/tpv/TpvTecladoNumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
 import {
@@ -12,6 +13,7 @@ import type {
   TpvArticuloPrecio,
   TpvBoton,
   TpvBotonAsignacion,
+  TpvClasificacion,
   TpvZonaTeclado,
 } from '@/types/tpv'
 
@@ -42,9 +44,16 @@ const PALETA = [
   '#3b82f6', '#6366f1', '#a855f7', '#ec4899',
 ]
 
-type Tipo = 'articulo' | 'grupo' | 'texto'
+/** `grupo` es un grupo manual (otra página de botones); familia y subfamilia se rellenan solas con sus productos. */
+type Tipo = 'articulo' | 'grupo' | 'texto' | 'familia' | 'subfamilia'
 
 const tipo = ref<Tipo>('articulo')
+
+/** Familia o subfamilia elegida y lista de resultados de su búsqueda. */
+const clasificacionElegida = ref<TpvClasificacion | null>(null)
+const clasificacionResultados = ref<TpvClasificacion[]>([])
+const clasificacionTexto = ref('')
+const buscandoClasificacion = ref(false)
 const codigo = ref('')
 const texto = ref('')
 const etiquetas = ref<[string, string, string]>(['', '', ''])
@@ -80,11 +89,24 @@ watch(
     if (!open) return
     const b = props.boton
     tipo.value =
-      b?.tipo === 'grupo' || b?.tipo === 'grupoVuelta'
-        ? 'grupo'
-        : b?.tipo === 'texto'
-          ? 'texto'
-          : 'articulo'
+      b?.asignacion === 'familia' || b?.asignacion === 'subfamilia'
+        ? b.asignacion
+        : b?.tipo === 'grupo' || b?.tipo === 'grupoVuelta'
+          ? 'grupo'
+          : b?.tipo === 'texto'
+            ? 'texto'
+            : 'articulo'
+    clasificacionElegida.value =
+      b?.asignacion && b.codigoAsignado
+        ? {
+            codigo: b.codigoAsignado,
+            descripcion: [b.etiqueta1, b.etiqueta2, b.etiqueta3].filter(Boolean).join(' '),
+            familiaCodigo: '',
+            familiaDescripcion: '',
+          }
+        : null
+    clasificacionResultados.value = []
+    clasificacionTexto.value = ''
     codigo.value = b?.articulo ?? ''
     texto.value = b?.texto ?? ''
     etiquetas.value = [b?.etiqueta1 ?? '', b?.etiqueta2 ?? '', b?.etiqueta3 ?? '']
@@ -164,6 +186,49 @@ async function buscarArticulo() {
   }
 }
 
+const esClasificacion = computed(() => tipo.value === 'familia' || tipo.value === 'subfamilia')
+const nombreClasificacion = computed(() => (tipo.value === 'familia' ? 'familia' : 'subfamilia'))
+
+/** Cambia el tipo de tecla; al pasar a familia o subfamilia se muestran las primeras para elegir. */
+function elegirTipo(t: Tipo) {
+  if (tipo.value === t) return
+  tipo.value = t
+  error.value = null
+  clasificacionResultados.value = []
+  clasificacionTexto.value = ''
+  // Una familia elegida para otra clase de tecla no vale para esta.
+  if (t === 'familia' || t === 'subfamilia') {
+    if (props.boton?.asignacion !== t) clasificacionElegida.value = null
+    void buscarClasificacion()
+  }
+}
+
+async function buscarClasificacion() {
+  if (!esClasificacion.value) return
+  buscandoClasificacion.value = true
+  error.value = null
+  try {
+    clasificacionResultados.value = await buscarClasificacionTpv(
+      tipo.value as 'familia' | 'subfamilia',
+      clasificacionTexto.value.trim(),
+      60
+    )
+    if (!clasificacionResultados.value.length) {
+      error.value = `Ninguna ${nombreClasificacion.value} coincide con "${clasificacionTexto.value.trim()}"`
+    }
+  } catch (e: unknown) {
+    error.value = extractApiError(e, `No se pudo buscar la ${nombreClasificacion.value}`)
+  } finally {
+    buscandoClasificacion.value = false
+  }
+}
+
+function elegirClasificacion(c: TpvClasificacion) {
+  clasificacionElegida.value = c
+  clasificacionResultados.value = []
+  etiquetas.value = repartirEtiquetas(c.descripcion || c.codigo)
+}
+
 function elegirArticulo(articulo: TpvArticuloPrecio) {
   codigo.value = articulo.codigo
   etiquetas.value = repartirEtiquetas(articulo.descripcion)
@@ -209,14 +274,10 @@ async function elegirImagen() {
   icono.value = r.ruta
 }
 
-const vistaPrevia = computed(() => {
-  const img = imagenTeclado(icono.value)
-  return {
-    backgroundColor: colorFondo.value ?? undefined,
-    color: colorTexto.value ?? undefined,
-    backgroundImage: img ? `url("${img}")` : undefined,
-  }
-})
+const vistaPrevia = computed(() => ({
+  backgroundColor: colorFondo.value ?? undefined,
+  color: colorTexto.value ?? undefined,
+}))
 
 function asignacionBase(t: TpvBotonAsignacion['tipo']): TpvBotonAsignacion {
   return {
@@ -232,12 +293,24 @@ function asignacionBase(t: TpvBotonAsignacion['tipo']): TpvBotonAsignacion {
 
 async function confirmar() {
   error.value = null
-  if (esGrupoColumna.value || tipo.value === 'grupo') {
+  if ((esGrupoColumna.value && tipo.value !== 'familia') || tipo.value === 'grupo') {
     if (sinEtiquetas() && !icono.value) {
       error.value = 'Escriba el nombre del grupo o elija una imagen'
       return
     }
     emit('guardar', asignacionBase('grupo'))
+    return
+  }
+
+  if (esClasificacion.value) {
+    const c = clasificacionElegida.value
+    if (!c) {
+      error.value = `Elija la ${nombreClasificacion.value} de la lista`
+      return
+    }
+    if (sinEtiquetas()) etiquetas.value = repartirEtiquetas(c.descripcion || c.codigo)
+    const base = asignacionBase(tipo.value === 'familia' ? 'familia' : 'subfamilia')
+    emit('guardar', tipo.value === 'familia' ? { ...base, familia: c.codigo } : { ...base, subfamilia: c.codigo })
     return
   }
 
@@ -281,40 +354,104 @@ async function confirmar() {
         <header class="barra">{{ titulo }}</header>
 
         <div class="cuerpo">
-          <p v-if="esGrupoColumna" class="ayuda">
+          <div v-if="esGrupoColumna" class="tipos">
+            <button type="button" :class="{ activo: tipo === 'grupo' }" @click="elegirTipo('grupo')">
+              {{ tx('GRUPO') }}
+            </button>
+            <button
+              type="button"
+              :class="{ activo: tipo === 'familia' }"
+              title="Muestra los productos de una familia, siempre al día"
+              @click="elegirTipo('familia')"
+            >
+              {{ tx('FAMILIA') }}
+            </button>
+          </div>
+
+          <p v-if="esGrupoColumna && tipo !== 'familia'" class="ayuda">
             Los grupos de la columna izquierda abren su página de 14 botones.
             {{ esNuevo ? 'Al guardar entrará en el grupo para rellenarlo.' : '' }}
           </p>
 
-          <div v-else class="tipos">
-            <button type="button" :class="{ activo: tipo === 'articulo' }" @click="tipo = 'articulo'">
-              ARTÍCULO
+          <div v-else-if="!esGrupoColumna" class="tipos">
+            <button type="button" :class="{ activo: tipo === 'articulo' }" @click="elegirTipo('articulo')">
+              {{ tx('ARTÍCULO') }}
             </button>
             <button
               type="button"
               :class="{ activo: tipo === 'grupo' }"
               :disabled="!puedeTenerGrupos && tipo !== 'grupo'"
-              :title="puedeTenerGrupos ? '' : 'No caben más grupos dentro de este'"
-              @click="tipo = 'grupo'"
+              :title="puedeTenerGrupos ? 'Grupo manual: usted elige sus botones' : 'No caben más grupos dentro de este'"
+              @click="elegirTipo('grupo')"
             >
-              GRUPO
+              {{ tx('GRUPO') }}
             </button>
-            <button type="button" :class="{ activo: tipo === 'texto' }" @click="tipo = 'texto'">
-              TEXTO
+            <button
+              type="button"
+              :class="{ activo: tipo === 'familia' }"
+              title="Muestra los productos de una familia, siempre al día"
+              @click="elegirTipo('familia')"
+            >
+              {{ tx('FAMILIA') }}
+            </button>
+            <button
+              type="button"
+              :class="{ activo: tipo === 'subfamilia' }"
+              title="Muestra los productos de una subfamilia, siempre al día"
+              @click="elegirTipo('subfamilia')"
+            >
+              {{ tx('SUBFAMILIA') }}
+            </button>
+            <button type="button" :class="{ activo: tipo === 'texto' }" @click="elegirTipo('texto')">
+              {{ tx('TEXTO') }}
             </button>
           </div>
+
+          <template v-if="esClasificacion">
+            <p class="ayuda">
+              <template v-if="tipo === 'familia'">
+                Al pulsar la tecla salen primero las subfamilias y dentro de cada una sus productos (si solo
+                hay una subfamilia, directamente los productos), ordenados por nombre.
+              </template>
+              <template v-else>Al pulsar la tecla salen los productos de la subfamilia, ordenados por nombre.</template>
+              Si cambian los productos, la tecla se actualiza sola.
+            </p>
+            <div class="visor clasificacion">
+              <template v-if="clasificacionElegida">
+                {{ clasificacionElegida.descripcion || clasificacionElegida.codigo }}
+                <small>({{ clasificacionElegida.codigo }})</small>
+              </template>
+              <template v-else>Elija la {{ nombreClasificacion }}</template>
+            </div>
+            <form class="buscador clasificacion" @submit.prevent="buscarClasificacion">
+              <input v-model="clasificacionTexto" type="text" placeholder="Código o nombre" />
+              <button type="submit" :disabled="buscandoClasificacion">
+                {{ buscandoClasificacion ? '…' : 'BUSCAR' }}
+              </button>
+            </form>
+            <ul v-if="clasificacionResultados.length" class="resultados">
+              <li v-for="c in clasificacionResultados" :key="c.codigo">
+                <button type="button" @click="elegirClasificacion(c)">
+                  <strong>{{ c.descripcion || c.codigo }}</strong>
+                  <small>
+                    {{ c.codigo }}<template v-if="c.familiaDescripcion"> · Familia: {{ c.familiaDescripcion }}</template>
+                  </small>
+                </button>
+              </li>
+            </ul>
+          </template>
 
           <template v-if="!esGrupoColumna && tipo === 'articulo'">
             <div class="visor">{{ codigo || 'Código de artículo' }}</div>
 
             <form class="buscador" @submit.prevent="buscarArticulo">
-              <select v-model="ambitoBusqueda" aria-label="Buscar por">
-                <option value="todos">Todo</option>
-                <option value="articulo">Artículo</option>
-                <option value="macrofamilia">Macrofamilia</option>
-                <option value="familia">Familia</option>
-                <option value="subfamilia">Subfamilia</option>
-                <option value="agrupacion">Agrupación</option>
+              <select v-model="ambitoBusqueda" :aria-label="tx('Buscar por')">
+                <option value="todos">{{ tx('Todo') }}</option>
+                <option value="articulo">{{ tx('Artículo') }}</option>
+                <option value="macrofamilia">{{ tx('Macrofamilia') }}</option>
+                <option value="familia">{{ tx('Familia') }}</option>
+                <option value="subfamilia">{{ tx('Subfamilia') }}</option>
+                <option value="agrupacion">{{ tx('Agrupación') }}</option>
               </select>
               <input v-model="textoBusqueda" type="text" placeholder="Código o descripción" />
               <button type="submit" :disabled="buscando || !textoBusqueda.trim()">
@@ -343,24 +480,24 @@ async function confirmar() {
 
             <label class="check">
               <input v-model="pedirPrecio" type="checkbox" />
-              Pedir el precio cada vez que se pulse
+              {{ tx('Pedir el precio cada vez que se pulse') }}
             </label>
           </template>
 
           <template v-else-if="!esGrupoColumna && tipo === 'texto'">
             <label>
-              Texto que se añade al ticket
+              {{ tx('Texto que se añade al ticket') }}
               <input v-model="texto" type="text" :maxlength="LARGO_TEXTO" placeholder="Ej.: SIN SAL" />
             </label>
           </template>
 
-          <p v-else-if="!esGrupoColumna" class="ayuda">
+          <p v-else-if="!esGrupoColumna && tipo === 'grupo'" class="ayuda">
             Un grupo es otra página de 14 botones. {{ esNuevo ? 'Al guardar entrará en él para rellenarlo.' : '' }}
           </p>
 
           <div class="disenyo">
             <div class="etiquetas">
-              <span class="titulo-campo">Texto del botón (3 líneas)</span>
+              <span class="titulo-campo">{{ tx('Texto del botón (3 líneas)') }}</span>
               <input
                 v-for="i in 3"
                 :key="i"
@@ -371,15 +508,20 @@ async function confirmar() {
               />
             </div>
             <div class="previa-caja">
-              <span class="titulo-campo">Así se verá</span>
-              <div class="previa" :style="vistaPrevia">
-                <span v-for="(l, i) in etiquetas.filter((x) => x.trim())" :key="i">{{ l }}</span>
+              <span class="titulo-campo">{{ tx('Así se verá') }}</span>
+              <div class="previa" :class="{ 'con-imagen': !!imagenTeclado(icono) }" :style="vistaPrevia">
+                <span v-if="imagenTeclado(icono)" class="previa-icono">
+                  <img :src="imagenTeclado(icono)" alt="" draggable="false" />
+                </span>
+                <span class="previa-textos">
+                  <span v-for="(l, i) in etiquetas.filter((x) => x.trim())" :key="i">{{ l }}</span>
+                </span>
               </div>
             </div>
           </div>
 
           <div>
-            <span class="titulo-campo">Color</span>
+            <span class="titulo-campo">{{ tx('Color') }}</span>
             <div class="paleta">
               <button
                 type="button"
@@ -402,7 +544,7 @@ async function confirmar() {
               ></button>
             </div>
             <div v-if="colorFondo" class="texto-color">
-              <span>Letra:</span>
+              <span>{{ tx('Letra:') }}</span>
               <button type="button" :class="{ activo: colorTexto === '#000000' }" @click="colorTexto = '#000000'">
                 NEGRA
               </button>
@@ -413,11 +555,11 @@ async function confirmar() {
           </div>
 
           <div>
-            <span class="titulo-campo">Imagen</span>
+            <span class="titulo-campo">{{ tx('Imagen') }}</span>
             <div class="imagen">
               <template v-if="conImagenes">
                 <button type="button" @click="elegirImagen">ELEGIR IMAGEN…</button>
-                <button v-if="icono" type="button" @click="icono = null">QUITAR</button>
+                <button v-if="icono" type="button" @click="icono = null">{{ tx('QUITAR') }}</button>
               </template>
               <small v-else>Las imágenes solo se ven en la aplicación de escritorio de la caja.</small>
               <small v-if="icono" class="ruta" :title="icono">{{ icono }}</small>
@@ -429,8 +571,8 @@ async function confirmar() {
 
         <div v-if="avisoBorrar" class="confirma">
           <p>{{ avisoBorrar }}</p>
-          <button type="button" class="borrar" @click="emit('borrar', true)">ELIMINAR GRUPO Y BOTONES</button>
-          <button type="button" @click="emit('cancelar')">CANCELAR</button>
+          <button type="button" class="borrar" @click="emit('borrar', true)">{{ tx('ELIMINAR GRUPO Y BOTONES') }}</button>
+          <button type="button" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
         </div>
 
         <footer class="pie">
@@ -442,7 +584,7 @@ async function confirmar() {
               :disabled="resolviendo"
               @click="emit('borrar', false)"
             >
-              ELIMINAR
+              {{ tx('ELIMINAR') }}
             </button>
             <button
               v-if="!esNuevo"
@@ -451,11 +593,11 @@ async function confirmar() {
               title="Después toque la casilla a la que lo quiere llevar"
               @click="emit('mover')"
             >
-              MOVER
+              {{ tx('MOVER') }}
             </button>
           </div>
           <button type="button" :disabled="resolviendo" @click="emit('cancelar')">
-            CANCELAR
+            {{ tx('CANCELAR') }}
           </button>
           <button type="button" class="guardar" :disabled="resolviendo" @click="confirmar">
             {{ resolviendo ? 'BUSCANDO…' : 'GUARDAR' }}
@@ -556,6 +698,20 @@ button.activo {
   gap: 4px;
 }
 
+.buscador.clasificacion {
+  grid-template-columns: 1fr auto;
+}
+
+.visor.clasificacion {
+  font-size: 1.05rem;
+  text-align: left;
+}
+
+.visor.clasificacion small {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
 .resultados {
   display: grid;
   gap: 3px;
@@ -651,9 +807,6 @@ select:focus {
   height: 7.6rem;
   padding: 0.3rem;
   background-color: #f8fafc;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   color: #1e293b;
@@ -661,6 +814,45 @@ select:focus {
   font-weight: 600;
   text-align: center;
   overflow: hidden;
+}
+
+.previa-textos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Igual que en el teclado: miniatura tipo icono a la izquierda y el texto a continuación. */
+.previa.con-imagen {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding-left: 0.4rem;
+}
+
+.previa-icono {
+  position: relative;
+  flex: 0 0 3.2rem;
+  align-self: stretch;
+  margin: 0.2rem 0;
+}
+
+.previa-icono img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.previa.con-imagen .previa-textos {
+  flex: 1 1 auto;
+  align-items: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .paleta {

@@ -6,9 +6,11 @@
 const db = require('./db')
 const sesionLocal = require('./sesion-local')
 const ventas = require('./ventas-local')
+const restaurante = require('./restaurante-local')
 const { CLIENTE_RAPIDO, normalizar, descuentoLinea, claveCache, leerJson } = require('./calculo')
 
-const NO_DISPONIBLE = 'No disponible sin conexión. Sin conexión solo se pueden consultar clientes y artículos y vender en el TPV.'
+const NO_DISPONIBLE =
+  'No disponible sin conexión. Sin conexión solo se pueden consultar clientes y artículos, vender en el TPV y trabajar con las mesas.'
 
 function ok(data, status = 200) {
   return { status, data }
@@ -432,6 +434,9 @@ function authMe() {
   return error(401, 'Sesión no iniciada', 'NO_AUTENTICADO')
 }
 
+/** Cuenta de mesa del servidor (tipo A): se guarda al abrirla con conexión para poder seguir con ella sin red. */
+const RE_CUENTA_SERVIDOR = /^\/api\/ventas\/albaranes\/[^/]+\/A\/\d+$/
+
 const RE_VENTA = /^\/api\/(?:ventas\/albaranes|tpv\/ventas)\/([^/]+)\/([^/]+)\/(-?\d+)(\/[a-z-]+)?$/
 
 /**
@@ -500,6 +505,9 @@ function manejar(req) {
     if (path === '/api/ventas/descuento-oferta' && method === 'GET') return descuentoOferta(query)
     if (path === '/api/tpv/tickets-en-espera' && method === 'GET') return ok({ items: [] })
     if (path === '/api/tpv/ventas' && method === 'GET') return ok({ items: [], total: 0 })
+    if (path.startsWith('/api/restaurante/')) {
+      return restaurante.manejar(method, path, query, body) ?? error(503, NO_DISPONIBLE)
+    }
     if (path === '/api/ventas/albaranes/reservar' && method === 'POST') return ok(ventas.reservar(body))
     if (path === '/api/ventas/albaranes' && method === 'POST') return ok(ventas.crear(body))
 
@@ -553,11 +561,32 @@ function guardarCache(req) {
     if (req.data?.usuario) sesionLocal.adoptar(req.data.usuario, req.data.permisos)
     return false
   }
-  if (!PREFIJOS_CACHE.some((p) => path.startsWith(p))) return false
+  const esMapa = path === '/api/restaurante/mapa'
+  const esCuentaMesa = RE_CUENTA_SERVIDOR.test(path)
+  if (!esMapa && !esCuentaMesa && !PREFIJOS_CACHE.some((p) => path.startsWith(p))) return false
   let data = req.data ?? null
   if (typeof data === 'string') {
     const leido = leerJson(data)
     if (leido && typeof leido === 'object') data = leido
+  }
+  if (esMapa) {
+    const empresa = req.params?.empresa ?? new URL(String(req.url || ''), 'http://local').searchParams.get('empresa')
+    return restaurante.recordarMapa(empresa, data)
+  }
+  if (esCuentaMesa) {
+    // Solo las cuentas de mesa abiertas: son las que se pueden seguir usando sin conexión.
+    if (!data || !(Number(data.mesa) > 0) || data.offline) return false
+    const clave = claveCache(path, {})
+    const texto = JSON.stringify(data)
+    const previa = db.fila('SELECT datos FROM cache WHERE clave = ?', [clave])
+    if (previa && previa.datos === texto) return false
+    db.ejecutar('INSERT OR REPLACE INTO cache (clave, datos, guardado) VALUES (?, ?, ?)', [
+      clave,
+      texto,
+      new Date().toISOString(),
+    ])
+    db.guardar()
+    return true
   }
   const texto = JSON.stringify(data)
   if (texto.length > MAX_BYTES_CACHE) return false

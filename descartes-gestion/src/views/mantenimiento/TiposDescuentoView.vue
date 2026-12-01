@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -486,7 +487,7 @@ async function onGuardar() {
 
 <template>
   <section class="tipos-descuento-view">
-    <h2>Tipo descuento</h2>
+    <h2>{{ tx('Tipo descuento') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver tipos de descuento.</p>
 
@@ -504,10 +505,10 @@ async function onGuardar() {
               @aviso="mensaje = $event"
             />
             <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-              Nuevo
+              {{ tx('Nuevo') }}
             </button>
             <button type="button" class="tool-btn" :disabled="!puedeAbrirFicha" @click="abrirFicha()">
-              Ficha
+              {{ tx('Ficha') }}
             </button>
             <div class="toolbar-spacer"></div>
             <button
@@ -517,7 +518,7 @@ async function onGuardar() {
               :disabled="!puedeMostrarEliminar || loading"
               @click="solicitarEliminar"
             >
-              Borrar
+              {{ tx('Borrar') }}
             </button>
           </div>
 
@@ -538,7 +539,7 @@ async function onGuardar() {
           />
 
           <p class="hint">
-            Doble clic o <strong>Ficha</strong> abre el detalle. La fila
+            Doble clic o <strong>{{ tx('Ficha') }}</strong> abre el detalle. La fila
             <strong>*</strong> crea con Nuevo.
           </p>
         </div>
@@ -547,9 +548,9 @@ async function onGuardar() {
       <template v-else>
         <div class="ficha-panel">
           <div class="sticky-chrome">
-            <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+            <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
             <div class="toolbar">
-              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">Nuevo</button>
+              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">{{ tx('Nuevo') }}</button>
               <button
                 v-if="puedeEditar"
                 type="button"
@@ -557,7 +558,7 @@ async function onGuardar() {
                 :disabled="esNuevo || modoEdicion"
                 @click="onModificar"
               >
-                Modificar
+                {{ tx('Modificar') }}
               </button>
               <button
                 v-if="puedeEliminar"
@@ -566,7 +567,7 @@ async function onGuardar() {
                 :disabled="esNuevo"
                 @click="solicitarEliminar"
               >
-                Borrar
+                {{ tx('Borrar') }}
               </button>
               <div class="toolbar-spacer"></div>
               <button
@@ -576,10 +577,10 @@ async function onGuardar() {
                 :disabled="saving"
                 @click="onGuardar"
               >
-                Guardar
+                {{ tx('Guardar') }}
               </button>
               <button v-if="modoEdicion || esNuevo" type="button" class="tool-btn" @click="onCancelar">
-                Cancelar
+                {{ tx('Cancelar') }}
               </button>
             </div>
           </div>
@@ -587,11 +588,11 @@ async function onGuardar() {
           <div class="ficha">
             <div class="cabecera">
               <label>
-                Tipo descuento
+                {{ tx('Tipo descuento') }}
                 <input v-model="form.tipoDescuento" class="input-clave" maxlength="6" :readonly="soloLectura" />
               </label>
               <label>
-                Tipo
+                {{ tx('Tipo') }}
                 <select v-model="form.tipo" class="input-tipo" :disabled="soloLectura" @change="onTipoChange">
                   <option v-for="tipo in TIPOS" :key="tipo.value" :value="tipo.value">
                     {{ tipo.value }} {{ tipo.label }}
@@ -625,21 +626,21 @@ async function onGuardar() {
             <div class="bloques">
               <div class="col-izquierda">
                 <fieldset class="bloque">
-                  <legend>Periodo oferta</legend>
+                  <legend>{{ tx('Periodo oferta') }}</legend>
                   <div class="fila-campo">
-                    <span>Fecha inicio</span>
+                    <span>{{ tx('Fecha inicio') }}</span>
                     <input v-model="form.fechaInicio" class="input-fecha" type="date" :readonly="soloLectura" />
                   </div>
                   <div class="fila-campo">
-                    <span>Fecha final</span>
+                    <span>{{ tx('Fecha final') }}</span>
                     <input v-model="form.fechaFin" class="input-fecha" type="date" :readonly="soloLectura" />
                   </div>
                 </fieldset>
 
                 <fieldset class="bloque">
-                  <legend>Descuento</legend>
+                  <legend>{{ tx('Descuento') }}</legend>
                   <div class="fila-campo">
-                    <span>% Descuento</span>
+                    <span>{{ tx('% Descuento') }}</span>
                     <DecimalInput
                       v-model="form.descuento"
                       class="input-num"
@@ -650,9 +651,9 @@ async function onGuardar() {
                 </fieldset>
 
                 <fieldset class="bloque">
-                  <legend>Intervalo de importe</legend>
+                  <legend>{{ tx('Intervalo de importe') }}</legend>
                   <div class="fila-campo">
-                    <span>Importe minimo</span>
+                    <span>{{ tx('Importe minimo') }}</span>
                     <DecimalInput
                       v-model="form.importeMinimo"
                       class="input-num"
@@ -661,7 +662,7 @@ async function onGuardar() {
                     />
                   </div>
                   <div class="fila-campo">
-                    <span>Importe maximo</span>
+                    <span>{{ tx('Importe maximo') }}</span>
                     <DecimalInput
                       v-model="form.importeMaximo"
                       class="input-num"
@@ -674,9 +675,9 @@ async function onGuardar() {
 
               <div class="col-derecha">
                 <fieldset class="bloque">
-                  <legend>Regalo</legend>
+                  <legend>{{ tx('Regalo') }}</legend>
                   <label class="campo-apilado">
-                    Articulo regalo
+                    {{ tx('Articulo regalo') }}
                     <EntidadLookupField
                       v-model="form.articuloRegalo"
                       entidad="articulos"
@@ -686,7 +687,7 @@ async function onGuardar() {
                     />
                   </label>
                   <div class="fila-campo">
-                    <span>Cantidad</span>
+                    <span>{{ tx('Cantidad') }}</span>
                     <DecimalInput
                       v-model="form.cantidadRegalo"
                       class="input-num"
@@ -697,12 +698,12 @@ async function onGuardar() {
                   </div>
                   <label class="check">
                     <input v-model="form.controlStock" type="checkbox" :disabled="soloLectura" />
-                    Control de stock
+                    {{ tx('Control de stock') }}
                   </label>
                 </fieldset>
 
                 <fieldset class="bloque">
-                  <legend>Tiendas excluidas</legend>
+                  <legend>{{ tx('Tiendas excluidas') }}</legend>
                   <p v-if="form.tiendas.length === 0" class="sin-tiendas">Ninguna: vale en todas las tiendas.</p>
                   <div v-for="(_tienda, indice) in form.tiendas" :key="indice" class="tienda">
                     <EntidadLookupField
@@ -717,7 +718,7 @@ async function onGuardar() {
                       class="tool-btn"
                       @click="quitarTienda(indice)"
                     >
-                      Quitar
+                      {{ tx('Quitar') }}
                     </button>
                   </div>
                   <button
@@ -727,7 +728,7 @@ async function onGuardar() {
                     :disabled="form.tiendas.length >= MAX_TIENDAS"
                     @click="anadirTienda"
                   >
-                    Añadir tienda
+                    {{ tx('Añadir tienda') }}
                   </button>
                 </fieldset>
               </div>

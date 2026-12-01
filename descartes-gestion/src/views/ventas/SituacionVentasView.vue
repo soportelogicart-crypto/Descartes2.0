@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { onMounted, ref } from 'vue'
 import { obtenerSituacionVentas } from '@/api/ventas'
 import type { SituacionVentasResponse } from '@/types/ventas'
@@ -104,7 +105,7 @@ onMounted(async () => {
 
 <template>
   <section class="situacion-view">
-    <h2>Situación de ventas</h2>
+    <h2>{{ tx('Situación de ventas') }}</h2>
     <p class="hint">
       Los mismos totales del terminal: tickets, facturas, albaranes y efectivo de la sesión.
       Por fechas suma las sesiones que empiezan en ese periodo.
@@ -113,30 +114,30 @@ onMounted(async () => {
 
     <form class="ficha-header" @submit.prevent="buscar">
       <label>
-        Buscar por
+        {{ tx('Buscar por') }}
         <select v-model="modo">
-          <option value="sesion">Sesión</option>
-          <option value="fechas">Fechas</option>
+          <option value="sesion">{{ tx('Sesión') }}</option>
+          <option value="fechas">{{ tx('Fechas') }}</option>
         </select>
       </label>
       <label class="campo-puesto">
-        Puesto
+        {{ tx('Puesto') }}
         <select v-model="form.puesto" :disabled="loadingOpts" @change="onPuesto">
-          <option value="">Todos</option>
+          <option value="">{{ tx('Todos') }}</option>
           <option v-for="p in puestos" :key="p.value" :value="p.value">{{ p.label }}</option>
         </select>
       </label>
       <label v-if="modo === 'sesion'" class="campo-sesion">
-        Sesión
+        {{ tx('Sesión') }}
         <DecimalInput v-model="form.sesion" :empty-as-null="false" :integer="true" :required="true" />
       </label>
       <template v-else>
         <label>
-          Desde
+          {{ tx('Desde') }}
           <input v-model="form.fechaDesde" type="date" required />
         </label>
         <label>
-          Hasta
+          {{ tx('Hasta') }}
           <input v-model="form.fechaHasta" type="date" required />
         </label>
       </template>
@@ -148,17 +149,17 @@ onMounted(async () => {
     <div v-if="data" class="panel">
       <p class="meta">
         <template v-if="data.modo === 'sesion'">
-          <template v-if="data.puesto">Puesto <strong>{{ data.puesto }}</strong></template>
-          <template v-else>Todos los puestos</template>
+          <template v-if="data.puesto">{{ tx('Puesto') }} <strong>{{ data.puesto }}</strong></template>
+          <template v-else>{{ tx('Todos los puestos') }}</template>
           · Sesión <strong>{{ data.sesion }}</strong>
         </template>
         <template v-else>
           Del <strong>{{ fechaCorta(data.fechaDesde) }}</strong> al
           <strong>{{ fechaCorta(data.fechaHasta) }}</strong>
           ·
-          <template v-if="data.puesto">Puesto <strong>{{ data.puesto }}</strong></template>
-          <template v-else>Todos los puestos</template>
-          · <strong>{{ data.sesiones }}</strong> sesiones
+          <template v-if="data.puesto">{{ tx('Puesto') }} <strong>{{ data.puesto }}</strong></template>
+          <template v-else>{{ tx('Todos los puestos') }}</template>
+          · <strong>{{ data.sesiones }}</strong> {{ tx('sesiones') }}
         </template>
       </p>
 
@@ -166,38 +167,38 @@ onMounted(async () => {
         <thead>
           <tr>
             <th></th>
-            <th class="num">Número</th>
-            <th class="num">Importe</th>
+            <th class="num">{{ tx('Número') }}</th>
+            <th class="num">{{ tx('Importe') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th>Tickets</th>
+            <th>{{ tx('Tickets') }}</th>
             <td class="num">{{ data.tickets }}</td>
             <td class="num">{{ euros(data.importeTickets) }}</td>
           </tr>
           <tr>
-            <th>Facturas</th>
+            <th>{{ tx('Facturas') }}</th>
             <td class="num">{{ data.facturas }}</td>
             <td class="num">{{ euros(data.importeFacturas) }}</td>
           </tr>
           <tr class="total">
-            <th>Total</th>
+            <th>{{ tx('Total') }}</th>
             <td class="num">{{ data.totalNumero }}</td>
             <td class="num">{{ euros(data.totalImporte) }}</td>
           </tr>
           <tr>
-            <th>Albaranes</th>
+            <th>{{ tx('Albaranes') }}</th>
             <td class="num">{{ data.albaranes }}</td>
             <td class="num">{{ euros(data.importeAlbaranes) }}</td>
           </tr>
           <tr class="total">
-            <th>Total</th>
+            <th>{{ tx('Total') }}</th>
             <td class="num">{{ data.totalConAlbaranesNumero }}</td>
             <td class="num">{{ euros(data.totalConAlbaranesImporte) }}</td>
           </tr>
           <tr class="efectivo">
-            <th>Efectivo</th>
+            <th>{{ tx('Efectivo') }}</th>
             <td></td>
             <td class="num">{{ euros(data.efectivo) }}</td>
           </tr>
@@ -210,18 +211,18 @@ onMounted(async () => {
 
       <template v-if="data.detalle.length || data.modo === 'fechas'">
         <h3>{{ data.modo === 'fechas' ? 'Sesiones del periodo' : 'Puestos' }}</h3>
-        <p v-if="data.truncado" class="hint">Se muestran las 300 sesiones más recientes.</p>
+        <p v-if="data.truncado" class="hint">{{ tx('Se muestran las 300 sesiones más recientes.') }}</p>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th>Puesto</th>
-                <th>Sesión</th>
-                <th>Inicio</th>
-                <th class="num">Tickets</th>
-                <th class="num">Facturas</th>
-                <th class="num">Albaranes</th>
-                <th class="num">Importe</th>
+                <th>{{ tx('Puesto') }}</th>
+                <th>{{ tx('Sesión') }}</th>
+                <th>{{ tx('Inicio') }}</th>
+                <th class="num">{{ tx('Tickets') }}</th>
+                <th class="num">{{ tx('Facturas') }}</th>
+                <th class="num">{{ tx('Albaranes') }}</th>
+                <th class="num">{{ tx('Importe') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -237,7 +238,7 @@ onMounted(async () => {
                 </td>
               </tr>
               <tr v-if="!data.detalle.length">
-                <td colspan="7">No hay sesiones.</td>
+                <td colspan="7">{{ tx('No hay sesiones.') }}</td>
               </tr>
             </tbody>
           </table>

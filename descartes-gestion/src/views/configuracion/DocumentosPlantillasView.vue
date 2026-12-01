@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import type { DocumentoPlantilla, DocumentoTipo } from '@/config/documentos-plantillas'
@@ -638,7 +639,7 @@ async function confirmarImportar() {
 <template>
   <section class="docs-view">
     <div class="cabecera">
-      <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
+      <RouterLink to="/configuracion" class="volver">{{ tx('← Configuración') }}</RouterLink>
       <div class="cab-row">
         <div>
           <h2>{{ scopeMeta.titulo }}</h2>
@@ -649,13 +650,13 @@ async function confirmarImportar() {
         </div>
         <div class="acciones">
           <button type="button" class="btn" :disabled="guardando || !empresaCodigo" @click="abrirModalImportar">
-            Importar
+            {{ tx('Importar') }}
           </button>
           <button type="button" class="btn" :disabled="!draft || guardando" @click="onExportar">
-            Exportar
+            {{ tx('Exportar') }}
           </button>
           <button type="button" class="btn" :disabled="guardando" @click="abrirModalNueva">
-            Nueva
+            {{ tx('Nueva') }}
           </button>
           <button
             type="button"
@@ -675,14 +676,14 @@ async function confirmarImportar() {
             {{ imprimiendo ? 'Imprimiendo…' : 'Probar ticket' }}
           </button>
           <label v-if="scope === 'tickets' && draft && esPlantillaTicket(draft)" class="imp-prueba">
-            Impresora
+            {{ tx('Impresora') }}
             <select v-model="impresoraPrueba">
               <option disabled value="">— Elegir —</option>
               <option v-for="p in impresorasPrueba" :key="p.name" :value="p.name">{{ p.label }}</option>
             </select>
           </label>
           <button type="button" class="btn" :disabled="!draft || guardando" @click="onResetearEsqueleto">
-            Esqueleto base
+            {{ tx('Esqueleto base') }}
           </button>
           <button
             type="button"
@@ -690,10 +691,10 @@ async function confirmarImportar() {
             :disabled="!actual || actual.activa || guardando"
             @click="onActivar"
           >
-            Activar
+            {{ tx('Activar') }}
           </button>
           <button type="button" class="btn danger" :disabled="!draft || guardando" @click="onEliminar">
-            Eliminar
+            {{ tx('Eliminar') }}
           </button>
           <button type="button" class="btn primary" :disabled="!draft || guardando" @click="onGuardar">
             {{ guardando ? 'Guardando…' : 'Guardar' }}
@@ -703,7 +704,7 @@ async function confirmarImportar() {
       <p v-if="cargando" class="msg">Cargando plantillas del servidor…</p>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
       <p v-if="errorMsg" class="err">{{ errorMsg }}</p>
-      <p v-if="dirty" class="aviso">Cambios sin guardar</p>
+      <p v-if="dirty" class="aviso">{{ tx('Cambios sin guardar') }}</p>
       <p v-if="esqueletoMasReciente" class="aviso">
         Hay un diseño base más reciente (v{{ esqueletoMasReciente }}) para este tipo. Pulse
         «Esqueleto base» y luego «Guardar» para adoptarlo; se perderán los ajustes hechos sobre
@@ -714,7 +715,7 @@ async function confirmarImportar() {
     <div class="layout">
       <aside class="lista">
         <button type="button" class="btn-nueva-lista" :disabled="guardando" @click="abrirModalNueva">
-          ＋ Nueva plantilla
+          {{ tx('＋ Nueva plantilla') }}
         </button>
         <button
           v-for="p in itemsFiltrados"
@@ -742,7 +743,7 @@ async function confirmarImportar() {
         <header class="panel-cab">
           <div class="panel-meta">
             <label class="campo-nombre">
-              <span>Nombre</span>
+              <span>{{ tx('Nombre') }}</span>
               <input
                 v-model="draft.nombre"
                 type="text"
@@ -751,19 +752,19 @@ async function confirmarImportar() {
               />
             </label>
             <label class="campo-desc">
-              <span>Descripción</span>
+              <span>{{ tx('Descripción') }}</span>
               <input
                 v-model="draft.descripcion"
                 type="text"
                 maxlength="250"
-                placeholder="Opcional"
+                :placeholder="tx('Opcional')"
                 @input="marcarDirty"
               />
             </label>
           </div>
           <div class="tabs">
-            <button type="button" :class="{ active: tab === 'diseno' }" @click="tab = 'diseno'">Diseño</button>
-            <button type="button" :class="{ active: tab === 'preview' }" @click="tab = 'preview'">Vista previa</button>
+            <button type="button" :class="{ active: tab === 'diseno' }" @click="tab = 'diseno'">{{ tx('Diseño') }}</button>
+            <button type="button" :class="{ active: tab === 'preview' }" @click="tab = 'preview'">{{ tx('Vista previa') }}</button>
             <button type="button" :class="{ active: tab === 'json' }" @click="tab = 'json'">JSON</button>
           </div>
         </header>
@@ -820,19 +821,19 @@ async function confirmarImportar() {
         <div class="modal-crear">
           <h3>{{ modalTitulo }}</h3>
           <label v-if="modalModo === 'nueva' && !scopeUnicoTipo" class="campo">
-            <span>Tipo</span>
+            <span>{{ tx('Tipo') }}</span>
             <select v-model="modalTipo" @change="onTipoModalChange">
               <option v-for="t in TIPOS" :key="t.value" :value="t.value">{{ t.label }}</option>
             </select>
           </label>
           <p v-else-if="modalModo === 'nueva' && scopeUnicoTipo" class="campo-fijo">
-            Tipo: <strong>{{ etiquetaTipo(modalTipo) }}</strong>
+            {{ tx('Tipo:') }} <strong>{{ etiquetaTipo(modalTipo) }}</strong>
           </p>
           <label
             v-if="modalModo === 'nueva' && modalEsqueletosOpciones.length > 1"
             class="campo"
           >
-            <span>Diseño base</span>
+            <span>{{ tx('Diseño base') }}</span>
             <select v-model="modalEsqueletoId" @change="onEsqueletoModalChange">
               <option v-for="p in modalEsqueletosOpciones" :key="p.id" :value="p.id">
                 {{ p.nombre }}
@@ -840,7 +841,7 @@ async function confirmarImportar() {
             </select>
           </label>
           <label v-if="modalModo === 'nueva' && esTipoEtiqueta(modalTipo)" class="campo">
-            <span>Tamaño</span>
+            <span>{{ tx('Tamaño') }}</span>
             <select v-model="modalTamanoEtiqueta" @change="onTamanoEtiquetaModalChange">
               <option
                 v-for="t in ETIQUETA_TAMANOS_MM"
@@ -852,7 +853,7 @@ async function confirmarImportar() {
             </select>
           </label>
           <label class="campo">
-            <span>Nombre</span>
+            <span>{{ tx('Nombre') }}</span>
             <input
               v-model="modalNombre"
               type="text"
@@ -863,7 +864,7 @@ async function confirmarImportar() {
           </label>
           <p v-if="modalError" class="modal-err">{{ modalError }}</p>
           <footer>
-            <button type="button" class="btn" :disabled="guardando" @click="cerrarModalCrear">Cancelar</button>
+            <button type="button" class="btn" :disabled="guardando" @click="cerrarModalCrear">{{ tx('Cancelar') }}</button>
             <button type="button" class="btn primary" :disabled="guardando" @click="confirmarModalCrear">
               {{ guardando ? 'Creando…' : 'Crear' }}
             </button>
@@ -879,12 +880,12 @@ async function confirmarImportar() {
         @click.self="cerrarModalImportar"
       >
         <div class="modal-crear modal-importar">
-          <h3>Importar plantillas</h3>
+          <h3>{{ tx('Importar plantillas') }}</h3>
           <p class="intro-modal">
             Destino: empresa <strong>{{ empresaCodigo }}</strong> (puesto actual).
           </p>
           <label class="campo">
-            <span>Fichero JSON</span>
+            <span>{{ tx('Fichero JSON') }}</span>
             <input type="file" accept=".json,application/json" @change="onImportFile" />
           </label>
           <ul v-if="importPreview.length" class="import-preview">
@@ -898,12 +899,12 @@ async function confirmarImportar() {
           </p>
           <label v-if="puedeActivarTrasImportar" class="campo-check">
             <input v-model="importActivar" type="checkbox" />
-            Activar tras importar
+            {{ tx('Activar tras importar') }}
           </label>
           <p v-if="importError" class="modal-err">{{ importError }}</p>
           <footer>
             <button type="button" class="btn" :disabled="guardando" @click="cerrarModalImportar">
-              Cancelar
+              {{ tx('Cancelar') }}
             </button>
             <button
               type="button"
@@ -920,7 +921,7 @@ async function confirmarImportar() {
 
     <ConfirmDialog
       :open="confirmDescartar"
-      title="Cambios sin guardar"
+      :title="tx('Cambios sin guardar')"
       message="Hay cambios sin guardar. ¿Descartarlos?"
       confirm-label="Descartar"
       cancel-label="Cancelar"

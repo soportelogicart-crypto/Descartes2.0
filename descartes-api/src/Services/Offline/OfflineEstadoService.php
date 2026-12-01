@@ -14,7 +14,7 @@ use PDO;
 final class OfflineEstadoService
 {
   /** Sube si cambia el formato de la foto: el puesto la descarga entera. */
-  public const VERSION_DATOS = 3;
+  public const VERSION_DATOS = 4;
 
   private const CACHE_SEGUNDOS = 60;
 

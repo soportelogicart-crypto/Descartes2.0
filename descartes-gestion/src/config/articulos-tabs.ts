@@ -1,4 +1,4 @@
-export type ArticuloFieldType = 'text' | 'number' | 'checkbox' | 'textarea' | 'select' | 'date'
+export type ArticuloFieldType = 'text' | 'number' | 'checkbox' | 'textarea' | 'select' | 'date' | 'imagen'
 
 export type ArticuloFieldLayout = 'inline' | 'checkbox' | 'textarea'
 
@@ -15,6 +15,7 @@ export type ArticuloField = {
   maxLength?: number
   lookup?: boolean
   optionsSource?:
+    | 'cocinas-restaurante'
     | 'macrofamilias'
     | 'familias'
     | 'subfamilias'
@@ -153,6 +154,16 @@ export const articuloTabs: ArticuloTab[] = [
         fields: [
           cb('llevaSobre', 'Lleva sobre'),
           inline('sobresPorUnidad', 'Sobres por unidad', { type: 'number' }),
+        ],
+      },
+      {
+        title: 'Restaurante',
+        columns: 2,
+        labelWidth: '9rem',
+        inputWidth: '100%',
+        fields: [
+          inline('cocina', 'Cocina', { type: 'select', optionsSource: 'cocinas-restaurante' }),
+          inline('cocina2', 'Cocina 2', { type: 'select', optionsSource: 'cocinas-restaurante' }),
         ],
       },
     ],
@@ -305,7 +316,7 @@ export const articuloTabs: ArticuloTab[] = [
           inline('literalPlanta2', 'Literal 2', { span: 2, inputWidth: '100%' }),
           inline('patron', 'Patron', { span: 2, inputWidth: '100%' }),
           inline('variedad', 'Variedad', { span: 2, inputWidth: '100%' }),
-          inline('imagen', 'Imagen', { span: 2, inputWidth: '100%' }),
+          inline('imagen', 'Imagen', { span: 2, inputWidth: '100%', type: 'imagen' }),
           inline('imagen2', 'Imagen 2', { span: 2, inputWidth: '100%' }),
           inline('fichaPlantilla', 'Plantilla ficha'),
         ],

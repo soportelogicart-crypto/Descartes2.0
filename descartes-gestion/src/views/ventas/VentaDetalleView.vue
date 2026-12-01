@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,6 +38,7 @@ import type {
 } from '@/types/ventas'
 import { imprimirValesDeCierre } from '@/composables/comprobanteVale'
 import { idiomaDePais, paisDesdeCodigoPostal } from '@/utils/paisIdioma'
+import { confirmarArticuloSinPrecio } from '@/utils/articuloSinPrecio'
 import { extractApiError } from '@/composables/useMantenimiento'
 import { usePermisos } from '@/composables/usePermisos'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
@@ -1771,11 +1773,20 @@ function onKeyEnter(e: KeyboardEvent) {
   void onIntroCabecera()
 }
 
+function precioCampo(art: Record<string, unknown>, key: string): number {
+  const raw = art[key]
+  if (raw == null || raw === '') return 0
+  return Number(raw) || 0
+}
+
 function precioSegunTarifa(art: Record<string, unknown>, tarifa: number | null | undefined): number {
   const n = tarifa && tarifa >= 1 && tarifa <= 9 ? tarifa : 1
-  const key = `precioVen${n}`
-  const raw = art[key] ?? art.precioVenta ?? art.precioVen1 ?? 0
-  return Number(raw) || 0
+  const deTarifa =
+    n === 1
+      ? precioCampo(art, 'precioVen1') || Number(art.precioVenta) || 0
+      : precioCampo(art, `precioVen${n}`)
+  if (deTarifa > 0 || n === 1) return deTarifa
+  return precioCampo(art, 'precioVen1') || Number(art.precioVenta) || 0
 }
 
 async function resolverFormaPagoContado(codigoFpago: string): Promise<boolean> {
@@ -1827,9 +1838,15 @@ async function aplicarArticuloEnLinea(
     await aplicarComentarioEnLinea(index)
     return
   }
+  const tarifaDoc = ficha.value?.tarifa
+  const tarifa = tarifaDoc && tarifaDoc >= 1 && tarifaDoc <= 9 ? tarifaDoc : 1
+  const precio = redondear2(precioSegunTarifa(art, tarifaDoc))
+  if (!(precio > 0) && !confirmarArticuloSinPrecio({ codigo, descripcion: String(art.descripcion ?? '') }, tarifa)) {
+    return
+  }
   linea.articulo = codigo
   linea.descripcion = String(art.descripcion ?? '').trim()
-  linea.precio = redondear2(precioSegunTarifa(art, ficha.value?.tarifa))
+  linea.precio = precio
   const uds = Number(opts?.unidadesPaquete)
   if (uds > 0 && (!linea.cantidad || linea.cantidad === 1)) {
     linea.cantidad = redondear2(uds)
@@ -3438,29 +3455,29 @@ onActivated(() => {
       @imprimir="onImprimir"
     />
 
-    <ol v-if="esNuevo && !esPlantillaConsulta" class="pasos-alta" aria-label="Pasos alta albaran">
-      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">1. Tienda</li>
-      <li :class="{ activo: pasoAlta === 'cliente', hecho: pasoAlta === 'listo' }">2. Cliente</li>
-      <li :class="{ activo: pasoAlta === 'listo', hecho: false }">3. Artículos</li>
+    <ol v-if="esNuevo && !esPlantillaConsulta" class="pasos-alta" :aria-label="tx('Pasos alta albaran')">
+      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ tx('1. Tienda') }}</li>
+      <li :class="{ activo: pasoAlta === 'cliente', hecho: pasoAlta === 'listo' }">{{ tx('2. Cliente') }}</li>
+      <li :class="{ activo: pasoAlta === 'listo', hecho: false }">{{ tx('3. Artículos') }}</li>
     </ol>
     <ol
       v-else-if="modoEdicion && ficha && !esPlantillaConsulta"
       class="pasos-alta"
-      aria-label="Pasos albaran"
+      :aria-label="tx('Pasos albaran')"
     >
-      <li class="hecho">1. Tienda</li>
-      <li class="hecho">2. Cliente</li>
-      <li class="activo">3. Articulos · Guardar</li>
+      <li class="hecho">{{ tx('1. Tienda') }}</li>
+      <li class="hecho">{{ tx('2. Cliente') }}</li>
+      <li class="activo">{{ tx('3. Articulos · Guardar') }}</li>
     </ol>
 
     <p v-if="esPlantillaConsulta" class="banner-plantilla">
-      <strong>Plantilla periódica</strong> — consulta o edición de líneas. Use
-      <strong>Modificar</strong> / <strong>Guardar</strong> para cambios; <strong>Volver</strong> al grid.
+      <strong>{{ tx('Plantilla periódica') }}</strong> — consulta o edición de líneas. Use
+      <strong>{{ tx('Modificar') }}</strong> / <strong>{{ tx('Guardar') }}</strong> para cambios; <strong>{{ tx('Volver') }}</strong> al grid.
     </p>
     <p v-else-if="esPlantillaAlta" class="banner-plantilla">
-      Creando <strong>plantilla periódica</strong>: complete cliente y líneas, guarde el documento y
-      <strong>Finalice</strong> como Presupuesto (recomendado) o Albarán. Después indicará la periodicidad.
-      <button type="button" class="link-inline" @click="onCancelar">Volver a Albaranes periódicos</button>
+      {{ tx('Creando') }} <strong>{{ tx('plantilla periódica') }}</strong>: complete cliente y líneas, guarde el documento y
+      <strong>{{ tx('Finalice') }}</strong> como Presupuesto (recomendado) o Albarán. Después indicará la periodicidad.
+      <button type="button" class="link-inline" @click="onCancelar">{{ tx('Volver a Albaranes periódicos') }}</button>
     </p>
 
     <p v-if="esConsultaRecuperada && !modoEdicion && docKind" class="banner-doc">{{ docAviso }}</p>
@@ -3468,16 +3485,16 @@ onActivated(() => {
       v-if="esNuevo && pasoAlta === 'cliente'"
       class="paso-accion"
     >
-      <span>¿A quién se realiza la venta?</span>
+      <span>{{ tx('¿A quién se realiza la venta?') }}</span>
       <div class="paso-botones">
         <button type="button" class="btn-paso" :disabled="loading" @click="abrirBuscarCliente">
-          Buscar cliente
+          {{ tx('Buscar cliente') }}
         </button>
         <button type="button" class="btn-paso" :disabled="loading" @click="abrirAltaCliente">
-          Nuevo cliente
+          {{ tx('Nuevo cliente') }}
         </button>
         <button type="button" class="btn-paso primary" :disabled="loading" @click="usarVentaRapida">
-          Venta rápida
+          {{ tx('Venta rápida') }}
         </button>
       </div>
       <p class="paso-nota">
@@ -3489,13 +3506,13 @@ onActivated(() => {
       Guardar y finalizar.
     </p>
     <p v-else-if="modoEdicion && !esNuevo && !tieneLineas" class="ok">
-      Introduzca articulos: codigo + <strong>Intro</strong> (o F4 / … para buscar). Luego <strong>Guardar</strong>.
+      Introduzca articulos: codigo + <strong>{{ tx('Intro') }}</strong> (o F4 / … para buscar). Luego <strong>{{ tx('Guardar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && !esNuevo && tieneLineas && !esPlantillaConsulta" class="ok">
-      Líneas listas. Puede <strong>Guardar</strong> el borrador o <strong>Guardar y finalizar</strong>.
+      Líneas listas. Puede <strong>{{ tx('Guardar') }}</strong> el borrador o <strong>{{ tx('Guardar y finalizar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && esTicketCerrado" class="ok">
-      Complete <strong>cliente, NIF y razón social</strong> y pulse <strong>Guardar</strong>. Las
+      {{ tx('Complete') }} <strong>cliente, NIF y razón social</strong> y pulse <strong>{{ tx('Guardar') }}</strong>. Las
       líneas del ticket no se pueden cambiar.
     </p>
     <p
@@ -3509,23 +3526,23 @@ onActivated(() => {
       "
       class="ok"
     >
-      Albaran listo. Puede <strong>Finalizar</strong> (tipificar) o <strong>Imprimir</strong>.
+      Albaran listo. Puede <strong>{{ tx('Finalizar') }}</strong> (tipificar) o <strong>{{ tx('Imprimir') }}</strong>.
     </p>
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje && !esNuevo" class="ok">{{ mensaje }}</p>
-    <p v-if="loading && !ficha">Cargando...</p>
+    <p v-if="loading && !ficha">{{ tx('Cargando...') }}</p>
 
     <template v-if="ficha">
       <aside v-if="elegirModalidadAntes" class="encargo-previo">
-        <strong>Este albarán lleva sobre.</strong>
+        <strong>{{ tx('Este albarán lleva sobre.') }}</strong>
         <label>
-          Entrega
+          {{ tx('Entrega') }}
           <select v-model="modalidadEncargo">
-            <option value="recogida">Recogida</option>
-            <option value="envio">Mensajero</option>
+            <option value="recogida">{{ tx('Recogida') }}</option>
+            <option value="envio">{{ tx('Mensajero') }}</option>
           </select>
         </label>
-        <span>Se guarda al finalizar. Después podrá imprimir las etiquetas.</span>
+        <span>{{ tx('Se guarda al finalizar. Después podrá imprimir las etiquetas.') }}</span>
       </aside>
       <EncargoEnAlbaran
         v-if="!esNuevo"
@@ -3563,11 +3580,11 @@ onActivated(() => {
 
       <div v-if="!esNuevo || pasoAlta === 'listo'" class="lineas-panel">
         <div class="lineas-head">
-          <h3>Lineas</h3>
-          <button v-if="puedeEditarLineas" type="button" class="btn-add" @click="addLinea">+ Linea</button>
+          <h3>{{ tx('Lineas') }}</h3>
+          <button v-if="puedeEditarLineas" type="button" class="btn-add" @click="addLinea">{{ tx('+ Linea') }}</button>
         </div>
         <p v-if="!tieneCliente && !soloLectura" class="hint">
-          Confirme el <strong>cliente</strong> (Intro vacío = venta rápida, F4 / … para buscar, o Nuevo cliente) antes de añadir artículos.
+          Confirme el <strong>{{ tx('cliente') }}</strong> (Intro vacío = venta rápida, F4 / … para buscar, o Nuevo cliente) antes de añadir artículos.
         </p>
         <p v-else-if="esVentaRapida && !soloLectura" class="hint">
           Venta rápida (ZZZZZZZZZ). Nombre, NIF, teléfono y dirección de la cabecera se guardan en este documento, sin ficha de cliente.
@@ -3586,13 +3603,13 @@ onActivated(() => {
             </colgroup>
             <thead>
               <tr>
-                <th>Articulo</th>
-                <th>Descripcion</th>
-                <th>Lote</th>
-                <th class="num">Cant.</th>
-                <th class="num">Precio</th>
-                <th class="num">%Dto</th>
-                <th class="num">Importe</th>
+                <th>{{ tx('Articulo') }}</th>
+                <th>{{ tx('Descripcion') }}</th>
+                <th>{{ tx('Lote') }}</th>
+                <th class="num">{{ tx('Cant.') }}</th>
+                <th class="num">{{ tx('Precio') }}</th>
+                <th class="num">{{ tx('%Dto') }}</th>
+                <th class="num">{{ tx('Importe') }}</th>
                 <th v-if="puedeEditarLineas"></th>
               </tr>
             </thead>
@@ -3619,7 +3636,7 @@ onActivated(() => {
                       v-if="puedeEditarLineas && !esLineaComentario(l)"
                       type="button"
                       class="btn-buscar-art"
-                      title="Buscar articulo (Intro / F4)"
+                      :title="tx('Buscar articulo (Intro / F4)')"
                       @click="abrirBuscarArticulo(i)"
                     >
                       ...
@@ -3709,7 +3726,7 @@ onActivated(() => {
 
     <ConfirmDialog
       :open="confirmCancelarAlta"
-      title="Descartar la venta"
+      :title="tx('Descartar la venta')"
       message="La venta no se ha grabado. Se perderán el cliente y las líneas introducidas. ¿Desea descartarla?"
       confirm-label="Descartar"
       @confirm="confirmarCancelarVentaNueva"
@@ -3723,7 +3740,7 @@ onActivated(() => {
         @click.self="otraVentaElegirAlbaranOpen = false"
       >
         <div class="modal-abono modal-otra-venta">
-          <h3>Albarán a copiar</h3>
+          <h3>{{ tx('Albarán a copiar') }}</h3>
           <p>
             Esta factura incluye <strong>{{ albaranesFacturaOtraVenta.length }}</strong> albaranes.
             Elija cuál desea replicar en la nueva venta.
@@ -3733,10 +3750,10 @@ onActivated(() => {
               <thead>
                 <tr>
                   <th></th>
-                  <th>Albarán</th>
-                  <th>Fecha</th>
-                  <th>Cliente</th>
-                  <th class="num">Importe</th>
+                  <th>{{ tx('Albarán') }}</th>
+                  <th>{{ tx('Fecha') }}</th>
+                  <th>{{ tx('Cliente') }}</th>
+                  <th class="num">{{ tx('Importe') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -3769,14 +3786,14 @@ onActivated(() => {
             </table>
           </div>
           <footer class="modal-otra-venta-footer">
-            <button type="button" @click="otraVentaElegirAlbaranOpen = false">Cancelar</button>
+            <button type="button" @click="otraVentaElegirAlbaranOpen = false">{{ tx('Cancelar') }}</button>
             <button
               type="button"
               class="primary"
               :disabled="!otraVentaAlbaranSeleccionado"
               @click="continuarOtraVentaTrasElegirAlbaran"
             >
-              Continuar
+              {{ tx('Continuar') }}
             </button>
           </footer>
         </div>
@@ -3784,26 +3801,26 @@ onActivated(() => {
 
       <div v-if="otraVentaOpen" class="overlay" @click.self="otraVentaOpen = false">
         <div class="modal-abono modal-otra-venta">
-          <h3>Otra venta</h3>
+          <h3>{{ tx('Otra venta') }}</h3>
           <p>
-            Se creará un <strong>albarán nuevo</strong> con la misma tienda, cabecera (referencias, envío…)
+            Se creará un <strong>{{ tx('albarán nuevo') }}</strong> con la misma tienda, cabecera (referencias, envío…)
             y las mismas líneas de artículo.
           </p>
           <p v-if="otraVentaAlbaranSeleccionado" class="hint">
-            Albarán origen: <strong>{{ otraVentaAlbaranSeleccionado.albaran }}</strong>
+            {{ tx('Albarán origen:') }} <strong>{{ otraVentaAlbaranSeleccionado.albaran }}</strong>
           </p>
           <p v-if="ficha?.cliente" class="hint">
-            Cliente actual:
+            {{ tx('Cliente actual:') }}
             <strong>{{ ficha.cliente }}</strong>
             <span v-if="ficha.razonSocial"> — {{ ficha.razonSocial }}</span>
           </p>
           <footer class="modal-otra-venta-footer">
-            <button type="button" @click="otraVentaOpen = false">Cancelar</button>
+            <button type="button" @click="otraVentaOpen = false">{{ tx('Cancelar') }}</button>
             <button type="button" class="primary" @click="confirmarOtraVenta(false)">
-              Mismo cliente
+              {{ tx('Mismo cliente') }}
             </button>
             <button type="button" class="primary" @click="confirmarOtraVenta(true)">
-              Cambiar cliente
+              {{ tx('Cambiar cliente') }}
             </button>
           </footer>
         </div>
@@ -3879,7 +3896,7 @@ onActivated(() => {
               @buscar-cliente="buscarClienteFacturaOpen = true"
             />
           </template>
-          <p v-else>Que tipo de documento es?</p>
+          <p v-else>{{ tx('Que tipo de documento es?') }}</p>
           <p v-if="clienteContado && !esTicketCerrado && !docDeEncargo && !hayLineaSobre" class="ok">
             Cliente de contado (forma de pago
             <strong>{{ formaPagoCliente || '—' }}</strong>
@@ -3909,11 +3926,11 @@ onActivated(() => {
               Ya a cuenta {{ eurosFinal(adelantoFinal) }} € · Pendiente {{ eurosFinal(cobraAhoraFinal) }} €
             </p>
             <label>
-              Adelanto
+              {{ tx('Adelanto') }}
               <input
                 v-model="importeAdelantoFinal"
                 inputmode="decimal"
-                placeholder="Vacío = no dejar adelanto"
+                :placeholder="tx('Vacío = no dejar adelanto')"
                 :disabled="pagosOcupado"
               />
             </label>
@@ -3934,9 +3951,9 @@ onActivated(() => {
           </div>
           <div v-if="mostrarSelectorFpago || adelantoParcial" class="fpago-final">
             <label>
-              Forma de pago
+              {{ tx('Forma de pago') }}
               <select v-model="fpagoFinal">
-                <option disabled value="">Seleccione…</option>
+                <option disabled value="">{{ tx('Seleccione…') }}</option>
                 <option v-for="f in formasPagoContado" :key="f.codigo" :value="f.codigo">
                   {{ f.codigo }} — {{ f.descripcion }}
                 </option>
@@ -3948,19 +3965,19 @@ onActivated(() => {
 
             <div v-if="pedirNumeroValeFinal" class="vale-bloque">
               <label class="vale-cobro">
-                Nº vale
+                {{ tx('Nº vale') }}
                 <span class="vale-linea">
                   <input
                     ref="valeInputFinal"
                     v-model="valeNumeroFinal"
                     inputmode="numeric"
-                    placeholder="Número o código de barras"
+                    :placeholder="tx('Número o código de barras')"
                     :disabled="valeBuscandoFinal"
                     @input="valeCodigoFinal = 0; valeSaldoFinal = 0; fpago2Final = ''"
                     @keydown.enter.prevent="buscarValeFinal"
                   />
                   <button type="button" :disabled="valeBuscandoFinal" @click="buscarValeFinal">
-                    Comprobar
+                    {{ tx('Comprobar') }}
                   </button>
                 </span>
               </label>
@@ -3973,7 +3990,7 @@ onActivated(() => {
 
               <div v-if="diferenciaValeFinal > 0.005" class="vale-diferencia">
                 <div class="vale-diferencia-cab">
-                  <span class="vale-dif-titulo">Falta por cobrar</span>
+                  <span class="vale-dif-titulo">{{ tx('Falta por cobrar') }}</span>
                   <strong class="vale-dif-importe">
                     {{ diferenciaValeFinal.toFixed(2).replace('.', ',') }} €
                   </strong>
@@ -3985,9 +4002,9 @@ onActivated(() => {
                   {{ Number(totales.importe).toFixed(2).replace('.', ',') }} €
                 </p>
                 <label>
-                  Forma de pago de la diferencia
+                  {{ tx('Forma de pago de la diferencia') }}
                   <select v-model="fpago2Final" class="select-diferencia">
-                    <option disabled value="">Seleccione…</option>
+                    <option disabled value="">{{ tx('Seleccione…') }}</option>
                     <option
                       v-for="f in formasDiferenciaFinal"
                       :key="'dif-' + f.codigo"
@@ -4009,20 +4026,20 @@ onActivated(() => {
                 <input
                   v-model="importeParteFinal"
                   inputmode="decimal"
-                  placeholder="Vacío = todo el total"
+                  :placeholder="tx('Vacío = todo el total')"
                 />
               </label>
               <div v-if="restoPagoFinal > 0.005" class="vale-diferencia">
                 <div class="vale-diferencia-cab">
-                  <span class="vale-dif-titulo">Resto</span>
+                  <span class="vale-dif-titulo">{{ tx('Resto') }}</span>
                   <strong class="vale-dif-importe">
                     {{ restoPagoFinal.toFixed(2).replace('.', ',') }} €
                   </strong>
                 </div>
                 <label>
-                  Segunda forma de pago
+                  {{ tx('Segunda forma de pago') }}
                   <select v-model="fpago2Final" class="select-diferencia">
-                    <option disabled value="">Seleccione…</option>
+                    <option disabled value="">{{ tx('Seleccione…') }}</option>
                     <option
                       v-for="f in formasSegundaFinal"
                       :key="'seg-' + f.codigo"
@@ -4042,9 +4059,9 @@ onActivated(() => {
             Total {{ eurosFinal(importeDocumentoFinal) }} € · A cuenta {{ eurosFinal(adelantoFinal) }} €
             · Se cobra ahora {{ eurosFinal(cobraAhoraFinal) }} €
           </p>
-          <p v-if="tipoFinal === 'F' && !esTicketCerrado" class="warn">Factura: el documento quedara bloqueado.</p>
+          <p v-if="tipoFinal === 'F' && !esTicketCerrado" class="warn">{{ tx('Factura: el documento quedara bloqueado.') }}</p>
           <div v-if="puntosCanjeFinal && tipoFinal !== 'P' && !esTicketCerrado" class="vale-puntos">
-            <strong>Vale descuento por puntos</strong>
+            <strong>{{ tx('Vale descuento por puntos') }}</strong>
             <span>
               El cliente tiene {{ puntosCanjeFinal.puntos }} puntos. Puede descontar
               {{ puntosCanjeFinal.euros.toFixed(2).replace('.', ',') }} €
@@ -4052,7 +4069,7 @@ onActivated(() => {
             </span>
             <label>
               <input v-model="aplicarPuntosFinal" type="checkbox" />
-              Aplicar el descuento
+              {{ tx('Aplicar el descuento') }}
             </label>
           </div>
           <p v-if="tipoFinal === 'T'" class="ok">
@@ -4062,14 +4079,14 @@ onActivated(() => {
             Al finalizar podrá imprimir el documento o enviarlo por email.
           </p>
           <footer>
-            <button type="button" @click="finalizarOpen = false">Cancelar</button>
+            <button type="button" @click="finalizarOpen = false">{{ tx('Cancelar') }}</button>
             <button
               type="button"
               class="primary"
               :disabled="((mostrarSelectorFpago || adelantoParcial) && !fpagoFinal) || (pedirNumeroValeFinal && !valeCodigoFinal) || faltaFormaDiferencia || faltaSegundaForma || (esTicketCerrado && !datosFacturaFinalOk) || (ticketDeshabilitado && tipoFinal === 'T')"
               @click="confirmarFinalizar"
             >
-              Aceptar
+              {{ tx('Aceptar') }}
             </button>
           </footer>
         </div>
@@ -4077,12 +4094,12 @@ onActivated(() => {
 
       <div v-if="plantillaPeriodicaOpen" class="overlay" @click.self="cancelarPlantillaPeriodica">
         <div class="modal-tipo modal-plantilla">
-          <h3>Crear plantilla periódica</h3>
+          <h3>{{ tx('Crear plantilla periódica') }}</h3>
           <p class="ok">
             Documento {{ ficha?.tipo }}/{{ ficha?.albaran }} — {{ ficha?.razonSocial || ficha?.cliente }}
           </p>
           <label>
-            Periodicidad
+            {{ tx('Periodicidad') }}
             <select v-model.number="plantillaPeriodicaForm.presetPeriodicidad">
               <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
                 {{ p.label }}
@@ -4090,7 +4107,7 @@ onActivated(() => {
             </select>
           </label>
           <label v-if="plantillaPeriodicaForm.presetPeriodicidad === 0">
-            Días
+            {{ tx('Días') }}
             <input
               v-model.number="plantillaPeriodicaForm.periodicidadCustom"
               type="number"
@@ -4098,7 +4115,7 @@ onActivated(() => {
             />
           </label>
           <label>
-            Fecha base (última generación)
+            {{ tx('Fecha base (última generación)') }}
             <input v-model="plantillaPeriodicaForm.ultimaGeneracion" type="date" />
           </label>
           <label class="check-plantilla">
@@ -4106,7 +4123,7 @@ onActivated(() => {
             Marcar Referencia1 = PERIODICO si está vacía
           </label>
           <footer>
-            <button type="button" @click="cancelarPlantillaPeriodica">Más tarde</button>
+            <button type="button" @click="cancelarPlantillaPeriodica">{{ tx('Más tarde') }}</button>
             <button
               type="button"
               class="primary"
@@ -4163,7 +4180,7 @@ onActivated(() => {
     <Teleport to="body">
       <div v-if="abonoOpen" class="overlay" @click.self="abonoOpen = false">
         <div class="modal-abono">
-          <h3>Generar abono</h3>
+          <h3>{{ tx('Generar abono') }}</h3>
           <p>
             Desmarque las líneas que <strong>no</strong> quiera abonar. Se creará un albarán nuevo con
             cantidades negativas, listo para pendientes de facturación.
@@ -4175,18 +4192,18 @@ onActivated(() => {
             Las líneas ya abonadas no se pueden volver a seleccionar.
           </p>
           <div class="abono-acciones">
-            <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">Todas</button>
-            <button type="button" class="linkish" @click="seleccionarTodasAbono(false)">Ninguna</button>
+            <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">{{ tx('Todas') }}</button>
+            <button type="button" class="linkish" @click="seleccionarTodasAbono(false)">{{ tx('Ninguna') }}</button>
           </div>
           <div class="abono-tabla-wrap">
             <table class="abono-tabla">
               <thead>
                 <tr>
                   <th></th>
-                  <th>Artículo</th>
-                  <th>Descripción</th>
-                  <th class="num">Cant.</th>
-                  <th class="num">Importe</th>
+                  <th>{{ tx('Artículo') }}</th>
+                  <th>{{ tx('Descripción') }}</th>
+                  <th class="num">{{ tx('Cant.') }}</th>
+                  <th class="num">{{ tx('Importe') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -4211,7 +4228,7 @@ onActivated(() => {
                   <td>{{ l.articulo }}</td>
                   <td>
                     {{ l.descripcion }}
-                    <span v-if="lineaYaAbonada(l)" class="badge-abonada">Ya abonada</span>
+                    <span v-if="lineaYaAbonada(l)" class="badge-abonada">{{ tx('Ya abonada') }}</span>
                   </td>
                   <td class="num">{{ l.cantidad }}</td>
                   <td class="num">{{ Number(l.importe).toFixed(2) }}</td>
@@ -4220,19 +4237,19 @@ onActivated(() => {
             </table>
           </div>
           <label class="abono-obs">
-            Observación (opcional)
+            {{ tx('Observación (opcional)') }}
             <input v-model="abonoObservacion" type="text" maxlength="200" />
           </label>
           <p class="hint">Seleccionadas: {{ abonoNroLins.length }}</p>
           <footer>
-            <button type="button" @click="abonoOpen = false">Cancelar</button>
+            <button type="button" @click="abonoOpen = false">{{ tx('Cancelar') }}</button>
             <button
               type="button"
               class="primary"
               :disabled="!abonoNroLins.length"
               @click="confirmarAbono"
             >
-              Crear abono
+              {{ tx('Crear abono') }}
             </button>
           </footer>
         </div>

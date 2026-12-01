@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { onActivated, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { listarFacturasCompra } from '@/api/compras'
@@ -115,22 +116,22 @@ onActivated(() => {
   <section class="compras-facturas-view">
     <div class="head">
       <div>
-        <h2>Facturas de proveedor</h2>
+        <h2>{{ tx('Facturas de proveedor') }}</h2>
         <p class="hint">Consulta solo lectura — doble clic o el nº de factura para abrir el detalle</p>
       </div>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>Búsqueda</h3>
+        <h3>{{ tx('Búsqueda') }}</h3>
 
         <div class="fechas-row">
           <label>
-            Desde
+            {{ tx('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            Hasta
+            {{ tx('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -138,43 +139,43 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.proveedor"
           label="Proveedor"
-          placeholder="Código / nombre"
+          :placeholder="tx('Código / nombre')"
           @buscar="buscarOpen = true"
         />
 
         <label>
-          Factura
+          {{ tx('Factura') }}
           <input v-model="filtros.factura" type="text" inputmode="numeric" placeholder="Nº" />
         </label>
 
         <label>
-          Su factura
+          {{ tx('Su factura') }}
           <input v-model="filtros.suFactura" type="text" placeholder="Nº proveedor" />
         </label>
 
         <label>
-          Estado
-          <input v-model="filtros.estado" type="text" maxlength="4" placeholder="Estado" />
+          {{ tx('Estado') }}
+          <input v-model="filtros.estado" type="text" maxlength="4" :placeholder="tx('Estado')" />
         </label>
 
-        <button type="submit" class="btn-buscar" :disabled="loading">Buscar</button>
+        <button type="submit" class="btn-buscar" :disabled="loading">{{ tx('Buscar') }}</button>
       </form>
 
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
-        <p v-if="loading" class="msg">Cargando...</p>
+        <p v-if="loading" class="msg">{{ tx('Cargando...') }}</p>
 
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th class="col-fecha">Fecha</th>
-                <th class="col-fac">Factura</th>
-                <th class="col-su">Su factura</th>
-                <th>Proveedor</th>
-                <th class="col-corto">Estado</th>
-                <th class="col-corto">F.Pago</th>
-                <th class="num col-imp">Base</th>
+                <th class="col-fecha">{{ tx('Fecha') }}</th>
+                <th class="col-fac">{{ tx('Factura') }}</th>
+                <th class="col-su">{{ tx('Su factura') }}</th>
+                <th>{{ tx('Proveedor') }}</th>
+                <th class="col-corto">{{ tx('Estado') }}</th>
+                <th class="col-corto">{{ tx('F.Pago') }}</th>
+                <th class="num col-imp">{{ tx('Base') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -199,7 +200,7 @@ onActivated(() => {
                 <td class="num col-imp">{{ baseTotal(f).toFixed(2) }}</td>
               </tr>
               <tr v-if="!loading && items.length === 0">
-                <td colspan="7">Sin resultados</td>
+                <td colspan="7">{{ tx('Sin resultados') }}</td>
               </tr>
             </tbody>
           </table>

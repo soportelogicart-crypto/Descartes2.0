@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Services\Instalacion;
 
 use Descartes\Api\Config\Database;
+use Descartes\Api\Services\Restaurante\RestauranteSchema;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -67,6 +68,7 @@ final class MigrationService
           EtiquetasArticuloSchema::asegurar($pdo);
           AsientosLinCentroCosteSchema::asegurar($pdo);
           ClubFidelizacionSchema::asegurar($pdo);
+          RestauranteSchema::asegurar($pdo);
         } catch (\Throwable $e) {
           return [
             'aplicadas' => [],
@@ -273,6 +275,7 @@ final class MigrationService
       EtiquetasArticuloSchema::asegurar($pdo);
       AsientosLinCentroCosteSchema::asegurar($pdo);
       ClubFidelizacionSchema::asegurar($pdo);
+      RestauranteSchema::asegurar($pdo);
       $this->ensureMigrationTableMysql($pdo);
       foreach (self::MIGRATION_ORDER as $filename) {
         if (!$this->isAppliedMysql($pdo, $filename)) {

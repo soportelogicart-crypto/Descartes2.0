@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 /**
  * Cola de impresión de etiquetas (005 / T013 / T022 / T024 / US2·US4).
  * Alta, editar copias, borrar; preview e imprimir lote → vaciar OK.
@@ -486,7 +487,7 @@ onUnmounted(() => {
   <section class="etiquetas-cola-view">
     <div class="head">
       <div>
-        <h2>Cola de etiquetas</h2>
+        <h2>{{ tx('Cola de etiquetas') }}</h2>
         <p class="hint">
           Añade por código, EAN o escáner. Edita
           <strong>cantidad</strong> (copias) e imprime más adelante.
@@ -499,13 +500,13 @@ onUnmounted(() => {
         </p>
       </div>
       <button type="button" class="btn-sec" :disabled="loading" @click="cargar">
-        Actualizar
+        {{ tx('Actualizar') }}
       </button>
     </div>
 
     <form v-if="puedeCrear" class="alta-bar" @submit.prevent="encolarDesdeQuery(referencia)">
       <label class="campo-ref">
-        Artículo / EAN
+        {{ tx('Artículo / EAN') }}
         <div class="ref-row">
           <input
             ref="refInput"
@@ -530,7 +531,7 @@ onUnmounted(() => {
         </div>
       </label>
       <label class="campo-copias">
-        Copias
+        {{ tx('Copias') }}
         <input
           v-model.number="copias"
           type="number"
@@ -558,9 +559,9 @@ onUnmounted(() => {
 
     <div class="print-bar">
       <label class="campo-formato">
-        Formato
+        {{ tx('Formato') }}
         <select v-model="plantillaId" :disabled="imprimiendo || formatoOpciones.length === 0">
-          <option v-if="formatoOpciones.length === 0" :value="null">Sin plantillas (esqueleto)</option>
+          <option v-if="formatoOpciones.length === 0" :value="null">{{ tx('Sin plantillas (esqueleto)') }}</option>
           <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ o.label }}</option>
         </select>
       </label>
@@ -574,7 +575,7 @@ onUnmounted(() => {
         title="Vista previa (selección o página)"
         @click="vistaPreviaSeleccion"
       >
-        Vista previa
+        {{ tx('Vista previa') }}
       </button>
       <template v-if="puedeImprimir">
         <button
@@ -591,7 +592,7 @@ onUnmounted(() => {
           :disabled="imprimiendo || items.length === 0"
           @click="imprimirTodas"
         >
-          Imprimir todas (página)
+          {{ tx('Imprimir todas (página)') }}
         </button>
       </template>
       <template v-if="puedeEliminar">
@@ -617,7 +618,7 @@ onUnmounted(() => {
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje" class="ok">{{ mensaje }}</p>
-    <p v-if="loading" class="msg">Cargando…</p>
+    <p v-if="loading" class="msg">{{ tx('Cargando…') }}</p>
 
     <div class="grid-wrap">
       <table>
@@ -632,12 +633,12 @@ onUnmounted(() => {
                 @change="toggleTodas"
               />
             </th>
-            <th class="col-art">Artículo</th>
-            <th>Descripción</th>
+            <th class="col-art">{{ tx('Artículo') }}</th>
+            <th>{{ tx('Descripción') }}</th>
             <th class="col-ean">EAN</th>
-            <th class="num col-precio">Precio</th>
-            <th class="num col-cant">Cantidad</th>
-            <th class="col-puesto">Puesto</th>
+            <th class="num col-precio">{{ tx('Precio') }}</th>
+            <th class="num col-cant">{{ tx('Cantidad') }}</th>
+            <th class="col-puesto">{{ tx('Puesto') }}</th>
             <th class="col-acc"></th>
           </tr>
         </thead>
@@ -676,11 +677,11 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="btn-prev"
-                title="Vista previa"
+                :title="tx('Vista previa')"
                 :disabled="imprimiendo"
                 @click="vistaPreviaLinea(l)"
               >
-                Preview
+                {{ tx('Preview') }}
               </button>
               <button
                 v-if="puedeEliminar"
@@ -690,12 +691,12 @@ onUnmounted(() => {
                 :disabled="borrando || imprimiendo"
                 @click="pedirBorrar(l)"
               >
-                Quitar
+                {{ tx('Quitar') }}
               </button>
             </td>
           </tr>
           <tr v-if="!loading && items.length === 0">
-            <td :colspan="puedeImprimir ? 8 : 7">Cola vacía</td>
+            <td :colspan="puedeImprimir ? 8 : 7">{{ tx('Cola vacía') }}</td>
           </tr>
         </tbody>
       </table>

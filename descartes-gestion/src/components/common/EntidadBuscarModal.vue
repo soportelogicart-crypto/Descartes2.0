@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { useOrdenLista } from '@/composables/useOrdenCabeceraGrid'
@@ -321,7 +322,7 @@ async function confirmarBusqueda() {
       <div class="modal">
         <header class="modal-header">
           <h3>{{ tituloModal() }}</h3>
-          <button type="button" class="btn-cerrar" @click="emit('cerrar')">Cerrar</button>
+          <button type="button" class="btn-cerrar" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
         </header>
 
         <div class="buscar-bar">
@@ -363,8 +364,8 @@ async function confirmarBusqueda() {
             <thead>
               <tr>
                 <th class="col-ind"></th>
-                <th class="ordenable" title="Ordenar por codigo" @click="clicarColumna('codigo')">
-                  Codigo
+                <th class="ordenable" :title="tx('Ordenar por codigo')" @click="clicarColumna('codigo')">
+                  {{ tx('Codigo') }}
                   <span v-if="orden?.key === 'codigo'" class="marca-orden">{{
                     orden.dir === 'asc' ? '▲' : '▼'
                   }}</span>
@@ -424,9 +425,9 @@ async function confirmarBusqueda() {
 
         <footer class="modal-footer">
           <button type="button" class="btn-primary" :disabled="!items.length" @click="aceptar()">
-            Seleccionar
+            {{ tx('Seleccionar') }}
           </button>
-          <button type="button" @click="emit('cerrar')">Cancelar</button>
+          <button type="button" @click="emit('cerrar')">{{ tx('Cancelar') }}</button>
         </footer>
       </div>
     </div>

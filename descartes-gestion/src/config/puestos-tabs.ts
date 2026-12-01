@@ -2,10 +2,16 @@ import type { TiendaField } from '@/config/tiendas-tabs'
 
 export type PuestoFieldLayout = 'inline' | 'checkbox'
 
-export type PuestoField = Omit<TiendaField, 'type'> & {
+export type PuestoField = Omit<TiendaField, 'type' | 'optionsSource'> & {
   type?: TiendaField['type']
   layout?: PuestoFieldLayout
-  optionsSource?: 'trabajadores' | 'usuarios' | 'tiendas' | 'impresoras-sistema' | TiendaField['optionsSource']
+  optionsSource?:
+    | 'trabajadores'
+    | 'usuarios'
+    | 'tiendas'
+    | 'puestos-trabajo'
+    | 'impresoras-sistema'
+    | TiendaField['optionsSource']
 }
 
 /** Asignacion documento → impresora + plantilla (nombre en Formato*). */
@@ -168,8 +174,18 @@ export const puestoTabs: PuestoTab[] = [
             optionsSource: 'impresoras-sistema',
           },
           { key: 'impresoraEtiquetas', label: 'Etiquetas', span: 2, layout: 'inline', type: 'select', optionsSource: 'impresoras-sistema' },
+          {
+            // Móvil / nube: no tiene impresoras; imprime por las del puesto físico con Electron que se indique aquí.
+            key: 'puestoImpresion',
+            label: 'Imprimir en el puesto',
+            lookup: true,
+            optionsSource: 'puestos-trabajo',
+            maxLength: 2,
+            span: 2,
+            layout: 'inline',
+          },
           { key: 'lineasDeSalto', label: 'Salto final', type: 'number', layout: 'inline' },
-          { key: 'caracteresPorLinea', label: 'Car. linea', type: 'number', layout: 'inline' },
+          { key: 'caracteresPorLinea', label: 'Columnas impresora', type: 'number', layout: 'inline' },
           { key: 'copiasTicket', label: 'Copias ticket', type: 'number', layout: 'inline' },
         ],
       },
@@ -267,6 +283,12 @@ export const puestoTabs: PuestoTab[] = [
           { key: 'saltoAutomatico', label: 'Salto linea EAN', type: 'checkbox', layout: 'checkbox' },
           { key: 'paroMostrarCambio', label: 'Paro mostrar cambio', type: 'checkbox', layout: 'checkbox' },
           { key: 'modoTablet', label: 'Modo tableta', type: 'checkbox', layout: 'checkbox' },
+          {
+            key: 'ocultarMenuTpv',
+            label: 'Ocultar menú en el TPV y el restaurante',
+            type: 'checkbox',
+            layout: 'checkbox',
+          },
         ],
       },
       {
@@ -298,7 +320,7 @@ export function puestoVacio(): Record<string, unknown> {
     ticketAperturaInicio: true,
     calculoIvaR: true,
     copiasTicket: 1,
-    caracteresPorLinea: 56,
+    caracteresPorLinea: 64,
     lineasDeSalto: 0,
     tarifa: 0,
     teclado: 0,

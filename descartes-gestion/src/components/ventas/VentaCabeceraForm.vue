@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { PagosACuentaRespuesta, PagoACuentaItem } from '@/api/ventas'
@@ -469,14 +470,14 @@ onUnmounted(() => {
       >
         <span class="cabecera-resumen-text">{{ textoResumenCabecera }}</span>
         <button type="button" class="btn-cabecera-toggle" @click="cabeceraExpandida = true">
-          Ver cabecera
+          {{ tx('Ver cabecera') }}
         </button>
       </div>
       <section v-show="!modoLineas || cabeceraExpandida" class="section grow">
-        <h3>Documento</h3>
+        <h3>{{ tx('Documento') }}</h3>
         <div class="fields cols-6">
           <label class="field field-tienda">
-            <span class="label">Tienda</span>
+            <span class="label">{{ tx('Tienda') }}</span>
             <select
               ref="tiendaSelect"
               :value="ficha.empresa"
@@ -488,12 +489,12 @@ onUnmounted(() => {
             </select>
           </label>
           <label class="field">
-            <span class="label">N. albaran</span>
+            <span class="label">{{ tx('N. albaran') }}</span>
             <input
               v-if="esNuevo && !(Number(ficha.albaran) > 0)"
               value="Al finalizar"
               readonly
-              title="El número se asigna al pulsar Guardar y finalizar"
+              :title="tx('El número se asigna al pulsar Guardar y finalizar')"
             />
             <DecimalInput
               v-else
@@ -503,7 +504,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Fecha</span>
+            <span class="label">{{ tx('Fecha') }}</span>
             <input
               :value="fechaInput()"
               type="date"
@@ -513,7 +514,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Pedido</span>
+            <span class="label">{{ tx('Pedido') }}</span>
             <DecimalInput
               :model-value="(ficha.pedido as number | null) ?? null"
               :empty-as-null="true"
@@ -523,7 +524,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Puesto</span>
+            <span class="label">{{ tx('Puesto') }}</span>
             <input
               :value="ficha.puesto ?? ''"
               maxlength="2"
@@ -538,22 +539,22 @@ onUnmounted(() => {
               :disabled="docBloqueado"
               @change="patch('sujetoPasivo', ($event.target as HTMLInputElement).checked)"
             />
-            <span>Sujeto pasivo</span>
+            <span>{{ tx('Sujeto pasivo') }}</span>
           </label>
         </div>
       </section>
       <div class="totales-box">
-        <div><span>Bruto</span><strong>{{ totales.bruto.toFixed(2) }}</strong></div>
-        <div><span>Dto</span><strong>{{ totales.descuento.toFixed(2) }}</strong></div>
-        <div><span>IVA</span><strong>{{ totales.iva.toFixed(2) }}</strong></div>
+        <div><span>{{ tx('Bruto') }}</span><strong>{{ totales.bruto.toFixed(2) }}</strong></div>
+        <div><span>{{ tx('Dto') }}</span><strong>{{ totales.descuento.toFixed(2) }}</strong></div>
+        <div><span>{{ tx('IVA') }}</span><strong>{{ totales.iva.toFixed(2) }}</strong></div>
         <div v-if="Number(totales.descuentoFidelizacion || 0) > 0" class="fid">
-          <span>Dto. fidelización</span>
+          <span>{{ tx('Dto. fidelización') }}</span>
           <strong>-{{ Number(totales.descuentoFidelizacion).toFixed(2) }}</strong>
         </div>
-        <div class="imp"><span>Importe</span><strong>{{ totales.importe.toFixed(2) }}</strong></div>
+        <div class="imp"><span>{{ tx('Importe') }}</span><strong>{{ totales.importe.toFixed(2) }}</strong></div>
         <template v-if="Number(totales.impRetIrpf || 0) !== 0">
           <div>
-            <span>Base IRPF</span>
+            <span>{{ tx('Base IRPF') }}</span>
             <strong>{{ Number(totales.basRetIrpf || 0).toFixed(2) }}</strong>
           </div>
           <div>
@@ -561,7 +562,7 @@ onUnmounted(() => {
             <strong>{{ (-Number(totales.impRetIrpf || 0)).toFixed(2) }}</strong>
           </div>
           <div class="imp">
-            <span>Líquido a pagar</span>
+            <span>{{ tx('Líquido a pagar') }}</span>
             <strong>{{ Number(totales.importeLiquido ?? totales.importe).toFixed(2) }}</strong>
           </div>
         </template>
@@ -570,25 +571,25 @@ onUnmounted(() => {
 
     <div v-if="modoLineas && cabeceraExpandida" class="cabecera-plegar-fila">
       <button type="button" class="btn-cabecera-toggle" @click="cabeceraExpandida = false">
-        Plegar cabecera
+        {{ tx('Plegar cabecera') }}
       </button>
     </div>
 
     <div v-show="!modoLineas || cabeceraExpandida" class="cabecera-cuerpo">
     <div v-if="mostrarCliente" class="section-row paired single">
       <section class="section">
-        <h3>Cliente</h3>
+        <h3>{{ tx('Cliente') }}</h3>
         <div class="fields cols-3">
           <label class="field">
-            <span class="label">Codigo</span>
+            <span class="label">{{ tx('Codigo') }}</span>
             <div class="vendedor-row">
               <input
                 ref="clienteInput"
                 :value="ficha.cliente ?? ''"
                 maxlength="9"
                 :readonly="readonly"
-                placeholder="Vacío + Intro = venta rápida"
-                title="Intro vacío = venta rápida (ZZZZZZZZZ); F4 o … para buscar cliente"
+                :placeholder="tx('Vacío + Intro = venta rápida')"
+                :title="tx('Intro vacío = venta rápida (ZZZZZZZZZ); F4 o … para buscar cliente')"
                 @input="onClienteEscrito(($event.target as HTMLInputElement).value)"
                 @keydown="emit('cliente-keydown', $event)"
               />
@@ -596,7 +597,7 @@ onUnmounted(() => {
                 type="button"
                 class="btn-buscar"
                 :disabled="readonly"
-                title="Buscar cliente (Intro / F4)"
+                :title="tx('Buscar cliente (Intro / F4)')"
                 @click="emit('buscar-cliente')"
               >
                 ...
@@ -605,7 +606,7 @@ onUnmounted(() => {
                 v-if="carpetaCliente.disponible.value && carpetaCliente.tieneCarpeta(ficha.cliente)"
                 type="button"
                 class="btn-buscar btn-carpeta"
-                title="Carpeta del cliente"
+                :title="tx('Carpeta del cliente')"
                 @click="abrirCarpetaCliente"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -623,7 +624,7 @@ onUnmounted(() => {
             @cerrar="carpetaCliente.cerrar()"
           />
           <label class="field">
-            <span class="label">NIF</span>
+            <span class="label">{{ tx('NIF') }}</span>
             <input
               :value="ficha.nif ?? ''"
               maxlength="16"
@@ -632,13 +633,13 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Vendedor</span>
+            <span class="label">{{ tx('Vendedor') }}</span>
             <div class="combo-input" :class="{ locked: readonly }">
               <input
                 class="combo-codigo"
                 :value="ficha.vendedor ?? ''"
                 maxlength="4"
-                placeholder="Cód."
+                :placeholder="tx('Cód.')"
                 :readonly="readonly"
                 :title="vendedorNombre || 'Por defecto el del puesto. Intro / F4 para cambiar.'"
                 @input="patch('vendedor', ($event.target as HTMLInputElement).value)"
@@ -658,13 +659,13 @@ onUnmounted(() => {
             </div>
           </label>
           <label class="field">
-            <span class="label">Forma de pago</span>
+            <span class="label">{{ tx('Forma de pago') }}</span>
             <div class="combo-input" :class="{ locked: readonly || soloDatosFiscales }">
               <input
                 class="combo-codigo"
                 :value="fpagoCodigo(0)"
                 readonly
-                placeholder="Cód."
+                :placeholder="tx('Cód.')"
                 :title="fpagoDescripcion || 'Buscar forma de pago'"
               />
               <span class="combo-nombre" :title="fpagoDescripcion">{{ fpagoDescripcion }}</span>
@@ -672,7 +673,7 @@ onUnmounted(() => {
                 type="button"
                 class="btn-buscar"
                 :disabled="readonly || soloDatosFiscales"
-                title="Buscar forma de pago"
+                :title="tx('Buscar forma de pago')"
                 @click="abrirBuscarFpago"
               >
                 ...
@@ -680,7 +681,7 @@ onUnmounted(() => {
             </div>
           </label>
           <label class="field">
-            <span class="label">Razon social</span>
+            <span class="label">{{ tx('Razon social') }}</span>
             <input
               ref="razonSocialInput"
               :value="ficha.razonSocial ?? ''"
@@ -690,7 +691,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Razon social 2</span>
+            <span class="label">{{ tx('Razon social 2') }}</span>
             <input
               :value="ficha.razonSocial2 ?? ''"
               maxlength="60"
@@ -703,10 +704,10 @@ onUnmounted(() => {
     </div>
 
     <section v-if="mostrarDetalles" class="section">
-      <h3>Envío</h3>
+      <h3>{{ tx('Envío') }}</h3>
       <div class="fields cols-3">
         <div class="field span-2 dir-envio">
-          <span class="label">Direccion</span>
+          <span class="label">{{ tx('Direccion') }}</span>
           <div class="dir-row">
             <input
               :value="ficha.direccionEnvio ?? ''"
@@ -742,7 +743,7 @@ onUnmounted(() => {
           </ul>
         </div>
         <label class="field">
-          <span class="label">C.P.</span>
+          <span class="label">{{ tx('C.P.') }}</span>
           <input
             :value="ficha.codigoPostalEnvio ?? ''"
             maxlength="8"
@@ -753,7 +754,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Poblacion</span>
+          <span class="label">{{ tx('Poblacion') }}</span>
           <input
             :value="ficha.poblacionEnvio ?? ''"
             maxlength="50"
@@ -762,7 +763,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Provincia</span>
+          <span class="label">{{ tx('Provincia') }}</span>
           <input
             :value="ficha.provinciaEnvio ?? ''"
             maxlength="50"
@@ -774,12 +775,12 @@ onUnmounted(() => {
     </section>
 
     <details v-if="mostrarDetalles" class="detalles-adicionales" :open="!compacto || esNuevo">
-      <summary>Más datos de la venta</summary>
+      <summary>{{ tx('Más datos de la venta') }}</summary>
       <section class="section">
-        <h3>Contacto</h3>
+        <h3>{{ tx('Contacto') }}</h3>
         <div class="fields cols-3">
           <label class="field">
-            <span class="label">Pais</span>
+            <span class="label">{{ tx('Pais') }}</span>
             <input
               :value="ficha.paisEnvio ?? ''"
               maxlength="50"
@@ -788,7 +789,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Telefono</span>
+            <span class="label">{{ tx('Telefono') }}</span>
             <input
               :value="ficha.telefono ?? ''"
               maxlength="15"
@@ -797,7 +798,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Movil</span>
+            <span class="label">{{ tx('Movil') }}</span>
             <input
               :value="ficha.telefono2 ?? ''"
               maxlength="15"
@@ -806,7 +807,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field">
-            <span class="label">Fax</span>
+            <span class="label">{{ tx('Fax') }}</span>
             <input
               :value="ficha.fax ?? ''"
               maxlength="15"
@@ -815,7 +816,7 @@ onUnmounted(() => {
             />
           </label>
           <label class="field span-2">
-            <span class="label">Email</span>
+            <span class="label">{{ tx('Email') }}</span>
             <input
               :value="ficha.email ?? ''"
               maxlength="200"
@@ -828,10 +829,10 @@ onUnmounted(() => {
       </section>
 
     <section class="section">
-      <h3>Otros</h3>
+      <h3>{{ tx('Otros') }}</h3>
       <div class="fields cols-6">
         <label class="field">
-          <span class="label">Transportista</span>
+          <span class="label">{{ tx('Transportista') }}</span>
           <input
             :value="ficha.transporte ?? ''"
             maxlength="40"
@@ -840,7 +841,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Referencia 1</span>
+          <span class="label">{{ tx('Referencia 1') }}</span>
           <input
             :value="ficha.referencia1 ?? ''"
             maxlength="40"
@@ -849,7 +850,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Referencia 2</span>
+          <span class="label">{{ tx('Referencia 2') }}</span>
           <input
             :value="ficha.referencia2 ?? ''"
             maxlength="40"
@@ -858,7 +859,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">N. serie</span>
+          <span class="label">{{ tx('N. serie') }}</span>
           <input
             :value="ficha.numeroDeSerie ?? ''"
             maxlength="20"
@@ -867,7 +868,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Almacen</span>
+          <span class="label">{{ tx('Almacen') }}</span>
           <DecimalInput
             :model-value="(ficha.almacen as number | null) ?? null"
             :empty-as-null="true"
@@ -877,7 +878,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Representante</span>
+          <span class="label">{{ tx('Representante') }}</span>
           <input
             :value="ficha.representante ?? ''"
             maxlength="4"
@@ -886,7 +887,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field span-2">
-          <span class="label">Cliente final</span>
+          <span class="label">{{ tx('Cliente final') }}</span>
           <input
             :value="ficha.clienteFinal ?? ''"
             maxlength="80"
@@ -895,7 +896,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Comisionista</span>
+          <span class="label">{{ tx('Comisionista') }}</span>
           <input
             :value="ficha.comisionista ?? ''"
             maxlength="40"
@@ -904,7 +905,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Comisión %</span>
+          <span class="label">{{ tx('Comisión %') }}</span>
           <DecimalInput
             :model-value="(ficha.pjeComision as number | null) ?? 0"
             :empty-as-null="false"
@@ -913,7 +914,7 @@ onUnmounted(() => {
           />
         </label>
         <div class="field span-6 pagos-cuenta">
-          <span class="label">Pago a cuenta</span>
+          <span class="label">{{ tx('Pago a cuenta') }}</span>
           <strong class="pagos-total">{{ totalPagosTexto }}</strong>
           <template v-if="pagosACuenta || esNuevo">
             <p v-if="pagosACuenta?.motivo" class="pagos-nota">{{ pagosACuenta.motivo }}</p>
@@ -923,10 +924,10 @@ onUnmounted(() => {
             <table v-if="pagosACuenta?.items.length" class="pagos-tabla">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Importe</th>
-                  <th>Forma de pago</th>
-                  <th>Caja</th>
+                  <th>{{ tx('Fecha') }}</th>
+                  <th>{{ tx('Importe') }}</th>
+                  <th>{{ tx('Forma de pago') }}</th>
+                  <th>{{ tx('Caja') }}</th>
                   <th v-if="pagosACuenta?.editable"></th>
                 </tr>
               </thead>
@@ -937,28 +938,28 @@ onUnmounted(() => {
                   <td>{{ etiquetaForma(p) }}</td>
                   <td>{{ p.enCajaHoy ? 'Caja de hoy' : 'Caja cerrada' }}</td>
                   <td v-if="pagosACuenta?.editable" class="pagos-acciones">
-                    <button type="button" :disabled="pagosOcupado" @click="editarPago(p)">Cambiar</button>
+                    <button type="button" :disabled="pagosOcupado" @click="editarPago(p)">{{ tx('Cambiar') }}</button>
                     <button type="button" :disabled="pagosOcupado" @click="emit('borrar-pago', p.nro)">
-                      Borrar
+                      {{ tx('Borrar') }}
                     </button>
                   </td>
                 </tr>
               </tbody>
             </table>
-            <p v-else class="pagos-nota">Sin pagos a cuenta.</p>
+            <p v-else class="pagos-nota">{{ tx('Sin pagos a cuenta.') }}</p>
             <div v-if="puedeAnotarAdelanto" class="pagos-form">
               <label>
-                Importe
+                {{ tx('Importe') }}
                 <DecimalInput v-model="pagoImporte" :empty-as-null="false" :disabled="pagosOcupado" />
               </label>
               <label>
-                Forma de pago
+                {{ tx('Forma de pago') }}
                 <div class="combo-input">
                   <span class="combo-nombre">{{ etiquetaFormaElegida }}</span>
                   <button
                     type="button"
                     class="btn-buscar"
-                    title="Buscar forma de pago"
+                    :title="tx('Buscar forma de pago')"
                     :disabled="pagosOcupado"
                     @click="abrirBuscarFormaAdelanto"
                   >
@@ -970,27 +971,27 @@ onUnmounted(() => {
                 {{ pagoNro == null ? 'Añadir' : 'Guardar' }}
               </button>
               <button v-if="pagoNro != null" type="button" :disabled="pagosOcupado" @click="abrirPagoNuevo">
-                Cancelar
+                {{ tx('Cancelar') }}
               </button>
             </div>
           </template>
-          <p v-else class="pagos-nota">Sin pagos a cuenta. El adelanto se anota al finalizar.</p>
+          <p v-else class="pagos-nota">{{ tx('Sin pagos a cuenta. El adelanto se anota al finalizar.') }}</p>
           <p v-if="pagosError" class="pagos-error">{{ pagosError }}</p>
         </div>
         <label class="field">
-          <span class="label">Idioma</span>
+          <span class="label">{{ tx('Idioma') }}</span>
           <select
             :value="String(ficha.idioma ?? 0)"
             :disabled="extraBloqueado"
             @change="patch('idioma', Number(($event.target as HTMLSelectElement).value))"
           >
             <option value="0">Español</option>
-            <option value="1">Francés</option>
-            <option value="2">Inglés</option>
+            <option value="1">{{ tx('Francés') }}</option>
+            <option value="2">{{ tx('Inglés') }}</option>
           </select>
         </label>
         <label class="field span-6">
-          <span class="label">Observaciones / notas</span>
+          <span class="label">{{ tx('Observaciones / notas') }}</span>
           <textarea
             :value="ficha.observaciones ?? ''"
             rows="2"
@@ -1003,10 +1004,10 @@ onUnmounted(() => {
     </section>
 
     <section class="section">
-      <h3>Desglose de cobro</h3>
+      <h3>{{ tx('Desglose de cobro') }}</h3>
       <div class="fields cols-6">
         <label class="field">
-          <span class="label">Importe 1</span>
+          <span class="label">{{ tx('Importe 1') }}</span>
           <DecimalInput
             :model-value="fpagoImporte(0)"
             :empty-as-null="false"
@@ -1015,7 +1016,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Fpago 2</span>
+          <span class="label">{{ tx('Fpago 2') }}</span>
           <input
             :value="fpagoCodigo(1)"
             maxlength="2"
@@ -1024,7 +1025,7 @@ onUnmounted(() => {
           />
         </label>
         <label class="field">
-          <span class="label">Importe 2</span>
+          <span class="label">{{ tx('Importe 2') }}</span>
           <DecimalInput
             :model-value="fpagoImporte(1)"
             :empty-as-null="false"

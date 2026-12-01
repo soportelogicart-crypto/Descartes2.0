@@ -1,0 +1,81 @@
+VENTAS EXCEL - Manual de uso
+=============================
+
+QUE HACE
+Exporta a Excel las ventas (tickets de caja) de una tienda entre dos fechas,
+e importa ventas nuevas desde un Excel a la base de datos legacy (SQL Server).
+Es un solo ejecutable (VentasExcel.exe) que no necesita instalar nada en el
+equipo. Requiere .NET Framework 4.8, que ya viene en Windows 10 y 11.
+
+ARCHIVOS
+  VentasExcel.exe   programa
+  config.ini        configuración (ver abajo)
+  Manual.txt        este manual
+  ejemplos\         Excel de ejemplo (exportación y ventas nuevas)
+
+CONFIGURACION (config.ini, o pestaña Configuración)
+  Servidor          p. ej. localhost o LAPTOP-XXXX\MSSQLSERVER
+  BaseDatos         nombre de la base legacy (no usar la de producción para pruebas)
+  SeguridadIntegrada 1 = usuario de Windows (recomendado); 0 = usuario SQL
+  Usuario / Clave   solo si SeguridadIntegrada=0. La clave se guarda en TEXTO PLANO
+                    en config.ini: use una cuenta con permisos mínimos y proteja la carpeta.
+  Tienda            código de la tienda (Empresas.Codigo) donde se crean las ventas
+  Puesto            código del puesto (Puestos.Puesto). Su caja debe estar ABIERTA.
+  Vendedor          código del vendedor asignado a las ventas importadas
+  ClienteRapido     cliente de venta rápida (ZZZZZZZZZ) para filas sin cliente
+
+EXPORTAR
+  1. Pestaña Exportar: elija "Desde" y "Hasta" (ambas fechas incluidas).
+  2. Pulse "Exportar a Excel" y elija dónde guardar el fichero.
+  Hojas:
+    Cabeceras  una fila por venta. Columna IdImportacion (clave de la venta).
+    Lineas     una fila por línea de venta, unida por IdImportacion.
+  Las columnas en gris son informativas: se exportan pero no se importan.
+  Las ventas exportadas se identifican como ORIGEN-tienda-albarán.
+
+IMPORTAR
+  1. Pestaña Importar: "Examinar" y elija el Excel.
+  2. "Comprobar": valida todo sin escribir nada y muestra el informe.
+  3. Si no hay errores, "Importar ventas" (pide confirmación).
+  Reglas:
+  - IdImportacion es obligatorio y único. Use uno nuevo para cada venta.
+  - Una venta cuyo IdImportacion ya existe se salta (no se duplica).
+    Tampoco se importa la venta de origen de una exportación de esta tienda.
+  - Si hay UN solo error en el Excel, no se importa NADA. El informe indica la fila.
+  - Cabecera: IdImportacion, Fecha (AAAA-MM-DD HH:MM o DD/MM/AAAA HH:MM),
+    FormaPago1, ImpFpago1, FormaPago2 e ImpFpago2 (opcionales), Importe (total con IVA),
+    Cliente (opcional). ImpFpago1 + ImpFpago2 debe ser igual a Importe.
+  - Lineas: IdImportacion, Articulo, Cantidad, Precio (SIN IVA), PjeDto (opcional),
+    PjeIva (opcional: vacío = IVA del artículo; 0 = exento).
+    Las líneas con cantidad 0 y precio 0 (textos como "BBVA") se ignoran.
+  - Varios tipos de IVA en una venta son válidos (hasta 6 tramos).
+  - Si el puesto no tiene caja abierta, la importación se rechaza.
+
+  Qué hace al importar (todo en UNA transacción; si falla, no queda nada):
+  - Numera albarán y ticket con los contadores de la tienda (Empresas).
+  - Crea cabecera y líneas como venta de caja (FacturaTipo T, RebajeStock 1).
+  - Suma el ticket en la sesión abierta del puesto y en su arqueo por forma de pago.
+  - Descuenta el stock del almacén de la tienda (movimiento de venta).
+  - Actualiza la fecha de última venta de los artículos.
+  - Las ventas quedan con TrasCtb=0: el próximo cierre de caja las traspasa a contabilidad.
+
+LINEA DE COMANDOS (para tareas programadas)
+  VentasExcel.exe exportar --desde 2026-11-01 --hasta 2026-11-30 --salida C:\ventas.xlsx
+  VentasExcel.exe importar --fichero C:\ventas.xlsx            (solo comprueba)
+  VentasExcel.exe importar --fichero C:\ventas.xlsx --aplicar  (importa)
+  Códigos de salida: 0 correcto; 1 error; 2 el Excel tiene errores (no se importa nada).
+  Si se ejecuta desde una consola, la salida aparece en ella.
+
+LIMITACIONES Y PRECAUCIONES
+  - Haga una copia de seguridad de la base de datos antes de importar.
+  - Pruebe primero en una copia de la base de datos.
+  - La base legacy tiene disparadores antiguos (Stock_ITrig, Stock_UTrig y otros) que
+    lanzan siempre un error 102 (RAISERROR con sintaxis obsoleta) aunque la operación
+    se realiza. El programa no los modifica ni los desactiva: ignora solo ese error
+    concreto en Stock y comprueba leyendo que el stock ha cambiado como esperaba. Si
+    no coincide, deshace toda la importación.
+  - No crea clientes ni artículos: un código inexistente rechaza el fichero.
+  - No genera los datos TBAI (TicketSI_*) de las tiendas del País Vasco.
+  - No imprime tickets ni modifica cobros o arqueos de caja más allá de la suma.
+  - Excel puede cambiar códigos numéricos (p. ej. 0012 a 12) o fechas: escriba
+    los códigos como texto y revise el informe antes de importar.

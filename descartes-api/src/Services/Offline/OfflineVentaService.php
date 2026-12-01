@@ -161,6 +161,8 @@ final class OfflineVentaService
       }
     }
 
+    $this->anotarMesa($empresa, $albaran, $p);
+
     $incidencias = $this->incidencias($p, $conArticulo);
     $this->pdo->prepare(
       'UPDATE VentasOffline SET Ticket = :t, Estado = \'F\', Procesado = :p, Incidencias = :i, Error = NULL
@@ -173,6 +175,28 @@ final class OfflineVentaService
     ]);
 
     return $this->respuesta((array) $this->buscar($uuid), false);
+  }
+
+  /**
+   * Cuenta de una mesa cobrada sin conexión: se anota la mesa y los comensales una vez cerrada
+   * (si se anotaran antes, el mapa la vería como una cuenta abierta).
+   *
+   * @param array<string, mixed> $p
+   */
+  private function anotarMesa(string $empresa, int $albaran, array $p): void
+  {
+    $mesa = (int) ($p['mesa'] ?? 0);
+    if ($mesa <= 0 || $albaran <= 0) {
+      return;
+    }
+    try {
+      $this->pdo->prepare(
+        'UPDATE AlbaranesVentasCab SET Mesa = :m, Cubiertos = :c
+         WHERE Empresa = :e AND Tipo = \'A\' AND Albaran = :a'
+      )->execute(['m' => $mesa, 'c' => max(0, (int) ($p['cubiertos'] ?? 0)), 'e' => $empresa, 'a' => $albaran]);
+    } catch (\Throwable $e) {
+      // La mesa solo es informativa: no impide registrar la venta.
+    }
   }
 
   /**
@@ -196,6 +220,10 @@ final class OfflineVentaService
         'pjeDto' => (float) ($l['pjeDto'] ?? 0),
         'importe' => (float) ($l['importe'] ?? 0),
         'pjeIva' => (float) ($l['pjeIva'] ?? 0),
+        // Restaurante: nota para cocina, comensal y si la línea ya se envió a cocina.
+        'anotacion' => (string) ($l['anotacion'] ?? ''),
+        'comensal' => (int) ($l['comensal'] ?? 0),
+        'impresaCocina' => !empty($l['impresaCocina']),
       ];
     }
 

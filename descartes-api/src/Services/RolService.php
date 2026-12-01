@@ -71,6 +71,7 @@ final class RolService
     'listados-comisiones-proveedor',
     'listados-comisiones-trabajadores',
     'tpv',
+    'restaurante',
   ];
 
   /**

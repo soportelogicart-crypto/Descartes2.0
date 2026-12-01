@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref } from 'vue'
 import { ejecutarTraspasoContable, listarTraspasoContable } from '@/api/facturacion'
 import { api } from '@/api/client'
@@ -249,8 +250,8 @@ onMounted(async () => {
   <section class="page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Traspaso contable</h2>
-        <p class="hint">Genera libro de facturas emitidas, asiento contable y efectos de cobro.</p>
+        <h2>{{ tx('Traspaso contable') }}</h2>
+        <p class="hint">{{ tx('Genera libro de facturas emitidas, asiento contable y efectos de cobro.') }}</p>
       </div>
       <div class="toolbar-actions">
         <button type="button" class="btn" :disabled="loading" @click="cargar">
@@ -271,9 +272,9 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel" @submit.prevent="cargar">
           <fieldset class="opciones">
-            <legend>Opciones</legend>
+            <legend>{{ tx('Opciones') }}</legend>
             <label>
-              <span>Empresa</span>
+              <span>{{ tx('Empresa') }}</span>
               <div class="con-lupa">
                 <input
                   v-model.trim="filtros.empresa"
@@ -284,7 +285,7 @@ onMounted(async () => {
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar empresa"
+                  :title="tx('Buscar empresa')"
                   @click="abrirBuscarEmpresa"
                 >
                   <ToolIcon name="buscar" />
@@ -293,38 +294,38 @@ onMounted(async () => {
             </label>
             <p v-if="empresaEtiqueta" class="empresa-nombre">{{ empresaEtiqueta }}</p>
             <label>
-              <span>Tipo</span>
+              <span>{{ tx('Tipo') }}</span>
               <select v-model="filtros.facturaTipo">
-                <option value="">Todos</option>
-                <option value="F">Facturas</option>
-                <option value="A">Abonos</option>
+                <option value="">{{ tx('Todos') }}</option>
+                <option value="F">{{ tx('Facturas') }}</option>
+                <option value="A">{{ tx('Abonos') }}</option>
               </select>
             </label>
           </fieldset>
 
           <fieldset class="rangos">
-            <legend>Intervalos</legend>
+            <legend>{{ tx('Intervalos') }}</legend>
             <label>
-              <span>Desde</span>
+              <span>{{ tx('Desde') }}</span>
               <input v-model="filtros.fechaDesde" type="date" />
             </label>
             <label>
-              <span>Hasta</span>
+              <span>{{ tx('Hasta') }}</span>
               <input v-model="filtros.fechaHasta" type="date" />
             </label>
           </fieldset>
 
           <div class="resumen">
             <div>
-              <span>Sel.</span>
+              <span>{{ tx('Sel.') }}</span>
               <strong :class="{ sel: seleccionadas.length > 0 }">{{ seleccionadas.length }}</strong>
             </div>
             <div>
-              <span>Listadas</span>
+              <span>{{ tx('Listadas') }}</span>
               <strong>{{ itemsFiltrados.length }}</strong>
             </div>
             <div class="importe">
-              <span>Importe seleccionado</span>
+              <span>{{ tx('Importe seleccionado') }}</span>
               <strong>{{ dinero(importeSeleccionado) }} €</strong>
             </div>
           </div>
@@ -334,7 +335,7 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando…</p>
+        <p v-if="loading" class="hint">{{ tx('Cargando…') }}</p>
 
         <div v-if="items.length" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
           <table>
@@ -387,7 +388,7 @@ onMounted(async () => {
               </tr>
               <tr v-if="!itemsFiltrados.length">
                 <td :colspan="COLUMNAS.length + 1" class="vacio">
-                  Ninguna factura con esos filtros
+                  {{ tx('Ninguna factura con esos filtros') }}
                 </td>
               </tr>
             </tbody>
@@ -399,7 +400,7 @@ onMounted(async () => {
 
         <div v-if="hayFiltroColumna" class="pie-grid">
           <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
-          <button type="button" class="btn" @click="limpiarFiltrosColumna">Limpiar filtros</button>
+          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ tx('Limpiar filtros') }}</button>
         </div>
       </div>
     </div>

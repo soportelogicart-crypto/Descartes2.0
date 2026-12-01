@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, ref, watch } from 'vue'
 
 export type FormatoImpresionElegido = 'ticket' | 'a4' | 'albaran'
@@ -67,8 +68,8 @@ function enviarEmail() {
       @click.self="emit('cancelar')"
     >
       <div class="modal">
-        <h3>Imprimir o enviar</h3>
-        <p>¿Qué desea hacer con el documento?</p>
+        <h3>{{ tx('Imprimir o enviar') }}</h3>
+        <p>{{ tx('¿Qué desea hacer con el documento?') }}</p>
         <div v-if="!mostrandoEmail" class="acciones">
           <button
             v-if="mostrarSecundaria"
@@ -88,15 +89,15 @@ function enviarEmail() {
             {{ etiquetaA4 }}
           </button>
           <button type="button" class="btn email" :disabled="procesando" @click="abrirEmail">
-            Enviar por email
+            {{ tx('Enviar por email') }}
           </button>
           <button type="button" class="btn" :disabled="procesando" @click="emit('cancelar')">
-            Cancelar
+            {{ tx('Cancelar') }}
           </button>
         </div>
         <form v-else class="form-email" @submit.prevent="enviarEmail">
           <label>
-            Dirección de email
+            {{ tx('Dirección de email') }}
             <input
               ref="inputEmail"
               v-model="email"
@@ -104,12 +105,12 @@ function enviarEmail() {
               inputmode="email"
               autocomplete="email"
               required
-              placeholder="varios, separados por coma"
+              :placeholder="tx('varios, separados por coma')"
             />
           </label>
           <div class="acciones">
             <button type="button" class="btn" :disabled="procesando" @click="mostrandoEmail = false">
-              Atrás
+              {{ tx('Atrás') }}
             </button>
             <button type="submit" class="btn email" :disabled="procesando || !email.trim()">
               {{ procesando ? 'Enviando…' : 'Enviar' }}

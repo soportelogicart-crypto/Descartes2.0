@@ -4,7 +4,7 @@
  * A4/etiquetas: GDI vía webContents.print.
  */
 
-const { BrowserWindow, nativeImage } = require('electron')
+const { app, BrowserWindow, nativeImage, shell } = require('electron')
 const { execFile } = require('child_process')
 const { promisify } = require('util')
 const { buildTicketBuffer, buildLogoEscPos, escOpenDrawer } = require('./escpos-encode')
@@ -23,30 +23,37 @@ const impresorasTicketListas = new Set()
 const LISTA_IMPRESORAS_MS = 10000
 let listaImpresorasCache = null
 
-/** El monitor Epson ESDPRT retiene trabajos si BIDI espera estado y la cola está NotAvailable. */
-async function disablePrinterBidi(printerName) {
+/**
+ * Cambia atributos de una impresora con printui.dll.
+ *
+ * `windowsVerbatimArguments` es imprescindible: sin él Node envuelve el argumento en comillas y
+ * escapa las del nombre de la impresora (`/n \"EPSON TM\"`), rundll32 no lo entiende y Windows
+ * muestra el cuadro «Problema al iniciar printui.dll… No se puede encontrar el módulo
+ * especificado», que además bloquea hasta que alguien pulsa Aceptar.
+ */
+async function printUiAtributos(printerName, atributos) {
+  const nombre = String(printerName || '').trim()
+  // Un nombre vacío o con comillas no se puede pasar a rundll32 sin romper la línea de comandos.
+  if (!nombre || nombre.includes('"')) return
   try {
     await execFileAsync(
       'rundll32.exe',
-      [`printui.dll,PrintUIEntry /Xs /n "${printerName}" attributes -enablebidi`],
-      { windowsHide: true, timeout: 10000 }
+      [`printui.dll,PrintUIEntry /Xs /n "${nombre}" attributes ${atributos}`],
+      { windowsHide: true, timeout: 10000, windowsVerbatimArguments: true }
     )
   } catch {
     /* ignore */
   }
 }
 
+/** El monitor Epson ESDPRT retiene trabajos si BIDI espera estado y la cola está NotAvailable. */
+async function disablePrinterBidi(printerName) {
+  await printUiAtributos(printerName, '-enablebidi')
+}
+
 /** Evita que el spooler deje el ticket en «Printing, Retained» sin enviarlo al USB. */
 async function enableDirectPrint(printerName) {
-  try {
-    await execFileAsync(
-      'rundll32.exe',
-      [`printui.dll,PrintUIEntry /Xs /n "${printerName}" attributes +direct`],
-      { windowsHide: true, timeout: 10000 }
-    )
-  } catch {
-    /* ignore */
-  }
+  await printUiAtributos(printerName, '+direct')
 }
 
 /** Una vez por impresora y sesión: el ticket no debe esperar a rundll32 en cada venta. */
@@ -187,6 +194,180 @@ function resolvePrinterName(payload, printers) {
   return { error: 'No hay impresoras detectadas' }
 }
 
+/** Impresoras que no son hardware: no sirven para tickets RAW. */
+function esImpresoraVirtual(nombre) {
+  return /pdf|onenote|xps|fax|send to/i.test(String(nombre || ''))
+}
+
+/**
+ * Impresora de red ESC/POS (Epson TM con tarjeta de red, puerto RAW 9100) indicada como
+ * «tcp://192.168.1.113:9100», «tcp://192.168.1.113» o «192.168.1.113[:9100]». No necesita driver
+ * ni estar dada de alta en Windows.
+ * @returns {{ host: string, port: number } | null}
+ */
+function parseDireccionRed(nombre) {
+  const t = String(nombre || '').trim()
+  const m =
+    /^(?:tcp|raw|red|ip):\/\/([a-z0-9._-]+)(?::(\d{1,5}))?\/?$/i.exec(t) ||
+    /^(\d{1,3}(?:\.\d{1,3}){3})(?::(\d{1,5}))?$/.exec(t)
+  if (!m) return null
+  const port = m[2] ? Number(m[2]) : 9100
+  if (!(port > 0 && port < 65536)) return null
+  return { host: m[1], port }
+}
+
+/** Envía los bytes ESC/POS por TCP y espera a que la impresora cierre/acepte la conexión. */
+function enviarPorRed({ host, port }, buffer, timeoutMs = 6000) {
+  const net = require('net')
+  return new Promise((resolve) => {
+    let terminado = false
+    const fin = (res) => {
+      if (terminado) return
+      terminado = true
+      try {
+        socket.destroy()
+      } catch {
+        /* ignore */
+      }
+      resolve(res)
+    }
+    const destino = `${host}:${port}`
+    const socket = net.createConnection({ host, port })
+    socket.setTimeout(timeoutMs)
+    socket.on('connect', () => {
+      // end() vacía el buffer antes de cerrar: el ticket completo llega a la impresora.
+      socket.end(buffer, () => {})
+    })
+    socket.on('close', (hadError) => {
+      if (!hadError) fin({ ok: true, message: `Enviado a la impresora de red ${destino}` })
+    })
+    socket.on('timeout', () =>
+      fin({
+        ok: false,
+        message: `La impresora de red ${destino} no responde. Compruebe que está encendida y en la misma red.`,
+      })
+    )
+    socket.on('error', (err) =>
+      fin({
+        ok: false,
+        message:
+          `No se pudo conectar con la impresora de red ${destino}` +
+          (err && err.code ? ` (${err.code})` : '') +
+          '. Compruebe la IP, que esté encendida y que ningún otro equipo la esté usando.',
+      })
+    )
+  })
+}
+
+const ESC_HTML = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+
+/**
+ * Texto de ticket (con las marcas @@GRANDE@@, @@DOBLE@@, @@BARRAS@@) → HTML de 80 mm para el PDF.
+ * @returns {{ html: string, altoMm: number }}
+ */
+function ticketTextoAHtml(texto, ancho) {
+  const columnas = Math.max(24, Math.min(64, Number(ancho) || 64))
+  // Contenido de 72 mm (272 px): la fuente se ajusta para que quepan todas las columnas.
+  const px = Math.max(7, Math.min(12, Math.floor(272 / (columnas * 0.6))))
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ESC_HTML[c])
+  let altoPx = 0
+  const filas = String(texto)
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/@@EMBLEMA@@\n?/g, '')
+    .split('\n')
+    .map((linea) => {
+      if (linea.startsWith('@@BARRAS@@')) {
+        altoPx += px * 3.2
+        return `<div class="b">||||| ${esc(linea.slice(10).trim())} |||||</div>`
+      }
+      if (linea.startsWith('@@DOBLE@@')) {
+        altoPx += px * 2.6
+        return `<div class="l d"><span>${esc(linea.slice(9))}</span></div>`
+      }
+      if (linea.startsWith('@@GRANDE@@')) {
+        altoPx += px * 1.7
+        return `<div class="l g">${esc(linea.slice(10))}</div>`
+      }
+      altoPx += px * 1.25
+      return `<div class="l">${esc(linea)}</div>`
+    })
+  const altoMm = Math.max(60, Math.ceil(((altoPx + 56) * 25.4) / 96))
+  const html =
+    '<!doctype html><html><head><meta charset="utf-8"><style>' +
+    `@page{size:80mm ${altoMm}mm;margin:0}` +
+    'html,body{margin:0;padding:0;background:#fff;color:#000}' +
+    `body{width:80mm;box-sizing:border-box;padding:4mm 4mm 6mm;font-family:"Courier New",Consolas,monospace;font-size:${px}px;line-height:1.25}` +
+    '.l{white-space:pre;min-height:1.25em}' +
+    // Mismo ancho de columna que el texto normal (si no, la línea se sale del papel); «doble» solo estira en altura.
+    '.g{font-weight:700;line-height:1.5}' +
+    '.d{font-weight:700;height:2.3em}' +
+    '.d span{display:inline-block;transform:scaleY(1.9);transform-origin:0 0}' +
+    '.b{text-align:center;margin:1.2em 0;letter-spacing:.05em}' +
+    `</style></head><body>${filas.join('')}</body></html>`
+  return { html, altoMm }
+}
+
+/**
+ * «Imprime» el ticket en una impresora virtual: genera un PDF de 80 mm en Documentos\DescartesTickets
+ * y lo abre (menos las comandas de cocina, que se guardan sin abrirse).
+ */
+async function guardarTicketComoPdf({ texto, tipo, ancho, impresora }) {
+  const fs = require('fs')
+  const path = require('path')
+  const { html, altoMm } = ticketTextoAHtml(texto, ancho)
+  const pdf = await htmlToPdf({ html, pageWidthMm: 80, pageHeightMm: altoMm })
+  if (!pdf.ok || !pdf.pdfBase64) {
+    return {
+      ok: false,
+      stub: false,
+      impresora,
+      message: `No se pudo generar el PDF del ticket: ${pdf.message || 'error desconocido'}`,
+    }
+  }
+  const tipoSeguro = String(tipo || 'ticket').replace(/[^a-z0-9_-]/gi, '') || 'ticket'
+  const d = new Date()
+  const p2 = (n) => String(n).padStart(2, '0')
+  const marca = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`
+  const carpeta = path.join(app.getPath('documents'), 'DescartesTickets')
+  fs.mkdirSync(carpeta, { recursive: true })
+  let ruta = path.join(carpeta, `Ticket-${marca}-${tipoSeguro}.pdf`)
+  for (let n = 2; fs.existsSync(ruta); n += 1) {
+    ruta = path.join(carpeta, `Ticket-${marca}-${tipoSeguro}-${n}.pdf`)
+  }
+  fs.writeFileSync(ruta, Buffer.from(pdf.pdfBase64, 'base64'))
+  if (!/^(comanda|mensaje)/i.test(tipoSeguro)) {
+    void shell.openPath(ruta)
+  }
+  return {
+    ok: true,
+    stub: false,
+    impresora,
+    archivo: ruta,
+    message: `Ticket guardado como PDF (impresora virtual «${impresora}»): ${ruta}`,
+  }
+}
+
+/** Bytes ESC/POS del ticket (logo opcional + texto con marcas + corte / cajón). */
+function construirBufferTicket(payload, texto, emblemaUrl) {
+  const parts = []
+  if (emblemaUrl) {
+    const logo = buildLogoEscPos(emblemaUrl, nativeImage)
+    if (logo.length) parts.push(logo)
+  }
+  parts.push(
+    buildTicketBuffer({
+      texto,
+      tipo: payload && payload.tipo,
+      cortar: payload && payload.cortar !== false,
+      abrirCajon: !!(payload && payload.abrirCajon),
+      ancho: payload && payload.ancho != null ? Number(payload.ancho) : 64,
+      feed: payload && payload.feed != null ? Number(payload.feed) : 4,
+    })
+  )
+  return Buffer.concat(parts)
+}
+
 /**
  * Ticket ESC/POS RAW. TICKETU/TICKETW (Epson TM Receipt) tienen datatype RAW;
  * un HTML/GDI (EMF) se queda detrás o retenido en ESDPRT.
@@ -198,8 +379,16 @@ async function printTicket(payload) {
   }
   const emblemaUrl =
     payload && typeof payload.emblemaDataUrl === 'string' ? payload.emblemaDataUrl.trim() : ''
-  if (emblemaUrl && texto.includes('@@EMBLEMA@@')) {
-    texto = texto.replace(/@@EMBLEMA@@\n?/g, '')
+  // La marca nunca se imprime como texto: con logo se añade la imagen y sin logo se quita.
+  texto = texto.replace(/@@EMBLEMA@@\n?/g, '')
+
+  // Impresora de red (Epson TM con tarjeta de red): ESC/POS directo por TCP, sin driver de Windows.
+  const red = parseDireccionRed(payload && (payload.impresora || payload.printerName))
+  if (red) {
+    const bufferRed = construirBufferTicket(payload, texto, emblemaUrl)
+    console.log('[peripherals] printTicket RED', { ...red, bytes: bufferRed.length, tipo: payload && payload.tipo })
+    const res = await enviarPorRed(red, bufferRed)
+    return { ...res, stub: false, impresora: `${red.host}:${red.port}` }
   }
 
   if (!isWindows()) {
@@ -226,23 +415,20 @@ async function printTicket(payload) {
   }
   const printerName = resolved.name
 
+  // Impresora virtual (PDF, OneNote, fax, XPS): no entiende ESC/POS y guardaría un archivo vacío.
+  // Para pruebas se genera un PDF real del ticket.
+  if (esImpresoraVirtual(printerName)) {
+    return guardarTicketComoPdf({
+      texto,
+      tipo: payload && payload.tipo,
+      ancho: payload && payload.ancho != null ? Number(payload.ancho) : 64,
+      impresora: printerName,
+    })
+  }
+
   await prepararImpresoraTicket(printerName)
 
-  const parts = []
-  if (emblemaUrl) {
-    const logo = buildLogoEscPos(emblemaUrl, nativeImage)
-    if (logo.length) parts.push(logo)
-  }
-  parts.push(
-    buildTicketBuffer({
-      texto,
-      cortar: payload && payload.cortar !== false,
-      abrirCajon: !!(payload && payload.abrirCajon),
-      ancho: payload && payload.ancho != null ? Number(payload.ancho) : 56,
-      feed: payload && payload.feed != null ? Number(payload.feed) : 4,
-    })
-  )
-  const buffer = Buffer.concat(parts)
+  const buffer = construirBufferTicket(payload, texto, emblemaUrl)
 
   console.log('[peripherals] printTicket RAW', {
     printerName,
@@ -285,6 +471,16 @@ async function printTicket(payload) {
 }
 
 async function openCashDrawer(payload = {}) {
+  const red = parseDireccionRed(payload && (payload.impresora || payload.printerName))
+  if (red) {
+    const res = await enviarPorRed(red, escOpenDrawer())
+    return {
+      ...res,
+      stub: false,
+      impresora: `${red.host}:${red.port}`,
+      message: res.ok ? `Cajón abierto mediante la impresora de red ${red.host}:${red.port}` : res.message,
+    }
+  }
   if (!isWindows()) {
     return { ok: false, stub: false, message: 'Apertura de cajón solo implementada en Windows' }
   }
@@ -305,6 +501,16 @@ async function openCashDrawer(payload = {}) {
   }
   const printerName = resolved.name
   await prepararImpresoraTicket(printerName)
+
+  // Una impresora virtual no tiene cajón: enviarle bytes RAW solo crearía un PDF vacío.
+  if (esImpresoraVirtual(printerName)) {
+    return {
+      ok: true,
+      stub: true,
+      impresora: printerName,
+      message: `«${printerName}» es una impresora virtual: no hay cajón que abrir`,
+    }
+  }
 
   const result = await printRawWindows(printerName, escOpenDrawer())
   if (result.stuck) {

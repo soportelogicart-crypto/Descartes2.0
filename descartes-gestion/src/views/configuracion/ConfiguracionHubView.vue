@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { RouterLink } from 'vue-router'
 import { DOCUMENTOS_PLANTILLAS_SCOPES } from '@/config/documentos-plantillas'
 
@@ -78,7 +79,7 @@ const opciones = [
 
 <template>
   <section class="config-hub">
-    <h2>Configuración</h2>
+    <h2>{{ tx('Configuración') }}</h2>
     <p class="intro">Elija una opción para configurar el sistema.</p>
 
     <div class="opciones">
@@ -92,8 +93,8 @@ const opciones = [
       >
         <h3>{{ op.titulo }}</h3>
         <p>{{ op.descripcion }}</p>
-        <span v-if="!op.disponible" class="badge">Próximamente</span>
-        <span v-else class="badge open">Abrir</span>
+        <span v-if="!op.disponible" class="badge">{{ tx('Próximamente') }}</span>
+        <span v-else class="badge open">{{ tx('Abrir') }}</span>
       </component>
     </div>
   </section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, onUnmounted, ref, watch } from 'vue'
 import { buscarArticulosTpv } from '@/api/tpv'
 import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
@@ -97,7 +98,7 @@ function euros(n: number): string {
 <template>
   <div v-if="open" class="overlay">
     <section class="ventana" :class="{ ancha: tecladoVisible }" role="dialog" aria-modal="true">
-      <header class="barra">BUSCAR ARTÍCULO</header>
+      <header class="barra">{{ tx('BUSCAR ARTÍCULO') }}</header>
       <div class="cuerpo">
         <div class="buscador">
           <input
@@ -106,7 +107,7 @@ function euros(n: number): string {
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Descripción o código"
+            placeholder="Descripción, código o EAN"
             @keydown.enter.prevent="buscar"
           />
           <button
@@ -115,7 +116,7 @@ function euros(n: number): string {
             :class="{ activo: tecladoVisible }"
             @click="tecladoVisible = !tecladoVisible"
           >
-            TECLADO
+            {{ tx('TECLADO') }}
           </button>
         </div>
 
@@ -138,13 +139,13 @@ function euros(n: number): string {
             </button>
           </li>
         </ul>
-        <p v-else-if="buscado && !buscando" class="estado">Ningún artículo coincide</p>
+        <p v-else-if="buscado && !buscando" class="estado">{{ tx('Ningún artículo coincide') }}</p>
         <p v-else-if="consulta.trim().length < MINIMO" class="estado">
           Escriba al menos {{ MINIMO }} letras
         </p>
       </div>
       <footer class="pie">
-        <button type="button" class="cerrar" @click="emit('cancelar')">CANCELAR</button>
+        <button type="button" class="cerrar" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
       </footer>
     </section>
   </div>

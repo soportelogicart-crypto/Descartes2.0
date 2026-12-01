@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, onUnmounted, ref, watch } from 'vue'
 import { buscarClientesTpv } from '@/api/tpv'
 import { extractApiError } from '@/composables/extractApiError'
@@ -124,11 +125,11 @@ function etiqueta(c: TpvCliente): string {
 <template>
   <div v-if="open" class="overlay">
     <div class="ventana" :class="{ ancha: tecladoVisible }" role="dialog" aria-modal="true">
-      <header class="barra">ASIGNAR CLIENTE AL TICKET</header>
+      <header class="barra">{{ tx('ASIGNAR CLIENTE AL TICKET') }}</header>
 
       <div class="cuerpo">
         <p v-if="actual" class="actual">
-          Ticket a nombre de <strong>{{ actual.razonSocial || actual.codigo }}</strong>
+          {{ tx('Ticket a nombre de') }} <strong>{{ actual.razonSocial || actual.codigo }}</strong>
         </p>
 
         <div class="buscador">
@@ -148,7 +149,7 @@ function etiqueta(c: TpvCliente): string {
             title="Teclado en pantalla"
             @click="tecladoVisible = !tecladoVisible"
           >
-            TECLADO
+            {{ tx('TECLADO') }}
           </button>
           <button
             type="button"
@@ -179,7 +180,7 @@ function etiqueta(c: TpvCliente): string {
               </button>
             </li>
           </ul>
-          <p v-else-if="buscado && !buscando" class="vacio">Ningun cliente coincide con la busqueda</p>
+          <p v-else-if="buscado && !buscando" class="vacio">{{ tx('Ningun cliente coincide con la busqueda') }}</p>
         </div>
       </div>
 
@@ -187,7 +188,7 @@ function etiqueta(c: TpvCliente): string {
         <button type="button" class="btn-legacy quitar" :disabled="!actual" @click="emit('quitar')">
           VENTA SIN CLIENTE ({{ CLIENTE_RAPIDO_TPV }})
         </button>
-        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">CANCELAR</button>
+        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
       </footer>
     </div>
   </div>

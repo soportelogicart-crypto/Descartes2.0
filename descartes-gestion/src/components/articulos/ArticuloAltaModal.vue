@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 /**
  * Alta rápida de artículo (legacy «Generación Artículos») desde compras u otros módulos.
  * Misma ficha y obligatorios que Mantenimiento → Artículos.
@@ -172,15 +173,15 @@ function onCancelar() {
   <div v-if="open" class="overlay" @click.self="onCancelar">
     <div class="modal" role="dialog" aria-labelledby="articulo-alta-title">
       <header class="modal-head">
-        <h3 id="articulo-alta-title">Generación artículos</h3>
-        <button type="button" class="btn-close" title="Cerrar" @click="onCancelar">×</button>
+        <h3 id="articulo-alta-title">{{ tx('Generación artículos') }}</h3>
+        <button type="button" class="btn-close" :title="tx('Cerrar')" @click="onCancelar">×</button>
       </header>
 
       <div class="modal-toolbar">
         <button type="button" class="tool primary" :disabled="saving" @click="onGuardar">
           {{ saving ? 'Guardando…' : 'Guardar' }}
         </button>
-        <button type="button" class="tool" :disabled="saving" @click="onCancelar">Cancelar</button>
+        <button type="button" class="tool" :disabled="saving" @click="onCancelar">{{ tx('Cancelar') }}</button>
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
@@ -188,7 +189,7 @@ function onCancelar() {
       <div ref="fichaCamposRoot" class="ficha-campos" @keydown="onFichaCamposEnterNav">
       <div class="ficha-header">
         <label :class="{ 'campo-invalido': esCampoInvalido('codigo') }">
-          Código *
+          {{ tx('Código *') }}
           <input
             ref="codigoInput"
             v-model="ficha.codigo"
@@ -200,7 +201,7 @@ function onCancelar() {
           />
         </label>
         <label class="nombre-input" :class="{ 'campo-invalido': esCampoInvalido('descripcion') }">
-          Descripción *
+          {{ tx('Descripción *') }}
           <input
             ref="descripcionInput"
             v-model="ficha.descripcion"
@@ -220,7 +221,7 @@ function onCancelar() {
           :class="{ active: tabActiva === tab.id }"
           @click="tabActiva = tab.id"
         >
-          {{ tab.label }}
+          {{ tx(tab.label) }}
         </button>
       </div>
 

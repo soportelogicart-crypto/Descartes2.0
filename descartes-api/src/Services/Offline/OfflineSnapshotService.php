@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Offline;
 
+use Descartes\Api\Config\Database;
+use Descartes\Api\Services\Restaurante\RestauranteService;
 use Descartes\Api\Services\Tpv\TpvContextoService;
 use Descartes\Api\Services\Tpv\TpvTecladoService;
+use Descartes\Api\Services\Ventas\VentaConsultaService;
 use PDO;
 
 /**
@@ -19,6 +22,7 @@ final class OfflineSnapshotService
 {
   public const BLOQUES = [
     'empresa',
+    'restaurante',
     'articulos',
     'barras',
     'familias',
@@ -33,6 +37,8 @@ final class OfflineSnapshotService
   private PDO $pdo;
   private TpvContextoService $contexto;
   private TpvTecladoService $teclado;
+  /** @var array<string, array<string, mixed>|null> */
+  private array $mapasRestaurante = [];
 
   public function __construct(PDO $pdo, TpvContextoService $contexto, TpvTecladoService $teclado)
   {
@@ -57,6 +63,7 @@ final class OfflineSnapshotService
     foreach (self::BLOQUES as $nombre) {
       $datos = match ($nombre) {
         'empresa' => $this->empresa($empresa),
+        'restaurante' => $this->restaurante($empresa),
         'articulos' => $this->articulos(),
         'barras' => $this->barras(),
         'familias' => $this->familias(),
@@ -108,6 +115,99 @@ final class OfflineSnapshotService
       'ticketBai' => trim((string) $row['Territorio']) !== '',
       'almacen' => $row['Almacen'] !== null ? (int) $row['Almacen'] : null,
     ];
+  }
+
+  /**
+   * Plano de la tienda (si tiene restaurante) tal como lo ve el mapa, sin quién usa cada cuenta.
+   *
+   * @return array<string, mixed>|null
+   */
+  private function mapaRestaurante(string $empresa): ?array
+  {
+    if (array_key_exists($empresa, $this->mapasRestaurante)) {
+      return $this->mapasRestaurante[$empresa];
+    }
+    $mapa = null;
+    $cfg = Database::resolveConfig();
+    // Las tablas del restaurante solo existen en MySQL.
+    if (strtolower((string) ($cfg['motor'] ?? 'sqlsrv')) === 'mysql') {
+      try {
+        $mapa = (new RestauranteService($this->pdo))->mapa($empresa);
+        foreach ($mapa['mesas'] as $i => $m) {
+          if (is_array($m['cuenta'] ?? null)) {
+            $mapa['mesas'][$i]['cuenta']['enUso'] = null;
+          }
+        }
+      } catch (\Throwable $e) {
+        // Tienda sin restaurante activado.
+        $mapa = null;
+      }
+    }
+    $this->mapasRestaurante[$empresa] = $mapa;
+
+    return $mapa;
+  }
+
+  /**
+   * Lo que hace falta para trabajar con las mesas sin conexión: plano, cocinas, mensajes,
+   * qué cocina prepara cada artículo y a qué impresora de qué puesto sale cada cocina.
+   *
+   * @return array<string, mixed>|null null si la tienda no usa restaurante
+   */
+  private function restaurante(string $empresa): ?array
+  {
+    $mapa = $this->mapaRestaurante($empresa);
+    if ($mapa === null) {
+      return null;
+    }
+    try {
+      $servicio = new RestauranteService($this->pdo);
+      $articulosCocina = [];
+      $st = $this->pdo->query(
+        'SELECT RTRIM(Codigo) AS Codigo, IFNULL(Cocina, 0) AS Cocina, IFNULL(Cocina2, 0) AS Cocina2
+         FROM Articulos WHERE IFNULL(Cocina, 0) > 0 OR IFNULL(Cocina2, 0) > 0'
+      );
+      while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+        $articulosCocina[trim((string) $row['Codigo'])] = [(int) $row['Cocina'], (int) $row['Cocina2']];
+      }
+      $destinos = [];
+      $st = $this->pdo->query(
+        "SELECT RTRIM(Puesto) AS Puesto, Cocina, RTRIM(IFNULL(Impresora, '')) AS Impresora,
+                RTRIM(IFNULL(Impresora2, '')) AS Impresora2
+         FROM impresorascocinapuesto WHERE CentroProduccion = ''"
+      );
+      while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+        $destinos[] = [
+          'puesto' => trim((string) $row['Puesto']),
+          'cocina' => (int) $row['Cocina'],
+          'impresora' => trim((string) $row['Impresora']),
+          'impresora2' => trim((string) $row['Impresora2']),
+        ];
+      }
+      $puestosImpresion = [];
+      try {
+        $st = $this->pdo->query(
+          "SELECT RTRIM(Puesto) AS Puesto, RTRIM(IFNULL(PuestoImpresion, '')) AS Destino FROM Puestos
+           WHERE IFNULL(PuestoImpresion, '') <> ''"
+        );
+        while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+          $puestosImpresion[trim((string) $row['Puesto'])] = trim((string) $row['Destino']);
+        }
+      } catch (\Throwable $e) {
+        // Sin la columna PuestoImpresion cada puesto imprime en sí mismo.
+      }
+
+      return [
+        'mapa' => $mapa,
+        'cocinas' => $servicio->listarCocinas($empresa),
+        'mensajes' => $servicio->listarMensajes($empresa),
+        'articulosCocina' => (object) $articulosCocina,
+        'destinos' => $destinos,
+        'puestosImpresion' => (object) $puestosImpresion,
+      ];
+    } catch (\Throwable $e) {
+      return null;
+    }
   }
 
   /** @return list<array<string, mixed>> */
@@ -414,6 +514,43 @@ final class OfflineSnapshotService
   }
 
   /**
+   * Cuentas de mesa abiertas, con la misma URL que usa la cuenta al abrirse: sin conexión se puede
+   * seguir con ellas (añadir productos, enviar a cocina, cobrar).
+   *
+   * @return list<array{path: string, params: array<string, string>, datos: mixed}>
+   */
+  private function cuentasDeMesa(string $empresa): array
+  {
+    $mapa = $this->mapaRestaurante($empresa);
+    if ($mapa === null) {
+      return [];
+    }
+    $items = [];
+    $consulta = new VentaConsultaService($this->pdo);
+    foreach ($mapa['mesas'] as $mesa) {
+      $cuenta = $mesa['cuenta'] ?? null;
+      if (!is_array($cuenta) || (string) ($cuenta['tipo'] ?? '') !== 'A') {
+        continue;
+      }
+      try {
+        $detalle = $consulta->obtener($empresa, 'A', (int) $cuenta['albaran']);
+      } catch (\Throwable $e) {
+        continue;
+      }
+      if ($detalle === null) {
+        continue;
+      }
+      $items[] = [
+        'path' => '/api/ventas/albaranes/' . rawurlencode($empresa) . '/A/' . (int) $cuenta['albaran'],
+        'params' => [],
+        'datos' => $detalle,
+      ];
+    }
+
+    return $items;
+  }
+
+  /**
    * Respuestas GET que el TPV pide al abrir la caja, con la misma URL que usa
    * la UI: así sin conexión se leen igual que si hubiera servidor.
    *
@@ -432,6 +569,7 @@ final class OfflineSnapshotService
       'params' => ['empresa' => $empresa, 'puesto' => $puesto],
       'datos' => $contexto,
     ];
+    array_push($items, ...$this->cuentasDeMesa($empresa));
 
     $general = (string) ($contexto['tecladoGeneral'] ?? '');
     if ($general === '') {
@@ -447,6 +585,14 @@ final class OfflineSnapshotService
       if ($nivel !== '') {
         $niveles[$nivel] = true;
       }
+    }
+    // Niveles de las teclas de familia / subfamilia: se guardan con los productos de este momento.
+    try {
+      foreach ($this->teclado->nivelesAutomaticos($general) as $nivelAuto) {
+        $niveles[$nivelAuto] = true;
+      }
+    } catch (\Throwable $e) {
+      // Sin esos niveles el resto del teclado sigue valiendo.
     }
     foreach (array_keys($niveles) as $nivel) {
       try {

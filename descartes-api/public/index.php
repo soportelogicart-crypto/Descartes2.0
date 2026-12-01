@@ -33,6 +33,8 @@ $containerBuilder->addDefinitions([
   \Descartes\Api\Controllers\EncargoController::class => DI\autowire(),
   \Descartes\Api\Controllers\ComprasController::class => DI\autowire(),
   \Descartes\Api\Controllers\TpvController::class => DI\autowire(),
+  \Descartes\Api\Controllers\RestauranteController::class => DI\autowire(),
+  \Descartes\Api\Controllers\ColaImpresionController::class => DI\autowire(),
   \Descartes\Api\Controllers\OfflineController::class => DI\autowire(),
   \Descartes\Api\Controllers\EtiquetasController::class => DI\autowire(),
   \Descartes\Api\Controllers\FacturacionController::class => DI\autowire(),
@@ -62,11 +64,13 @@ $app->setBasePath($basePath);
 (require __DIR__ . '/../src/Routes/encargos.php')($app);
 (require __DIR__ . '/../src/Routes/compras.php')($app);
 (require __DIR__ . '/../src/Routes/tpv.php')($app);
+(require __DIR__ . '/../src/Routes/restaurante.php')($app);
 (require __DIR__ . '/../src/Routes/offline.php')($app);
 (require __DIR__ . '/../src/Routes/etiquetas.php')($app);
 (require __DIR__ . '/../src/Routes/facturacion.php')($app);
 (require __DIR__ . '/../src/Routes/listados.php')($app);
 (require __DIR__ . '/../src/Routes/inventario.php')($app);
+(require __DIR__ . '/../src/Routes/utilidades.php')($app);
 
 $app->options('/{routes:.+}', function ($request, $response) {
   return $response;
