@@ -6,17 +6,19 @@ declare(strict_types=1);
  * Copia de seguridad de cada base MySQL del hosting: la de var/instalacion.json
  * y una por cada cliente de var/clientes.
  * Se ejecuta en el servidor (cron de hPanel), porque esas bases solo se alcanzan desde allí.
+ * No usa mysqldump (el hosting no permite proc_open): el volcado lo hace VolcadoMysqlService.
  *
  * Uso: php scripts/backup-bd.php [--destino=ruta] [--retener=14]
- * Por defecto guarda en var/backups y conserva 14 copias de cada cliente.
- * Cron diario en hPanel:
- *   php /ruta/de/la/api/scripts/backup-bd.php
+ * Por defecto guarda en var/backups y conserva 14 copias de cada base.
+ * Cron diario en hPanel (la hora es UTC):
+ *   php /home/u887121068/domains/gestion.topay-comunicacion.es/public_html/api-descartes/scripts/backup-bd.php
  */
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 use Descartes\Api\Config\Database;
 use Descartes\Api\Config\InstalacionConfig;
+use Descartes\Api\Services\Backup\VolcadoMysqlService;
 use Dotenv\Dotenv;
 
 $raiz = dirname(__DIR__);
@@ -25,20 +27,6 @@ Dotenv::createImmutable($raiz)->safeLoad();
 $opciones = getopt('', ['destino:', 'retener:']);
 $destino = (string) ($opciones['destino'] ?? (getenv('BACKUP_DESTINO') ?: ($raiz . '/var/backups')));
 $retener = max(1, (int) ($opciones['retener'] ?? 14));
-
-function localizarMysqldump(): string
-{
-  $forzada = getenv('MYSQLDUMP_PATH');
-  if (is_string($forzada) && $forzada !== '' && is_file($forzada)) {
-    return $forzada;
-  }
-  foreach (['C:\\xampp\\mysql\\bin\\mysqldump.exe', '/usr/bin/mysqldump', '/usr/local/bin/mysqldump'] as $ruta) {
-    if (is_file($ruta)) {
-      return $ruta;
-    }
-  }
-  return 'mysqldump';
-}
 
 /** Escribe en consola y en var/backup.log. */
 function registrar(string $linea, string $raiz): void
@@ -53,76 +41,6 @@ function registrar(string $linea, string $raiz): void
     FILE_APPEND | LOCK_EX
   );
   echo $linea . PHP_EOL;
-}
-
-function copiaMysql(array $config, string $destino, string $base, string $nombreArchivo, string $sello): string
-{
-  if (!preg_match('/^[A-Za-z0-9_]+$/', $base)) {
-    throw new RuntimeException('El nombre de la base solo puede tener letras, números y _');
-  }
-  if (!preg_match('/^[A-Za-z0-9_-]+$/', $nombreArchivo)) {
-    throw new RuntimeException('El nombre del fichero de copia no es válido');
-  }
-
-  $ejecutable = localizarMysqldump();
-
-  $servidor = (string) $config['server'];
-  $puerto = '3306';
-  if (preg_match('/^(.+):(\d+)$/', $servidor, $m) === 1) {
-    $servidor = $m[1];
-    $puerto = $m[2];
-  }
-
-  $temporal = $destino . DIRECTORY_SEPARATOR . $nombreArchivo . '-' . $sello . '.sql';
-  $final = $temporal . '.gz';
-
-  // La contraseña va por variable de entorno, no en la línea de comandos.
-  putenv('MYSQL_PWD=' . (string) $config['password']);
-
-  $comando = [
-    $ejecutable,
-    '--host=' . $servidor,
-    '--port=' . $puerto,
-    '--user=' . (string) $config['user'],
-    '--default-character-set=utf8mb4',
-    '--single-transaction',
-    '--routines',
-    '--triggers',
-    '--events',
-    '--hex-blob',
-    '--complete-insert',
-    '--result-file=' . $temporal,
-    $base,
-  ];
-
-  $proceso = proc_open($comando, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-  if (!is_resource($proceso)) {
-    throw new RuntimeException('No se pudo ejecutar mysqldump (' . $ejecutable . ')');
-  }
-  stream_get_contents($pipes[1]);
-  $error = stream_get_contents($pipes[2]);
-  fclose($pipes[1]);
-  fclose($pipes[2]);
-  $codigo = proc_close($proceso);
-
-  if ($codigo !== 0 || !is_file($temporal)) {
-    @unlink($temporal);
-    throw new RuntimeException('mysqldump terminó con código ' . $codigo . ': ' . trim((string) $error));
-  }
-
-  $entrada = fopen($temporal, 'rb');
-  $salida = gzopen($final, 'wb9');
-  if ($entrada === false || $salida === false) {
-    throw new RuntimeException('No se pudo comprimir la copia en ' . $final);
-  }
-  while (($bloque = fread($entrada, 1048576)) !== false && $bloque !== '') {
-    gzwrite($salida, $bloque);
-  }
-  fclose($entrada);
-  gzclose($salida);
-  unlink($temporal);
-
-  return $final;
 }
 
 /**
@@ -199,11 +117,14 @@ try {
     $base = (string) $config['database'];
     $prefijo = $entrada['id'] . '_' . $base;
     try {
-      $archivo = copiaMysql($config, $destino, $base, $prefijo, $sello);
+      $archivo = $destino . DIRECTORY_SEPARATOR . $prefijo . '-' . $sello . '.sql.gz';
+      $pdo = Database::createPdo($config);
+      $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+      $tablas = (new VolcadoMysqlService())->volcar($pdo, $base, $archivo);
       $tamano = is_file($archivo) ? filesize($archivo) : 0;
       $borradas = aplicarRetencion($destino, $prefijo, $retener);
       registrar(
-        'OK ' . $entrada['id'] . ' ' . $archivo . ' (' . $tamano . ' bytes). Antiguas borradas: ' . $borradas,
+        'OK ' . $entrada['id'] . ' ' . $archivo . ' (' . $tablas . ' tablas, ' . $tamano . ' bytes). Antiguas borradas: ' . $borradas,
         $raiz
       );
     } catch (Throwable $e) {
