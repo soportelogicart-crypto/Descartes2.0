@@ -23,6 +23,13 @@ CONFIGURACION (config.ini, o pestaña Configuración)
   Puesto            código del puesto (Puestos.Puesto). Su caja debe estar ABIERTA.
   Vendedor          código del vendedor asignado a las ventas importadas
   ClienteRapido     cliente de venta rápida (ZZZZZZZZZ) para filas sin cliente
+  Valores por defecto para los pedidos web en CSV (también en la pestaña Configuración):
+  ArticuloDefecto   código de artículo para las líneas del pedido que no traen SKU
+  FormaPagoDefecto  forma de pago (FormasPago.Codigo, 2 caracteres) con la que se cobran
+  BaseIvaDefecto    código de impuesto (Impuestos.Codigo). Opcional
+  TipoIvaDefecto    tipo de IVA en % (21). Si se deja vacío se usa el del impuesto
+                    anterior o, si tampoco hay, el del artículo. Si se indican los dos
+                    y no coinciden, el pedido se rechaza.
 
 EXPORTAR
   1. Pestaña Exportar: elija "Desde" y "Hasta" (ambas fechas incluidas).
@@ -34,7 +41,7 @@ EXPORTAR
   Las ventas exportadas se identifican como ORIGEN-tienda-albarán.
 
 IMPORTAR
-  1. Pestaña Importar: "Examinar" y elija el Excel.
+  1. Pestaña Importar: "Examinar" y elija el Excel (.xlsx) o el CSV de pedidos (.csv).
   2. "Comprobar": valida todo sin escribir nada y muestra el informe.
   3. Si no hay errores, "Importar ventas" (pide confirmación).
   Reglas:
@@ -51,6 +58,20 @@ IMPORTAR
   - Varios tipos de IVA en una venta son válidos (hasta 6 tramos).
   - Si el puesto no tiene caja abierta, la importación se rechaza.
 
+  Pedidos de la tienda web (CSV, exportación de pedidos de WooCommerce):
+  Se abre directamente, sin convertirlo a Excel (UTF-8 o Windows-1252, separador , o ;).
+  - Cada fila es una línea de pedido; las filas con el mismo "Nº Pedido" forman una venta.
+  - IdImportacion = Nº Pedido; Fecha = Fecha del pedido; Importe = Importe total del pedido.
+  - Artículo = SKU, o ArticuloDefecto si viene vacío. Descripción = Nombre del artículo.
+  - Cantidad = "Cantidad (- reembolso)"; Precio = "Coste de artículo" (unitario, SIN IVA).
+  - Se cobra todo con FormaPagoDefecto; el cliente es ClienteRapido (no se guardan datos
+    personales del comprador).
+  - Solo se importan los pedidos en estado Procesando o Completado; los demás se ignoran
+    y se indican como AVISO en el informe.
+  - Se rechaza (error) el pedido con reembolso o con gastos de envío, porque no hay
+    línea para ellos y el total no cuadraría.
+  - El total del pedido debe cuadrar con las líneas más el IVA, como en el Excel.
+
   Qué hace al importar (todo en UNA transacción; si falla, no queda nada):
   - Numera albarán y ticket con los contadores de la tienda (Empresas).
   - Crea cabecera y líneas como venta de caja (FacturaTipo T, RebajeStock 1).
@@ -63,6 +84,7 @@ LINEA DE COMANDOS (para tareas programadas)
   VentasExcel.exe exportar --desde 2026-11-01 --hasta 2026-11-30 --salida C:\ventas.xlsx
   VentasExcel.exe importar --fichero C:\ventas.xlsx            (solo comprueba)
   VentasExcel.exe importar --fichero C:\ventas.xlsx --aplicar  (importa)
+  VentasExcel.exe importar --fichero C:\orders-2026-11-27.csv  (pedidos web, solo comprueba)
   Códigos de salida: 0 correcto; 1 error; 2 el Excel tiene errores (no se importa nada).
   Si se ejecuta desde una consola, la salida aparece en ella.
 

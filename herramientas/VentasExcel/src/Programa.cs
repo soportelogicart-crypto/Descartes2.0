@@ -31,6 +31,7 @@ namespace VentasExcel
     /// <summary>Modo línea de comandos, para tareas programadas:
     ///   VentasExcel.exe exportar --desde 2026-11-01 --hasta 2026-11-30 --salida ventas.xlsx
     ///   VentasExcel.exe importar --fichero ventas.xlsx [--aplicar]
+    ///   VentasExcel.exe importar --fichero orders-2026-11-27.csv [--aplicar]   (pedidos de la tienda web)
     /// Códigos de salida: 0 correcto, 1 error, 2 el fichero tiene errores (no se importa nada).</summary>
     internal static class Cli
     {
@@ -65,7 +66,7 @@ namespace VentasExcel
                         string fichero;
                         if (!op.TryGetValue("fichero", out fichero))
                         {
-                            Console.WriteLine("Uso: importar --fichero fichero.xlsx [--aplicar]");
+                            Console.WriteLine("Uso: importar --fichero fichero.xlsx|pedidos.csv [--aplicar]");
                             return 1;
                         }
                         bool aplicar = op.ContainsKey("aplicar");
@@ -121,7 +122,11 @@ namespace VentasExcel
             }
             if (inf.ErroresGenerales.Count > 0) return sb.ToString();
 
-            sb.AppendLine("Ventas en el Excel: " + inf.Ventas.Count);
+            foreach (string av in inf.Avisos)
+            {
+                sb.AppendLine("AVISO: " + av);
+            }
+            sb.AppendLine("Ventas en el fichero: " + inf.Ventas.Count);
             sb.AppendLine("  Listas para importar: " + inf.Validas);
             sb.AppendLine("  Ya existentes (no se importan): " + inf.Duplicadas);
             sb.AppendLine("  Con errores: " + inf.ConErrores);

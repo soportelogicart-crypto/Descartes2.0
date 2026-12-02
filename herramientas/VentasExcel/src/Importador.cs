@@ -17,6 +17,8 @@ namespace VentasExcel
         public double Precio;
         public double Dto;
         public double PjeIva;
+        /// <summary>Código de impuesto (Impuestos.Codigo) a aplicar, si se conoce (valor por defecto de los pedidos web).</summary>
+        public string ImpuestoCodigo = "";
         public double Importe;
         public double PrecioMedio;
     }
@@ -53,6 +55,8 @@ namespace VentasExcel
     public class InformeImportacion
     {
         public List<string> ErroresGenerales = new List<string>();
+        /// <summary>Observaciones que no impiden importar (p. ej. pedidos ignorados por su estado).</summary>
+        public List<string> Avisos = new List<string>();
         public List<VentaImp> Ventas = new List<VentaImp>();
         public bool Aplicado;
         public int Creadas;
@@ -73,7 +77,123 @@ namespace VentasExcel
     {
         private const double Tol = 0.02;
 
+        /// <summary>Ficheros aceptados: libro .xlsx con las hojas Cabeceras/Lineas o exportación CSV de pedidos de la tienda web.</summary>
+        public static bool EsCsv(string ruta)
+        {
+            return string.Equals(System.IO.Path.GetExtension(ruta ?? ""), ".csv", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static InformeImportacion Simular(Ajustes a, string ruta)
+        {
+            InformeImportacion inf = EsCsv(ruta) ? LeerCsv(a, ruta) : LeerXlsx(ruta);
+            if (inf.ErroresGenerales.Count == 0) ValidarContraBd(a, inf);
+            return inf;
+        }
+
+        /* ---------- pedidos web (CSV) ---------- */
+
+        /// <summary>Estados de pedido que se importan; el resto (cancelado, fallido, pendiente de pago, reembolsado...) se ignoran.</summary>
+        private static readonly string[] EstadosImportables = { "procesando", "completado", "completed", "processing" };
+
+        private static InformeImportacion LeerCsv(Ajustes a, string ruta)
+        {
+            var inf = new InformeImportacion();
+            HojaEntrada h;
+            try
+            {
+                h = Csv.Leer(ruta);
+            }
+            catch (Exception ex)
+            {
+                inf.ErroresGenerales.Add("No se puede leer el CSV: " + ex.Message);
+                return inf;
+            }
+
+            Dictionary<string, int> cols = Columnas(h);
+            foreach (string req in new[] { "N\u00BA Pedido", "Fecha del pedido", "Importe total del pedido", "Cantidad (- reembolso)", "Coste de art\u00EDculo" })
+            {
+                if (!cols.ContainsKey(req)) inf.ErroresGenerales.Add("Falta la columna \u00AB" + req + "\u00BB en el CSV (\u00BFes la exportaci\u00F3n de pedidos?).");
+            }
+
+            // Valores por defecto de la configuración
+            string articuloDef = (a.ArticuloDefecto ?? "").Trim();
+            string formaPago = (a.FormaPagoDefecto ?? "").Trim().ToUpperInvariant();
+            string impuestoDef = (a.BaseIvaDefecto ?? "").Trim();
+            string tipoIvaTxt = (a.TipoIvaDefecto ?? "").Trim();
+            double tipoIva = -1;
+            if (tipoIvaTxt != "" && !(Numero(tipoIvaTxt, out tipoIva) && tipoIva >= 0 && tipoIva <= 100))
+                inf.ErroresGenerales.Add("El tipo de IVA por defecto \u00AB" + tipoIvaTxt + "\u00BB no es v\u00E1lido (indique un porcentaje, por ejemplo 21).");
+            if (formaPago == "")
+                inf.ErroresGenerales.Add("Falta la forma de pago por defecto. Ind\u00EDquela en Configuraci\u00F3n.");
+            else if (formaPago.Length > 2)
+                inf.ErroresGenerales.Add("La forma de pago por defecto \u00AB" + formaPago + "\u00BB tiene m\u00E1s de 2 caracteres.");
+            if (inf.ErroresGenerales.Count > 0) return inf;
+
+            var porId = new Dictionary<string, VentaImp>(StringComparer.OrdinalIgnoreCase);
+            var ignorados = new List<string>();
+            foreach (KeyValuePair<int, string[]> f in h.Filas.Skip(1))
+            {
+                if (f.Value.All(string.IsNullOrWhiteSpace)) continue;
+                string id = Celda(f.Value, cols, "N\u00BA Pedido");
+                string estado = Celda(f.Value, cols, "Estado del pedido");
+                if (estado != "" && !EstadosImportables.Contains(estado.ToLowerInvariant()))
+                {
+                    ignorados.Add(id + " (" + estado + ")");
+                    continue;
+                }
+
+                VentaImp v;
+                if (id != "" && porId.TryGetValue(id, out v))
+                {
+                    // Otra línea del mismo pedido: solo se añade la línea.
+                }
+                else
+                {
+                    v = new VentaImp { Fila = f.Key, Id = id, Cliente = a.ClienteRapido, Fp1 = formaPago };
+                    if (id == "") v.Errores.Add("Falta el n\u00BA de pedido");
+                    else porId[id] = v;
+
+                    DateTime fecha;
+                    if (!Fechas.Leer(Celda(f.Value, cols, "Fecha del pedido"), out fecha)) v.Errores.Add("Fecha no v\u00E1lida (use AAAA-MM-DD HH:MM)");
+                    else if (fecha.Year < 1753 || fecha.Year > 9999) v.Errores.Add("Fecha fuera de rango (entre 1753 y 9999)");
+                    else v.Fecha = fecha;
+
+                    if (!Numero(Celda(f.Value, cols, "Importe total del pedido"), out v.Importe) || v.Importe <= 0)
+                        v.Errores.Add("Importe total no v\u00E1lido");
+                    v.Imp1 = v.Importe;
+
+                    double reembolso;
+                    if (cols.ContainsKey("Importe reembolsado del pedido") &&
+                        Numero(Celda(f.Value, cols, "Importe reembolsado del pedido"), out reembolso, 0) && Math.Abs(reembolso) > Tol)
+                        v.Errores.Add("El pedido tiene un reembolso de " + reembolso.ToString("0.00", CultureInfo.InvariantCulture) + "; rev\u00EDselo a mano");
+                    double envio;
+                    if (cols.ContainsKey("Importe de env\u00EDo del pedido") &&
+                        Numero(Celda(f.Value, cols, "Importe de env\u00EDo del pedido"), out envio, 0) && envio > Tol)
+                        v.Errores.Add("El pedido tiene gastos de env\u00EDo (" + envio.ToString("0.00", CultureInfo.InvariantCulture) + "): no hay l\u00EDnea para ellos");
+                    inf.Ventas.Add(v);
+                }
+
+                var l = new LineaImp { Fila = f.Key, Articulo = Celda(f.Value, cols, "SKU"), ImpuestoCodigo = impuestoDef, PjeIva = tipoIva };
+                if (l.Articulo == "") l.Articulo = articuloDef;
+                if (l.Articulo == "")
+                    v.Errores.Add("Fila " + f.Key + ": el pedido no tiene SKU y no hay art\u00EDculo por defecto en Configuraci\u00F3n");
+                else if (l.Articulo.Length > 18)
+                    v.Errores.Add("Fila " + f.Key + ": el c\u00F3digo de art\u00EDculo tiene m\u00E1s de 18 caracteres");
+                l.Descripcion = Celda(f.Value, cols, "Nombre del art\u00EDculo");
+                l.NroLin = v.Lineas.Count + 1;
+                if (!Numero(Celda(f.Value, cols, "Cantidad (- reembolso)"), out l.Cantidad) || l.Cantidad <= 0)
+                    v.Errores.Add("Fila " + f.Key + ": cantidad no v\u00E1lida");
+                if (!Numero(Celda(f.Value, cols, "Coste de art\u00EDculo"), out l.Precio) || l.Precio < 0)
+                    v.Errores.Add("Fila " + f.Key + ": precio no v\u00E1lido");
+                v.Lineas.Add(l);
+            }
+
+            if (ignorados.Count > 0)
+                inf.Avisos.Add("Pedidos ignorados por su estado (solo se importan Procesando y Completado): " + string.Join(", ", ignorados.ToArray()));
+            return inf;
+        }
+
+        private static InformeImportacion LeerXlsx(string ruta)
         {
             var inf = new InformeImportacion();
             List<HojaEntrada> libro;
@@ -179,16 +299,21 @@ namespace VentasExcel
                 v.Lineas.Add(l);
             }
 
-            // 3) Comprobaciones contra la base de datos (solo lectura)
+            return inf;
+        }
+
+        /// <summary>Comprobaciones contra la base de datos (solo lectura), comunes al Excel y al CSV.</summary>
+        private static void ValidarContraBd(Ajustes a, InformeImportacion inf)
+        {
             using (SqlConnection cn = a.Abrir())
             {
                 if (LeerEmpresa(cn, a.Tienda) == null)
                 {
                     inf.ErroresGenerales.Add("La tienda «" + a.Tienda + "» no existe en la base de datos.");
-                    return inf;
+                    return;
                 }
                 ComprobarSesion(cn, a, inf);
-                if (inf.ErroresGenerales.Count > 0) return inf;
+                if (inf.ErroresGenerales.Count > 0) return;
 
                 var formas = LeerFormasPago(cn);
                 var impuestos = LeerImpuestos(cn);
@@ -236,6 +361,26 @@ namespace VentasExcel
                         if (l.Descripcion.Length > 50) l.Descripcion = l.Descripcion.Substring(0, 50);
                         l.Articulo = art.Codigo;
                         l.PrecioMedio = art.PrecioMedio;
+                        if (l.ImpuestoCodigo != "")
+                        {
+                            double pjeCod;
+                            if (!impuestos.TryGetValue(l.ImpuestoCodigo, out pjeCod))
+                            {
+                                v.Errores.Add("Fila " + l.Fila + ": el impuesto «" + l.ImpuestoCodigo + "» (base de IVA por defecto) no existe");
+                                continue;
+                            }
+                            if (l.PjeIva < 0)
+                            {
+                                l.PjeIva = pjeCod;
+                            }
+                            else if (Math.Abs(pjeCod - l.PjeIva) > 0.001)
+                            {
+                                v.Errores.Add("Fila " + l.Fila + ": el impuesto «" + l.ImpuestoCodigo + "» es del " +
+                                              pjeCod.ToString("0.##", CultureInfo.InvariantCulture) + " % y el tipo de IVA por defecto es del " +
+                                              l.PjeIva.ToString("0.##", CultureInfo.InvariantCulture) + " %");
+                                continue;
+                            }
+                        }
                         if (l.PjeIva < 0)
                         {
                             double pje;
@@ -267,8 +412,6 @@ namespace VentasExcel
                                       ") no cuadra con las líneas (" + total.ToString("0.00", CultureInfo.InvariantCulture) + " con IVA)");
                 }
             }
-
-            return inf;
         }
 
         public static InformeImportacion Aplicar(Ajustes a, string ruta)

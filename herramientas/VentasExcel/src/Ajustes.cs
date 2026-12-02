@@ -22,6 +22,17 @@ namespace VentasExcel
         /// <summary>Cliente de venta rápida, si la fila no trae cliente.</summary>
         public string ClienteRapido = "ZZZZZZZZZ";
 
+        /* Valores por defecto para importar pedidos web (CSV), que no traen artículo ni forma de pago propios. */
+
+        /// <summary>Artículo (Articulos.Codigo) de las líneas del pedido que no traen SKU.</summary>
+        public string ArticuloDefecto = "";
+        /// <summary>Forma de pago (FormasPago.Codigo) con la que se cobran los pedidos web.</summary>
+        public string FormaPagoDefecto = "";
+        /// <summary>Código de impuesto (Impuestos.Codigo) por defecto, la «base de IVA». Opcional.</summary>
+        public string BaseIvaDefecto = "";
+        /// <summary>Tipo de IVA por defecto, en %. Si se deja vacío se usa el del impuesto o el del artículo.</summary>
+        public string TipoIvaDefecto = "21";
+
         public static string RutaFichero()
         {
             return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.ini");
@@ -49,6 +60,10 @@ namespace VentasExcel
                     case "Puesto": a.Puesto = v; break;
                     case "Vendedor": a.Vendedor = v; break;
                     case "ClienteRapido": a.ClienteRapido = v; break;
+                    case "ArticuloDefecto": a.ArticuloDefecto = v; break;
+                    case "FormaPagoDefecto": a.FormaPagoDefecto = v; break;
+                    case "BaseIvaDefecto": a.BaseIvaDefecto = v; break;
+                    case "TipoIvaDefecto": a.TipoIvaDefecto = v; break;
                 }
             }
             return a;
@@ -67,6 +82,10 @@ namespace VentasExcel
                 "Puesto=" + Puesto,
                 "Vendedor=" + Vendedor,
                 "ClienteRapido=" + ClienteRapido,
+                "ArticuloDefecto=" + ArticuloDefecto,
+                "FormaPagoDefecto=" + FormaPagoDefecto,
+                "BaseIvaDefecto=" + BaseIvaDefecto,
+                "TipoIvaDefecto=" + TipoIvaDefecto,
             };
             File.WriteAllLines(RutaFichero(), lineas, Encoding.UTF8);
         }
