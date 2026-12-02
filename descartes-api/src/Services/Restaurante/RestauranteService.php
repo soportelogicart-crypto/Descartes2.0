@@ -606,19 +606,27 @@ final class RestauranteService
       throw new \InvalidArgumentException('Búsqueda demasiado larga');
     }
     // Sin texto se listan los primeros artículos (por descripción, hasta 1000): la matriz ordena y filtra en pantalla.
-    $filtro = $q === '' ? '1 = 1' : 'Codigo LIKE :codigo OR Descripcion LIKE :descripcion';
+    $filtro = $q === '' ? '1 = 1' : 'a.Codigo LIKE :codigo OR a.Descripcion LIKE :descripcion';
     $filas = $this->filas(
-      "SELECT RTRIM(Codigo) AS Codigo, RTRIM(IFNULL(Descripcion, '')) AS Descripcion,
-              IFNULL(Cocina, 0) AS Cocina, IFNULL(Cocina2, 0) AS Cocina2
-       FROM Articulos
+      "SELECT RTRIM(a.Codigo) AS Codigo, RTRIM(IFNULL(a.Descripcion, '')) AS Descripcion,
+              RTRIM(IFNULL(a.Familia, '')) AS Familia, RTRIM(IFNULL(f.Descripcion, '')) AS FamiliaDescripcion,
+              RTRIM(IFNULL(a.Subfamilia, '')) AS Subfamilia, RTRIM(IFNULL(s.[Descripción], '')) AS SubfamiliaDescripcion,
+              IFNULL(a.Cocina, 0) AS Cocina, IFNULL(a.Cocina2, 0) AS Cocina2
+       FROM Articulos a
+       LEFT JOIN Familias f ON RTRIM(f.Codigo) = RTRIM(a.Familia)
+       LEFT JOIN Subfamilias s ON RTRIM(s.Familia) = RTRIM(a.Familia) AND RTRIM(s.Subfamilia) = RTRIM(a.Subfamilia)
        WHERE {$filtro}
-       ORDER BY Descripcion
+       ORDER BY a.Descripcion
        LIMIT 1000",
       $q === '' ? [] : ['codigo' => '%' . $q . '%', 'descripcion' => '%' . $q . '%']
     );
     return array_map(fn (array $r): array => [
       'codigo' => (string) $r['Codigo'],
       'descripcion' => (string) $r['Descripcion'],
+      'familia' => (string) $r['Familia'],
+      'familiaDescripcion' => (string) $r['FamiliaDescripcion'],
+      'subfamilia' => (string) $r['Subfamilia'],
+      'subfamiliaDescripcion' => (string) $r['SubfamiliaDescripcion'],
       'cocina' => (int) $r['Cocina'],
       'cocina2' => (int) $r['Cocina2'],
     ], $filas);

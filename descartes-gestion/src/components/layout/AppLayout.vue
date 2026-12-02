@@ -33,6 +33,7 @@ import {
   generarAutomaticamenteFidelizacion,
 } from '@/api/ventas'
 import { extractApiError } from '@/composables/extractApiError'
+import { useEstadoConexion } from '@/offline/estadoConexion'
 import { getInstalacionEstado } from '@/api/instalacion'
 import { useCarpetaCompartidaStore } from '@/stores/carpetaCompartida'
 import {
@@ -43,6 +44,7 @@ import CarpetaCompartidaModal from '@/components/carpeta/CarpetaCompartidaModal.
 
 const auth = useAuthStore()
 const { t, locale } = useI18n()
+const { modoLocal: enModoLocal } = useEstadoConexion()
 const carpetaStore = useCarpetaCompartidaStore()
 const modalCarpeta = ref(false)
 const nombreBaseDatos = ref('')
@@ -383,6 +385,8 @@ async function comprobarFidelizacionAutomatica() {
   const empresa = puestoContexto.empresaCodigo?.trim() ?? ''
   const puesto = puestoContexto.puestoCodigo?.trim() ?? ''
   if (!auth.cargado || !empresa || !puesto || comprobacionesFidelizacion.has(empresa)) return
+  // Sin conexión no hay fidelización automática que comprobar: se hace al volver la conexión.
+  if (enModoLocal.value) return
   comprobacionesFidelizacion.add(empresa)
   try {
     const estado = await estadoAutomaticoFidelizacion(empresa)
@@ -401,14 +405,20 @@ async function comprobarFidelizacionAutomatica() {
       })
     }
   } catch (e: unknown) {
-    const status = (e as { response?: { status?: number } }).response?.status
-    if (status !== 403) {
+    const respuesta = (e as { response?: { status?: number; data?: { codigo?: string } } }).response
+    // 403: sin permiso. OFFLINE: el equipo local contesta que no hay conexión: no es un error de fidelización.
+    if (respuesta?.status !== 403 && respuesta?.data?.codigo !== 'OFFLINE') {
       avisoFidelizacion.value = extractApiError(e, t('fidelizacion.error'))
     }
   } finally {
     generandoFidelizacion.value = false
   }
 }
+
+// Si al arrancar no había conexión, la comprobación queda pendiente hasta que vuelva.
+watch(enModoLocal, (local) => {
+  if (!local) void comprobarFidelizacionAutomatica()
+})
 
 function toggleSeccion(id: string) {
   const seccion = secciones.value.find((s) => s.id === id)
