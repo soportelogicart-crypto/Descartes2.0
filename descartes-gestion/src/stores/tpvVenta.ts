@@ -20,6 +20,7 @@ import {
   type OfertaLinea,
 } from '@/api/ventas'
 import { extractApiError, isApiNotFound } from '@/composables/extractApiError'
+import { resolverPrecioArticulo } from '@/utils/articuloSinPrecio'
 import {
   CLIENTE_RAPIDO_TPV,
   type TpvArticuloPrecio,
@@ -502,25 +503,30 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
   }
 
   /** Alta de línea a partir de un artículo ya resuelto (botón táctil, tecleo o pistola). */
-  async function anadirResuelto(art: TpvArticuloPrecio, unidades: number, pedirPrecio = false) {
+  async function anadirResuelto(
+    art: TpvArticuloPrecio,
+    unidades: number,
+    pedirPrecio = false
+  ): Promise<boolean> {
     if (art.bloqueado) {
       error.value = `Artículo ${art.codigo} no disponible`
-      return
+      return false
     }
 
     const pjeIva = art.iva ?? 21
 
-    // Sin PVP (o botón legacy con H_PRECIO "0") cada pulsación pide el precio y crea otra línea.
-    if (art.precio <= 0 || pedirPrecio) {
+    // Botón configurado para teclear el precio en cada pulsación.
+    if (pedirPrecio) {
       pendientePrecio.value = {
         articulo: art.codigo,
         descripcion: art.descripcion,
         cantidad: unidades,
         pjeIva,
       }
-      return
+      return true
     }
 
+    // Si el artículo ya está en el ticket, el precio ya se decidió: se suma sin preguntar.
     const existente = lineas.value.find((l) => !l.regalo && l.articulo === art.codigo)
     if (existente) {
       existente.cantidad += unidades
@@ -530,21 +536,30 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
         existente.pjeDto
       )
       await persistirLineas()
-      return
+      return true
     }
+
+    // Sin precio en la tarifa de la caja: se enseña la tarifa 1 o se pide el precio, y se puede
+    // guardar en la tarifa de la caja.
+    const tarifaCaja = contexto.value && contexto.value.tarifa > 0 ? contexto.value.tarifa : 1
+    const resuelto = await resolverPrecioArticulo(art, tarifaCaja)
+    if (!resuelto) return false
+    const precio = resuelto.precio
+    if (resuelto.aviso) aviso.value = resuelto.aviso
 
     const oferta = await ofertaArticulo(art.codigo)
     lineas.value.push({
       articulo: art.codigo,
       descripcion: art.descripcion,
       cantidad: unidades,
-      precio: art.precio,
+      precio,
       pjeDto: oferta.pjeDto,
-      importe: importeLinea(unidades, art.precio, oferta.pjeDto),
+      importe: importeLinea(unidades, precio, oferta.pjeDto),
       pjeIva,
     })
     await anadirRegalo(oferta.regalo)
     await persistirLineas()
+    return true
   }
 
   /**
@@ -606,8 +621,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     try {
       const art = await resolverArticuloTpv(q, { tarifa })
       const unidades = (cantidad > 0 ? cantidad : 1) * (art.unidadesPaquete || 1)
-      await anadirResuelto(art, unidades)
-      return 'anadido'
+      return (await anadirResuelto(art, unidades)) ? 'anadido' : 'error'
     } catch (e: unknown) {
       if (!isApiNotFound(e) || pareceCodigoBarras(q) || q.length < 2) {
         error.value = extractApiError(e, `No se pudo añadir el artículo "${q}"`)
@@ -620,8 +634,8 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     try {
       const items = await buscarArticulosTpv(q, { tarifa, limite: 30, ambito: 'articulo' })
       if (items.length === 1) {
-        await anadirArticulo(items[0].codigo, cantidad > 0 ? cantidad : 1)
-        return 'anadido'
+        const ok = await anadirArticulo(items[0].codigo, cantidad > 0 ? cantidad : 1)
+        return ok ? 'anadido' : 'error'
       }
       if (items.length > 1) return 'elegir'
       error.value = `No se ha encontrado ningún artículo con "${q}"`
@@ -632,11 +646,11 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     }
   }
 
-  async function anadirArticulo(codigo: string, cantidad = 1, pedirPrecio = false) {
-    if (rechazarConsulta()) return
+  async function anadirArticulo(codigo: string, cantidad = 1, pedirPrecio = false): Promise<boolean> {
+    if (rechazarConsulta()) return false
     if (!contexto.value || !reserva.value) {
       error.value = 'Pulse NUEVA VENTA para abrir un ticket'
-      return
+      return false
     }
     const unidades = cantidad > 0 ? cantidad : 1
     limpiarAvisos()
@@ -647,9 +661,10 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
         tarifa,
         empresa: contexto.value.empresa,
       })
-      await anadirResuelto(art, unidades, pedirPrecio)
+      return await anadirResuelto(art, unidades, pedirPrecio)
     } catch (e: unknown) {
       error.value = extractApiError(e, 'No se pudo añadir el artículo')
+      return false
     } finally {
       guardando.value = false
     }

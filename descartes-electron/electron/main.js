@@ -1,5 +1,26 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('path')
+
+// Perfil aparte (config, logos, vínculo de instalación) para tener varios accesos
+// directos con distintas bases de datos. Debe fijarse antes de leer cualquier ruta.
+if (process.env.DESCARTES_USER_DATA) {
+  app.setPath('userData', process.env.DESCARTES_USER_DATA)
+}
+
+// Una sola ventana por perfil. El bloqueo de Electron va ligado a userData, así que
+// cada perfil (cada acceso directo) tiene su instancia y no se pisan la base local
+// ni la cola de ventas pendientes. Un segundo arranque enfoca la ventana abierta y sale.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0)
+} else {
+  app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  })
+}
+
 const fs = require('fs')
 const localConfig = require('./local-config')
 const logos = require('./logos')
@@ -19,7 +40,8 @@ const openDevTools = process.argv.includes('--devtools')
 const DEV_URL = 'http://127.0.0.1:5173'
 // El renderer usa el proxy de Vite, pero el monitor no debe hacerlo: al parar
 // Apache Vite escribe un error ruidoso en CMD por cada ping.
-const DEV_API_BASE = 'http://127.0.0.1/descartes-api-dev/public'
+// DESCARTES_DEV_API_BASE permite usar la API de `php -S` (p. ej. http://127.0.0.1:8080) en vez de Apache.
+const DEV_API_BASE = process.env.DESCARTES_DEV_API_BASE || 'http://127.0.0.1/descartes-api-dev/public'
 
 uiLocal.registrarEsquema()
 
@@ -191,6 +213,9 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      // Sin esto Chromium frena los temporizadores cuando la ventana queda tapada: la cola de
+      // impresión (que sondea cada pocos segundos) se retrasaba hasta un minuto.
+      backgroundThrottling: false,
     },
   })
 
@@ -338,7 +363,11 @@ app.whenReady().then(async () => {
   const shellCfg = loadShellConfig()
   uiLocal.registrarManejador(apiBaseDe(shellCfg))
   try {
-    await offline.iniciar({ apiBase: apiBaseDe(shellCfg) })
+    await offline.iniciar({
+      apiBase: apiBaseDe(shellCfg),
+      // DESCARTES_SIN_OFFLINE=1: pruebas en local, sin modo sin conexión.
+      desactivado: process.env.DESCARTES_SIN_OFFLINE === '1',
+    })
   } catch (err) {
     console.error('[descartes-electron] Modo local no disponible:', err)
   }

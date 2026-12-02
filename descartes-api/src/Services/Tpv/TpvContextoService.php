@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Tpv;
 
+use Descartes\Api\Services\Restaurante\RestauranteSkin;
 use Descartes\Api\Services\Ventas\ArqueoService;
 use PDO;
 
@@ -79,7 +80,22 @@ final class TpvContextoService
       'vendedor' => $this->vendedorDelPuesto($puesto),
       'clienteRapido' => 'ZZZZZZZZZ',
       'formasPago' => $this->formasPagoContado(),
+      'pedirComensal' => $this->pedirComensal($empresa),
+      'restSkin' => RestauranteSkin::de($this->pdo, $empresa),
     ];
+  }
+
+  /** Parámetro de la tienda: pedir el comensal de cada producto de la cuenta del restaurante. */
+  private function pedirComensal(string $empresa): bool
+  {
+    try {
+      $st = $this->pdo->prepare('SELECT IFNULL(RestPedirComensal, 0) FROM Empresas_Ges WHERE Codigo = :empresa');
+      $st->execute(['empresa' => $empresa]);
+      return (int) $st->fetchColumn() === 1;
+    } catch (\Throwable) {
+      // Sin la columna (esquema sin migrar) el parámetro queda apagado.
+      return false;
+    }
   }
 
   private function vendedorDelPuesto(string $puesto): ?string

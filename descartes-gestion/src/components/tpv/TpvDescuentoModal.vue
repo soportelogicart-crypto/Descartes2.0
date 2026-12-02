@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -52,7 +53,7 @@ function confirmar() {
 <template>
   <div v-if="open" class="overlay" @mousedown.prevent>
     <div class="ventana" role="dialog" aria-modal="true">
-      <header class="barra">DESCUENTO DE LINEA</header>
+      <header class="barra">{{ tx('DESCUENTO DE LINEA') }}</header>
       <div class="cuerpo">
         <p class="articulo">{{ articulo }} · {{ descripcion }}</p>
         <div class="visor">
@@ -76,9 +77,9 @@ function confirmar() {
       </div>
       <footer class="pie">
         <button type="button" class="btn aceptar" :disabled="!valido" @click="confirmar">
-          ACEPTAR
+          {{ tx('ACEPTAR') }}
         </button>
-        <button type="button" class="btn cancelar" @click="emit('cancelar')">CANCELAR</button>
+        <button type="button" class="btn cancelar" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
       </footer>
     </div>
   </div>

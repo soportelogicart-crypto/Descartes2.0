@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getDescartesBridge } from '@/bridge/electron'
@@ -120,21 +121,21 @@ async function elegirLocal() {
 
 <template>
   <section class="carpeta-config">
-    <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
-    <h2>Carpeta compartida</h2>
+    <RouterLink to="/configuracion" class="volver">{{ tx('← Configuración') }}</RouterLink>
+    <h2>{{ tx('Carpeta compartida') }}</h2>
     <p class="intro">
       Carpeta de documentos e imágenes para todos los PCs de esta instalación. Windows la publica en
       el PC anfitrión y los demás PCs la abren por la red local.
     </p>
 
-    <p v-if="cargando">Cargando…</p>
+    <p v-if="cargando">{{ tx('Cargando…') }}</p>
     <template v-else>
       <p v-if="!carpeta" class="aviso">
         Esta pantalla solo funciona en Descartes Electron, en el PC del puesto.
       </p>
 
       <div class="panel">
-        <h3>Ruta de red</h3>
+        <h3>{{ tx('Ruta de red') }}</h3>
         <div class="fila">
           <input
             v-model="rutaEdicion"
@@ -167,7 +168,7 @@ async function elegirLocal() {
       </div>
 
       <div v-if="carpeta && rutaGuardada" class="panel">
-        <h3>Explorador</h3>
+        <h3>{{ tx('Explorador') }}</h3>
         <CarpetaCompartidaExplorador :ruta="rutaGuardada" />
       </div>
     </template>

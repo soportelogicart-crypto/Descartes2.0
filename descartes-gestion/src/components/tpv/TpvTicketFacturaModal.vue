@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, ref, watch } from 'vue'
 import { actualizarVenta, finalizarVenta, listarVentas, obtenerVenta } from '@/api/ventas'
 import TpvClienteModal from '@/components/tpv/TpvClienteModal.vue'
@@ -260,14 +261,14 @@ function euros(v: unknown): string {
     <div v-if="open" class="overlay" role="dialog" aria-modal="true" @mousedown.self.prevent>
       <section class="ventana">
         <header class="toolbar">
-          <span class="titulo">Ticket a factura</span>
+          <span class="titulo">{{ tx('Ticket a factura') }}</span>
         </header>
 
         <div class="cuerpo">
           <section v-if="!ticket" class="section">
-            <h3>Ticket ya cobrado</h3>
+            <h3>{{ tx('Ticket ya cobrado') }}</h3>
             <form class="busqueda" @submit.prevent="buscar">
-              <label for="tpv-ticket-factura-numero">Nº de ticket</label>
+              <label for="tpv-ticket-factura-numero">{{ tx('Nº de ticket') }}</label>
               <input
                 id="tpv-ticket-factura-numero"
                 ref="inputNumero"
@@ -276,7 +277,7 @@ function euros(v: unknown): string {
                 inputmode="numeric"
                 autocomplete="off"
               />
-              <button type="submit" class="tool-btn primary" :disabled="loading">Buscar</button>
+              <button type="submit" class="tool-btn primary" :disabled="loading">{{ tx('Buscar') }}</button>
             </form>
             <TpvTecladoNumerico
               class="pad-documento"
@@ -287,7 +288,7 @@ function euros(v: unknown): string {
           </section>
 
           <div v-if="resultados.length > 1" class="section resultados">
-            <h3>Varios tickets con ese número</h3>
+            <h3>{{ tx('Varios tickets con ese número') }}</h3>
             <button
               v-for="r in resultados"
               :key="`${r.empresa}-${r.tipo}-${r.albaran}`"
@@ -306,15 +307,15 @@ function euros(v: unknown): string {
               <h3>Ticket {{ ticket.factura }}</h3>
               <dl class="resumen">
                 <div>
-                  <dt>Fecha</dt>
+                  <dt>{{ tx('Fecha') }}</dt>
                   <dd>{{ ticket.fecha?.slice(0, 10) || '—' }}</dd>
                 </div>
                 <div>
-                  <dt>Importe</dt>
+                  <dt>{{ tx('Importe') }}</dt>
                   <dd>{{ euros(ticket.importe) }}</dd>
                 </div>
                 <div>
-                  <dt>Forma de pago</dt>
+                  <dt>{{ tx('Forma de pago') }}</dt>
                   <dd>{{ ticket.formasPago?.[0]?.codigo || '—' }}</dd>
                 </div>
               </dl>
@@ -338,10 +339,10 @@ function euros(v: unknown): string {
 
         <footer class="pie">
           <button type="button" class="tool-btn" :disabled="loading" @click="emit('cancelar')">
-            Cancelar
+            {{ tx('Cancelar') }}
           </button>
           <button v-if="ticket" type="button" class="tool-btn" :disabled="loading" @click="otroTicket">
-            Otro ticket
+            {{ tx('Otro ticket') }}
           </button>
           <button
             type="button"
@@ -349,7 +350,7 @@ function euros(v: unknown): string {
             :disabled="loading || !ticket || !datosFiscalesOk || yaConvertido"
             @click="convertir"
           >
-            Pasar a factura
+            {{ tx('Pasar a factura') }}
           </button>
         </footer>
       </section>

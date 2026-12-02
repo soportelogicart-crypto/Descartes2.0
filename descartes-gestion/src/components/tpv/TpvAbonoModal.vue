@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   crearAbonoDesdeVenta,
@@ -210,7 +211,7 @@ async function crearAbono() {
   <Teleport to="body">
     <div v-if="open" class="overlay" role="dialog" aria-modal="true" @mousedown.self.prevent>
       <section class="ventana">
-        <header class="barra">ABONO DE VENTA</header>
+        <header class="barra">{{ tx('ABONO DE VENTA') }}</header>
 
         <div class="cuerpo">
           <form class="busqueda" @submit.prevent="buscar">
@@ -223,7 +224,7 @@ async function crearAbono() {
               inputmode="numeric"
               autocomplete="off"
             />
-            <button type="submit" :disabled="loading">BUSCAR</button>
+            <button type="submit" :disabled="loading">{{ tx('BUSCAR') }}</button>
           </form>
 
           <TpvTecladoNumerico
@@ -259,9 +260,9 @@ async function crearAbono() {
 
             <div class="atajos">
               <button type="button" @click="seleccionadas = abonables.map((l) => Number(l.nroLin))">
-                TODAS
+                {{ tx('TODAS') }}
               </button>
-              <button type="button" @click="seleccionadas = []">NINGUNA</button>
+              <button type="button" @click="seleccionadas = []">{{ tx('NINGUNA') }}</button>
             </div>
 
             <div class="tabla-wrap">
@@ -269,10 +270,10 @@ async function crearAbono() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>Artículo</th>
-                    <th>Descripción</th>
-                    <th class="num">Cant.</th>
-                    <th class="num">Importe</th>
+                    <th>{{ tx('Artículo') }}</th>
+                    <th>{{ tx('Descripción') }}</th>
+                    <th class="num">{{ tx('Cant.') }}</th>
+                    <th class="num">{{ tx('Importe') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -294,7 +295,7 @@ async function crearAbono() {
                     <td>{{ l.articulo }}</td>
                     <td>
                       {{ l.descripcion }}
-                      <small v-if="abonadas.has(Number(l.nroLin))">Ya abonada</small>
+                      <small v-if="abonadas.has(Number(l.nroLin))">{{ tx('Ya abonada') }}</small>
                     </td>
                     <td class="num">{{ l.cantidad }}</td>
                     <td class="num">{{ Number(l.importe).toFixed(2) }}</td>
@@ -304,7 +305,7 @@ async function crearAbono() {
             </div>
 
             <label class="observacion">
-              Observación (opcional)
+              {{ tx('Observación (opcional)') }}
               <input v-model="observacion" type="text" maxlength="200" />
             </label>
             <p class="estado">Líneas seleccionadas: {{ seleccionadas.length }}</p>
@@ -312,7 +313,7 @@ async function crearAbono() {
         </div>
 
         <footer class="pie">
-          <button type="button" :disabled="loading" @click="emit('cancelar')">CANCELAR</button>
+          <button type="button" :disabled="loading" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
           <button
             type="button"
             class="aceptar"
@@ -323,7 +324,7 @@ async function crearAbono() {
             "
             @click="crearAbono"
           >
-            CREAR ABONO
+            {{ tx('CREAR ABONO') }}
           </button>
         </footer>
       </section>

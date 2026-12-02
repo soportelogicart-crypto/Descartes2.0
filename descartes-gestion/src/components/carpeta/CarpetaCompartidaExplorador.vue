@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import {
   getDescartesBridge,
@@ -139,7 +140,7 @@ function borrar(el: CarpetaCompartidaElemento) {
     <p v-if="!carpeta" class="aviso">Esta ventana solo funciona en Descartes Electron, en el PC del puesto.</p>
     <template v-else>
       <nav v-if="!soloArchivos" class="migas">
-        <button type="button" class="enlace" @click="irA(-1)">Carpeta compartida</button>
+        <button type="button" class="enlace" @click="irA(-1)">{{ tx('Carpeta compartida') }}</button>
         <template v-for="(p, i) in partes" :key="i">
           <span>/</span>
           <button type="button" class="enlace" @click="irA(i)">{{ p }}</button>
@@ -158,10 +159,10 @@ function borrar(el: CarpetaCompartidaElemento) {
             @keyup.enter="crearCarpeta"
           />
           <button type="button" :disabled="!nombreNueva.trim() || cargandoLista" @click="crearCarpeta">
-            Crear carpeta
+            {{ tx('Crear carpeta') }}
           </button>
         </template>
-        <button type="button" :disabled="cargandoLista" @click="cargarLista">Actualizar</button>
+        <button type="button" :disabled="cargandoLista" @click="cargarLista">{{ tx('Actualizar') }}</button>
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
@@ -170,9 +171,9 @@ function borrar(el: CarpetaCompartidaElemento) {
       <table>
         <thead>
           <tr>
-            <th>Nombre</th>
-            <th class="num">Tamaño</th>
-            <th>Modificado</th>
+            <th>{{ tx('Nombre') }}</th>
+            <th class="num">{{ tx('Tamaño') }}</th>
+            <th>{{ tx('Modificado') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -192,8 +193,8 @@ function borrar(el: CarpetaCompartidaElemento) {
             <td class="num">{{ el.carpeta ? '' : formatearTamano(el.tamano) }}</td>
             <td>{{ formatearFecha(el.modificado) }}</td>
             <td class="acciones-fila">
-              <button type="button" @click="abrir(el)">Abrir</button>
-              <button v-if="!soloArchivos" type="button" class="peligro" @click="borrar(el)">Eliminar</button>
+              <button type="button" @click="abrir(el)">{{ tx('Abrir') }}</button>
+              <button v-if="!soloArchivos" type="button" class="peligro" @click="borrar(el)">{{ tx('Eliminar') }}</button>
             </td>
           </tr>
           <tr v-if="!cargandoLista && visibles.length === 0">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { obtenerAbcVentas } from '@/api/ventas'
@@ -600,42 +601,42 @@ function rowTotales(t: AbcVentasTotales) {
   <section class="ventas-view abc-form-view">
     <div class="head head-compact no-print">
       <div>
-        <button type="button" class="volver-hub" @click="volverAlSelector">← ABC de ventas</button>
+        <button type="button" class="volver-hub" @click="volverAlSelector">{{ tx('← ABC de ventas') }}</button>
         <h2>{{ defListado?.titulo ?? 'ABC de ventas' }}</h2>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">
-          Excel (CSV)
+          {{ tx('Excel (CSV)') }}
         </button>
-        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">Imprimir</button>
+        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">{{ tx('Imprimir') }}</button>
       </div>
     </div>
 
     <div class="layout-busqueda layout-abc no-print">
       <form class="panel-filtros panel-filtros-compact" @submit.prevent="generar">
         <fieldset class="bloque-opciones opciones-fila">
-          <legend>Opciones</legend>
+          <legend>{{ tx('Opciones') }}</legend>
           <label v-if="!ocultaOrdenInforme">
-            <span>Orden</span>
+            <span>{{ tx('Orden') }}</span>
             <select v-model="form.orden">
               <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label>
-            <span>Divisa</span>
+            <span>{{ tx('Divisa') }}</span>
             <select v-model="form.divisa">
               <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
               <option v-for="o in divisasTienda" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label>
-            <span>Iva</span>
+            <span>{{ tx('Iva') }}</span>
             <select v-model="form.iva">
               <option v-for="o in ABC_VENTAS_IVA" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesSemanal || muestraOpcionesDiasSemana">
-            <span>Día semana</span>
+            <span>{{ tx('Día semana') }}</span>
             <select v-model="form.diaSemanaAbc">
               <option v-for="o in ABC_VENTAS_DIA_SEMANA_ABC" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -643,7 +644,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesDiasSemana">
-            <span>Gráfico por</span>
+            <span>{{ tx('Gráfico por') }}</span>
             <select v-model="form.graficoPor">
               <option v-for="o in ABC_VENTAS_GRAFICO_POR_DIAS_SEMANA" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -651,7 +652,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesSemanal">
-            <span>Desglose</span>
+            <span>{{ tx('Desglose') }}</span>
             <select v-model="form.desgloseSemanal">
               <option v-for="o in ABC_VENTAS_DESGLOSE_SEMANAL" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -659,7 +660,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="!ocultaImArticulos">
-            <span>Im. artículos</span>
+            <span>{{ tx('Im. artículos') }}</span>
             <select v-model="form.imArticulos">
               <option v-for="o in ABC_VENTAS_IM_ARTICULOS" :key="String(o.value)" :value="o.value">
                 {{ o.label }}
@@ -667,13 +668,13 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label>
-            <span>Valor</span>
+            <span>{{ tx('Valor') }}</span>
             <select v-model="form.valor">
               <option v-for="o in ABC_VENTAS_VALOR" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesHoras">
-            <span>Intervalo</span>
+            <span>{{ tx('Intervalo') }}</span>
             <select v-model="form.intervaloHoras">
               <option v-for="o in ABC_VENTAS_INTERVALO_HORAS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -681,7 +682,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesHoras">
-            <span>Gráfico por</span>
+            <span>{{ tx('Gráfico por') }}</span>
             <select v-model="form.graficoPor">
               <option v-for="o in ABC_VENTAS_GRAFICO_POR_HORAS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -689,7 +690,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesHoras">
-            <span>Tipo gestión</span>
+            <span>{{ tx('Tipo gestión') }}</span>
             <select v-model="form.tipoGestionHoras">
               <option v-for="o in ABC_VENTAS_TIPO_GESTION_HORAS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -697,7 +698,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesHoras && !esVentaHorariaHoras">
-            <span>Agrupación</span>
+            <span>{{ tx('Agrupación') }}</span>
             <select v-model="form.agrupacionHoras">
               <option v-for="o in ABC_VENTAS_AGRUPACION_HORAS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -705,13 +706,13 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="!muestraOpcionesHoras">
-            <span>Tipo venta</span>
+            <span>{{ tx('Tipo venta') }}</span>
             <select v-model="form.tipoVenta">
               <option v-for="o in ABC_VENTAS_TIPO_VENTA" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesClientes">
-            <span>Agrupación</span>
+            <span>{{ tx('Agrupación') }}</span>
             <select v-model="form.agrupacionClientes">
               <option v-for="o in ABC_VENTAS_AGRUPACION_CLIENTES" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -719,13 +720,13 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesClientes">
-            <span>Formato</span>
+            <span>{{ tx('Formato') }}</span>
             <select v-model="form.formato">
               <option v-for="o in ABC_VENTAS_FORMATO" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesArticulos">
-            <span>Agrupación</span>
+            <span>{{ tx('Agrupación') }}</span>
             <select v-model="form.agrupacionArticulos">
               <option v-for="o in ABC_VENTAS_AGRUPACION_ARTICULOS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -733,7 +734,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraOpcionesArticulos">
-            <span>Formato</span>
+            <span>{{ tx('Formato') }}</span>
             <select v-model="form.formatoArticulos">
               <option v-for="o in ABC_VENTAS_FORMATO_ARTICULOS" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -741,7 +742,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraFormatoFamilias">
-            <span>Formato</span>
+            <span>{{ tx('Formato') }}</span>
             <select v-model="form.formatoJerarquia">
               <option v-for="o in ABC_VENTAS_FORMATO_JERARQUIA" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -749,7 +750,7 @@ function rowTotales(t: AbcVentasTotales) {
             </select>
           </label>
           <label v-if="muestraImprimirProveedor">
-            <span>Imprimir</span>
+            <span>{{ tx('Imprimir') }}</span>
             <select v-model="form.imprimir">
               <option v-for="o in ABC_VENTAS_IMPRIMIR_PROVEEDOR" :key="o.value" :value="o.value">
                 {{ o.label }}
@@ -759,15 +760,15 @@ function rowTotales(t: AbcVentasTotales) {
         </fieldset>
 
         <fieldset class="bloque-intervalos bloque-intervalos-col">
-          <legend>Intervalos</legend>
+          <legend>{{ tx('Intervalos') }}</legend>
           <div class="intervalos-col">
             <div class="rango-head">
               <span />
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ tx('Desde') }}</span>
+              <span>{{ tx('Hasta') }}</span>
             </div>
             <div class="rango-row fila-fecha">
-              <span class="rango-label">Fecha</span>
+              <span class="rango-label">{{ tx('Fecha') }}</span>
               <div class="celda-intervalo celda-fecha">
                 <input v-model="form.fechaDesde" type="date" />
               </div>
@@ -872,8 +873,8 @@ function rowTotales(t: AbcVentasTotales) {
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="msg">Generando listado…</p>
-        <p v-else-if="!data" class="hint">Pulse Generar (fechas vacías = sin límite).</p>
+        <p v-if="loading" class="msg">{{ tx('Generando listado…') }}</p>
+        <p v-else-if="!data" class="hint">{{ tx('Pulse Generar (fechas vacías = sin límite).') }}</p>
 
         <div v-if="data" class="informe-wrap">
       <div
@@ -892,7 +893,7 @@ function rowTotales(t: AbcVentasTotales) {
               <hr class="legacy-tit-line" />
             </div>
             <div class="legacy-fecha">
-              <span class="legacy-fecha-lab">Fecha</span>
+              <span class="legacy-fecha-lab">{{ tx('Fecha') }}</span>
               <span class="legacy-fecha-val">{{ fmtFecha(data.fechaDesde) || '…' }} 00:00</span>
               <span class="legacy-fecha-val">{{ fmtFecha(data.fechaHasta) || '…' }} 23:59</span>
             </div>
@@ -1024,7 +1025,7 @@ function rowTotales(t: AbcVentasTotales) {
                   >
                     {{ col.nombre }}
                   </th>
-                  <th class="col-num matriz-col-head matriz-total-col">Total</th>
+                  <th class="col-num matriz-col-head matriz-total-col">{{ tx('Total') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1038,7 +1039,7 @@ function rowTotales(t: AbcVentasTotales) {
                   <td class="col-num matriz-total-col">{{ fmtMatrizValor(fila.total) }}</td>
                 </tr>
                 <tr class="total-row matriz-total-row">
-                  <th class="matriz-fila-label" scope="row">Total</th>
+                  <th class="matriz-fila-label" scope="row">{{ tx('Total') }}</th>
                   <td v-for="col in matrizCrosstab.columnas" :key="col.id" class="col-num">
                     {{ fmtMatrizValor(matrizCrosstab.totalesColumna[col.id]) }}
                   </td>
@@ -1057,15 +1058,15 @@ function rowTotales(t: AbcVentasTotales) {
               <table class="abc-table abc-legacy">
                 <thead>
                   <tr>
-                    <th class="col-codigo">Codigo</th>
-                    <th class="col-articulo">Articulo</th>
+                    <th class="col-codigo">{{ tx('Codigo') }}</th>
+                    <th class="col-articulo">{{ tx('Articulo') }}</th>
                     <th class="col-num">{{ etiquetaColUnidades }}</th>
-                    <th class="col-num">Descuent</th>
-                    <th class="col-num">Importe</th>
-                    <th class="col-num">Coste</th>
-                    <th class="col-num">Margen</th>
-                    <th class="col-pct">% Margen</th>
-                    <th class="col-pct">% Sob.Tot</th>
+                    <th class="col-num">{{ tx('Descuent') }}</th>
+                    <th class="col-num">{{ tx('Importe') }}</th>
+                    <th class="col-num">{{ tx('Coste') }}</th>
+                    <th class="col-num">{{ tx('Margen') }}</th>
+                    <th class="col-pct">{{ tx('% Margen') }}</th>
+                    <th class="col-pct">{{ tx('% Sob.Tot') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1103,21 +1104,21 @@ function rowTotales(t: AbcVentasTotales) {
             <table class="abc-table abc-legacy">
               <thead>
                 <tr>
-                  <th class="col-codigo">Codigo</th>
-                  <th class="col-articulo">Articulo</th>
+                  <th class="col-codigo">{{ tx('Codigo') }}</th>
+                  <th class="col-articulo">{{ tx('Articulo') }}</th>
                   <th class="col-num">{{ etiquetaColUnidades }}</th>
-                  <th class="col-num">Descuent</th>
-                  <th class="col-num">Importe</th>
-                  <th class="col-num">Coste</th>
-                  <th class="col-num">Margen</th>
-                  <th class="col-pct">% Margen</th>
-                  <th class="col-pct">% Sob.Tot</th>
+                  <th class="col-num">{{ tx('Descuent') }}</th>
+                  <th class="col-num">{{ tx('Importe') }}</th>
+                  <th class="col-num">{{ tx('Coste') }}</th>
+                  <th class="col-num">{{ tx('Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Sob.Tot') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr class="total-row total-general">
                   <td class="col-codigo"></td>
-                  <td class="col-articulo lab-tot"><strong>TOTAL GENERAL</strong></td>
+                  <td class="col-articulo lab-tot"><strong>{{ tx('TOTAL GENERAL') }}</strong></td>
                   <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).importe }}</td>
@@ -1135,15 +1136,15 @@ function rowTotales(t: AbcVentasTotales) {
             <table class="abc-table abc-legacy abc-horas-plano">
               <thead>
                 <tr>
-                  <th class="col-codigo">Codigo</th>
-                  <th class="col-num">Tickets</th>
-                  <th class="col-num">Unidades</th>
-                  <th class="col-num">Descuento</th>
-                  <th class="col-num">Importe</th>
-                  <th class="col-num">Coste</th>
-                  <th class="col-num">Margen</th>
-                  <th class="col-pct">% Margen</th>
-                  <th class="col-pct">% Sob. Tot</th>
+                  <th class="col-codigo">{{ tx('Codigo') }}</th>
+                  <th class="col-num">{{ tx('Tickets') }}</th>
+                  <th class="col-num">{{ tx('Unidades') }}</th>
+                  <th class="col-num">{{ tx('Descuento') }}</th>
+                  <th class="col-num">{{ tx('Importe') }}</th>
+                  <th class="col-num">{{ tx('Coste') }}</th>
+                  <th class="col-num">{{ tx('Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Sob. Tot') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1160,7 +1161,7 @@ function rowTotales(t: AbcVentasTotales) {
                 </tr>
                 <tr class="total-row total-general">
                   <td class="col-codigo col-total-horas lab-tot">
-                    <strong>TOTAL GENERAL</strong>
+                    <strong>{{ tx('TOTAL GENERAL') }}</strong>
                   </td>
                   <td class="col-num">{{ data.totales.tickets ?? 0 }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
@@ -1244,19 +1245,19 @@ function rowTotales(t: AbcVentasTotales) {
                 <table class="abc-table">
                   <thead>
                     <tr>
-                      <th class="col-codigo">Codigo</th>
+                      <th class="col-codigo">{{ tx('Codigo') }}</th>
                       <th class="col-articulo">{{ etiquetaColLineaSecundaria }}</th>
-                      <th v-if="muestraColumnasExtendido" class="col-articulo">Familia</th>
-                      <th v-if="muestraColumnasExtendido" class="col-articulo">Proveedor</th>
+                      <th v-if="muestraColumnasExtendido" class="col-articulo">{{ tx('Familia') }}</th>
+                      <th v-if="muestraColumnasExtendido" class="col-articulo">{{ tx('Proveedor') }}</th>
                       <th class="col-num">{{ etiquetaColUnidades }}</th>
-                      <th class="col-num">Dto.</th>
-                      <th class="col-num">Importe</th>
-                      <th class="col-num">Coste</th>
-                      <th class="col-num">Margen</th>
-                      <th class="col-pct">%Margen</th>
-                      <th v-if="muestraColumnaComision" class="col-num">Comision</th>
-                      <th class="col-pct">%Sob.Tot</th>
-                      <th class="col-num">M.Agr.</th>
+                      <th class="col-num">{{ tx('Dto.') }}</th>
+                      <th class="col-num">{{ tx('Importe') }}</th>
+                      <th class="col-num">{{ tx('Coste') }}</th>
+                      <th class="col-num">{{ tx('Margen') }}</th>
+                      <th class="col-pct">{{ tx('%Margen') }}</th>
+                      <th v-if="muestraColumnaComision" class="col-num">{{ tx('Comision') }}</th>
+                      <th class="col-pct">{{ tx('%Sob.Tot') }}</th>
+                      <th class="col-num">{{ tx('M.Agr.') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1328,15 +1329,15 @@ function rowTotales(t: AbcVentasTotales) {
             <table class="abc-table abc-legacy">
               <thead>
                 <tr>
-                  <th class="col-codigo">Codigo</th>
-                  <th class="col-articulo">Articulo</th>
+                  <th class="col-codigo">{{ tx('Codigo') }}</th>
+                  <th class="col-articulo">{{ tx('Articulo') }}</th>
                   <th class="col-num">{{ etiquetaColUnidades }}</th>
-                  <th class="col-num">Descuent</th>
-                  <th class="col-num">Importe</th>
-                  <th class="col-num">Coste</th>
-                  <th class="col-num">Margen</th>
-                  <th class="col-pct">% Margen</th>
-                  <th class="col-pct">% Sob.Tot</th>
+                  <th class="col-num">{{ tx('Descuent') }}</th>
+                  <th class="col-num">{{ tx('Importe') }}</th>
+                  <th class="col-num">{{ tx('Coste') }}</th>
+                  <th class="col-num">{{ tx('Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Margen') }}</th>
+                  <th class="col-pct">{{ tx('% Sob.Tot') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1357,7 +1358,7 @@ function rowTotales(t: AbcVentasTotales) {
                 </tr>
                 <tr class="total-row total-intermedio">
                   <td class="col-codigo"></td>
-                  <td class="col-articulo lab-tot"><strong>TOTAL</strong></td>
+                  <td class="col-articulo lab-tot"><strong>{{ tx('TOTAL') }}</strong></td>
                   <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).importe }}</td>
@@ -1368,7 +1369,7 @@ function rowTotales(t: AbcVentasTotales) {
                 </tr>
                 <tr class="total-row total-general">
                   <td class="col-codigo"></td>
-                  <td class="col-articulo lab-tot"><strong>TOTAL GENERAL</strong></td>
+                  <td class="col-articulo lab-tot"><strong>{{ tx('TOTAL GENERAL') }}</strong></td>
                   <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                   <td class="col-num">{{ rowTotales(data.totales).importe }}</td>
@@ -1398,19 +1399,19 @@ function rowTotales(t: AbcVentasTotales) {
               <table class="abc-table">
                 <thead>
                   <tr>
-                    <th class="col-codigo">Codigo</th>
+                    <th class="col-codigo">{{ tx('Codigo') }}</th>
                     <th class="col-articulo">{{ etiquetaColLineaSecundaria }}</th>
-                    <th v-if="muestraColumnasExtendido" class="col-articulo">Familia</th>
-                    <th v-if="muestraColumnasExtendido" class="col-articulo">Proveedor</th>
+                    <th v-if="muestraColumnasExtendido" class="col-articulo">{{ tx('Familia') }}</th>
+                    <th v-if="muestraColumnasExtendido" class="col-articulo">{{ tx('Proveedor') }}</th>
                     <th class="col-num">{{ etiquetaColUnidades }}</th>
-                    <th class="col-num">Dto.</th>
-                    <th class="col-num">Importe</th>
-                    <th class="col-num">Coste</th>
-                    <th class="col-num">Margen</th>
-                    <th class="col-pct">%Margen</th>
-                    <th v-if="muestraColumnaComision" class="col-num">Comision</th>
-                    <th class="col-pct">%Sob.Tot</th>
-                    <th v-if="!ocultaColumnaMAgr" class="col-num">M.Agr.</th>
+                    <th class="col-num">{{ tx('Dto.') }}</th>
+                    <th class="col-num">{{ tx('Importe') }}</th>
+                    <th class="col-num">{{ tx('Coste') }}</th>
+                    <th class="col-num">{{ tx('Margen') }}</th>
+                    <th class="col-pct">{{ tx('%Margen') }}</th>
+                    <th v-if="muestraColumnaComision" class="col-num">{{ tx('Comision') }}</th>
+                    <th class="col-pct">{{ tx('%Sob.Tot') }}</th>
+                    <th v-if="!ocultaColumnaMAgr" class="col-num">{{ tx('M.Agr.') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1464,21 +1465,21 @@ function rowTotales(t: AbcVentasTotales) {
           <table class="abc-table total-general">
             <thead class="sr-only">
               <tr>
-                <th class="col-codigo">Codigo</th>
-                <th class="col-articulo">Articulo</th>
+                <th class="col-codigo">{{ tx('Codigo') }}</th>
+                <th class="col-articulo">{{ tx('Articulo') }}</th>
                 <th class="col-num">{{ etiquetaColUnidades }}</th>
-                <th class="col-num">Dto.</th>
-                <th class="col-num">Importe</th>
-                <th class="col-num">Coste</th>
-                <th class="col-num">Margen</th>
-                <th class="col-pct">%Margen</th>
-                <th class="col-pct">%Sob.Tot</th>
-                <th class="col-num">M.Agr.</th>
+                <th class="col-num">{{ tx('Dto.') }}</th>
+                <th class="col-num">{{ tx('Importe') }}</th>
+                <th class="col-num">{{ tx('Coste') }}</th>
+                <th class="col-num">{{ tx('Margen') }}</th>
+                <th class="col-pct">{{ tx('%Margen') }}</th>
+                <th class="col-pct">{{ tx('%Sob.Tot') }}</th>
+                <th class="col-num">{{ tx('M.Agr.') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr class="total-row">
-                <td class="col-codigo" :colspan="colspanEtiquetaGrupo"><strong>TOTAL GENERAL</strong></td>
+                <td class="col-codigo" :colspan="colspanEtiquetaGrupo"><strong>{{ tx('TOTAL GENERAL') }}</strong></td>
                 <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                 <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                 <td class="col-num">{{ rowTotales(data.totales).importe }}</td>

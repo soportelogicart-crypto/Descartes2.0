@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   enviarFacturasManualEmail,
@@ -559,7 +560,7 @@ onMounted(async () => {
   <section class="manual-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Generador de facturas Manual</h2>
+        <h2>{{ tx('Generador de facturas Manual') }}</h2>
         <p class="hint">
           Albaranes pendientes (sin facturar) → seleccionar → facturar. Si no salen, revise Tipo
           cliente y que el documento esté finalizado como albarán.
@@ -569,11 +570,11 @@ onMounted(async () => {
         <button
           type="button"
           class="btn"
-          title="Generar albaranes periódicos"
+          :title="tx('Generar albaranes periódicos')"
           :disabled="generating || busyExtra || loadingOpts"
           @click="abrirGenAlb"
         >
-          Gen.Alb
+          {{ tx('Gen.Alb') }}
         </button>
         <button
           type="button"
@@ -590,63 +591,63 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel" @submit.prevent="buscar">
           <fieldset class="opciones">
-            <legend>Facturación</legend>
+            <legend>{{ tx('Facturación') }}</legend>
             <label>
-              <span>Texto en la factura</span>
-              <input v-model="textoFactura" type="text" maxlength="200" placeholder="Opcional" />
+              <span>{{ tx('Texto en la factura') }}</span>
+              <input v-model="textoFactura" type="text" maxlength="200" :placeholder="tx('Opcional')" />
             </label>
             <label>
-              <span>Idioma de los rótulos</span>
+              <span>{{ tx('Idioma de los rótulos') }}</span>
               <select v-model="idiomaFactura">
-                <option value="">Según el país</option>
+                <option value="">{{ tx('Según el país') }}</option>
                 <option value="es">Español</option>
-                <option value="fr">Francés</option>
-                <option value="en">Inglés</option>
+                <option value="fr">{{ tx('Francés') }}</option>
+                <option value="en">{{ tx('Inglés') }}</option>
               </select>
             </label>
             <label>
-              <span>Empresa</span>
+              <span>{{ tx('Empresa') }}</span>
               <select v-model="form.empresa" :disabled="loadingOpts" required>
                 <option value="">—</option>
                 <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.value }}</option>
               </select>
             </label>
             <label>
-              <span>F. factur.</span>
+              <span>{{ tx('F. factur.') }}</span>
               <input v-model="form.fechaFacturacion" type="date" required />
             </label>
             <label>
-              <span>Agrupación</span>
+              <span>{{ tx('Agrupación') }}</span>
               <select v-model="form.agrupacion">
-                <option value="separar">Separar fact./abonos</option>
-                <option value="agrupar">Agrupar fact. y abonos</option>
+                <option value="separar">{{ tx('Separar fact./abonos') }}</option>
+                <option value="agrupar">{{ tx('Agrupar fact. y abonos') }}</option>
               </select>
             </label>
             <label>
-              <span>Tipo</span>
+              <span>{{ tx('Tipo') }}</span>
               <select v-model="form.tipo">
-                <option value="facturas">Facturas</option>
-                <option value="prefacturas">Pre-Facturas</option>
+                <option value="facturas">{{ tx('Facturas') }}</option>
+                <option value="prefacturas">{{ tx('Pre-Facturas') }}</option>
               </select>
             </label>
             <label>
-              <span>Tipo cliente</span>
-              <select v-model="form.tipoCliente" title="Flag Facturación manual del cliente">
-                <option value="todos">Todos</option>
-                <option value="normales">Normales</option>
-                <option value="manuales">Solo facturación manual</option>
+              <span>{{ tx('Tipo cliente') }}</span>
+              <select v-model="form.tipoCliente" :title="tx('Flag Facturación manual del cliente')">
+                <option value="todos">{{ tx('Todos') }}</option>
+                <option value="normales">{{ tx('Normales') }}</option>
+                <option value="manuales">{{ tx('Solo facturación manual') }}</option>
               </select>
             </label>
             <label>
-              <span>Selección</span>
+              <span>{{ tx('Selección') }}</span>
               <select v-model="form.seleccion">
-                <option value="todos">Todos</option>
-                <option value="con_prefactura">Con Prefactura</option>
-                <option value="sin_prefactura">Sin Prefactura</option>
+                <option value="todos">{{ tx('Todos') }}</option>
+                <option value="con_prefactura">{{ tx('Con Prefactura') }}</option>
+                <option value="sin_prefactura">{{ tx('Sin Prefactura') }}</option>
               </select>
             </label>
             <label>
-              <span>Factura</span>
+              <span>{{ tx('Factura') }}</span>
               <DecimalInput
                 :model-value="form.numFactura === '' || form.numFactura == null ? null : Number(form.numFactura)"
                 :empty-as-null="true"
@@ -657,7 +658,7 @@ onMounted(async () => {
               />
             </label>
             <label>
-              <span>F. cobro</span>
+              <span>{{ tx('F. cobro') }}</span>
               <select v-model="form.formaPago" :disabled="loadingOpts">
                 <option value="">(cliente)</option>
                 <option v-for="f in formasPago" :key="f.value" :value="f.value">{{ f.value }}</option>
@@ -666,19 +667,19 @@ onMounted(async () => {
           </fieldset>
 
           <fieldset class="filtros">
-            <legend>Filtros búsqueda</legend>
+            <legend>{{ tx('Filtros búsqueda') }}</legend>
             <div class="rango-head">
               <span></span>
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ tx('Desde') }}</span>
+              <span>{{ tx('Hasta') }}</span>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Fecha</span>
+              <span class="rango-label">{{ tx('Fecha') }}</span>
               <input v-model="form.fechaDesde" type="date" />
               <input v-model="form.fechaHasta" type="date" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Albarán</span>
+              <span class="rango-label">{{ tx('Albarán') }}</span>
               <DecimalInput
                 :model-value="form.albaranDesde === '' || form.albaranDesde == null ? null : Number(form.albaranDesde)"
                 :empty-as-null="true"
@@ -693,13 +694,13 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Cliente</span>
+              <span class="rango-label">{{ tx('Cliente') }}</span>
               <div class="con-lupa span-2">
                 <input v-model="form.cliente" type="text" maxlength="12" />
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar cliente"
+                  :title="tx('Buscar cliente')"
                   @click="abrirBuscarCliente"
                 >
                   <ToolIcon name="buscar" />
@@ -714,15 +715,15 @@ onMounted(async () => {
 
           <div class="resumen">
             <div>
-              <span>Albaranes</span>
+              <span>{{ tx('Albaranes') }}</span>
               <strong :class="{ sel: totalSel > 0 }">{{ totalSel }}</strong>
             </div>
             <div>
-              <span>Listadas</span>
+              <span>{{ tx('Listadas') }}</span>
               <strong>{{ itemsFiltrados.length }}</strong>
             </div>
             <div class="importe">
-              <span>Importe</span>
+              <span>{{ tx('Importe') }}</span>
               <strong :class="{ sel: totalSel > 0 }">{{ importeSel.toFixed(2) }} €</strong>
             </div>
           </div>
@@ -732,7 +733,7 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando pendientes…</p>
+        <p v-if="loading" class="hint">{{ tx('Cargando pendientes…') }}</p>
         <p v-if="!items.length && !loading && !error" class="empty">
           No hay albaranes pendientes con estas opciones e intervalos.
         </p>
@@ -745,7 +746,7 @@ onMounted(async () => {
                   <input
                     type="checkbox"
                     :checked="todosMarcados"
-                    title="Todos"
+                    :title="tx('Todos')"
                     @change="toggleTodos(($event.target as HTMLInputElement).checked)"
                   />
                 </th>
@@ -791,21 +792,21 @@ onMounted(async () => {
                 <td class="num">{{ r.pagoACuenta.toFixed(2) }}</td>
               </tr>
               <tr v-if="!itemsFiltrados.length">
-                <td :colspan="COLUMNAS.length + 1" class="empty">Ningún albarán con esos filtros</td>
+                <td :colspan="COLUMNAS.length + 1" class="empty">{{ tx('Ningún albarán con esos filtros') }}</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div v-if="hayFiltroColumna" class="pie-grid">
           <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
-          <button type="button" class="btn" @click="limpiarFiltrosColumna">Limpiar filtros</button>
+          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ tx('Limpiar filtros') }}</button>
         </div>
 
         <div v-if="periodicosGenerados.length" class="generadas periodicos">
-          <h3>Albaranes periódicos generados</h3>
+          <h3>{{ tx('Albaranes periódicos generados') }}</h3>
           <ul>
             <li v-for="(g, i) in periodicosGenerados" :key="i">
-              Albarán
+              {{ tx('Albarán') }}
               <router-link :to="rutaVenta(g.empresa, g.tipo, g.albaran)" class="link-venta">
                 {{ g.tipo }}-{{ g.albaran }}
               </router-link>
@@ -816,18 +817,18 @@ onMounted(async () => {
         </div>
 
         <div v-if="periodicosOmitidos.length" class="generadas omitidos">
-          <h3>Bases periódicas que no han generado</h3>
+          <h3>{{ tx('Bases periódicas que no han generado') }}</h3>
           <p class="nota">
-            Una base genera cuando su <strong>próxima generación</strong> cae dentro del rango
+            Una base genera cuando su <strong>{{ tx('próxima generación') }}</strong> cae dentro del rango
             indicado. La próxima fecha es la fecha base más un periodo.
           </p>
           <table class="tabla-omitidos">
             <thead>
               <tr>
-                <th>Plantilla</th>
-                <th>Cliente</th>
-                <th>Próxima</th>
-                <th>Motivo</th>
+                <th>{{ tx('Plantilla') }}</th>
+                <th>{{ tx('Cliente') }}</th>
+                <th>{{ tx('Próxima') }}</th>
+                <th>{{ tx('Motivo') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -843,7 +844,7 @@ onMounted(async () => {
 
         <div v-if="generadas.length" class="generadas">
           <div class="generadas-head">
-            <h3>Facturas generadas</h3>
+            <h3>{{ tx('Facturas generadas') }}</h3>
             <div v-if="generadasImprimibles.length" class="generadas-acciones">
               <button type="button" class="btn" :disabled="accionFactura" @click="verFacturas(generadasImprimibles)">
                 {{ a4Open && !a4Oculto && a4Cargando ? 'Abriendo…' : 'Ver' }}
@@ -852,7 +853,7 @@ onMounted(async () => {
                 {{ accionFactura && a4Oculto ? 'Imprimiendo…' : 'Imprimir' }}
               </button>
               <button type="button" class="btn" :disabled="accionFactura" @click="abrirEmail(generadasImprimibles)">
-                Enviar por email
+                {{ tx('Enviar por email') }}
               </button>
             </div>
           </div>
@@ -863,9 +864,9 @@ onMounted(async () => {
           <table class="tabla-generadas">
             <thead>
               <tr>
-                <th>Factura</th>
-                <th>Cliente</th>
-                <th class="num">Importe</th>
+                <th>{{ tx('Factura') }}</th>
+                <th>{{ tx('Cliente') }}</th>
+                <th class="num">{{ tx('Importe') }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -877,16 +878,16 @@ onMounted(async () => {
                 <td class="acciones-fila" @click.stop>
                   <template v-if="!f.prefactura">
                     <button type="button" class="btn-mini" :disabled="accionFactura" @click="verFacturas([f])">
-                      Ver
+                      {{ tx('Ver') }}
                     </button>
                     <button type="button" class="btn-mini" :disabled="accionFactura" @click="imprimirFacturas([f])">
-                      Imprimir
+                      {{ tx('Imprimir') }}
                     </button>
                     <button type="button" class="btn-mini" :disabled="accionFactura" @click="abrirEmail([f])">
-                      Email
+                      {{ tx('Email') }}
                     </button>
                   </template>
-                  <span v-else class="hint">Pre-factura</span>
+                  <span v-else class="hint">{{ tx('Pre-factura') }}</span>
                 </td>
               </tr>
             </tbody>
@@ -900,26 +901,26 @@ onMounted(async () => {
       class="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Generación de albaranes periódicos"
+      :aria-label="tx('Generación de albaranes periódicos')"
       @click.self="modalPeriodicos = false"
     >
       <div class="modal">
-        <h3>Generación de albaranes periódicos</h3>
+        <h3>{{ tx('Generación de albaranes periódicos') }}</h3>
         <p class="hint">
           Se copiarán las plantillas de <code>AlbaranesPeriodicos</code> cuya próxima fecha caiga en el
           rango. Soporta plantillas Tipo <strong>P</strong> (presupuesto) y <strong>A</strong> (albarán).
         </p>
         <label>
-          <span>Fecha inicial</span>
+          <span>{{ tx('Fecha inicial') }}</span>
           <input v-model="periodoDesde" type="date" />
         </label>
         <label>
-          <span>Fecha final</span>
+          <span>{{ tx('Fecha final') }}</span>
           <input v-model="periodoHasta" type="date" />
         </label>
         <div class="modal-actions">
           <button type="button" class="btn" :disabled="busyExtra" @click="modalPeriodicos = false">
-            Cancelar
+            {{ tx('Cancelar') }}
           </button>
           <button type="button" class="btn primary" :disabled="busyExtra" @click="confirmarGenAlb">
             {{ busyExtra ? 'Generando…' : 'Generar' }}
@@ -946,11 +947,11 @@ onMounted(async () => {
       class="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Enviar facturas por email"
+      :aria-label="tx('Enviar facturas por email')"
       @click.self="emailOpen = false"
     >
       <div class="modal">
-        <h3>Enviar por email</h3>
+        <h3>{{ tx('Enviar por email') }}</h3>
         <p v-if="emailFacturas.length === 1" class="hint">
           Factura {{ emailFacturas[0].facturaTipo }}/{{ emailFacturas[0].factura }}
           · {{ emailFacturas[0].razonSocial || emailFacturas[0].cliente }}
@@ -965,7 +966,7 @@ onMounted(async () => {
         <p v-if="error" class="error">{{ error }}</p>
         <div class="modal-actions">
           <button type="button" class="btn" :disabled="accionFactura" @click="emailOpen = false">
-            Cancelar
+            {{ tx('Cancelar') }}
           </button>
           <button type="button" class="btn primary" :disabled="accionFactura" @click="confirmarEmail">
             {{ accionFactura ? 'Enviando…' : 'Enviar' }}

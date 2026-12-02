@@ -165,6 +165,13 @@ function registrarIpc() {
 async function iniciar(opciones) {
   apiBase = String(opciones.apiBase || '').replace(/\/+$/, '')
   registrarIpc()
+  if (opciones.desactivado) {
+    // Pruebas con la API en este mismo equipo: no hay corte de red que cubrir y el
+    // ping al `php -S` (una sola petición a la vez) puede dar falsos "sin conexión".
+    // Con `listo = false` la ventana trabaja siempre contra la API.
+    console.log('[offline] Modo sin conexión desactivado (DESCARTES_SIN_OFFLINE=1).')
+    return
+  }
   try {
     await db.abrir()
   } catch (e) {

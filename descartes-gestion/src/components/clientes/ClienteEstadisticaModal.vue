@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -188,22 +189,22 @@ const grafico = computed(() => {
           <strong>{{ anio }}</strong>
           <button type="button" class="btn" :disabled="loading" @click="cambiarAnio(1)">▶</button>
         </div>
-        <button type="button" class="btn" @click="emit('cerrar')">Salir</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ tx('Salir') }}</button>
       </header>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ tx('Cargando...') }}</p>
 
       <div v-else class="body">
         <table class="grid tabla">
           <thead>
             <tr>
-              <th>Mes</th>
-              <th class="num">Numero</th>
-              <th class="num">Importe</th>
-              <th class="num">Prevision</th>
-              <th class="num">Puntos</th>
-              <th class="num">Fidelizacion</th>
+              <th>{{ tx('Mes') }}</th>
+              <th class="num">{{ tx('Numero') }}</th>
+              <th class="num">{{ tx('Importe') }}</th>
+              <th class="num">{{ tx('Prevision') }}</th>
+              <th class="num">{{ tx('Puntos') }}</th>
+              <th class="num">{{ tx('Fidelizacion') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -229,7 +230,7 @@ const grafico = computed(() => {
           </tbody>
           <tfoot>
             <tr>
-              <td>Total</td>
+              <td>{{ tx('Total') }}</td>
               <td class="num">{{ datos?.totales.numVentas ?? 0 }}</td>
               <td class="num">{{ fmt(datos?.totales.importe) }}</td>
               <td class="num">{{ fmt(datos?.totales.prevision) }}</td>
@@ -300,8 +301,8 @@ const grafico = computed(() => {
           </svg>
           <p v-if="!grafico.hayDatos" class="sin-datos">Sin ventas en {{ anio }}</p>
           <p v-else-if="grafico.conPrevision" class="leyenda">
-            <span class="marca importe"></span> Importe
-            <span class="marca prevision"></span> Prevision
+            <span class="marca importe"></span> {{ tx('Importe') }}
+            <span class="marca prevision"></span> {{ tx('Prevision') }}
           </p>
         </figure>
 

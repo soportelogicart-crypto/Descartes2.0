@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { getDescartesBridge, isElectronShell } from '@/bridge/electron'
@@ -141,7 +142,7 @@ function onCancelar() {
   <div v-if="open" class="overlay" role="dialog" aria-modal="true" @click.self="onCancelar">
     <div class="modal">
       <header class="modal-header">
-        <h3>Configuracion de este equipo</h3>
+        <h3>{{ tx('Configuracion de este equipo') }}</h3>
       </header>
 
       <p v-if="enElectron" class="hint">
@@ -158,7 +159,7 @@ function onCancelar() {
       <p v-if="avisoRecuperado" class="ok">{{ avisoRecuperado }}</p>
 
       <label v-if="!enElectron" class="field">
-        <span>Identificador de este equipo</span>
+        <span>{{ tx('Identificador de este equipo') }}</span>
         <input
           v-model="equipoIdInput"
           type="text"
@@ -170,19 +171,19 @@ function onCancelar() {
         />
       </label>
       <div v-else class="field">
-        <span>PC (automatico)</span>
+        <span>{{ tx('PC (automatico)') }}</span>
         <p class="hostname">{{ hostname || 'Detectando...' }}</p>
       </div>
 
       <label class="field">
-        <span>Empresa</span>
+        <span>{{ tx('Empresa') }}</span>
         <select v-model="empresaSeleccion" :disabled="loading || guardando">
           <option value="">— Seleccione —</option>
           <option v-for="opt in empresasOpciones" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
       </label>
       <label class="field">
-        <span>Puesto</span>
+        <span>{{ tx('Puesto') }}</span>
         <select v-model="puestoSeleccion" :disabled="loading || guardando">
           <option value="">— Seleccione —</option>
           <option v-for="opt in puestosOpciones" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
@@ -190,7 +191,7 @@ function onCancelar() {
       </label>
       <footer class="modal-footer">
         <button v-if="!obligatorio" type="button" class="btn-cancel" :disabled="guardando" @click="onCancelar">
-          Cancelar
+          {{ tx('Cancelar') }}
         </button>
         <button
           type="button"

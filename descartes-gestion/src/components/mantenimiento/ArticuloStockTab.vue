@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 
@@ -43,16 +44,16 @@ onMounted(() => {
 <template>
   <section class="stock-tab">
     <header>
-      <h3>Stock por almacen</h3>
-      <button type="button" :disabled="loading" @click="cargar">Actualizar</button>
+      <h3>{{ tx('Stock por almacen') }}</h3>
+      <button type="button" :disabled="loading" @click="cargar">{{ tx('Actualizar') }}</button>
     </header>
     <p class="hint">Solo lectura. Los movimientos de stock se gestionan en inventario.</p>
     <table v-if="items.length">
       <thead>
         <tr>
-          <th>Almacen</th>
-          <th>Descripcion</th>
-          <th>Cantidad</th>
+          <th>{{ tx('Almacen') }}</th>
+          <th>{{ tx('Descripcion') }}</th>
+          <th>{{ tx('Cantidad') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -64,7 +65,7 @@ onMounted(() => {
       </tbody>
     </table>
     <p v-else-if="!loading" class="empty">Sin stock registrado en almacenes.</p>
-    <p v-if="loading" class="empty">Cargando...</p>
+    <p v-if="loading" class="empty">{{ tx('Cargando...') }}</p>
   </section>
 </template>
 

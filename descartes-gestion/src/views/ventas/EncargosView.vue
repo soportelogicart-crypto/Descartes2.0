@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -304,7 +305,7 @@ function abrirAlbaran(e: Encargo) {
   <section class="encargos">
     <header class="head">
       <div>
-        <h2>Seguimiento de encargos</h2>
+        <h2>{{ tx('Seguimiento de encargos') }}</h2>
         <p class="hint">
           Los encargos nacen en la venta: un artículo «lleva sobre» crea el encargo y sus etiquetas.
           Aquí se buscan, se reimprimen las etiquetas y se marcan como entregados.
@@ -317,17 +318,17 @@ function abrirAlbaran(e: Encargo) {
 
     <div class="filtros">
       <label class="campo buscar">
-        <span>Buscar</span>
+        <span>{{ tx('Buscar') }}</span>
         <input
           v-model="filtroEncargo"
-          placeholder="Pase el lector por la etiqueta o escriba albarán, cliente o teléfono"
+          :placeholder="tx('Pase el lector por la etiqueta o escriba albarán, cliente o teléfono')"
           autofocus
           @keydown.enter.prevent="buscarAhora"
         />
       </label>
       <div class="campo">
-        <span>Mostrar</span>
-        <div class="segmentos" role="group" aria-label="Mostrar">
+        <span>{{ tx('Mostrar') }}</span>
+        <div class="segmentos" role="group" :aria-label="tx('Mostrar')">
           <button
             v-for="op in ([['todos', 'Todos'], ['pendientes', 'Pendientes'], ['entregados', 'Entregados']] as const)"
             :key="op[0]"
@@ -343,20 +344,20 @@ function abrirAlbaran(e: Encargo) {
     </div>
 
     <div class="tabla-wrap">
-      <p v-if="cargando" class="vacio">Cargando…</p>
+      <p v-if="cargando" class="vacio">{{ tx('Cargando…') }}</p>
       <table v-else>
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Fecha</th>
-            <th class="num">Sobres</th>
-            <th>Cliente</th>
-            <th class="euros">Importe</th>
-            <th class="euros">A cuenta</th>
-            <th class="euros">Pendiente</th>
-            <th>Trabajo</th>
-            <th>Situación</th>
-            <th class="col-acc">Acciones</th>
+            <th>{{ tx('Código') }}</th>
+            <th>{{ tx('Fecha') }}</th>
+            <th class="num">{{ tx('Sobres') }}</th>
+            <th>{{ tx('Cliente') }}</th>
+            <th class="euros">{{ tx('Importe') }}</th>
+            <th class="euros">{{ tx('A cuenta') }}</th>
+            <th class="euros">{{ tx('Pendiente') }}</th>
+            <th>{{ tx('Trabajo') }}</th>
+            <th>{{ tx('Situación') }}</th>
+            <th class="col-acc">{{ tx('Acciones') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -383,7 +384,7 @@ function abrirAlbaran(e: Encargo) {
             </td>
             <td class="col-acc">
               <div class="acc">
-                <button type="button" class="btn btn-secundario" @click="abrirAlbaran(e)">Albarán</button>
+                <button type="button" class="btn btn-secundario" @click="abrirAlbaran(e)">{{ tx('Albarán') }}</button>
                 <button
                   v-if="e.tipo !== 'impresion' && e.estado !== 'entregado'"
                   type="button"
@@ -400,7 +401,7 @@ function abrirAlbaran(e: Encargo) {
                   :disabled="imprimiendo !== null"
                   @click="entregar(e)"
                 >
-                  Entregar
+                  {{ tx('Entregar') }}
                 </button>
                 <button
                   v-if="e.modalidad === 'envio' && e.estado === 'pendiente_entrega'"
@@ -408,13 +409,13 @@ function abrirAlbaran(e: Encargo) {
                   class="btn btn-secundario"
                   @click="imprimirTransporte(e)"
                 >
-                  Transporte
+                  {{ tx('Transporte') }}
                 </button>
               </div>
             </td>
           </tr>
           <tr v-if="!visibles.length">
-            <td colspan="10" class="vacio">No hay encargos que mostrar.</td>
+            <td colspan="10" class="vacio">{{ tx('No hay encargos que mostrar.') }}</td>
           </tr>
         </tbody>
       </table>

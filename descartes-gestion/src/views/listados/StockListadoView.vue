@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onActivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -590,22 +591,22 @@ function volverAlSelector() {
   <section v-if="def" class="ventas-view stock-form-view">
     <div class="head head-compact">
       <div>
-        <button type="button" class="volver-hub" @click="volverAlSelector">← Listado de stock</button>
+        <button type="button" class="volver-hub" @click="volverAlSelector">{{ tx('← Listado de stock') }}</button>
         <h2>{{ def.titulo }}</h2>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">Excel</button>
-        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">Imprimir</button>
+        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">{{ tx('Excel') }}</button>
+        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">{{ tx('Imprimir') }}</button>
       </div>
     </div>
 
     <div class="layout-busqueda layout-stock">
       <form class="panel-filtros panel-filtros-compact" @submit.prevent="generar" @keydown="onPanelEnterNav">
         <fieldset class="bloque-opciones opciones-fila">
-          <legend>Opciones</legend>
+          <legend>{{ tx('Opciones') }}</legend>
           <template v-if="def.variant === 'articulos'">
             <label>
-              <span>Tipo de búsqueda</span>
+              <span>{{ tx('Tipo de búsqueda') }}</span>
               <select v-model="form.tipoBusqueda">
                 <option v-for="o in STOCK_FILTRO_EXISTENCIAS" :key="'tb-' + o.value" :value="o.value">
                   {{ o.label }}
@@ -613,13 +614,13 @@ function volverAlSelector() {
               </select>
             </label>
             <label>
-              <span>Precio</span>
+              <span>{{ tx('Precio') }}</span>
               <select v-model="form.precio1">
                 <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Precio</span>
+              <span>{{ tx('Precio') }}</span>
               <select v-model="form.precio2">
                 <option v-for="o in STOCK_TARIFAS" :key="'p2-' + o.value" :value="o.value">{{ o.label }}</option>
               </select>
@@ -627,56 +628,56 @@ function volverAlSelector() {
           </template>
           <template v-else>
             <label>
-              <span>Divisa</span>
+              <span>{{ tx('Divisa') }}</span>
               <select v-model="form.divisa" disabled>
                 <option v-for="o in STOCK_DIVISAS" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Im. artículos</span>
+              <span>{{ tx('Im. artículos') }}</span>
               <select v-model="form.imArticulos">
                 <option v-for="o in STOCK_SI_NO" :key="'ia-' + o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Imprimir servicio</span>
+              <span>{{ tx('Imprimir servicio') }}</span>
               <select v-model="form.imprimirServicio">
                 <option v-for="o in STOCK_SI_NO" :key="'is-' + o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Stock</span>
+              <span>{{ tx('Stock') }}</span>
               <select v-model="form.stockFiltro">
                 <option v-for="o in STOCK_FILTRO_EXISTENCIAS" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Tarifa</span>
+              <span>{{ tx('Tarifa') }}</span>
               <select v-model="form.tarifa1">
                 <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
             <label>
-              <span>Tarifa</span>
+              <span>{{ tx('Tarifa') }}</span>
               <select v-model="form.tarifa2">
                 <option v-for="o in STOCK_TARIFAS" :key="'t2-' + o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
           </template>
           <label>
-            <span>Almacenes</span>
+            <span>{{ tx('Almacenes') }}</span>
             <select v-model="form.almacenesModo">
               <option v-for="o in STOCK_ALMACENES_MODO" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label>
-            <span>Formato</span>
+            <span>{{ tx('Formato') }}</span>
             <select v-model="form.formato">
               <option v-for="o in opcionesFormato" :key="o.value" :value="o.value">{{ o.label }}</option>
             </select>
           </label>
           <label>
-            <span>Formato cliente</span>
+            <span>{{ tx('Formato cliente') }}</span>
             <select v-model="form.formatoCliente">
               <option v-for="o in opcionesFormatoCliente" :key="'fc-' + o.value" :value="o.value">
                 {{ o.label }}
@@ -686,12 +687,12 @@ function volverAlSelector() {
         </fieldset>
 
         <fieldset class="bloque-intervalos bloque-intervalos-col">
-          <legend>Intervalos</legend>
+          <legend>{{ tx('Intervalos') }}</legend>
           <div class="intervalos-col">
             <div class="rango-head">
               <span />
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ tx('Desde') }}</span>
+              <span>{{ tx('Hasta') }}</span>
             </div>
             <div v-for="row in def.intervalos" :key="row.key" class="rango-row">
               <span class="rango-label">{{ row.label }}</span>
@@ -774,7 +775,7 @@ function volverAlSelector() {
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-        <p v-if="generando" class="msg">Generando listado…</p>
+        <p v-if="generando" class="msg">{{ tx('Generando listado…') }}</p>
         <p v-if="resultado?.truncado" class="msg">
           Se muestran como máximo {{ resultado.limite }} filas; acote intervalos.
         </p>
@@ -793,10 +794,10 @@ function volverAlSelector() {
           <table class="grid">
             <thead>
               <tr>
-                <th>Artículo</th>
-                <th class="num">P.Medio</th>
-                <th class="num">Stock</th>
-                <th>Uni</th>
+                <th>{{ tx('Artículo') }}</th>
+                <th class="num">{{ tx('P.Medio') }}</th>
+                <th class="num">{{ tx('Stock') }}</th>
+                <th>{{ tx('Uni') }}</th>
                 <th>Emp. Uni</th>
                 <th class="num">Valor PM</th>
                 <th class="num">Valor PU</th>
@@ -828,7 +829,7 @@ function volverAlSelector() {
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="2"><strong>TOTAL ALMACEN</strong></td>
+                <td colspan="2"><strong>{{ tx('TOTAL ALMACEN') }}</strong></td>
                 <td class="num"><strong>{{ formatoUnidades(resultado!.totales.unidades) }}</strong></td>
                 <td colspan="4" />
               </tr>
@@ -840,10 +841,10 @@ function volverAlSelector() {
           <table class="grid">
             <thead>
               <tr>
-                <th>Código</th>
+                <th>{{ tx('Código') }}</th>
                 <th>{{ def.agruparPor === 'articulo' ? 'Descripción' : 'Nombre' }}</th>
-                <th class="num">Unidades</th>
-                <th class="num">Artículos</th>
+                <th class="num">{{ tx('Unidades') }}</th>
+                <th class="num">{{ tx('Artículos') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -856,7 +857,7 @@ function volverAlSelector() {
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="2"><strong>Totales</strong></td>
+                <td colspan="2"><strong>{{ tx('Totales') }}</strong></td>
                 <td class="num"><strong>{{ formatoUnidades(resultado!.totales.unidades) }}</strong></td>
                 <td class="num"><strong>{{ resultado!.totales.filas }}</strong></td>
               </tr>

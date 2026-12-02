@@ -1,10 +1,7 @@
 import { cargarEmblemaEmpresa } from '@/composables/cargarEmblemaEmpresa'
-import { ANCHO_TICKET, centrarTicket } from '@/composables/comprobanteTarjeta'
-import { imprimirTicketTermica } from '@/composables/impresionTicketTermica'
-import {
-  TICKET_MARCA_BARRAS,
-  TICKET_MARCA_DOBLE,
-} from '@/config/documentos-plantillas/ticket-texto'
+import { ANCHO_TICKET, anchoGrandeTicket, centrarTicket } from '@/composables/comprobanteTarjeta'
+import { anchoTicketParaPuesto, imprimirTicketTermica } from '@/composables/impresionTicketTermica'
+import { TICKET_MARCA_BARRAS, TICKET_MARCA_DOBLE } from '@/config/documentos-plantillas/ticket-texto'
 import type { ArqueoResponse } from '@/types/ventas'
 
 function lineaTicket(izq: string, der: string, ancho = ANCHO_TICKET): string {
@@ -21,7 +18,8 @@ function eurosTicket(n: number): string {
 
 export function cabeceraComprobanteMovimientoCaja(
   res: ArqueoResponse,
-  cajeroLabel: string
+  cajeroLabel: string,
+  ancho = ANCHO_TICKET
 ): string[] {
   const ahora = new Date()
   const fecha = ahora.toLocaleString('es-ES', {
@@ -33,43 +31,44 @@ export function cabeceraComprobanteMovimientoCaja(
   })
   const cajero = cajeroLabel.trim() || '-'
   return [
-    lineaTicket('Empresa', res.empresa),
-    lineaTicket('Puesto', res.puesto),
-    lineaTicket('Sesion', String(res.sesion)),
-    lineaTicket('Fecha', fecha),
-    lineaTicket('Cajero', cajero),
+    lineaTicket('Empresa', res.empresa, ancho),
+    lineaTicket('Puesto', res.puesto, ancho),
+    lineaTicket('Sesion', String(res.sesion), ancho),
+    lineaTicket('Fecha', fecha, ancho),
+    lineaTicket('Cajero', cajero, ancho),
   ]
 }
 
 /** Ticket de emisión de vale regalo (entrada de caja subtipo R). */
 export function textoComprobanteValeRegalo(
   res: ArqueoResponse,
-  cajeroLabel: string
+  cajeroLabel: string,
+  ancho = ANCHO_TICKET
 ): string {
   const mov = res.ultimoMovimiento
   const forma = String(mov?.formaPago ?? '').trim()
   const linea = res.lineas.find((l) => l.formaPago === forma)
   const desc = String(linea?.descripcion ?? '').trim()
-  const sep = ''.padEnd(ANCHO_TICKET, '-')
+  const sep = ''.padEnd(ancho, '-')
   const importe = Number(mov?.importe) || 0
   const codVale = mov?.valeCodigo != null ? Number(mov.valeCodigo) : 0
 
   const lines = [
-    TICKET_MARCA_DOBLE + centrarTicket('VALE REGALO', 42),
+    TICKET_MARCA_DOBLE + centrarTicket('VALE REGALO', anchoGrandeTicket(ancho)),
     '',
-    centrarTicket('Comprobante de emision', ANCHO_TICKET),
+    centrarTicket('Comprobante de emision', ancho),
     '',
-    ...cabeceraComprobanteMovimientoCaja(res, cajeroLabel),
+    ...cabeceraComprobanteMovimientoCaja(res, cajeroLabel, ancho),
     sep,
-    lineaTicket('Documento', 'Vale regalo (Tipo R)'),
+    lineaTicket('Documento', 'Vale regalo (Tipo R)', ancho),
   ]
-  if (codVale > 0) lines.push(lineaTicket('No. vale', String(codVale)))
-  lines.push(lineaTicket('Importe', eurosTicket(importe)))
-  if (desc || forma) lines.push(lineaTicket('Forma pago', desc ? `${forma} ${desc}` : forma))
+  if (codVale > 0) lines.push(lineaTicket('No. vale', String(codVale), ancho))
+  lines.push(lineaTicket('Importe', eurosTicket(importe), ancho))
+  if (desc || forma) lines.push(lineaTicket('Forma pago', desc ? `${forma} ${desc}` : forma, ancho))
   const concepto = String(mov?.concepto ?? '').trim()
-  if (concepto) lines.push(lineaTicket('Concepto', concepto))
+  if (concepto) lines.push(lineaTicket('Concepto', concepto, ancho))
   lines.push(sep)
-  lines.push(centrarTicket('Pendiente de liquidacion', ANCHO_TICKET))
+  lines.push(centrarTicket('Pendiente de liquidacion', ancho))
   if (codVale > 0) {
     lines.push('')
     lines.push(TICKET_MARCA_BARRAS + String(codVale))
@@ -85,13 +84,15 @@ export async function imprimirComprobanteValeRegalo(opts: {
   abrirCajon?: boolean
 }): Promise<{ stub?: boolean; message?: string; impresora?: string }> {
   const emblemaDataUrl = (await cargarEmblemaEmpresa(opts.res.empresa)) || undefined
+  const ancho = await anchoTicketParaPuesto(opts.puestoCodigo)
   return imprimirTicketTermica({
     puestoCodigo: opts.puestoCodigo,
-    texto: textoComprobanteValeRegalo(opts.res, opts.cajeroLabel),
+    texto: textoComprobanteValeRegalo(opts.res, opts.cajeroLabel, ancho),
     tipo: 'vale-regalo',
     empresa: opts.res.empresa,
     sesion: opts.res.sesion,
     abrirCajon: Boolean(opts.abrirCajon),
     emblemaDataUrl,
+    ancho,
   })
 }

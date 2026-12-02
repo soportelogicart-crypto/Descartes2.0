@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { generarInformeTickets, type InformeTicketsResult } from '@/api/listados'
@@ -219,44 +220,44 @@ registrarReciente('informe-tickets')
   <section class="ventas-view abc-form-view">
     <div class="head head-compact no-print">
       <div>
-        <button type="button" class="volver-hub" @click="router.push('/listados')">← Listados</button>
-        <h2>Informe de tickets</h2>
+        <button type="button" class="volver-hub" @click="router.push('/listados')">{{ tx('← Listados') }}</button>
+        <h2>{{ tx('Informe de tickets') }}</h2>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">Excel (CSV)</button>
-        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">Imprimir</button>
+        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">{{ tx('Excel (CSV)') }}</button>
+        <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">{{ tx('Imprimir') }}</button>
       </div>
     </div>
 
     <div class="layout-busqueda layout-abc no-print">
       <form class="panel-filtros panel-filtros-compact" @submit.prevent="generar">
         <fieldset class="bloque-opciones opciones-fila">
-          <legend>Opciones</legend>
-          <label><span>Idioma</span><select v-model="form.idioma"><option>Castellano</option></select></label>
+          <legend>{{ tx('Opciones') }}</legend>
+          <label><span>{{ tx('Idioma') }}</span><select v-model="form.idioma"><option>{{ tx('Castellano') }}</option></select></label>
           <label>
-            <span>Divisa</span>
+            <span>{{ tx('Divisa') }}</span>
             <select v-model="form.divisa">
               <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
               <option v-for="d in divisasTienda" :key="d.value" :value="d.value">{{ d.label }}</option>
             </select>
           </label>
-          <label><span>Formato</span><select v-model="form.formato"><option v-for="f in FORMATOS" :key="f.value" :value="f.value">{{ f.label }}</option></select></label>
+          <label><span>{{ tx('Formato') }}</span><select v-model="form.formato"><option v-for="f in FORMATOS" :key="f.value" :value="f.value">{{ f.label }}</option></select></label>
         </fieldset>
 
         <fieldset class="bloque-intervalos-col">
-          <legend>Intervalos</legend>
+          <legend>{{ tx('Intervalos') }}</legend>
           <div class="intervalos-col">
-            <div class="rango-head"><span></span><span>Desde</span><span>Hasta</span></div>
-            <div class="rango-row"><span class="rango-label">Tienda</span><span class="celda-intervalo"><input v-model="form.empresaDesde" /></span><span class="celda-intervalo"><input v-model="form.empresaHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Puesto</span><span class="celda-intervalo"><input v-model="form.puestoDesde" /></span><span class="celda-intervalo"><input v-model="form.puestoHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Sesión</span><span class="celda-intervalo"><input v-model="form.sesionDesde" class="numerico" /></span><span class="celda-intervalo"><input v-model="form.sesionHasta" class="numerico" /></span></div>
-            <div class="rango-row"><span class="rango-label">Fecha</span><span class="celda-intervalo"><input v-model="form.fechaDesde" type="date" /></span><span class="celda-intervalo"><input v-model="form.fechaHasta" type="date" /></span></div>
-            <div class="rango-row"><span class="rango-label">Agente</span><span class="celda-intervalo"><input v-model="form.agenteDesde" /></span><span class="celda-intervalo"><input v-model="form.agenteHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Representante</span><span class="celda-intervalo"><input v-model="form.representanteDesde" /></span><span class="celda-intervalo"><input v-model="form.representanteHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Cliente</span><span class="celda-intervalo"><input v-model="form.clienteDesde" /></span><span class="celda-intervalo"><input v-model="form.clienteHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Ticket</span><span class="celda-intervalo"><input v-model="form.ticketDesde" class="numerico" /></span><span class="celda-intervalo"><input v-model="form.ticketHasta" class="numerico" /></span></div>
-            <div class="rango-row"><span class="rango-label">Origen</span><span class="celda-intervalo"><input v-model="form.origenDesde" /></span><span class="celda-intervalo"><input v-model="form.origenHasta" /></span></div>
-            <div class="rango-row"><span class="rango-label">Vendedor</span><span class="celda-intervalo"><input v-model="form.vendedorDesde" /></span><span class="celda-intervalo"><input v-model="form.vendedorHasta" /></span></div>
+            <div class="rango-head"><span></span><span>{{ tx('Desde') }}</span><span>{{ tx('Hasta') }}</span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Tienda') }}</span><span class="celda-intervalo"><input v-model="form.empresaDesde" /></span><span class="celda-intervalo"><input v-model="form.empresaHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Puesto') }}</span><span class="celda-intervalo"><input v-model="form.puestoDesde" /></span><span class="celda-intervalo"><input v-model="form.puestoHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Sesión') }}</span><span class="celda-intervalo"><input v-model="form.sesionDesde" class="numerico" /></span><span class="celda-intervalo"><input v-model="form.sesionHasta" class="numerico" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Fecha') }}</span><span class="celda-intervalo"><input v-model="form.fechaDesde" type="date" /></span><span class="celda-intervalo"><input v-model="form.fechaHasta" type="date" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Agente') }}</span><span class="celda-intervalo"><input v-model="form.agenteDesde" /></span><span class="celda-intervalo"><input v-model="form.agenteHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Representante') }}</span><span class="celda-intervalo"><input v-model="form.representanteDesde" /></span><span class="celda-intervalo"><input v-model="form.representanteHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Cliente') }}</span><span class="celda-intervalo"><input v-model="form.clienteDesde" /></span><span class="celda-intervalo"><input v-model="form.clienteHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Ticket') }}</span><span class="celda-intervalo"><input v-model="form.ticketDesde" class="numerico" /></span><span class="celda-intervalo"><input v-model="form.ticketHasta" class="numerico" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Origen') }}</span><span class="celda-intervalo"><input v-model="form.origenDesde" /></span><span class="celda-intervalo"><input v-model="form.origenHasta" /></span></div>
+            <div class="rango-row"><span class="rango-label">{{ tx('Vendedor') }}</span><span class="celda-intervalo"><input v-model="form.vendedorDesde" /></span><span class="celda-intervalo"><input v-model="form.vendedorHasta" /></span></div>
           </div>
         </fieldset>
         <button type="submit" class="btn-buscar-compact" :disabled="generando">{{ generando ? 'Generando…' : 'Generar' }}</button>

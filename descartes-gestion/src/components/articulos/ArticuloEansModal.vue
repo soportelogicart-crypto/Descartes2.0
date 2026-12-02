@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/extractApiError'
@@ -309,8 +310,8 @@ async function onCerrarOverlay() {
     <div class="modal">
       <header class="modal-header">
         <div class="tools">
-          <button type="button" class="tool" title="Buscar" @click="mostrarBuscar = !mostrarBuscar">
-            Buscar
+          <button type="button" class="tool" :title="tx('Buscar')" @click="mostrarBuscar = !mostrarBuscar">
+            {{ tx('Buscar') }}
           </button>
           <button
             type="button"
@@ -319,7 +320,7 @@ async function onCerrarOverlay() {
             :disabled="readonly || saving || loading || !loaded"
             @click="generar"
           >
-            Generar
+            {{ tx('Generar') }}
           </button>
           <button
             type="button"
@@ -333,14 +334,14 @@ async function onCerrarOverlay() {
         </div>
       </header>
 
-      <p class="title">Eans</p>
+      <p class="title">{{ tx('Eans') }}</p>
       <p class="sub">{{ codigo }} — {{ descripcion }}</p>
       <p v-if="error" class="error">{{ error }}</p>
       <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-      <p v-else-if="dirty" class="aviso">Cambios sin guardar</p>
+      <p v-else-if="dirty" class="aviso">{{ tx('Cambios sin guardar') }}</p>
 
       <div v-if="!readonly" class="asignar">
-        <label>Asignar EAN</label>
+        <label>{{ tx('Asignar EAN') }}</label>
         <div class="asignar-row">
           <input
             v-model="asignarEan"
@@ -356,7 +357,7 @@ async function onCerrarOverlay() {
             :disabled="saving || loading || !loaded || !asignarEan.trim()"
             @click="asignar"
           >
-            Asignar
+            {{ tx('Asignar') }}
           </button>
         </div>
       </div>
@@ -369,13 +370,13 @@ async function onCerrarOverlay() {
         <table>
           <thead>
             <tr>
-              <th>Eans</th>
-              <th v-if="!readonly" class="col-accion" aria-label="Acciones" />
+              <th>{{ tx('Eans') }}</th>
+              <th v-if="!readonly" class="col-accion" :aria-label="tx('Acciones')" />
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td>Cargando...</td>
+              <td>{{ tx('Cargando...') }}</td>
             </tr>
             <tr
               v-for="(fila, index) in filas"

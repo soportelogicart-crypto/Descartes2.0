@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, ref, watch } from 'vue'
 import type { TpvLineaBorrador } from '@/types/tpv'
 
@@ -35,11 +36,11 @@ watch(
     <table ref="grid" class="ticket-grid">
       <thead>
         <tr>
-          <th class="c-cant">Cant.</th>
-          <th class="c-desc">Descripcion</th>
-          <th class="c-num">Precio</th>
-          <th class="c-dto">Dto.</th>
-          <th class="c-num">Importe</th>
+          <th class="c-cant">{{ tx('Cant.') }}</th>
+          <th class="c-desc">{{ tx('Descripcion') }}</th>
+          <th class="c-num">{{ tx('Precio') }}</th>
+          <th class="c-dto">{{ tx('Dto.') }}</th>
+          <th class="c-num">{{ tx('Importe') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -72,9 +73,9 @@ watch(
         title="Ver el ticket completo"
         @click="emit('ver')"
       >
-        VER TICKET
+        {{ tx('VER TICKET') }}
       </button>
-      <span class="lbl">TOTAL</span>
+      <span class="lbl">{{ tx('TOTAL') }}</span>
       <span class="val">{{ total }}</span>
       <span v-if="guardando" class="grabando">grabando…</span>
     </div>

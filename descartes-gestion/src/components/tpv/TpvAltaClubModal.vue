@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 
 export type AltaClubDatos = {
@@ -89,36 +90,36 @@ function confirmar() {
 <template>
   <div v-if="open" class="overlay">
     <div class="ventana" role="dialog" aria-modal="true" @mousedown.stop>
-      <header class="barra">ALTA CLUB</header>
+      <header class="barra">{{ tx('ALTA CLUB') }}</header>
       <div class="cuerpo">
         <p class="nombre">{{ nombre }}</p>
         <p class="texto">
           El alta es gratis y no obliga a recibir publicidad. El vale de 5 € se usa en una
           compra posterior de al menos 30 €, durante 30 días.
         </p>
-        <label>Móvil <input v-model="telefono" type="tel" inputmode="tel" /></label>
-        <label>Email (opcional) <input v-model="email" type="email" /></label>
+        <label>{{ tx('Móvil') }} <input v-model="telefono" type="tel" inputmode="tel" /></label>
+        <label>{{ tx('Email (opcional)') }} <input v-model="email" type="email" /></label>
         <div class="cumple">
-          <label>Día cumple <input v-model="dia" type="text" inputmode="numeric" maxlength="2" /></label>
-          <label>Mes <input v-model="mes" type="text" inputmode="numeric" maxlength="2" /></label>
+          <label>{{ tx('Día cumple') }} <input v-model="dia" type="text" inputmode="numeric" maxlength="2" /></label>
+          <label>{{ tx('Mes') }} <input v-model="mes" type="text" inputmode="numeric" maxlength="2" /></label>
         </div>
         <label class="check">
           <input v-model="condiciones" type="checkbox" />
-          Acepta las condiciones del club
+          {{ tx('Acepta las condiciones del club') }}
         </label>
         <label class="check">
           <input v-model="consentimientoEmail" type="checkbox" />
-          Quiero ofertas por email
+          {{ tx('Quiero ofertas por email') }}
         </label>
         <label class="check">
           <input v-model="consentimientoWhatsApp" type="checkbox" />
-          Quiero ofertas por WhatsApp
+          {{ tx('Quiero ofertas por WhatsApp') }}
         </label>
         <p v-if="error" class="error">{{ error }}</p>
       </div>
       <footer class="pie">
-        <button type="button" class="btn aceptar" @click="confirmar">DAR DE ALTA</button>
-        <button type="button" class="btn cancelar" @click="emit('omitir')">AHORA NO</button>
+        <button type="button" class="btn aceptar" @click="confirmar">{{ tx('DAR DE ALTA') }}</button>
+        <button type="button" class="btn cancelar" @click="emit('omitir')">{{ tx('AHORA NO') }}</button>
       </footer>
     </div>
   </div>

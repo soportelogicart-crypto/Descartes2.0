@@ -49,6 +49,7 @@ export type OptionsSourceLookup =
   | 'cuentas-banco'
   | 'tipos-calculo-fidelizacion'
   | 'tipos-descuento'
+  | 'puestos-trabajo'
 
 const SOURCE_TO_ENTIDAD: Record<OptionsSourceLookup, EntidadLookupId> = {
   macrofamilias: 'macrofamilias',
@@ -73,9 +74,11 @@ const SOURCE_TO_ENTIDAD: Record<OptionsSourceLookup, EntidadLookupId> = {
   'cuentas-banco': 'cuentas-banco',
   'tipos-calculo-fidelizacion': 'tipos-calculo-fidelizacion',
   'tipos-descuento': 'tipos-descuento',
+  'puestos-trabajo': 'puestos-trabajo',
 }
 
 const DEFAULT_MAX_LENGTH: Partial<Record<EntidadLookupId, number>> = {
+  'puestos-trabajo': 2,
   impuestos: 2,
   'formas-pago': 2,
   proveedores: 9,

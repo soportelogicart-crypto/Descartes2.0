@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed } from 'vue'
 import type { AlmacenField, AlmacenSection } from '@/config/almacenes-tabs'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -46,7 +47,7 @@ function sectionClass(section: AlmacenSection) {
 <template>
   <div class="tab-form">
     <fieldset v-for="section in seccionesVisibles" :key="section.title" class="form-section">
-      <legend>{{ section.title }}</legend>
+      <legend>{{ tx(section.title) }}</legend>
       <div class="section-grid" :class="sectionClass(section)">
         <div
           v-for="field in section.fields"
@@ -59,7 +60,7 @@ function sectionClass(section: AlmacenSection) {
             field.type === 'number' ? 'field-number' : '',
           ]"
         >
-          <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+          <span class="field-label">{{ tx(field.label) }}<em v-if="field.required"> *</em></span>
 
           <input
             v-if="field.type === 'checkbox'"

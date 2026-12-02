@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 /**
  * Shell legacy del módulo Etiquetas (T003).
  * La ruta activa usa EtiquetasColaView; este componente queda como contenedor mínimo.
@@ -14,7 +15,7 @@ withDefaults(
 <template>
   <section class="etiquetas-shell">
     <h2>{{ titulo }}</h2>
-    <p>Use el menú <strong>Etiquetas</strong> (cola de impresión).</p>
+    <p>Use el menú <strong>{{ tx('Etiquetas') }}</strong> (cola de impresión).</p>
   </section>
 </template>
 

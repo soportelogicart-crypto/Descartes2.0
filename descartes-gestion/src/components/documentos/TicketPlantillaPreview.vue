@@ -8,6 +8,7 @@ import {
 } from '@/config/documentos-plantillas/preview-datos'
 import { lineasComprobanteTarjeta } from '@/composables/comprobanteTarjeta'
 import {
+  anchoDe,
   lineasCabeceraEmpresa,
   lineasMetaTicket,
   lineasTablaArticulos,
@@ -38,7 +39,7 @@ function literales(): string[] {
 }
 
 function lineasArticulos(): string[] {
-  return lineasTablaArticulos(datos.value.lineas)
+  return lineasTablaArticulos(datos.value.lineas, anchoDe(datos.value))
 }
 
 function lineasComprobante(): string[] {
@@ -179,7 +180,8 @@ function srcEmblema(): string {
   overflow: hidden;
   max-width: 100%;
   background: #fff;
-  padding: 3mm 2.5mm 6mm;
+  /* Margen izquierdo de 4 columnas (80 mm / 64 col ≈ 1,25 mm cada una) como en la impresión. */
+  padding: 3mm 2.5mm 6mm 7.5mm;
   box-shadow: 0 4px 16px rgb(15 23 42 / 25%);
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 9px;
@@ -211,7 +213,7 @@ function srcEmblema(): string {
 
 .mono {
   white-space: pre;
-  font-size: 8.5px;
+  font-size: 7.4px;
   line-height: 1.15;
 }
 
@@ -219,7 +221,7 @@ function srcEmblema(): string {
   color: #94a3b8;
 }
 
-/* Font A (42 col) en el mismo ancho de papel que las 56 col; TOTAL a doble alto. */
+/* Font A (48 col) en el mismo ancho de papel que las 64 col; TOTAL a doble alto. */
 .mono.tot-grande,
 .mono.tot-doble {
   font-size: 9.9px;

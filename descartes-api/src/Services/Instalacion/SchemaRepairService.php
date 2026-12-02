@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Instalacion;
 
+use Descartes\Api\Services\Restaurante\RestauranteSchema;
 use PDO;
 
 /**
@@ -34,6 +35,7 @@ final class SchemaRepairService
       ActividadesCentroCosteSchema::asegurar($pdo);
       EtiquetasArticuloSchema::asegurar($pdo);
       MejorasGestionSchema::asegurar($pdo);
+      RestauranteSchema::asegurar($pdo);
     } catch (\Throwable $e) {
       return [
         'ok' => false,

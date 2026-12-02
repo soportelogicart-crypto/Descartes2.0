@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -287,22 +288,22 @@ onMounted(() => {
 <template>
   <div class="instalacion">
     <div v-if="completado" class="card card-exito">
-      <h1>¡Listo!</h1>
+      <h1>{{ tx('¡Listo!') }}</h1>
       <p class="intro">Entre con ADM / admin123.</p>
       <details v-if="diagnosticoActual" class="diagnostico">
-        <summary>Detalle de conexion</summary>
+        <summary>{{ tx('Detalle de conexion') }}</summary>
         <p>{{ diagnosticoActual.servidorSql }} / {{ diagnosticoActual.baseDatos }}</p>
       </details>
       <div class="credenciales">
         <p>Use estas credenciales para entrar:</p>
         <dl>
-          <dt>Usuario</dt>
+          <dt>{{ tx('Usuario') }}</dt>
           <dd>{{ credenciales?.usuario ?? 'ADM' }}</dd>
-          <dt>Contrasena</dt>
+          <dt>{{ tx('Contrasena') }}</dt>
           <dd>{{ credenciales?.password ?? 'admin123' }}</dd>
         </dl>
       </div>
-      <button type="button" @click="irAlLogin">Ir al login</button>
+      <button type="button" @click="irAlLogin">{{ tx('Ir al login') }}</button>
     </div>
 
     <form v-else class="card" @submit.prevent="onGuardar">
@@ -314,7 +315,7 @@ onMounted(() => {
         </p>
 
         <fieldset class="tipo-conexion vinculo">
-          <legend>Este PC</legend>
+          <legend>{{ tx('Este PC') }}</legend>
           <p class="hint">
             <template v-if="editandoUna">Ahora usa «{{ unidoA }}».</template>
             <template v-else>Este PC no está unido a ninguna empresa. Escriba su identificador y su clave.</template>
@@ -324,7 +325,7 @@ onMounted(() => {
             <input v-model="unionId" autocomplete="off" placeholder="identificador de la empresa" />
           </label>
           <label>
-            Clave
+            {{ tx('Clave') }}
             <input v-model="unionClave" autocomplete="off" placeholder="la que salió al crear" />
           </label>
           <button type="button" class="secundario" :disabled="uniendo" @click="onGuardarPc">
@@ -333,7 +334,7 @@ onMounted(() => {
         </fieldset>
 
         <fieldset class="tipo-conexion">
-          <legend>Motor de la base</legend>
+          <legend>{{ tx('Motor de la base') }}</legend>
           <label class="radio">
             <input v-model="form.motor" type="radio" value="sqlsrv" />
             SQL Server
@@ -345,14 +346,14 @@ onMounted(() => {
         </fieldset>
 
         <fieldset v-if="form.motor === 'sqlsrv'" class="tipo-conexion">
-          <legend>Tipo de conexion</legend>
+          <legend>{{ tx('Tipo de conexion') }}</legend>
           <label class="radio">
             <input v-model="form.tipo" type="radio" value="local" />
-            Servidor local / red
+            {{ tx('Servidor local / red') }}
           </label>
           <label class="radio">
             <input v-model="form.tipo" type="radio" value="nube" />
-            Base de datos en la nube
+            {{ tx('Base de datos en la nube') }}
           </label>
         </fieldset>
 
@@ -366,7 +367,7 @@ onMounted(() => {
           <span class="hint">{{ ayudaServidor }}</span>
         </label>
         <label>
-          Nombre de la base de datos
+          {{ tx('Nombre de la base de datos') }}
           <input v-model="form.database" autocomplete="off" placeholder="Ej: LOGIA" />
         </label>
         <label>
@@ -389,16 +390,16 @@ onMounted(() => {
         </p>
         <label v-if="form.motor === 'sqlsrv'" class="checkbox">
           <input v-model="form.trustCert" type="checkbox" />
-          Confiar en certificado del servidor
+          {{ tx('Confiar en certificado del servidor') }}
         </label>
 
         <fieldset class="tipo-conexion vinculo">
-          <legend>Nueva instalación</legend>
+          <legend>{{ tx('Nueva instalación') }}</legend>
           <p class="hint">
             Segunda base en el mismo servidor API (identificador + clave para un PC concreto).
           </p>
           <label>
-            Identificador
+            {{ tx('Identificador') }}
             <input v-model="nuevaId" autocomplete="off" placeholder="demo" />
           </label>
           <button
@@ -419,7 +420,7 @@ onMounted(() => {
           class="diagnostico"
           :open="necesitaActualizarEsquema"
         >
-          <summary>Detalle de conexion</summary>
+          <summary>{{ tx('Detalle de conexion') }}</summary>
           <p>{{ diagnosticoActual.servidorSql }} / {{ diagnosticoActual.baseDatos }}</p>
           <p v-if="diagnosticoActual.tieneRol && diagnosticoActual.tieneBaja" class="diag-ok">
             Usuarios_Ges.Rol y Usuarios_Ges.Baja: OK

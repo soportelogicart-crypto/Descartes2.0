@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { nextTick, ref, watch } from 'vue'
 
 const props = withDefaults(
@@ -54,14 +55,14 @@ function enviar() {
         <header id="post-venta-titulo">{{ titulo }}</header>
         <div class="cuerpo">
           <strong>{{ documento }}</strong>
-          <p>¿Qué desea hacer con el documento?</p>
+          <p>{{ tx('¿Qué desea hacer con el documento?') }}</p>
 
           <div v-if="!mostrandoEmail" class="acciones">
             <button type="button" class="imprimir" :disabled="procesando" @click="emit('imprimir')">
-              IMPRIMIR
+              {{ tx('IMPRIMIR') }}
             </button>
             <button type="button" class="email" :disabled="procesando" @click="abrirEmail">
-              ENVIAR POR EMAIL
+              {{ tx('ENVIAR POR EMAIL') }}
             </button>
             <button
               v-if="etiquetas && etiquetas > 0"
@@ -73,25 +74,25 @@ function enviar() {
               IMPRIMIR ETIQUETAS DEL SOBRE
             </button>
             <button type="button" :disabled="procesando" @click="emit('omitir')">
-              NO IMPRIMIR
+              {{ tx('NO IMPRIMIR') }}
             </button>
           </div>
 
           <form v-else class="form-email" @submit.prevent="enviar">
             <label>
-              Dirección de email
+              {{ tx('Dirección de email') }}
               <input
                 ref="inputEmail"
                 v-model="email"
                 type="text"
                 autocomplete="email"
                 required
-                placeholder="varios, separados por coma"
+                :placeholder="tx('varios, separados por coma')"
               />
             </label>
             <div class="acciones-email">
               <button type="button" :disabled="procesando" @click="mostrandoEmail = false">
-                ATRÁS
+                {{ tx('ATRÁS') }}
               </button>
               <button type="submit" class="email" :disabled="procesando || !email.trim()">
                 {{ procesando ? 'ENVIANDO…' : 'ENVIAR' }}

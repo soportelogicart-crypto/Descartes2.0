@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, ref, watch } from 'vue'
 import { buscarArticulosTpv, buscarClientesTpv } from '@/api/tpv'
 import { extractApiError } from '@/composables/extractApiError'
@@ -64,10 +65,10 @@ function precio(n: number) {
     <header class="consulta__cab">
       <div class="pestanas">
         <button type="button" :class="{ activa: pestana === 'articulos' }" @click="pestana = 'articulos'">
-          Artículos
+          {{ tx('Artículos') }}
         </button>
         <button type="button" :class="{ activa: pestana === 'clientes' }" @click="pestana = 'clientes'">
-          Clientes
+          {{ tx('Clientes') }}
         </button>
       </div>
       <input
@@ -78,7 +79,7 @@ function precio(n: number) {
         :placeholder="pestana === 'articulos' ? 'Código, EAN o descripción' : 'Código, nombre, NIF o teléfono'"
       />
       <label v-if="pestana === 'articulos'" class="consulta__tarifa">
-        Tarifa
+        {{ tx('Tarifa') }}
         <select v-model.number="tarifa">
           <option v-for="t in 9" :key="t" :value="t">{{ t }}</option>
         </select>
@@ -92,11 +93,11 @@ function precio(n: number) {
     <table v-if="pestana === 'articulos' && articulos.length" class="tabla">
       <thead>
         <tr>
-          <th>Código</th>
-          <th>Descripción</th>
-          <th>Familia</th>
-          <th class="num">IVA</th>
-          <th class="num">Precio</th>
+          <th>{{ tx('Código') }}</th>
+          <th>{{ tx('Descripción') }}</th>
+          <th>{{ tx('Familia') }}</th>
+          <th class="num">{{ tx('IVA') }}</th>
+          <th class="num">{{ tx('Precio') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -113,12 +114,12 @@ function precio(n: number) {
     <table v-if="pestana === 'clientes' && clientes.length" class="tabla">
       <thead>
         <tr>
-          <th>Código</th>
-          <th>Nombre</th>
-          <th>NIF</th>
-          <th>Población</th>
-          <th>Teléfono</th>
-          <th class="num">Tarifa</th>
+          <th>{{ tx('Código') }}</th>
+          <th>{{ tx('Nombre') }}</th>
+          <th>{{ tx('NIF') }}</th>
+          <th>{{ tx('Población') }}</th>
+          <th>{{ tx('Teléfono') }}</th>
+          <th class="num">{{ tx('Tarifa') }}</th>
         </tr>
       </thead>
       <tbody>

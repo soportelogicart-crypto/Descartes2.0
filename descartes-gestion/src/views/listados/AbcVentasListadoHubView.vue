@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ABC_VENTAS_LISTADOS } from '@/config/abc-ventas-dimensiones'
@@ -34,7 +35,7 @@ function etiquetaCorta(titulo: string): string {
 <template>
   <section class="abc-hub">
     <header class="cabecera">
-      <h2>ABC de ventas</h2>
+      <h2>{{ tx('ABC de ventas') }}</h2>
       <p class="intro">Elija la dimensión de agrupación (menú VentasABC legacy).</p>
     </header>
     <ul class="opciones">

@@ -58,3 +58,14 @@ descartes-api/storage/logs/*
 # Claves locales y temporales de trabajo (no subir)
 claves.txt
 tmp/
+descartes-api/var/mysql-destino-larasa*.json
+descartes-api/var/larasa-esquema.sql
+descartes-api/var/migracion-larasa.log
+# Clave de la base offline, volcados de clientes y copias de instalacion local (no subir)
+descartes-api/var/offline.key
+descartes-api/var/backups/
+descartes-api/var/*.bak.json
+herramientas/VentasExcel/bin/
+herramientas/VentasExcel/ejemplos/
+herramientas/VentasExcel_listo.zip
+Iniciar-Descartes-Loxarel-Local.cmd

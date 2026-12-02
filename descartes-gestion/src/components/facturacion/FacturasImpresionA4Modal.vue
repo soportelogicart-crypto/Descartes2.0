@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { computed, nextTick, ref, watch } from 'vue'
 import DocumentoPlantillaPreview from '@/components/documentos/DocumentoPlantillaPreview.vue'
 import type { FacturaImpresionPreparada } from '@/composables/useImpresionFacturaDocumento'
@@ -134,12 +135,12 @@ defineExpose({ capturarHtmlFolio })
             }}
           </h3>
           <p class="meta">
-            Impresora por defecto:
+            {{ tx('Impresora por defecto:') }}
             <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
           </p>
         </header>
         <div ref="previewHost" class="preview-scroll">
-          <p v-if="cargando" class="warn">Cargando el documento…</p>
+          <p v-if="cargando" class="warn">{{ tx('Cargando el documento…') }}</p>
           <p v-else-if="errorCarga" class="warn">{{ errorCarga }}</p>
           <template v-else-if="documentos.length">
             <div v-for="doc in documentos" :key="claveDoc(doc)" class="doc">
@@ -147,10 +148,10 @@ defineExpose({ capturarHtmlFolio })
               <DocumentoPlantillaPreview :plantilla="doc.plantilla" :datos="doc.datos" />
             </div>
           </template>
-          <p v-else class="warn">No hay plantilla configurada para estas facturas en el puesto.</p>
+          <p v-else class="warn">{{ tx('No hay plantilla configurada para estas facturas en el puesto.') }}</p>
         </div>
         <footer>
-          <button type="button" @click="emit('cerrar')">Cerrar</button>
+          <button type="button" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
           <button
             type="button"
             class="primary"

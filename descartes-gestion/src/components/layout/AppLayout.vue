@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -25,6 +25,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EsperaModal from '@/components/common/EsperaModal.vue'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
+import { useSkinTiendaStore } from '@/stores/skinTienda'
 import { useTabsStore } from '@/stores/tabs'
 import AppTabs from '@/components/layout/AppTabs.vue'
 import {
@@ -34,6 +35,10 @@ import {
 import { extractApiError } from '@/composables/extractApiError'
 import { getInstalacionEstado } from '@/api/instalacion'
 import { useCarpetaCompartidaStore } from '@/stores/carpetaCompartida'
+import {
+  arrancarColaImpresionRestaurante,
+  pararColaImpresionRestaurante,
+} from '@/composables/restauranteColaImpresion'
 import CarpetaCompartidaModal from '@/components/carpeta/CarpetaCompartidaModal.vue'
 
 const auth = useAuthStore()
@@ -57,6 +62,7 @@ onMounted(async () => {
 })
 const { puede } = usePermisos()
 const puestoContexto = usePuestoContextoStore()
+const skinTienda = useSkinTiendaStore()
 
 const etiquetaTienda = computed(() => {
   const nombre = puestoContexto.tiendaNombre?.trim() ?? ''
@@ -66,6 +72,14 @@ const etiquetaTienda = computed(() => {
 
 onMounted(() => {
   void puestoContexto.cargarTiendasPuesto()
+  // Recoge los tickets que dejan móviles / nube para este puesto y las comandas de cocina.
+  // No depende de los permisos (pueden llegar después del montaje): sin permiso la API responde
+  // 403 y el consumidor reintenta más despacio; sin puesto configurado espera y reintenta solo.
+  arrancarColaImpresionRestaurante()
+})
+
+onUnmounted(() => {
+  pararColaImpresionRestaurante()
 })
 
 watch(
@@ -164,7 +178,11 @@ const secciones = computed(() =>
               ? facturacionSeccionVisible.value
               : seccion.id === 'tpv'
                 ? puede('tpv', 'ver')
-                : seccion.id === 'listados'
+                : seccion.id === 'restaurante'
+                  ? puede('restaurante', 'ver')
+                  : seccion.id === 'utilidades'
+                    ? puede('articulos', 'ver') || puede('tpv', 'ver')
+                  : seccion.id === 'listados'
                   ? puedeAccederHubListados(puede)
                   : seccion.id === 'inventario'
                     ? inventarioSeccionVisible.value
@@ -339,6 +357,7 @@ watch(
 
 watch(locale, () => {
   if (!auth.cargado) return
+  tabsStore.retitular()
   tabsStore.openOrActivate(route.fullPath, tituloParaPestana())
 })
 
@@ -466,11 +485,41 @@ async function logout() {
   await auth.logout()
   router.push('/login')
 }
+
+/** TPV de tienda y restaurante a pantalla completa cuando el puesto tiene «Ocultar menú». */
+const esPantallaTpv = computed(() => route.meta.tpvSinMenu === true)
+const sinMenu = computed(() => puestoContexto.ocultarMenuTpv && esPantallaTpv.value)
+
+// Al entrar en el TPV o el restaurante se relee el puesto: si se acaba de cambiar el parámetro
+// en su ficha, se aplica sin tener que recargar el programa.
+// Con `immediate` también cubre cargar o recargar directamente una pantalla de TPV.
+watch(
+  esPantallaTpv,
+  (es, antes) => {
+    if (es && !antes) void puestoContexto.cargarVendedorPuesto()
+  },
+  { immediate: true }
+)
+
+/** Desde el TPV o el restaurante vuelve al menú principal, sin cerrar la sesión. */
+function volverAlMenu() {
+  void router.push({ name: 'home' })
+}
+
+/** Sin menú lateral no hay «Salir»: se ofrece en la cabecera y, al volver a entrar, devuelve a la misma sección. */
+async function salirDelTpv() {
+  if (!window.confirm(t('topbar.salirConfirmar'))) return
+  const destino = route.path.startsWith('/restaurante') ? '/restaurante' : '/tpv'
+  tabsStore.clear()
+  await auth.logout()
+  await router.push({ name: 'login', query: { redirect: destino } })
+}
 </script>
 
 <template>
-  <div class="layout layout--compacta">
+  <div class="layout layout--compacta" :class="{ 'layout--sin-menu': sinMenu }">
     <aside
+      v-if="!sinMenu"
       class="sidebar sidebar--compacta"
       :class="{ 'sidebar--desplegada': menuDesplegado }"
       @mouseover="onMenuOver"
@@ -755,6 +804,37 @@ async function logout() {
           </RouterLink>
         </nav>
 
+        <!-- Restaurante: mapa de mesas (TPV) y mantenimiento de salas y mesas -->
+        <nav v-else-if="seccion.id === 'restaurante'" v-show="seccionesAbiertas.restaurante">
+          <RouterLink
+            v-if="seccion.habilitado"
+            to="/restaurante"
+            class="nav-link nav-child"
+            data-ayuda="restaurante-mesas"
+            :class="{ active: route.path === '/restaurante' || route.path.startsWith('/restaurante/mesa') }"
+            @click="cerrarMenu"
+          >
+            {{ tx('restaurante-mesas', 'Mesas') }}
+          </RouterLink>
+          <RouterLink
+            v-if="puede('restaurante', 'editar')"
+            to="/restaurante/configuracion"
+            class="nav-link nav-child"
+            data-ayuda="restaurante-salas"
+            :class="{ active: route.path.startsWith('/restaurante/configuracion') }"
+            @click="cerrarMenu"
+          >
+            {{ tx('restaurante-salas', 'Salas y mesas') }}
+          </RouterLink>
+          <span
+            v-else
+            class="nav-link nav-child disabled"
+            data-ayuda="restaurante-salas"
+            :title="t('menu.sinPermiso')"
+            >{{ tx('restaurante-salas', 'Salas y mesas') }}</span
+          >
+        </nav>
+
         <!-- Inventario: listados de stock (legacy) -->
         <nav v-else-if="seccion.id === 'inventario'" v-show="seccionesAbiertas.inventario">
           <template v-for="item in inventarioItems" :key="item.id">
@@ -795,6 +875,61 @@ async function logout() {
           }}</span>
         </nav>
 
+        <!-- Utilidades: exportar / importar el catálogo en Excel -->
+        <nav v-else-if="seccion.id === 'utilidades'" v-show="seccionesAbiertas.utilidades">
+          <RouterLink
+            v-if="puede('articulos', 'ver')"
+            to="/utilidades/catalogo-excel"
+            class="nav-link nav-child"
+            data-ayuda="utilidades-catalogo-excel"
+            :class="{ active: route.path.startsWith('/utilidades/catalogo-excel') }"
+            @click="cerrarMenu"
+          >
+            {{ tx('utilidades-catalogo-excel', 'Catálogo en Excel') }}
+          </RouterLink>
+          <span
+            v-else
+            class="nav-link nav-child disabled"
+            data-ayuda="utilidades-catalogo-excel"
+            :title="t('menu.sinPermiso')"
+            >{{ tx('utilidades-catalogo-excel', 'Catálogo en Excel') }}</span
+          >
+          <RouterLink
+            v-if="puede('tpv', 'ver')"
+            to="/utilidades/teclado-excel"
+            class="nav-link nav-child"
+            data-ayuda="utilidades-teclado-excel"
+            :class="{ active: route.path.startsWith('/utilidades/teclado-excel') }"
+            @click="cerrarMenu"
+          >
+            {{ tx('utilidades-teclado-excel', 'Teclado en Excel') }}
+          </RouterLink>
+          <span
+            v-else
+            class="nav-link nav-child disabled"
+            data-ayuda="utilidades-teclado-excel"
+            :title="t('menu.sinPermiso')"
+            >            {{ tx('utilidades-teclado-excel', 'Teclado en Excel') }}</span
+          >
+          <RouterLink
+            v-if="puede('ventas', 'ver')"
+            to="/utilidades/factusol"
+            class="nav-link nav-child"
+            data-ayuda="utilidades-factusol"
+            :class="{ active: route.path.startsWith('/utilidades/factusol') }"
+            @click="cerrarMenu"
+          >
+            {{ tx('utilidades-factusol', 'Ventas para Factusol') }}
+          </RouterLink>
+          <span
+            v-else
+            class="nav-link nav-child disabled"
+            data-ayuda="utilidades-factusol"
+            :title="t('menu.sinPermiso')"
+            >{{ tx('utilidades-factusol', 'Ventas para Factusol') }}</span
+          >
+        </nav>
+
         <!-- Resto de secciones: placeholder hasta completar -->
         <nav v-else v-show="seccionesAbiertas[seccion.id]" class="nav-placeholder">
           <RouterLink :to="seccion.ruta" class="nav-link nav-child" :data-ayuda="seccion.id" @click="cerrarMenu">
@@ -823,14 +958,17 @@ async function logout() {
     </aside>
     <!-- Cierra el menu desplegado sin tener que volver a pulsar el icono. -->
     <div
-      v-if="menuDesplegado"
+      v-if="menuDesplegado && !sinMenu"
       class="menu-backdrop"
       @click="cerrarMenu"
     ></div>
 
-    <div class="main">
+    <div class="main" :class="{ 'main--sin-menu': sinMenu }" :style="esPantallaTpv ? skinTienda.skin.barra : undefined">
       <header class="topbar">
-        <span class="topbar-titulo">{{ tituloPantalla }}</span>
+        <span class="topbar-izquierda">
+          <img v-if="esPantallaTpv && skinTienda.skin.logo" class="topbar-logo" :src="skinTienda.skin.logo" alt="" />
+          <span class="topbar-titulo">{{ tituloPantalla }}</span>
+        </span>
         <span class="topbar-derecha">
           <select
             v-if="puestoContexto.tiendas.length > 1"
@@ -864,9 +1002,30 @@ async function logout() {
           <span class="topbar-usuario">
             {{ auth.usuario?.nombre ?? 'Usuario' }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>
           </span>
+          <button
+            v-if="esPantallaTpv"
+            type="button"
+            class="topbar-salir topbar-menu"
+            :title="t('topbar.volverMenu')"
+            :aria-label="t('topbar.volverMenu')"
+            @click="volverAlMenu"
+          >
+            <span class="topbar-menu-icono" aria-hidden="true">☰</span>
+            {{ t('topbar.menu') }}
+          </button>
+          <button
+            v-if="sinMenu"
+            type="button"
+            class="topbar-salir"
+            :title="t('menu.salir')"
+            @click="salirDelTpv"
+          >
+            <ToolIcon name="salir" class="topbar-salir-icono" />
+            {{ t('menu.salir') }}
+          </button>
         </span>
       </header>
-      <AppTabs />
+      <AppTabs v-if="!sinMenu" />
       <main class="content" :class="{ 'content--flush': route.meta.contentFlush }">
         <RouterView v-slot="{ Component, route: r }">
           <KeepAlive :key="puestoContexto.empresaCodigo ?? ''" :max="8">
@@ -929,6 +1088,15 @@ async function logout() {
 /* TPV: la rejilla solo reserva la franja de iconos; el menu desplegado flota. */
 .layout--compacta {
   grid-template-columns: 3.25rem 1fr;
+}
+
+/* Parámetro de puesto «Ocultar menú»: sin franja de iconos ni barra de pestañas. */
+.layout--sin-menu {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main--sin-menu {
+  grid-template-rows: auto 1fr;
 }
 
 .sidebar {
@@ -1175,6 +1343,8 @@ async function logout() {
 
 .main {
   display: grid;
+  /* Sin esto la columna implícita crece hasta el ancho de la cabecera y en móvil se corta por la derecha. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
   min-width: 0;
   min-height: 0;
@@ -1200,6 +1370,21 @@ async function logout() {
 .topbar-titulo {
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.topbar-izquierda {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* Logo del skin de la tienda: los logos son de un solo color, se pasan a blanco sobre la barra. */
+.topbar-logo {
+  height: 30px;
+  width: auto;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
 }
 
 .topbar-derecha {
@@ -1232,6 +1417,52 @@ select.topbar-tienda {
   color: #0f172a;
   background: #fff;
   cursor: pointer;
+}
+
+/* «Salir» de la cabecera (modo sin menú): cómodo para el dedo sin descuadrar la cabecera. */
+.topbar-salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--tema-borde-barra);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.topbar-salir:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.topbar-salir-icono {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.topbar-menu-icono {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.topbar-salir {
+  flex-shrink: 0;
+}
+
+/* Móvil: la cabecera deja sitio al botón «Salir» ocultando lo secundario. */
+@media (max-width: 640px) {
+  .layout--sin-menu .topbar-bd,
+  .layout--sin-menu .topbar-tienda {
+    display: none;
+  }
+
+  .layout--sin-menu .topbar-usuario {
+    max-width: 9rem;
+  }
 }
 
 .topbar-carpeta {

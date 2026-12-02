@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -105,7 +106,7 @@ function fmtPorcentaje(n: number | null | undefined) {
           Consumo — {{ clienteCodigo }}
           <span v-if="clienteNombre" class="nombre">{{ clienteNombre }}</span>
         </h3>
-        <button type="button" class="btn" @click="emit('cerrar')">Salir</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ tx('Salir') }}</button>
       </header>
 
       <div class="filtros">
@@ -115,7 +116,7 @@ function fmtPorcentaje(n: number | null | undefined) {
           <button type="button" class="btn" :disabled="loading" @click="cambiarAnio(1)">▶</button>
         </div>
         <label>
-          Agrupacion
+          {{ tx('Agrupacion') }}
           <select v-model="agrupacion" :disabled="loading" @change="cargar()">
             <option v-for="opt in AGRUPACIONES" :key="opt.value" :value="opt.value">
               {{ opt.label }}
@@ -123,16 +124,16 @@ function fmtPorcentaje(n: number | null | undefined) {
           </select>
         </label>
         <label>
-          Acumulado
+          {{ tx('Acumulado') }}
           <select v-model="medida" :disabled="loading" @change="cargar()">
-            <option value="importe">Importe</option>
-            <option value="cantidad">Unidades</option>
+            <option value="importe">{{ tx('Importe') }}</option>
+            <option value="cantidad">{{ tx('Unidades') }}</option>
           </select>
         </label>
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ tx('Cargando...') }}</p>
 
       <div v-else class="body">
         <p v-if="!datos?.columnas.length" class="vacio">
@@ -142,22 +143,22 @@ function fmtPorcentaje(n: number | null | undefined) {
         <table v-else class="grid">
           <thead>
             <tr>
-              <th class="mes">Mes</th>
+              <th class="mes">{{ tx('Mes') }}</th>
               <th v-for="col in datos.columnas" :key="col.codigo" class="num">
                 <span class="col-codigo">{{ col.codigo }}</span>
                 <span class="col-desc" :title="col.descripcion">{{ col.descripcion }}</span>
               </th>
-              <th class="num">Total</th>
+              <th class="num">{{ tx('Total') }}</th>
             </tr>
           </thead>
 
           <tbody v-for="(ejercicio, indice) in datos.ejercicios" :key="ejercicio.anio">
             <tr v-if="indice > 0" class="separador">
-              <td class="mes">Mes</td>
+              <td class="mes">{{ tx('Mes') }}</td>
               <td v-for="col in datos.columnas" :key="col.codigo" class="num">
                 {{ col.descripcion }}
               </td>
-              <td class="num">Total</td>
+              <td class="num">{{ tx('Total') }}</td>
             </tr>
             <tr v-for="fila in ejercicio.filas" :key="`${ejercicio.anio}-${fila.mes}`">
               <td class="mes">{{ MESES[fila.mes - 1] }}</td>

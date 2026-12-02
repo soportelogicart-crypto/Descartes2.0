@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import { ref } from 'vue'
 import {
   familiaColumns,
@@ -58,7 +59,7 @@ function onRowDblClick(fila: FamiliaFila) {
 
 <template>
   <div class="grid-wrap" :class="{ 'filter-menu-open': filterMenuOpen }">
-    <p v-if="loading" class="loading-banner">Cargando...</p>
+    <p v-if="loading" class="loading-banner">{{ tx('Cargando...') }}</p>
     <table class="familias-grid">
       <thead>
         <tr>
@@ -68,10 +69,10 @@ function onRowDblClick(fila: FamiliaFila) {
             :key="col.key"
             class="ordenable"
             :style="{ minWidth: col.width }"
-            :title="`Ordenar por ${col.label}`"
+            :title="tx('Ordenar por') + ' ' + tx(col.label)"
             @click="clicar(col.key)"
           >
-            {{ col.label }}
+            {{ tx(col.label) }}
             <span v-if="orden?.key === col.key" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>

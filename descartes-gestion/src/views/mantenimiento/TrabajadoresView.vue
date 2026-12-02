@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tx } from '@/i18n/tx'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -537,7 +538,7 @@ async function onUltimo() {
 
 <template>
   <section class="trabajadores-view">
-    <h2>Trabajadores</h2>
+    <h2>{{ tx('Trabajadores') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver trabajadores.</p>
 
@@ -556,7 +557,7 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-            Nuevo
+            {{ tx('Nuevo') }}
           </button>
           <button
             type="button"
@@ -564,14 +565,14 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            Ficha
+            {{ tx('Ficha') }}
           </button>
           <label class="filtro-activo">
-            Estado
+            {{ tx('Estado') }}
             <select v-model="filtroActivo" @change="onCambioFiltroActivo">
-              <option value="activos">Activos</option>
-              <option value="todos">Todos</option>
-              <option value="inactivos">Inactivos</option>
+              <option value="activos">{{ tx('Activos') }}</option>
+              <option value="todos">{{ tx('Todos') }}</option>
+              <option value="inactivos">{{ tx('Inactivos') }}</option>
             </select>
           </label>
           <div class="toolbar-spacer"></div>
@@ -582,7 +583,7 @@ async function onUltimo() {
             :disabled="loading || !puedeGuardarGrid"
             @click="onGuardarGrid"
           >
-            Guardar
+            {{ tx('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -591,7 +592,7 @@ async function onUltimo() {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            Dar de baja
+            {{ tx('Dar de baja') }}
           </button>
         </div>
 
@@ -614,21 +615,21 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Desmarque <strong>Activo</strong> y pulse <strong>Guardar</strong> para dar de baja. Filtro
-          <strong>Estado</strong> para ver activos, todos o inactivos.
+          Desmarque <strong>{{ tx('Activo') }}</strong> y pulse <strong>{{ tx('Guardar') }}</strong> para dar de baja. Filtro
+          <strong>{{ tx('Estado') }}</strong> para ver activos, todos o inactivos.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
 
           <div class="toolbar ficha-toolbar">
             <div class="toolbar-group">
               <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" @click="onNuevo">
                 <ToolIcon name="nuevo" />
-                <span>Nuevo</span>
+                <span>{{ tx('Nuevo') }}</span>
               </button>
               <button
                 type="button"
@@ -637,7 +638,7 @@ async function onUltimo() {
                 @click="onModificar"
               >
                 <ToolIcon name="modificar" />
-                <span>Modificar</span>
+                <span>{{ tx('Modificar') }}</span>
               </button>
               <button
                 type="button"
@@ -646,11 +647,11 @@ async function onUltimo() {
                 @click="onBorrarFicha"
               >
                 <ToolIcon name="borrar" />
-                <span>Borrar</span>
+                <span>{{ tx('Borrar') }}</span>
               </button>
               <button type="button" class="tool-btn" :disabled="loading" @click="volverAlGrid">
                 <ToolIcon name="buscar" />
-                <span>Buscar</span>
+                <span>{{ tx('Buscar') }}</span>
               </button>
             </div>
 
@@ -688,7 +689,7 @@ async function onUltimo() {
                 :disabled="loading || !puedeGuardarFicha"
                 @click="onGuardarFicha"
               >
-                Guardar
+                {{ tx('Guardar') }}
               </button>
               <button
                 v-if="modoEdicion || esNuevo"
@@ -697,7 +698,7 @@ async function onUltimo() {
                 :disabled="loading"
                 @click="onCancelarFicha"
               >
-                Cancelar
+                {{ tx('Cancelar') }}
               </button>
             </div>
           </div>
@@ -705,10 +706,10 @@ async function onUltimo() {
 
         <div class="ficha">
           <fieldset class="form-section">
-            <legend>Datos del trabajador</legend>
+            <legend>{{ tx('Datos del trabajador') }}</legend>
             <div class="ficha-campos">
               <label :class="{ 'campo-invalido': camposInvalidos.includes('codigo') }">
-                Codigo *
+                {{ tx('Codigo *') }}
                 <input
                   ref="codigoInput"
                   v-model="ficha.codigo"
@@ -722,7 +723,7 @@ async function onUltimo() {
                 class="nombre-input"
                 :class="{ 'campo-invalido': camposInvalidos.includes('nombre') }"
               >
-                Descripcion *
+                {{ tx('Descripcion *') }}
                 <input
                   v-model="ficha.nombre"
                   data-field-key="nombre"
@@ -731,7 +732,7 @@ async function onUltimo() {
                 />
               </label>
               <label>
-                Comision
+                {{ tx('Comision') }}
                 <DecimalInput
                   :model-value="(ficha.comision as number | null) ?? null"
                   :empty-as-null="false"
@@ -746,7 +747,7 @@ async function onUltimo() {
               class="checks-row"
               :class="{ 'campo-invalido-roles': camposInvalidos.includes('roles') }"
             >
-              <span class="checks-label">Tipo * <small>(al menos uno)</small></span>
+              <span class="checks-label">{{ tx('Tipo *') }} <small>(al menos uno)</small></span>
               <label class="check-field">
                 <input
                   v-model="ficha.agente"
@@ -754,28 +755,28 @@ async function onUltimo() {
                   data-field-key="roles"
                   :disabled="soloLecturaFicha"
                 />
-                Agente
+                {{ tx('Agente') }}
               </label>
               <label class="check-field">
                 <input v-model="ficha.vendedor" type="checkbox" :disabled="soloLecturaFicha" />
-                Vendedor
+                {{ tx('Vendedor') }}
               </label>
               <label class="check-field">
                 <input v-model="ficha.operario" type="checkbox" :disabled="soloLecturaFicha" />
-                Operario
+                {{ tx('Operario') }}
               </label>
               <label class="check-field">
                 <input v-model="ficha.tecnico" type="checkbox" :disabled="soloLecturaFicha" />
-                Tecnico
+                {{ tx('Tecnico') }}
               </label>
               <label class="check-field">
                 <input v-model="ficha.activo" type="checkbox" :disabled="soloLecturaFicha" />
-                Activo
+                {{ tx('Activo') }}
               </label>
             </div>
 
             <label class="obs-field">
-              Observaciones
+              {{ tx('Observaciones') }}
               <textarea
                 v-model="ficha.observaciones"
                 :readonly="soloLecturaFicha"
@@ -785,20 +786,20 @@ async function onUltimo() {
 
             <div class="ficha-campos">
               <label :class="{ 'campo-invalido': camposInvalidos.includes('usuarioCodigo') }">
-                Usuario *
+                {{ tx('Usuario *') }}
                 <select
                   v-model="ficha.usuarioCodigo"
                   data-field-key="usuarioCodigo"
                   :disabled="soloLecturaFicha"
                 >
-                  <option value="">-- Seleccionar --</option>
+                  <option value="">{{ tx('-- Seleccionar --') }}</option>
                   <option v-for="opt in usuariosOpciones" :key="opt.value" :value="opt.value">
                     {{ opt.label }}
                   </option>
                 </select>
               </label>
               <label class="password-input">
-                Password
+                {{ tx('Password') }}
                 <input
                   v-model="ficha.password"
                   type="text"
@@ -809,7 +810,7 @@ async function onUltimo() {
                 />
               </label>
               <label>
-                Tarjeta
+                {{ tx('Tarjeta') }}
                 <DecimalInput
                   :model-value="(ficha.tarjeta as number | null) ?? null"
                   :empty-as-null="false"
@@ -820,7 +821,7 @@ async function onUltimo() {
                 />
               </label>
               <label>
-                Con.Des
+                {{ tx('Con.Des') }}
                 <input
                   v-model="ficha.conceptoDescuadre"
                   :readonly="soloLecturaFicha"
@@ -832,19 +833,19 @@ async function onUltimo() {
 
             <div class="horas-row">
               <label>
-                Hora inicio
+                {{ tx('Hora inicio') }}
                 <input v-model="ficha.horaInicio" type="time" :readonly="soloLecturaFicha" />
               </label>
               <label>
-                Hora final
+                {{ tx('Hora final') }}
                 <input v-model="ficha.horaFinal" type="time" :readonly="soloLecturaFicha" />
               </label>
               <label>
-                Hora inicio 2
+                {{ tx('Hora inicio 2') }}
                 <input v-model="ficha.horaInicio2" type="time" :readonly="soloLecturaFicha" />
               </label>
               <label>
-                Hora final 2
+                {{ tx('Hora final 2') }}
                 <input v-model="ficha.horaFinal2" type="time" :readonly="soloLecturaFicha" />
               </label>
             </div>
