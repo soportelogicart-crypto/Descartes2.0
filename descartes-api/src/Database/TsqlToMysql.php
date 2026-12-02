@@ -17,7 +17,11 @@ final class TsqlToMysql
     if (preg_match('/^\s*SET\s+IDENTITY_INSERT\b/i', $sql) === 1) {
       return '';
     }
-    if (preg_match('/^\s*(CREATE|ALTER|DROP|SET|USE)\b/i', $sql) === 1) {
+    // DDL: MySQL en Linux distingue mayúsculas en los nombres de tabla (lower_case_table_names=0).
+    if (preg_match('/^\s*(CREATE|ALTER|DROP|TRUNCATE)\b/i', $sql) === 1) {
+      return self::ddlTablasMinusculas($sql);
+    }
+    if (preg_match('/^\s*(SET|USE)\b/i', $sql) === 1) {
       return $sql;
     }
 
@@ -28,6 +32,7 @@ final class TsqlToMysql
     $strings = [];
     $sql = self::protectStrings($sql, $strings);
     $sql = self::rewriteBrackets($sql);
+    $sql = self::normalizarNombresTabla($sql, false);
     $sql = preg_replace('/\s+OUTPUT\s+INSERTED\s*\.\s*(?:`[^`]+`|\w+)/i', '', $sql) ?? $sql;
     $sql = preg_replace('/`dbo`\s*\.\s*/i', '', $sql) ?? $sql;
     $sql = preg_replace('/\bdbo\s*\.\s*/i', '', $sql) ?? $sql;
@@ -71,6 +76,65 @@ final class TsqlToMysql
       $sql = str_replace('___S' . $id . '___', $lit, $sql);
     }
     return $sql;
+  }
+
+  private static function ddlTablasMinusculas(string $sql): string
+  {
+    $strings = [];
+    $sql = self::protectStrings($sql, $strings);
+    $sql = self::normalizarNombresTabla($sql, true);
+    return self::restoreStrings($sql, $strings);
+  }
+
+  /**
+   * Con lower_case_table_names=0 (Linux, Hostinger) MySQL trata Usuarios_Ges y usuarios_ges como
+   * tablas distintas. Las tablas se guardan en minúscula (igual que en local), así que cada referencia
+   * a una tabla pasa a minúscula. Las columnas NO se tocan: PHP usa sus nombres como claves de resultado.
+   * Se aplica sobre SQL con los literales ya protegidos.
+   *
+   * @param bool $ddl true en CREATE/ALTER/DROP/TRUNCATE: también REFERENCES y ON de los índices
+   */
+  private static function normalizarNombresTabla(string $sql, bool $ddl): string
+  {
+    $tablas = [];
+    $sql = preg_replace_callback(
+      '/\b(FROM|JOIN|INTO|UPDATE|TABLE|REFERENCES)(\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?)(`?)([A-Za-z_][A-Za-z0-9_]*)\3(?!\.)/i',
+      static function (array $m) use (&$tablas): string {
+        $nombre = strtolower($m[4]);
+        $tablas[$nombre] = true;
+        return $m[1] . $m[2] . $m[3] . $nombre . $m[3];
+      },
+      $sql
+    ) ?? $sql;
+
+    if ($ddl) {
+      $sql = preg_replace_callback(
+        '/\b(ON)(\s+)(`?)([A-Za-z_][A-Za-z0-9_]*)\3(?=\s*\()/i',
+        static function (array $m) use (&$tablas): string {
+          $nombre = strtolower($m[4]);
+          $tablas[$nombre] = true;
+          return $m[1] . $m[2] . $m[3] . $nombre . $m[3];
+        },
+        $sql
+      ) ?? $sql;
+    }
+
+    if ($tablas === []) {
+      return $sql;
+    }
+
+    // Calificadores tabla.columna que usan el nombre de la tabla (no el alias).
+    return preg_replace_callback(
+      '/(?<![A-Za-z0-9_@$.])(`?)([A-Za-z_][A-Za-z0-9_]*)\1\.(?=[A-Za-z_`*])/',
+      static function (array $m) use ($tablas): string {
+        $nombre = strtolower($m[2]);
+        if (!isset($tablas[$nombre])) {
+          return $m[0];
+        }
+        return $m[1] . $nombre . $m[1] . '.';
+      },
+      $sql
+    ) ?? $sql;
   }
 
   private static function rewriteBrackets(string $sql): string
