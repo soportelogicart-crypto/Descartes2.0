@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import type { ArticuloField, ArticuloSection } from '@/config/articulos-tabs'
@@ -223,14 +223,14 @@ function sectionZoneClass(section: ArticuloSection) {
           || section.title === 'Estado',
       }"
     >
-      <legend>{{ tx(section.title) }}</legend>
+      <legend>{{ traducir(section.title) }}</legend>
       <div
         v-if="section.columnHeaders?.length"
         class="section-headers"
         :class="sectionClass(section)"
       >
         <span v-for="(header, idx) in section.columnHeaders" :key="`${section.title}-h-${idx}`" class="col-header">
-          {{ tx(header) }}
+          {{ traducir(header) }}
         </span>
       </div>
       <div class="section-grid" :class="gridClass(section)" :style="gridStyle(section)">
@@ -250,7 +250,7 @@ function sectionZoneClass(section: ArticuloSection) {
           :style="fieldStyle(field, section)"
         >
           <span v-if="!section.hideFieldLabels" class="field-label">
-            {{ tx(field.label) }}<em v-if="field.required"> *</em>
+            {{ traducir(field.label) }}<em v-if="field.required"> *</em>
           </span>
 
           <textarea
@@ -318,7 +318,7 @@ function sectionZoneClass(section: ArticuloSection) {
                 type="button"
                 @click="updateField(field.key, '')"
               >
-                {{ tx('QUITAR') }}
+                {{ traducir('QUITAR') }}
               </button>
             </div>
             <button

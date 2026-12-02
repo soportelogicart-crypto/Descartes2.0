@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import {
@@ -153,7 +153,7 @@ watch(() => props.rolCodigo, cargar)
 
 <template>
   <fieldset class="form-section matrix">
-    <legend>{{ tx('Permisos') }}</legend>
+    <legend>{{ traducir('Permisos') }}</legend>
 
     <div class="matrix-head">
       <button
@@ -178,15 +178,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: mantenimientoAbierto }"
         @click="mantenimientoAbierto = !mantenimientoAbierto"
       >
-        <span>{{ tx('Mantenimiento') }}</span>
+        <span>{{ traducir('Mantenimiento') }}</span>
         <span class="chevron">{{ mantenimientoAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="mantenimientoAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -203,7 +203,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -223,7 +223,7 @@ watch(() => props.rolCodigo, cargar)
                 <div class="checks">
                   <span v-for="acc in acciones" :key="acc.key" class="acc-placeholder"></span>
                   <label title="Marcar / desmarcar todo el grupo">
-                    <span class="sr-only">{{ tx('Todos del grupo') }}</span>
+                    <span class="sr-only">{{ traducir('Todos del grupo') }}</span>
                     <input
                       type="checkbox"
                       :checked="grupoTodosMarcados(nodo)"
@@ -250,7 +250,7 @@ watch(() => props.rolCodigo, cargar)
                         />
                       </label>
                       <label title="Marcar / desmarcar todos">
-                        <span class="sr-only">{{ tx('Todos') }}</span>
+                        <span class="sr-only">{{ traducir('Todos') }}</span>
                         <input
                           type="checkbox"
                           :checked="todosMarcados(hijo.modulo)"
@@ -269,7 +269,7 @@ watch(() => props.rolCodigo, cargar)
         </nav>
 
         <div class="otros">
-          <div class="otros-title">{{ tx('Otros modulos') }}</div>
+          <div class="otros-title">{{ traducir('Otros modulos') }}</div>
           <div v-for="nodo in otrosModulosPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
               <span class="nav-title">{{ nodo.titulo }}</span>
@@ -283,7 +283,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -305,15 +305,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: comprasAbierto }"
         @click="comprasAbierto = !comprasAbierto"
       >
-        <span>{{ tx('Compras') }}</span>
+        <span>{{ traducir('Compras') }}</span>
         <span class="chevron">{{ comprasAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="comprasAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -330,7 +330,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -352,15 +352,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: etiquetasAbierto }"
         @click="etiquetasAbierto = !etiquetasAbierto"
       >
-        <span>{{ tx('Etiquetas') }}</span>
+        <span>{{ traducir('Etiquetas') }}</span>
         <span class="chevron">{{ etiquetasAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="etiquetasAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -377,7 +377,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -399,15 +399,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: ventasAbierto }"
         @click="ventasAbierto = !ventasAbierto"
       >
-        <span>{{ tx('Ventas') }}</span>
+        <span>{{ traducir('Ventas') }}</span>
         <span class="chevron">{{ ventasAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="ventasAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -424,7 +424,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -446,15 +446,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: facturacionAbierto }"
         @click="facturacionAbierto = !facturacionAbierto"
       >
-        <span>{{ tx('Facturacion') }}</span>
+        <span>{{ traducir('Facturacion') }}</span>
         <span class="chevron">{{ facturacionAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="facturacionAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -471,7 +471,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -492,15 +492,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: listadosAbierto }"
         @click="listadosAbierto = !listadosAbierto"
       >
-        <span>{{ tx('Listados') }}</span>
+        <span>{{ traducir('Listados') }}</span>
         <span class="chevron">{{ listadosAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="listadosAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -517,7 +517,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"
@@ -537,7 +537,7 @@ watch(() => props.rolCodigo, cargar)
                 <div class="checks">
                   <span v-for="acc in acciones" :key="acc.key" class="acc-placeholder"></span>
                   <label title="Marcar / desmarcar todo el grupo">
-                    <span class="sr-only">{{ tx('Todos del grupo') }}</span>
+                    <span class="sr-only">{{ traducir('Todos del grupo') }}</span>
                     <input
                       type="checkbox"
                       :checked="grupoTodosMarcados(nodo)"
@@ -564,7 +564,7 @@ watch(() => props.rolCodigo, cargar)
                         />
                       </label>
                       <label title="Marcar / desmarcar todos">
-                        <span class="sr-only">{{ tx('Todos') }}</span>
+                        <span class="sr-only">{{ traducir('Todos') }}</span>
                         <input
                           type="checkbox"
                           :checked="todosMarcados(hijo.modulo)"
@@ -591,15 +591,15 @@ watch(() => props.rolCodigo, cargar)
         :class="{ open: tpvAbierto }"
         @click="tpvAbierto = !tpvAbierto"
       >
-        <span>{{ tx('TPV') }}</span>
+        <span>{{ traducir('TPV') }}</span>
         <span class="chevron">{{ tpvAbierto ? '▾' : '▸' }}</span>
       </button>
 
       <div v-show="tpvAbierto" class="menu-body">
         <div class="acciones-header">
-          <span class="acciones-spacer">{{ tx('Opcion') }}</span>
+          <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
           <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
-          <span class="acc-label">{{ tx('Todos') }}</span>
+          <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
@@ -616,7 +616,7 @@ watch(() => props.rolCodigo, cargar)
                   />
                 </label>
                 <label title="Marcar / desmarcar todos">
-                  <span class="sr-only">{{ tx('Todos') }}</span>
+                  <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
                     :checked="todosMarcados(nodo.modulo)"

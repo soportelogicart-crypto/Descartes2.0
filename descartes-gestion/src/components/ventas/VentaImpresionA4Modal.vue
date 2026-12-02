@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import DocumentoPlantillaPreview from '@/components/documentos/DocumentoPlantillaPreview.vue'
 import type { DocumentoPlantilla } from '@/config/documentos-plantillas'
@@ -109,7 +109,7 @@ defineExpose({ capturarHtmlFolio })
         <header>
           <h3>{{ titulo }}</h3>
           <p class="meta">
-            {{ tx('Impresora por defecto:') }}
+            {{ traducir('Impresora por defecto:') }}
             <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
           </p>
         </header>
@@ -119,10 +119,10 @@ defineExpose({ capturarHtmlFolio })
             :plantilla="plantilla"
             :datos="datos"
           />
-          <p v-else class="warn">{{ tx('No hay plantilla configurada para este documento en el puesto.') }}</p>
+          <p v-else class="warn">{{ traducir('No hay plantilla configurada para este documento en el puesto.') }}</p>
         </div>
         <footer>
-          <button type="button" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
+          <button type="button" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
           <button
             type="button"
             class="primary"

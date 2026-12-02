@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref } from 'vue'
 import { listarAnulaciones } from '@/api/ventas'
 import type { Anulacion } from '@/types/ventas'
@@ -60,29 +60,29 @@ onMounted(cargar)
 
 <template>
   <section>
-    <h2>{{ tx('Diario de anulaciones') }}</h2>
-    <p class="hint">{{ tx('Solo consulta. Las anulaciones se originan en el TPV.') }}</p>
+    <h2>{{ traducir('Diario de anulaciones') }}</h2>
+    <p class="hint">{{ traducir('Solo consulta. Las anulaciones se originan en el TPV.') }}</p>
     <form class="filtros" @submit.prevent="buscar">
-      <label>{{ tx('Desde') }} <input v-model="filtros.fechaDesde" type="date" /></label>
-      <label>{{ tx('Hasta') }} <input v-model="filtros.fechaHasta" type="date" /></label>
-      <label>{{ tx('Cajero') }} <input v-model="filtros.cajero" maxlength="4" /></label>
-      <label>{{ tx('Motivo') }} <input v-model="filtros.motivo" /></label>
-      <button type="submit" :disabled="loading">{{ tx('Buscar') }}</button>
+      <label>{{ traducir('Desde') }} <input v-model="filtros.fechaDesde" type="date" /></label>
+      <label>{{ traducir('Hasta') }} <input v-model="filtros.fechaHasta" type="date" /></label>
+      <label>{{ traducir('Cajero') }} <input v-model="filtros.cajero" maxlength="4" /></label>
+      <label>{{ traducir('Motivo') }} <input v-model="filtros.motivo" /></label>
+      <button type="submit" :disabled="loading">{{ traducir('Buscar') }}</button>
     </form>
     <p v-if="error" class="error">{{ error }}</p>
     <div class="grid-wrap">
       <table>
         <thead>
           <tr>
-            <th>{{ tx('Fecha') }}</th>
-            <th>{{ tx('Articulo') }}</th>
-            <th>{{ tx('Cant.') }}</th>
-            <th>{{ tx('Importe') }}</th>
-            <th>{{ tx('Motivo') }}</th>
-            <th>{{ tx('Cajero') }}</th>
-            <th>{{ tx('Puesto') }}</th>
-            <th>{{ tx('Mesa') }}</th>
-            <th>{{ tx('Sesion') }}</th>
+            <th>{{ traducir('Fecha') }}</th>
+            <th>{{ traducir('Articulo') }}</th>
+            <th>{{ traducir('Cant.') }}</th>
+            <th>{{ traducir('Importe') }}</th>
+            <th>{{ traducir('Motivo') }}</th>
+            <th>{{ traducir('Cajero') }}</th>
+            <th>{{ traducir('Puesto') }}</th>
+            <th>{{ traducir('Mesa') }}</th>
+            <th>{{ traducir('Sesion') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -97,7 +97,7 @@ onMounted(cargar)
             <td>{{ a.mesa ?? '—' }}</td>
             <td>{{ a.sesion ?? '—' }}</td>
           </tr>
-          <tr v-if="!loading && !items.length"><td colspan="9">{{ tx('Sin anulaciones') }}</td></tr>
+          <tr v-if="!loading && !items.length"><td colspan="9">{{ traducir('Sin anulaciones') }}</td></tr>
         </tbody>
       </table>
     </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { STOCK_LISTADOS } from '@/config/stock-listado-config'
@@ -35,7 +35,7 @@ function etiquetaCorta(titulo: string): string {
 <template>
   <section class="stock-hub">
     <header class="cabecera">
-      <h2>{{ tx('Listado de stock') }}</h2>
+      <h2>{{ traducir('Listado de stock') }}</h2>
       <p class="intro">Elija cómo agrupar las existencias (menú Inventario legacy).</p>
     </header>
     <ul class="opciones">

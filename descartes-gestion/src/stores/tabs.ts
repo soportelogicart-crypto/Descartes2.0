@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { stockListadoPorAgrupar } from '@/config/stock-listado-config'
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 
 export type AppTab = {
   /** fullPath de vue-router (incluye query) */
@@ -70,93 +70,93 @@ function tabIdFromPath(fullPath: string): string {
   return fullPath || '/'
 }
 
-/** Cabecera de pestaña. Todo texto fijo pasa por `tx()` para salir en el idioma de la sesión. */
+/** Cabecera de pestaña. Todo texto fijo pasa por `traducir()` para salir en el idioma de la sesión. */
 function tituloDesdeRuta(fullPathOrPath: string, metaTitulo?: string): string {
   const pathOnly = (fullPathOrPath.split('?')[0] || '/').replace(/\/+$/, '') || '/'
   const partes = pathOnly.split('/').filter(Boolean)
   // Ficha compra: preferir nº de documento frente al meta genérico.
   if (partes[0] === 'compras' && partes[1] === 'pendientes-stock') {
     if (partes.length >= 4 && /^\d+$/.test(partes[3])) {
-      return `${tx('Pend. stock')} ${partes[2]}-${partes[3]}`
+      return `${traducir('Pend. stock')} ${partes[2]}-${partes[3]}`
     }
-    return tx('Pendientes de stock')
+    return traducir('Pendientes de stock')
   }
   if (partes[0] === 'compras' && partes[1] === 'albaranes') {
-    if (partes[2] === 'nuevo') return tx('Nuevo alb. compra')
+    if (partes[2] === 'nuevo') return traducir('Nuevo alb. compra')
     if (partes.length >= 4 && /^\d+$/.test(partes[3])) {
-      return `${tx('Alb. compra')} ${partes[2]}-${partes[3]}`
+      return `${traducir('Alb. compra')} ${partes[2]}-${partes[3]}`
     }
   }
   if (partes[0] === 'compras' && partes[1] === 'pedidos') {
-    if (partes[2] === 'nuevo') return tx('Nuevo ped. proveedor')
+    if (partes[2] === 'nuevo') return traducir('Nuevo ped. proveedor')
     if (partes.length >= 4 && /^\d+$/.test(partes[3])) {
-      return `${tx('Ped. proveedor')} ${partes[2]}-${partes[3]}`
+      return `${traducir('Ped. proveedor')} ${partes[2]}-${partes[3]}`
     }
   }
   if (partes[0] === 'compras' && partes[1] === 'facturas') {
     if (partes.length >= 3 && /^\d+$/.test(partes[2])) {
-      return `${tx('Fact. proveedor')} ${partes[2]}`
+      return `${traducir('Fact. proveedor')} ${partes[2]}`
     }
   }
   if (partes[0] === 'listados' && partes[1] === 'stock') {
     if (partes[2]) {
       const d = stockListadoPorAgrupar(partes[2])
-      if (d) return tx(d.titulo)
+      if (d) return traducir(d.titulo)
     }
-    return tx('Listado de stock')
+    return traducir('Listado de stock')
   }
   if (partes[0] === 'mantenimiento' && partes[1] === 'articulos') {
     const q = fullPathOrPath.includes('?')
       ? new URLSearchParams(fullPathOrPath.split('?')[1] ?? '')
       : null
     const codigo = q?.get('codigo')?.trim()
-    if (codigo) return `${tx('Artículo')} ${codigo}`
-    if (q?.get('nuevo') === '1') return tx('Nuevo artículo')
-    return tx(metaTitulo?.trim() || 'Artículos')
+    if (codigo) return `${traducir('Artículo')} ${codigo}`
+    if (q?.get('nuevo') === '1') return traducir('Nuevo artículo')
+    return traducir(metaTitulo?.trim() || 'Artículos')
   }
-  if (metaTitulo && metaTitulo.trim()) return tx(metaTitulo.trim())
-  if (pathOnly === '/' || pathOnly === '') return tx('Inicio')
+  if (metaTitulo && metaTitulo.trim()) return traducir(metaTitulo.trim())
+  if (pathOnly === '/' || pathOnly === '') return traducir('Inicio')
   if (partes[0] === 'compras') {
-    if (partes[1] === 'albaranes') return tx('Albaranes de compra')
-    if (partes[1] === 'pendientes-stock') return tx('Pendientes de stock')
-    if (partes[1] === 'pedidos') return tx('Pedidos a proveedor')
-    if (partes[1] === 'facturas') return tx('Facturas de proveedor')
-    return tx('Compras')
+    if (partes[1] === 'albaranes') return traducir('Albaranes de compra')
+    if (partes[1] === 'pendientes-stock') return traducir('Pendientes de stock')
+    if (partes[1] === 'pedidos') return traducir('Pedidos a proveedor')
+    if (partes[1] === 'facturas') return traducir('Facturas de proveedor')
+    return traducir('Compras')
   }
   if (partes[0] === 'listados' && partes[1] === 'abc-ventas') {
     if (partes.length >= 3 && partes[2]) {
       const dim = decodeURIComponent(partes[2])
-      return `${tx('ABC')} ${dim}`
+      return `${traducir('ABC')} ${dim}`
     }
-    return tx('ABC de ventas')
+    return traducir('ABC de ventas')
   }
   if (partes[0] === 'ventas') {
-    if (partes.length === 1) return tx('Ventas')
-    if (partes[1] === 'nuevo') return tx('Nueva venta')
+    if (partes.length === 1) return traducir('Ventas')
+    if (partes[1] === 'nuevo') return traducir('Nueva venta')
     if (partes[1] === 'pedidos') {
-      if (partes[2] === 'nuevo') return tx('Nuevo pedido')
-      if (partes.length >= 4 && /^\d+$/.test(partes[3])) return `${tx('Pedido')} ${partes[3]}`
-      return tx('Pedidos')
+      if (partes[2] === 'nuevo') return traducir('Nuevo pedido')
+      if (partes.length >= 4 && /^\d+$/.test(partes[3])) return `${traducir('Pedido')} ${partes[3]}`
+      return traducir('Pedidos')
     }
-    if (partes[1] === 'arqueo' && partes[2] === 'desglose') return tx('Desglose arqueo')
-    if (partes[1] === 'arqueo') return tx('Arqueo')
-    if (partes.length >= 4 && /^\d+$/.test(partes[3])) return `${tx('Venta')} ${partes[2]}-${partes[3]}`
-    return tx('Ventas')
+    if (partes[1] === 'arqueo' && partes[2] === 'desglose') return traducir('Desglose arqueo')
+    if (partes[1] === 'arqueo') return traducir('Arqueo')
+    if (partes.length >= 4 && /^\d+$/.test(partes[3])) return `${traducir('Venta')} ${partes[2]}-${partes[3]}`
+    return traducir('Ventas')
   }
   if (partes[0] === 'facturacion') {
-    if (partes[1] === 'manual') return tx('Facturas Manual')
-    if (partes[1] === 'contabilidad') return tx('Traspaso contable')
-    if (partes[1] === 'generacion') return tx('Generación facturas')
-    if (partes[1] === 'impresion') return tx('Impresión facturas')
-    if (partes[1] === 'diario') return tx('Diario facturación')
-    if (partes[1] === 'albaranes-pendientes') return tx('Alb. pendientes')
-    if (partes[1] === 'retroceso') return tx('Retroceso facturas')
-    return tx('Facturación')
+    if (partes[1] === 'manual') return traducir('Facturas Manual')
+    if (partes[1] === 'contabilidad') return traducir('Traspaso contable')
+    if (partes[1] === 'generacion') return traducir('Generación facturas')
+    if (partes[1] === 'impresion') return traducir('Impresión facturas')
+    if (partes[1] === 'diario') return traducir('Diario facturación')
+    if (partes[1] === 'albaranes-pendientes') return traducir('Alb. pendientes')
+    if (partes[1] === 'retroceso') return traducir('Retroceso facturas')
+    return traducir('Facturación')
   }
   if (partes[0] === 'mantenimiento') {
-    return tx(metaTitulo || partes[1] || 'Mantenimiento')
+    return traducir(metaTitulo || partes[1] || 'Mantenimiento')
   }
-  return tx(metaTitulo || partes[partes.length - 1] || 'Pestaña')
+  return traducir(metaTitulo || partes[partes.length - 1] || 'Pestaña')
 }
 
 export const useTabsStore = defineStore('tabs', () => {

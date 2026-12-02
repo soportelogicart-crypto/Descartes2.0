@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 
@@ -58,10 +58,10 @@ function nifInvalido(): boolean {
 
 <template>
   <section class="datos-factura" :class="{ tactil }">
-    <h3>{{ tx('Datos de facturación') }}</h3>
+    <h3>{{ traducir('Datos de facturación') }}</h3>
     <div class="fields">
       <label class="field span-2">
-        <span class="label">{{ tx('Cliente') }}</span>
+        <span class="label">{{ traducir('Cliente') }}</span>
         <span class="lookup-row">
           <input
             class="lookup-codigo"
@@ -76,7 +76,7 @@ function nifInvalido(): boolean {
           <button
             type="button"
             class="btn-lupa"
-            :title="tx('Buscar cliente (F4)')"
+            :title="traducir('Buscar cliente (F4)')"
             :disabled="disabled"
             @click="emit('buscar-cliente')"
           >
@@ -85,7 +85,7 @@ function nifInvalido(): boolean {
         </span>
       </label>
       <label class="field span-4" :class="{ 'campo-invalido': !modelValue.razonSocial.trim() }">
-        <span class="label">{{ tx('Razón social *') }}</span>
+        <span class="label">{{ traducir('Razón social *') }}</span>
         <input
           :value="modelValue.razonSocial"
           type="text"
@@ -95,7 +95,7 @@ function nifInvalido(): boolean {
         />
       </label>
       <label class="field span-2" :class="{ 'campo-invalido': nifInvalido() }">
-        <span class="label">{{ tx('NIF *') }}</span>
+        <span class="label">{{ traducir('NIF *') }}</span>
         <input
           :value="modelValue.nif"
           type="text"
@@ -106,7 +106,7 @@ function nifInvalido(): boolean {
         />
       </label>
       <label class="field span-4">
-        <span class="label">{{ tx('Dirección') }}</span>
+        <span class="label">{{ traducir('Dirección') }}</span>
         <input
           :value="modelValue.direccion"
           type="text"
@@ -116,7 +116,7 @@ function nifInvalido(): boolean {
         />
       </label>
       <label class="field">
-        <span class="label">{{ tx('C.P.') }}</span>
+        <span class="label">{{ traducir('C.P.') }}</span>
         <input
           :value="modelValue.codigoPostal"
           type="text"
@@ -128,7 +128,7 @@ function nifInvalido(): boolean {
         />
       </label>
       <label class="field span-3">
-        <span class="label">{{ tx('Población') }}</span>
+        <span class="label">{{ traducir('Población') }}</span>
         <input
           :value="modelValue.poblacion"
           type="text"
@@ -138,7 +138,7 @@ function nifInvalido(): boolean {
         />
       </label>
       <label class="field span-2">
-        <span class="label">{{ tx('Provincia') }}</span>
+        <span class="label">{{ traducir('Provincia') }}</span>
         <input
           :value="modelValue.provincia"
           type="text"

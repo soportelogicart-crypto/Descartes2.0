@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -39,27 +39,27 @@ defineEmits<{
 <template>
   <div class="toolbar">
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" :title="tx('Nuevo')" @click="$emit('nuevo')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" :title="traducir('Nuevo')" @click="$emit('nuevo')">
         <ToolIcon name="nuevo" />
-        <span>{{ tx('Nuevo') }}</span>
+        <span>{{ traducir('Nuevo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion"
-        :title="tx('Modificar')"
+        :title="traducir('Modificar')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>{{ tx('Modificar') }}</span>
+        <span>{{ traducir('Modificar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" :title="tx('Borrar')" @click="$emit('borrar')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" :title="traducir('Borrar')" @click="$emit('borrar')">
         <ToolIcon name="borrar" />
-        <span>{{ tx('Borrar') }}</span>
+        <span>{{ traducir('Borrar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading" :title="tx('Buscar')" @click="$emit('buscar')">
+      <button type="button" class="tool-btn" :disabled="loading" :title="traducir('Buscar')" @click="$emit('buscar')">
         <ToolIcon name="buscar" />
-        <span>{{ tx('Buscar') }}</span>
+        <span>{{ traducir('Buscar') }}</span>
       </button>
     </div>
 
@@ -90,31 +90,31 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Escandallo / composicion (Escandallos)')"
+        :title="traducir('Escandallo / composicion (Escandallos)')"
         @click="$emit('escandallo')"
       >
         <ToolIcon name="escandallo" />
-        <span>{{ tx('Escandallo') }}</span>
+        <span>{{ traducir('Escandallo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('EAN / codigos de barras (ArtBarras)')"
+        :title="traducir('EAN / codigos de barras (ArtBarras)')"
         @click="$emit('eans')"
       >
         <ToolIcon name="eans" />
-        <span>{{ tx('Eans') }}</span>
+        <span>{{ traducir('Eans') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEtiquetas"
-        :title="tx('Imprimir etiquetas del artículo (impresión rápida)')"
+        :title="traducir('Imprimir etiquetas del artículo (impresión rápida)')"
         @click="$emit('etiquetas')"
       >
         <ToolIcon name="etiquetas" />
-        <span>{{ tx('Etiquetas') }}</span>
+        <span>{{ traducir('Etiquetas') }}</span>
       </button>
     </div>
 
@@ -123,41 +123,41 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Ficha de planta (datos botanicos del articulo)')"
+        :title="traducir('Ficha de planta (datos botanicos del articulo)')"
         @click="$emit('ficha')"
       >
         <ToolIcon name="ficha" />
-        <span>{{ tx('Ficha') }}</span>
+        <span>{{ traducir('Ficha') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Consulta: listado de articulos (abre ficha en pestaña nueva)')"
+        :title="traducir('Consulta: listado de articulos (abre ficha en pestaña nueva)')"
         @click="$emit('consulta')"
       >
         <ToolIcon name="consulta" />
-        <span>{{ tx('Consulta') }}</span>
+        <span>{{ traducir('Consulta') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Ir a bloqueos compra/venta (Parametros)')"
+        :title="traducir('Ir a bloqueos compra/venta (Parametros)')"
         @click="$emit('bloqueo')"
       >
         <ToolIcon name="bloqueo" />
-        <span>{{ tx('Bloqueo') }}</span>
+        <span>{{ traducir('Bloqueo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn pending"
         :disabled="loading"
-        :title="tx('Excepciones: funcionamiento legacy por confirmar')"
+        :title="traducir('Excepciones: funcionamiento legacy por confirmar')"
         @click="$emit('excepciones')"
       >
         <ToolIcon name="excepciones" />
-        <span>{{ tx('Excepciones') }}</span>
+        <span>{{ traducir('Excepciones') }}</span>
       </button>
     </div>
 
@@ -170,10 +170,10 @@ defineEmits<{
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ tx('Guardar') }}</span>
+        <span>{{ traducir('Guardar') }}</span>
       </button>
       <button v-if="modoEdicion" type="button" class="tool-btn" :disabled="loading" @click="$emit('cancelar')">
-        {{ tx('Cancelar') }}
+        {{ traducir('Cancelar') }}
       </button>
     </div>
   </div>

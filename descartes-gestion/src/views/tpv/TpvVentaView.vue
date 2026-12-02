@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -2112,7 +2112,7 @@ onMounted(() => {
 
           <div class="numerico">
             <div class="visor">
-              <span class="visor-lbl">{{ tx('CANTIDAD') }}</span>
+              <span class="visor-lbl">{{ traducir('CANTIDAD') }}</span>
               <span class="visor-val">{{ cantidadTecleada || '1' }}</span>
             </div>
 
@@ -2169,7 +2169,7 @@ onMounted(() => {
             :disabled="tpv.enConsulta || !tpv.ticketListo || tpv.loading || tpv.guardando"
             @click="pedirAnularVenta"
           >
-            {{ tx('ANULAR VENTA') }}
+            {{ traducir('ANULAR VENTA') }}
           </button>
           <div class="fila-cant">
             <button
@@ -2178,7 +2178,7 @@ onMounted(() => {
               :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
               @click="cambiarCantidad(1)"
             >
-              {{ tx('CANT +') }}
+              {{ traducir('CANT +') }}
             </button>
             <button
               type="button"
@@ -2186,7 +2186,7 @@ onMounted(() => {
               :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
               @click="cambiarCantidad(-1)"
             >
-              {{ tx('CANT −') }}
+              {{ traducir('CANT −') }}
             </button>
           </div>
           <button
@@ -2195,7 +2195,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="abrirPrecioLinea"
           >
-            {{ tx('PRECIO') }}
+            {{ traducir('PRECIO') }}
           </button>
           <button
             type="button"
@@ -2214,17 +2214,17 @@ onMounted(() => {
             :title="etiquetaCliente"
             @click="clienteAbierto = true"
           >
-            {{ tx('CLIENTE') }}
+            {{ traducir('CLIENTE') }}
           </button>
           <button
             v-if="carpetaCliente.disponible.value && carpetaCliente.tieneCarpeta(tpv.cliente?.codigo)"
             type="button"
             class="btn-tpv"
             :disabled="tpv.guardando"
-            :title="tx('Carpeta del cliente')"
+            :title="traducir('Carpeta del cliente')"
             @click="abrirCarpetaCliente"
           >
-            {{ tx('CARPETA') }}
+            {{ traducir('CARPETA') }}
           </button>
           <button
             type="button"
@@ -2232,7 +2232,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="abrirDescripcionLinea"
           >
-            {{ tx('DESCRIPCIÓN') }}
+            {{ traducir('DESCRIPCIÓN') }}
           </button>
           <button
             type="button"
@@ -2240,7 +2240,7 @@ onMounted(() => {
             :disabled="!tpv.ticketListo || tpv.guardando || tpv.enConsulta"
             @click="anadirNota"
           >
-            {{ tx('NOTA') }}
+            {{ traducir('NOTA') }}
           </button>
           <button
             type="button"
@@ -2248,7 +2248,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="borrarLinea"
           >
-            {{ tx('BORRAR LÍNEA') }}
+            {{ traducir('BORRAR LÍNEA') }}
           </button>
           <button
             type="button"
@@ -2257,7 +2257,7 @@ onMounted(() => {
             :disabled="tpv.enConsulta"
             @click="otrasFuncionesAbierto = true"
           >
-            {{ tx('OTRAS FUNCIONES') }}
+            {{ traducir('OTRAS FUNCIONES') }}
           </button>
           <button
             type="button"
@@ -2265,7 +2265,7 @@ onMounted(() => {
             :title="tpv.enConsulta ? 'Quitar el documento de la pantalla' : 'Salir del TPV'"
             @click="tpv.enConsulta ? cerrarConsultaPantalla() : salir()"
           >
-            {{ tx('SALIR') }}
+            {{ traducir('SALIR') }}
           </button>
           <button
             type="button"
@@ -2280,7 +2280,7 @@ onMounted(() => {
 
         <div class="col-articulos">
           <div class="barra-codigo">
-            <label for="tpv-codigo">{{ tx('CODIGO / DESCRIPCION') }}</label>
+            <label for="tpv-codigo">{{ traducir('CODIGO / DESCRIPCION') }}</label>
             <input
               id="tpv-codigo"
               ref="inputCodigo"
@@ -2306,7 +2306,7 @@ onMounted(() => {
               title="Buscar por descripción"
               @click="abrirBuscarArticulo"
             >
-              {{ tx('BUSCAR') }}
+              {{ traducir('BUSCAR') }}
             </button>
             <button
               type="button"
@@ -2315,7 +2315,7 @@ onMounted(() => {
               title="Teclear el código sin teclado físico"
               @click="codigoTecladoAbierto = true"
             >
-              {{ tx('TECLADO') }}
+              {{ traducir('TECLADO') }}
             </button>
           </div>
 
@@ -2370,10 +2370,10 @@ onMounted(() => {
               {{ complementoActual.obligatorio ? 'Elija un complemento' : 'Complementos opcionales' }}
             </span>
             <button type="button" class="btn-tpv atras-teclado" @click="salirComplementos">
-              {{ tx('SALIDA') }}
+              {{ traducir('SALIDA') }}
             </button>
             <button type="button" class="btn-tpv configurar" @click="siguienteComplemento">
-              {{ tx('SIGUIENTE ►') }}
+              {{ traducir('SIGUIENTE ►') }}
             </button>
           </div>
           <div v-else class="acciones-teclado">
@@ -2385,11 +2385,11 @@ onMounted(() => {
               class="btn-tpv configurar activo"
               @click="configurandoBotones = false"
             >
-              {{ tx('TERMINAR CONFIGURACIÓN') }}
+              {{ traducir('TERMINAR CONFIGURACIÓN') }}
             </button>
             <template v-if="configurandoBotones">
               <label class="sel-teclado-config">
-                {{ tx('Teclado') }}
+                {{ traducir('Teclado') }}
                 <select
                   v-model="tecladoConfiguracion"
                   class="select-teclado-config"
@@ -2422,7 +2422,7 @@ onMounted(() => {
             </span>
             <span v-if="moviendoBoton" class="pista-teclado">
               Toque la casilla de destino
-              <button type="button" class="btn-tpv" @click="moviendoBoton = null">{{ tx('CANCELAR') }}</button>
+              <button type="button" class="btn-tpv" @click="moviendoBoton = null">{{ traducir('CANCELAR') }}</button>
             </span>
             <button
               type="button"
@@ -2430,7 +2430,7 @@ onMounted(() => {
               :disabled="!puedeVolver"
               @click="volverNivel"
             >
-              {{ tx('◄ ATRÁS') }}
+              {{ traducir('◄ ATRÁS') }}
             </button>
           </div>
         </div>
@@ -2443,9 +2443,9 @@ onMounted(() => {
       <p>{{ tpv.error || 'No se pudo abrir la caja de este puesto.' }}</p>
       <div class="sin-ticket-acciones">
         <button type="button" class="btn-tpv nueva" :disabled="tpv.loading" @click="abrirCaja">
-          {{ tx('REINTENTAR') }}
+          {{ traducir('REINTENTAR') }}
         </button>
-        <button type="button" class="btn-tpv salir" @click="salir">{{ tx('SALIR') }}</button>
+        <button type="button" class="btn-tpv salir" @click="salir">{{ traducir('SALIR') }}</button>
       </div>
     </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -1593,10 +1593,10 @@ onActivated(() => {
       @generar-albaran="pedirConvertir(false)"
     />
 
-    <ol v-if="esNuevo" class="pasos-alta" :aria-label="tx('Pasos alta pedido')">
-      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ tx('1. Tienda') }}</li>
-      <li :class="{ activo: pasoAlta === 'cliente', hecho: pasoAlta === 'listo' }">{{ tx('2. Cliente') }}</li>
-      <li :class="{ activo: false, hecho: pasoAlta === 'listo' }">{{ tx('3. Líneas') }}</li>
+    <ol v-if="esNuevo" class="pasos-alta" :aria-label="traducir('Pasos alta pedido')">
+      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ traducir('1. Tienda') }}</li>
+      <li :class="{ activo: pasoAlta === 'cliente', hecho: pasoAlta === 'listo' }">{{ traducir('2. Cliente') }}</li>
+      <li :class="{ activo: false, hecho: pasoAlta === 'listo' }">{{ traducir('3. Líneas') }}</li>
     </ol>
 
     <div class="head">
@@ -1606,10 +1606,10 @@ onActivated(() => {
           {{ detalle.actualizado ? 'CERRADO' : 'ABIERTO' }}
           — Impreso: {{ detalle.impreso ? 'Sí' : 'No' }}
           <template v-if="!editando && puedeGenerarAlbaranCliente">
-            — Tras guardar, use <strong>{{ tx('Albarán') }}</strong> para pasar a venta al cliente.
+            — Tras guardar, use <strong>{{ traducir('Albarán') }}</strong> para pasar a venta al cliente.
           </template>
           <template v-else-if="editando && !esNuevo">
-            — Guarde el pedido para habilitar <strong>{{ tx('Albarán') }}</strong>.
+            — Guarde el pedido para habilitar <strong>{{ traducir('Albarán') }}</strong>.
           </template>
           <template v-if="detalle.ventaAsociada">
             — Última venta:
@@ -1621,51 +1621,51 @@ onActivated(() => {
       </div>
       <div class="head-acciones">
         <button type="button" class="btn-listado" :disabled="loading || saving" @click="irListado">
-          {{ tx('Volver al listado') }}
+          {{ traducir('Volver al listado') }}
         </button>
         <div v-if="puedeConvertir" class="acciones-conv">
           <button
             type="button"
             class="convert"
             :disabled="saving"
-            :title="tx('Usa las cantidades de la columna A servir')"
+            :title="traducir('Usa las cantidades de la columna A servir')"
             @click="pedirConvertir(false)"
           >
-            {{ tx('Generar albarán') }}
+            {{ traducir('Generar albarán') }}
           </button>
           <button
             type="button"
             class="convert secondary"
             :disabled="saving"
-            :title="tx('Sirve todo lo pendiente del pedido')"
+            :title="traducir('Sirve todo lo pendiente del pedido')"
             @click="pedirConvertir(true)"
           >
-            {{ tx('Todo pendiente') }}
+            {{ traducir('Todo pendiente') }}
           </button>
         </div>
       </div>
     </div>
 
     <p v-if="esNuevo && pasoAlta === 'tienda'" class="ok">
-      Elija la <strong>{{ tx('tienda') }}</strong> y pulse <strong>{{ tx('Intro') }}</strong> para reservar el número de pedido.
+      Elija la <strong>{{ traducir('tienda') }}</strong> y pulse <strong>{{ traducir('Intro') }}</strong> para reservar el número de pedido.
     </p>
     <p v-else-if="esNuevo && pasoAlta === 'cliente'" class="ok">
-      {{ tx('Pedido') }} <strong>{{ pedidoNum }}</strong> reservado. Pulse <strong>{{ tx('Intro') }}</strong> o
-      <strong>{{ tx('Buscar') }}</strong> para elegir el cliente.
+      {{ traducir('Pedido') }} <strong>{{ pedidoNum }}</strong> reservado. Pulse <strong>{{ traducir('Intro') }}</strong> o
+      <strong>{{ traducir('Buscar') }}</strong> para elegir el cliente.
     </p>
     <p v-if="msg && !(esNuevo && (pasoAlta === 'tienda' || pasoAlta === 'cliente'))" class="ok">
       {{ msg }}
     </p>
     <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="loading" class="hint">{{ tx('Cargando...') }}</p>
+    <p v-if="loading" class="hint">{{ traducir('Cargando...') }}</p>
 
     <div v-if="detalle || esNuevo" class="layout">
       <aside class="totales">
         <div class="tot-box">
-          <div class="row"><span>{{ tx('Bruto') }}</span><strong>{{ bruto.toFixed(2) }}</strong></div>
-          <div class="row"><span>{{ tx('IVA') }}</span><strong>{{ iva.toFixed(2) }}</strong></div>
+          <div class="row"><span>{{ traducir('Bruto') }}</span><strong>{{ bruto.toFixed(2) }}</strong></div>
+          <div class="row"><span>{{ traducir('IVA') }}</span><strong>{{ iva.toFixed(2) }}</strong></div>
           <div class="row importe">
-            <span>{{ tx('Importe') }}</span><strong>{{ importe.toFixed(2) }}</strong>
+            <span>{{ traducir('Importe') }}</span><strong>{{ importe.toFixed(2) }}</strong>
           </div>
           <div v-if="!esNuevo && detalle" class="row">
             <span>A cuenta</span><strong>{{ totalACuenta.toFixed(2) }}</strong>
@@ -1676,11 +1676,11 @@ onActivated(() => {
         </div>
 
         <div v-if="!esNuevo && detalle" class="servir-box">
-          <p class="radio-title">{{ tx('Pasar a venta') }}</p>
-          <div class="row"><span>{{ tx('Pendiente') }}</span><strong>{{ totalPendiente.toFixed(2) }}</strong></div>
-          <div class="row"><span>{{ tx('A servir') }}</span><strong>{{ totalAServir.toFixed(2) }}</strong></div>
-          <p v-if="!detalle.editable" class="hint-mini">{{ tx('Pedido cerrado: no se puede generar albarán.') }}</p>
-          <p v-else-if="totalPendiente <= 0" class="hint-mini">{{ tx('Todo servido. No queda pendiente.') }}</p>
+          <p class="radio-title">{{ traducir('Pasar a venta') }}</p>
+          <div class="row"><span>{{ traducir('Pendiente') }}</span><strong>{{ totalPendiente.toFixed(2) }}</strong></div>
+          <div class="row"><span>{{ traducir('A servir') }}</span><strong>{{ totalAServir.toFixed(2) }}</strong></div>
+          <p v-if="!detalle.editable" class="hint-mini">{{ traducir('Pedido cerrado: no se puede generar albarán.') }}</p>
+          <p v-else-if="totalPendiente <= 0" class="hint-mini">{{ traducir('Todo servido. No queda pendiente.') }}</p>
           <template v-else-if="puedeConvertirBase">
             <button
               v-if="editando"
@@ -1689,7 +1689,7 @@ onActivated(() => {
               :disabled="saving"
               @click="servirTodoPendiente"
             >
-              {{ tx('Rellenar a servir') }}
+              {{ traducir('Rellenar a servir') }}
             </button>
             <template v-if="puedeGenerarAlbaranCliente">
             <button
@@ -1698,7 +1698,7 @@ onActivated(() => {
               :disabled="saving"
               @click="pedirConvertir(false)"
             >
-              {{ tx('Generar albarán') }}
+              {{ traducir('Generar albarán') }}
             </button>
             <button
               type="button"
@@ -1706,18 +1706,18 @@ onActivated(() => {
               :disabled="saving"
               @click="pedirConvertir(true)"
             >
-              {{ tx('Todo pendiente') }}
+              {{ traducir('Todo pendiente') }}
             </button>
             <p class="hint-mini">
-              <strong>{{ tx('Generar albarán') }}</strong> usa la columna «A servir».
-              <strong> {{ tx('Todo pendiente') }}</strong> sirve el resto de golpe.
+              <strong>{{ traducir('Generar albarán') }}</strong> usa la columna «A servir».
+              <strong> {{ traducir('Todo pendiente') }}</strong> sirve el resto de golpe.
             </p>
             </template>
           </template>
         </div>
 
         <div v-if="editando" class="radio-box">
-          <p class="radio-title">{{ tx('Opciones') }}</p>
+          <p class="radio-title">{{ traducir('Opciones') }}</p>
           <button
             v-if="esNuevo && pasoAlta === 'tienda'"
             type="button"
@@ -1725,7 +1725,7 @@ onActivated(() => {
             :disabled="loading"
             @click="onIntroCabecera"
           >
-            {{ tx('Reservar nº') }}
+            {{ traducir('Reservar nº') }}
           </button>
           <button
             v-else-if="esNuevo && pasoAlta === 'cliente'"
@@ -1734,7 +1734,7 @@ onActivated(() => {
             :disabled="loading"
             @click="abrirBuscarCliente(editForm.cliente)"
           >
-            {{ tx('Buscar cliente') }}
+            {{ traducir('Buscar cliente') }}
           </button>
           <button
             v-else
@@ -1743,9 +1743,9 @@ onActivated(() => {
             :disabled="saving || esNuevo"
             @click="onGuardar"
           >
-            {{ tx('Grabar pedido') }}
+            {{ traducir('Grabar pedido') }}
           </button>
-          <button type="button" :disabled="saving" @click="cancelarEditar">{{ tx('Cancelar') }}</button>
+          <button type="button" :disabled="saving" @click="cancelarEditar">{{ traducir('Cancelar') }}</button>
         </div>
       </aside>
 
@@ -1790,40 +1790,40 @@ onActivated(() => {
         </div>
         <div v-show="pestanaCabecera === 'datos'" class="grid-cab">
           <label class="field-tienda">
-            {{ tx('Tienda') }}
+            {{ traducir('Tienda') }}
             <select ref="tiendaSelect" v-model="editForm.empresa" :disabled="!tiendaEditable">
               <option value="">--</option>
               <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
             </select>
           </label>
           <label>
-            {{ tx('Pedido') }}
+            {{ traducir('Pedido') }}
             <input :value="pedidoNum ?? detalle?.pedido ?? ''" disabled />
           </label>
           <label>
-            {{ tx('Fecha') }}
+            {{ traducir('Fecha') }}
             <input :value="detalle?.fecha?.slice(0, 10) || ''" disabled />
           </label>
           <label>
-            {{ tx('Situación') }}
+            {{ traducir('Situación') }}
             <input :value="detalle?.actualizado ? 'CERRADO' : 'ABIERTO'" disabled />
           </label>
 
           <label class="cliente-field">
-            {{ tx('Cliente') }}
+            {{ traducir('Cliente') }}
             <div class="cliente-row">
               <input
                 ref="clienteInput"
                 v-model="editForm.cliente"
                 :disabled="!clienteEditable"
-                :placeholder="tx('Código')"
+                :placeholder="traducir('Código')"
                 @keydown="onClienteKeydown"
               />
               <button
                 type="button"
                 class="btn-buscar"
                 :disabled="!clienteBuscable || loading"
-                :title="tx('Buscar cliente')"
+                :title="traducir('Buscar cliente')"
                 @click="abrirBuscarCliente(editForm.cliente)"
               >
                 ...
@@ -1831,30 +1831,30 @@ onActivated(() => {
             </div>
           </label>
           <label>
-            {{ tx('N.I.F.') }}
+            {{ traducir('N.I.F.') }}
             <input :value="nifVista || detalle?.nif || ''" disabled />
           </label>
           <label class="span2">
-            {{ tx('Razón social') }}
+            {{ traducir('Razón social') }}
             <input :value="razonVista || detalle?.razonSocial || ''" disabled />
           </label>
 
           <label>
-            {{ tx('Transportista') }}
+            {{ traducir('Transportista') }}
             <input
               v-model="editForm.transporte"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label class="span2">
-            {{ tx('Dirección envío') }}
+            {{ traducir('Dirección envío') }}
             <input
               v-model="editForm.direccionEnvio"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label>
-            {{ tx('C.P.') }}
+            {{ traducir('C.P.') }}
             <input
               :value="editForm.codigoPostalEnvio"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
@@ -1865,41 +1865,41 @@ onActivated(() => {
             />
           </label>
           <label>
-            {{ tx('Población') }}
+            {{ traducir('Población') }}
             <input
               v-model="editForm.poblacionEnvio"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label>
-            {{ tx('Provincia') }}
+            {{ traducir('Provincia') }}
             <input
               v-model="editForm.provinciaEnvio"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label>
-            {{ tx('País') }}
+            {{ traducir('País') }}
             <input
               v-model="editForm.paisEnvio"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label class="span2">
-            {{ tx('E-Mail') }}
+            {{ traducir('E-Mail') }}
             <input
               v-model="editForm.email"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
           <label class="vendedor-field">
-            {{ tx('Vendedor') }}
+            {{ traducir('Vendedor') }}
             <div class="cliente-row">
               <input
                 v-model="editForm.vendedor"
                 :disabled="!editando"
                 maxlength="4"
-                :placeholder="tx('Código')"
+                :placeholder="traducir('Código')"
                 :title="vendedorNombre || 'Código de vendedor'"
                 @keydown="onVendedorKeydown"
                 @blur="resolverNombreVendedor(editForm.vendedor)"
@@ -1916,11 +1916,11 @@ onActivated(() => {
             </div>
           </label>
           <label>
-            {{ tx('Puesto') }}
+            {{ traducir('Puesto') }}
             <input v-model="editForm.puesto" :disabled="!editando" maxlength="2" />
           </label>
           <label>
-            {{ tx('Su pedido') }}
+            {{ traducir('Su pedido') }}
             <input
               v-model="editForm.suPedido"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
@@ -1929,7 +1929,7 @@ onActivated(() => {
         </div>
 
         <label v-show="pestanaCabecera === 'datos'" class="obs">
-          {{ tx('Observaciones pedido') }}
+          {{ traducir('Observaciones pedido') }}
           <textarea
             v-model="editForm.observaciones"
             :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
@@ -2040,19 +2040,19 @@ onActivated(() => {
         <table class="tabla-lineas">
           <thead>
             <tr>
-              <th class="col-art">{{ tx('Artículo') }}</th>
-              <th class="col-desc">{{ tx('Descripción') }}</th>
-              <th>{{ tx('Anotación') }}</th>
-              <th>{{ tx('Transportista') }}</th>
-              <th>{{ tx('Zona') }}</th>
-              <th>{{ tx('Lote venta') }}</th>
-              <th class="num col-num" :title="tx('Cantidad pedida')">{{ tx('Pedida') }}</th>
-              <th class="num col-num" :title="tx('Cantidad ya entregada')">{{ tx('Entreg.') }}</th>
-              <th class="num col-num" :title="tx('Pendiente de servir')">{{ tx('Pend.') }}</th>
-              <th class="num col-num" :title="tx('Cantidad a servir en el próximo albarán')">{{ tx('A servir') }}</th>
-              <th class="num col-num">{{ tx('Precio') }}</th>
-              <th class="num col-dto">{{ tx('Dto %') }}</th>
-              <th class="num">{{ tx('Importe') }}</th>
+              <th class="col-art">{{ traducir('Artículo') }}</th>
+              <th class="col-desc">{{ traducir('Descripción') }}</th>
+              <th>{{ traducir('Anotación') }}</th>
+              <th>{{ traducir('Transportista') }}</th>
+              <th>{{ traducir('Zona') }}</th>
+              <th>{{ traducir('Lote venta') }}</th>
+              <th class="num col-num" :title="traducir('Cantidad pedida')">{{ traducir('Pedida') }}</th>
+              <th class="num col-num" :title="traducir('Cantidad ya entregada')">{{ traducir('Entreg.') }}</th>
+              <th class="num col-num" :title="traducir('Pendiente de servir')">{{ traducir('Pend.') }}</th>
+              <th class="num col-num" :title="traducir('Cantidad a servir en el próximo albarán')">{{ traducir('A servir') }}</th>
+              <th class="num col-num">{{ traducir('Precio') }}</th>
+              <th class="num col-dto">{{ traducir('Dto %') }}</th>
+              <th class="num">{{ traducir('Importe') }}</th>
               <th v-if="editando"></th>
             </tr>
           </thead>
@@ -2078,7 +2078,7 @@ onActivated(() => {
                     v-if="!esLineaComentario(l)"
                     type="button"
                     class="btn-buscar-art"
-                    :title="tx('Buscar artículo (Intro / F4)')"
+                    :title="traducir('Buscar artículo (Intro / F4)')"
                     @click="abrirBuscarArticulo(i)"
                   >
                     ...
@@ -2162,15 +2162,15 @@ onActivated(() => {
               </td>
               <td v-if="editando" class="col-mover">
                 <div class="acciones-linea">
-                  <button type="button" :title="tx('Subir línea')" :disabled="i === 0" @click="moverLinea(i, -1)">↑</button>
+                  <button type="button" :title="traducir('Subir línea')" :disabled="i === 0" @click="moverLinea(i, -1)">↑</button>
                   <button
                     type="button"
-                    :title="tx('Bajar línea')"
+                    :title="traducir('Bajar línea')"
                     :disabled="i === editForm.lineas.length - 1"
                     @click="moverLinea(i, 1)"
                   >↓</button>
-                  <button type="button" :title="tx('Insertar línea debajo')" @click="insertarLinea(i)">+</button>
-                  <button type="button" :title="tx('Quitar línea')" @click="removeLinea(i)">×</button>
+                  <button type="button" :title="traducir('Insertar línea debajo')" @click="insertarLinea(i)">+</button>
+                  <button type="button" :title="traducir('Quitar línea')" @click="removeLinea(i)">×</button>
                 </div>
               </td>
             </tr>
@@ -2210,7 +2210,7 @@ onActivated(() => {
 
     <ConfirmDialog
       :open="confirmConvertirOpen"
-      :title="tx('Generar albarán')"
+      :title="traducir('Generar albarán')"
       :message="mensajeConfirmConvertir"
       confirm-label="Generar"
       cancel-label="Cancelar"
@@ -2245,7 +2245,7 @@ onActivated(() => {
 
     <ConfirmDialog
       :open="ventaCreadaOpen"
-      :title="tx('Albarán generado')"
+      :title="traducir('Albarán generado')"
       :message="mensajeVentaCreada"
       confirm-label="Abrir venta"
       cancel-label="Seguir en pedido"

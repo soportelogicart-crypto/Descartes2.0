@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -140,21 +140,21 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
           <strong>{{ anio }}</strong>
           <button type="button" class="btn" :disabled="loading" @click="cambiarAnio(1)">▶</button>
         </div>
-        <button type="button" class="btn" @click="emit('cerrar')">{{ tx('Salir') }}</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
       </header>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">{{ tx('Cargando...') }}</p>
+      <p v-if="loading" class="loading">{{ traducir('Cargando...') }}</p>
 
       <div v-else class="body">
         <section class="bloque">
-          <h4>{{ tx('Compras') }}</h4>
+          <h4>{{ traducir('Compras') }}</h4>
           <div class="bloque-grid">
             <table class="grid">
               <thead>
                 <tr>
-                  <th>{{ tx('Mes') }}</th>
-                  <th class="num">{{ tx('Importe') }}</th>
+                  <th>{{ traducir('Mes') }}</th>
+                  <th class="num">{{ traducir('Importe') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,7 +165,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               </tbody>
               <tfoot>
                 <tr>
-                  <td>{{ tx('Total') }}</td>
+                  <td>{{ traducir('Total') }}</td>
                   <td class="num">{{ fmt(datos?.compras.total) }}</td>
                 </tr>
               </tfoot>
@@ -223,13 +223,13 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
         </section>
 
         <section class="bloque">
-          <h4>{{ tx('Ventas de sus articulos') }}</h4>
+          <h4>{{ traducir('Ventas de sus articulos') }}</h4>
           <div class="bloque-grid">
             <table class="grid">
               <thead>
                 <tr>
-                  <th>{{ tx('Mes') }}</th>
-                  <th class="num">{{ tx('Importe') }}</th>
+                  <th>{{ traducir('Mes') }}</th>
+                  <th class="num">{{ traducir('Importe') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,7 +240,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               </tbody>
               <tfoot>
                 <tr>
-                  <td>{{ tx('Total') }}</td>
+                  <td>{{ traducir('Total') }}</td>
                   <td class="num">{{ fmt(datos?.ventas.total) }}</td>
                 </tr>
               </tfoot>

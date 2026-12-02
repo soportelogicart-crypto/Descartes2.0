@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -819,7 +819,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
 
 <template>
   <section class="articulos-view">
-    <h2>{{ tx('Articulos') }}</h2>
+    <h2>{{ traducir('Articulos') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver articulos.</p>
 
@@ -847,7 +847,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
             :disabled="loading"
             @click="onNuevoFicha"
           >
-            {{ tx('Nuevo') }}
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -855,7 +855,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            {{ tx('Ficha') }}
+            {{ traducir('Ficha') }}
           </button>
           <button
             v-if="puedeEditar"
@@ -869,7 +869,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
           </button>
 
           <label class="scan-box" title="Escanee o escriba código / EAN y pulse Intro">
-            <span>{{ tx('Escanear') }}</span>
+            <span>{{ traducir('Escanear') }}</span>
             <input
               ref="scanInputRef"
               v-model="scanCodigo"
@@ -891,7 +891,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            {{ tx('Eliminar') }}
+            {{ traducir('Eliminar') }}
           </button>
         </div>
 
@@ -916,9 +916,9 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
         />
 
         <p class="hint">
-          <strong>{{ tx('Escanear') }}</strong> código o EAN abre la ficha. Al escribir en código, descripción, familia, etc. se busca en
+          <strong>{{ traducir('Escanear') }}</strong> código o EAN abre la ficha. Al escribir en código, descripción, familia, etc. se busca en
           <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga). Precio se filtra en pantalla. Doble clic o
-          <strong>*</strong> para crear. <strong>{{ tx('Marcar sobres') }}</strong> habilita las casillas; <strong>{{ tx('Bloquear sobres') }}</strong> las deja quietas.
+          <strong>*</strong> para crear. <strong>{{ traducir('Marcar sobres') }}</strong> habilita las casillas; <strong>{{ traducir('Bloquear sobres') }}</strong> las deja quietas.
         </p>
         </div>
       </template>
@@ -927,7 +927,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
       <template v-else>
         <div ref="fichaCamposRoot" class="ficha-campos" @keydown="onFichaCamposEnterNav">
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
 
           <ArticuloToolbar
             :puede-crear="puedeCrear"
@@ -960,7 +960,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
 
           <div class="ficha-header">
             <label :class="{ 'campo-invalido': esCampoInvalido('codigo') }">
-              {{ tx('Codigo *') }}
+              {{ traducir('Codigo *') }}
               <input
                 ref="codigoInput"
                 v-model="ficha.codigo"
@@ -973,7 +973,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
               />
             </label>
             <label class="nombre-input" :class="{ 'campo-invalido': esCampoInvalido('descripcion') }">
-              {{ tx('Descripcion *') }}
+              {{ traducir('Descripcion *') }}
               <input
                 ref="descripcionInput"
                 v-model="ficha.descripcion"
@@ -995,7 +995,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
               :class="{ active: tabActiva === tab.id }"
               @click="tabActiva = tab.id"
             >
-              {{ tx(tab.label) }}
+              {{ traducir(tab.label) }}
             </button>
           </div>
         </div>

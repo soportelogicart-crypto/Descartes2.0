@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { obtenerAbcCompras } from '@/api/compras'
@@ -275,15 +275,15 @@ async function imprimir() {
   <section v-if="defListado" class="ventas-view abc-form-view">
     <div class="head head-compact no-print">
       <div>
-        <button type="button" class="volver-hub" @click="volverAlSelector">{{ tx('← ABC de compras') }}</button>
+        <button type="button" class="volver-hub" @click="volverAlSelector">{{ traducir('← ABC de compras') }}</button>
         <h2>{{ defListado.titulo }}</h2>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">
-          {{ tx('Excel (CSV)') }}
+          {{ traducir('Excel (CSV)') }}
         </button>
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">
-          {{ tx('Imprimir') }}
+          {{ traducir('Imprimir') }}
         </button>
       </div>
     </div>
@@ -291,15 +291,15 @@ async function imprimir() {
     <div class="layout-busqueda layout-abc no-print">
       <form class="panel-filtros panel-filtros-compact" @submit.prevent="generar">
       <fieldset class="bloque-opciones opciones-fila">
-        <legend>{{ tx('Opciones') }}</legend>
+        <legend>{{ traducir('Opciones') }}</legend>
         <label>
-          <span>{{ tx('Orden') }}</span>
+          <span>{{ traducir('Orden') }}</span>
           <select v-model="form.orden">
             <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
         </label>
         <label>
-          <span>{{ tx('Divisa') }}</span>
+          <span>{{ traducir('Divisa') }}</span>
           <select v-model="form.divisa">
             <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
             <option v-for="o in divisasTienda" :key="o.value" :value="o.value">
@@ -308,7 +308,7 @@ async function imprimir() {
           </select>
         </label>
         <label>
-          <span>{{ tx('Im. artículos') }}</span>
+          <span>{{ traducir('Im. artículos') }}</span>
           <select v-model="form.imArticulos">
             <option v-for="o in ABC_COMPRAS_IM_ARTICULOS" :key="o.value" :value="o.value">
               {{ o.label }}
@@ -316,7 +316,7 @@ async function imprimir() {
           </select>
         </label>
         <label v-if="muestraComboFormato">
-          <span>{{ tx('Formato') }}</span>
+          <span>{{ traducir('Formato') }}</span>
           <select v-model="form.formatoJerarquia">
             <option v-for="o in opcionesFormato" :key="o.value" :value="o.value">
               {{ o.label }}
@@ -324,30 +324,30 @@ async function imprimir() {
           </select>
         </label>
         <label v-if="!ocultaValorYSoloActualizado">
-          <span>{{ tx('Valor') }}</span>
+          <span>{{ traducir('Valor') }}</span>
           <select v-model="form.valor">
             <option v-for="o in ABC_COMPRAS_VALOR" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
         </label>
         <label v-if="!ocultaValorYSoloActualizado">
-          <span>{{ tx('Solo actualizado stock') }}</span>
+          <span>{{ traducir('Solo actualizado stock') }}</span>
           <select v-model="form.soloActualizado">
-            <option :value="false">{{ tx('No') }}</option>
-            <option :value="true">{{ tx('Sí') }}</option>
+            <option :value="false">{{ traducir('No') }}</option>
+            <option :value="true">{{ traducir('Sí') }}</option>
           </select>
         </label>
       </fieldset>
 
       <fieldset class="bloque-intervalos bloque-intervalos-col">
-        <legend>{{ tx('Intervalos') }}</legend>
+        <legend>{{ traducir('Intervalos') }}</legend>
         <div class="intervalos-col">
           <div class="rango-head">
             <span />
-            <span>{{ tx('Desde') }}</span>
-            <span>{{ tx('Hasta') }}</span>
+            <span>{{ traducir('Desde') }}</span>
+            <span>{{ traducir('Hasta') }}</span>
           </div>
           <div class="rango-row fila-fecha">
-            <span class="rango-label">{{ tx('Fecha') }}</span>
+            <span class="rango-label">{{ traducir('Fecha') }}</span>
             <div class="celda-intervalo celda-fecha">
               <input v-model="form.fechaDesde" type="date" />
             </div>
@@ -430,8 +430,8 @@ async function imprimir() {
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="msg">{{ tx('Generando listado…') }}</p>
-        <p v-else-if="!data" class="hint">{{ tx('Pulse Generar (fechas vacías = sin límite).') }}</p>
+        <p v-if="loading" class="msg">{{ traducir('Generando listado…') }}</p>
+        <p v-else-if="!data" class="hint">{{ traducir('Pulse Generar (fechas vacías = sin límite).') }}</p>
         <p v-else-if="data.grupos.length === 0" class="hint">Sin datos para los filtros indicados.</p>
 
       <div v-if="data && data.grupos.length" class="informe-wrap">
@@ -441,15 +441,15 @@ async function imprimir() {
               <table class="abc-table abc-legacy">
                 <thead>
                   <tr>
-                    <th>{{ tx('Código') }}</th>
-                    <th>{{ tx('Artículo') }}</th>
+                    <th>{{ traducir('Código') }}</th>
+                    <th>{{ traducir('Artículo') }}</th>
                     <th class="col-num">{{ etiquetaColUnidades }}</th>
-                    <th class="col-num">{{ tx('Dto') }}</th>
-                    <th class="col-num">{{ tx('Importe') }}</th>
-                    <th class="col-num">{{ tx('Coste') }}</th>
-                    <th class="col-num">{{ tx('Margen') }}</th>
+                    <th class="col-num">{{ traducir('Dto') }}</th>
+                    <th class="col-num">{{ traducir('Importe') }}</th>
+                    <th class="col-num">{{ traducir('Coste') }}</th>
+                    <th class="col-num">{{ traducir('Margen') }}</th>
                     <th class="col-pct">% Marg</th>
-                    <th class="col-pct">{{ tx('% Sob.Tot') }}</th>
+                    <th class="col-pct">{{ traducir('% Sob.Tot') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -477,7 +477,7 @@ async function imprimir() {
                     <td class="col-pct">{{ pjeSobreTotalGrupo(g) }}</td>
                   </tr>
                   <tr class="total-row">
-                    <td colspan="2"><strong>{{ tx('TOTAL GENERAL') }}</strong></td>
+                    <td colspan="2"><strong>{{ traducir('TOTAL GENERAL') }}</strong></td>
                     <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                     <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                     <td class="col-num">{{ rowTotales(data.totales).importe }}</td>
@@ -497,12 +497,12 @@ async function imprimir() {
                 <span class="grupo-det">{{ g.codigo || '-' }} {{ g.nombre || '' }}</span>
                 <template v-if="formatoExtendidoSubfamilias">
                   <template v-if="data.dimension === 'subfamilias'">
-                    <span class="grupo-dim">{{ tx('Familia') }}</span>
+                    <span class="grupo-dim">{{ traducir('Familia') }}</span>
                     <span class="grupo-det">
                       {{ g.metaFamiliaCodigo || '-' }} {{ g.metaFamiliaNombre || '' }}
                     </span>
                   </template>
-                  <span class="grupo-dim">{{ tx('MacroFamilia') }}</span>
+                  <span class="grupo-dim">{{ traducir('MacroFamilia') }}</span>
                   <span class="grupo-det">
                     {{ g.metaMacroCodigo || '-' }} {{ g.metaMacroNombre || '' }}
                   </span>
@@ -512,16 +512,16 @@ async function imprimir() {
                 <table class="abc-table">
                   <thead>
                     <tr>
-                      <th>{{ tx('Código') }}</th>
-                      <th>{{ tx('Artículo') }}</th>
+                      <th>{{ traducir('Código') }}</th>
+                      <th>{{ traducir('Artículo') }}</th>
                       <th class="col-num">{{ etiquetaColUnidades }}</th>
-                      <th class="col-num">{{ tx('Dto') }}</th>
-                      <th class="col-num">{{ tx('Importe') }}</th>
-                      <th class="col-num">{{ tx('Coste') }}</th>
-                      <th class="col-num">{{ tx('Margen') }}</th>
+                      <th class="col-num">{{ traducir('Dto') }}</th>
+                      <th class="col-num">{{ traducir('Importe') }}</th>
+                      <th class="col-num">{{ traducir('Coste') }}</th>
+                      <th class="col-num">{{ traducir('Margen') }}</th>
                       <th class="col-pct">% Marg</th>
-                      <th class="col-pct">{{ tx('% Sob.Tot') }}</th>
-                      <th class="col-num">{{ tx('M.Agr.') }}</th>
+                      <th class="col-pct">{{ traducir('% Sob.Tot') }}</th>
+                      <th class="col-num">{{ traducir('M.Agr.') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -558,7 +558,7 @@ async function imprimir() {
               <table class="abc-table total-bloque">
                 <tbody>
                   <tr class="total-row">
-                    <td colspan="2"><strong>{{ tx('TOTAL GENERAL') }}</strong></td>
+                    <td colspan="2"><strong>{{ traducir('TOTAL GENERAL') }}</strong></td>
                     <td class="col-num">{{ rowTotales(data.totales).unidades }}</td>
                     <td class="col-num">{{ rowTotales(data.totales).dto }}</td>
                     <td class="col-num">{{ rowTotales(data.totales).importe }}</td>

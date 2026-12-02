@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { ref } from 'vue'
 import { kindFromFile, type CompraArchivoKind } from '@/utils/compraDocumentoImport'
 
@@ -62,7 +62,7 @@ function abrirSelector() {
       accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.csv,.txt,application/pdf,text/csv,image/*"
       @change="onInputChange"
     />
-    <p class="drop-title">{{ tx('Arrastre el albarán del proveedor aquí') }}</p>
+    <p class="drop-title">{{ traducir('Arrastre el albarán del proveedor aquí') }}</p>
     <p class="drop-hint">PDF digital o CSV · el proveedor ya debe estar indicado arriba</p>
   </div>
 </template>

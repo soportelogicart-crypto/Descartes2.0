@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import { consultarValeCobro } from '@/api/ventas'
 import { extractApiError } from '@/composables/extractApiError'
@@ -358,11 +358,11 @@ async function buscarVale() {
 
       <div class="cuerpo">
         <div class="visor total">
-          <span class="visor-lbl">{{ tx('TOTAL') }}</span>
+          <span class="visor-lbl">{{ traducir('TOTAL') }}</span>
           <span class="visor-val">{{ euros(total) }}</span>
         </div>
 
-        <p class="rotulo">{{ tx('TIPO DE DOCUMENTO') }}</p>
+        <p class="rotulo">{{ traducir('TIPO DE DOCUMENTO') }}</p>
         <div class="tipos">
           <button
             v-for="t in tiposDocumento"
@@ -394,7 +394,7 @@ async function buscarVale() {
         </p>
 
         <template v-if="requierePago">
-          <p class="rotulo">{{ tx('FORMA DE PAGO (SELECCIONE UNA)') }}</p>
+          <p class="rotulo">{{ traducir('FORMA DE PAGO (SELECCIONE UNA)') }}</p>
           <div v-if="formasPago.length" class="formas">
           <button
             v-for="f in formasPago"
@@ -424,21 +424,21 @@ async function buscarVale() {
           </p>
 
           <template v-if="pedirNumeroVale">
-            <p class="rotulo">{{ tx('Nº VALE') }}</p>
+            <p class="rotulo">{{ traducir('Nº VALE') }}</p>
             <div class="vale-linea">
               <input
                 ref="valeInputRef"
                 v-model="valeNumero"
                 class="vale-input"
                 inputmode="numeric"
-                :placeholder="tx('Número o código de barras')"
+                :placeholder="traducir('Número o código de barras')"
                 :disabled="valeBuscando"
                 @mousedown.stop
                 @input="valeCodigo = 0; valeSaldo = 0; formaPago2 = ''"
                 @keydown.enter.prevent="buscarVale"
               />
               <button type="button" class="btn-legacy" :disabled="valeBuscando" @click="buscarVale">
-                {{ tx('Comprobar') }}
+                {{ traducir('Comprobar') }}
               </button>
             </div>
             <p v-if="valeAviso" class="nota">{{ valeAviso }}</p>
@@ -447,13 +447,13 @@ async function buscarVale() {
           <template v-if="pedirDiferencia">
             <div class="bloque-diferencia">
               <div class="dif-cab">
-                <span class="dif-titulo">{{ tx('FALTA POR COBRAR') }}</span>
+                <span class="dif-titulo">{{ traducir('FALTA POR COBRAR') }}</span>
                 <strong class="dif-importe">{{ euros(diferencia) }}</strong>
               </div>
               <p class="dif-detalle">
                 Vale {{ valeCodigo }}: {{ euros(valeAplicadoPrevisto) }} · Total {{ euros(total) }}
               </p>
-              <p class="rotulo">{{ tx('FORMA DE PAGO DE LA DIFERENCIA') }}</p>
+              <p class="rotulo">{{ traducir('FORMA DE PAGO DE LA DIFERENCIA') }}</p>
               <div v-if="formasDiferencia.length" class="formas">
                 <button
                   v-for="f in formasDiferencia"
@@ -483,10 +483,10 @@ async function buscarVale() {
             </div>
             <div class="bloque-diferencia">
               <div class="dif-cab">
-                <span class="dif-titulo">{{ tx('PENDIENTE') }}</span>
+                <span class="dif-titulo">{{ traducir('PENDIENTE') }}</span>
                 <strong class="dif-importe">{{ euros(resto) }}</strong>
               </div>
-              <p class="rotulo">{{ tx('SEGUNDA FORMA DE PAGO') }}</p>
+              <p class="rotulo">{{ traducir('SEGUNDA FORMA DE PAGO') }}</p>
               <div v-if="formasSegunda.length" class="formas">
                 <button
                   v-for="f in formasSegunda"
@@ -515,7 +515,7 @@ async function buscarVale() {
                   <p class="cambio" :class="{ falta: falta2 }">
                     <template v-if="falta2">Faltan {{ euros(-cambio2) }}</template>
                     <template v-else-if="cambio2 > 0.005">
-                      {{ tx('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
+                      {{ traducir('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
                     </template>
                     <template v-else>
                       Se cobran {{ euros(resto) }} en {{ textoForma(formaSegunda) }}. Si entrega más, se calcula el cambio.
@@ -530,14 +530,14 @@ async function buscarVale() {
           </template>
 
           <template v-if="mostrarEntregado || pagoPartido">
-          <p v-if="mostrarEntregado" class="rotulo">{{ tx('ENTREGADO (opcional)') }}</p>
+          <p v-if="mostrarEntregado" class="rotulo">{{ traducir('ENTREGADO (opcional)') }}</p>
           <div v-if="mostrarEntregado" class="visor">
             <span class="visor-lbl">€</span>
             <span class="visor-val">{{ entrada || '0' }}</span>
           </div>
           <p v-if="mostrarEntregado" class="cambio" :class="{ falta }">
             <template v-if="falta">Faltan {{ euros(-cambio) }}</template>
-            <template v-else-if="entregado > 0">{{ tx('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
+            <template v-else-if="entregado > 0">{{ traducir('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
             <template v-else-if="formaPago && !pedirNumeroVale && !esDevolucion">
               Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.
             </template>
@@ -556,7 +556,7 @@ async function buscarVale() {
             </button>
             <button type="button" class="btn-legacy num" @click="pulsar(',')">,</button>
             <button type="button" class="btn-legacy num aux" @click="borrarUno">←</button>
-            <button type="button" class="btn-legacy aux exacto" @click="exacto">{{ tx('EXACTO') }}</button>
+            <button type="button" class="btn-legacy aux exacto" @click="exacto">{{ traducir('EXACTO') }}</button>
           </div>
           </template>
           <p v-if="cobrandoDatafono" class="datafono-espera">
@@ -589,7 +589,7 @@ async function buscarVale() {
           :disabled="guardando && !cobrandoDatafono"
           @click="emit('cancelar')"
         >
-          {{ tx('CANCELAR') }}
+          {{ traducir('CANCELAR') }}
         </button>
       </footer>
     </div>

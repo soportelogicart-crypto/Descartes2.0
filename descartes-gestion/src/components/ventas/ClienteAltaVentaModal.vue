@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -139,48 +139,48 @@ async function guardar() {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <form class="panel" @submit.prevent="guardar">
       <header>
-        <h2>{{ tx('Nuevo cliente') }}</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
+        <h2>{{ traducir('Nuevo cliente') }}</h2>
+        <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </header>
       <p class="nota">Alta corta. El NIF es obligatorio. El resto de la ficha se completa después en Mantenimiento.</p>
       <p v-if="error" class="error">{{ error }}</p>
       <div class="campos">
         <label v-if="!codigoAutomatico">
-          {{ tx('Código') }}
+          {{ traducir('Código') }}
           <input ref="codigoInput" v-model="form.codigo" maxlength="9" required />
         </label>
         <label v-else>
-          {{ tx('Código') }}
+          {{ traducir('Código') }}
           <input :value="form.codigo" readonly />
         </label>
         <label class="ancho">
-          {{ tx('Razón social') }}
+          {{ traducir('Razón social') }}
           <input ref="nombreInput" v-model="form.nombre" maxlength="50" required />
         </label>
         <label>
-          {{ tx('NIF') }}
+          {{ traducir('NIF') }}
           <input v-model="form.nif" maxlength="15" required />
         </label>
         <label>
-          {{ tx('Teléfono') }}
+          {{ traducir('Teléfono') }}
           <input v-model="form.telefono1" maxlength="15" />
         </label>
         <label class="ancho">
-          {{ tx('Dirección') }}
+          {{ traducir('Dirección') }}
           <input v-model="form.direccion" maxlength="50" />
         </label>
         <label>
-          {{ tx('Código postal') }}
+          {{ traducir('Código postal') }}
           <input v-model="form.codigoPostal" maxlength="8" />
         </label>
         <label>
-          {{ tx('Población') }}
+          {{ traducir('Población') }}
           <input v-model="form.poblacion" maxlength="50" />
         </label>
         <label class="ancho">
-          {{ tx('Forma de pago') }}
+          {{ traducir('Forma de pago') }}
           <select v-model="form.formaPago" required>
-            <option value="">{{ tx('Seleccione') }}</option>
+            <option value="">{{ traducir('Seleccione') }}</option>
             <option v-for="f in formas" :key="f.codigo" :value="f.codigo">
               {{ f.codigo }} — {{ f.descripcion }}
             </option>
@@ -188,7 +188,7 @@ async function guardar() {
         </label>
       </div>
       <footer>
-        <button type="button" @click="emit('cerrar')">{{ tx('Cancelar') }}</button>
+        <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
         <button type="submit" class="primary" :disabled="guardando">
           {{ guardando ? 'Guardando…' : 'Crear y usar en la venta' }}
         </button>

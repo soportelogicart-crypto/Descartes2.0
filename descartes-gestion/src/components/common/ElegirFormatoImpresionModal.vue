@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 
 export type FormatoImpresionElegido = 'ticket' | 'a4' | 'albaran'
@@ -68,8 +68,8 @@ function enviarEmail() {
       @click.self="emit('cancelar')"
     >
       <div class="modal">
-        <h3>{{ tx('Imprimir o enviar') }}</h3>
-        <p>{{ tx('¿Qué desea hacer con el documento?') }}</p>
+        <h3>{{ traducir('Imprimir o enviar') }}</h3>
+        <p>{{ traducir('¿Qué desea hacer con el documento?') }}</p>
         <div v-if="!mostrandoEmail" class="acciones">
           <button
             v-if="mostrarSecundaria"
@@ -89,15 +89,15 @@ function enviarEmail() {
             {{ etiquetaA4 }}
           </button>
           <button type="button" class="btn email" :disabled="procesando" @click="abrirEmail">
-            {{ tx('Enviar por email') }}
+            {{ traducir('Enviar por email') }}
           </button>
           <button type="button" class="btn" :disabled="procesando" @click="emit('cancelar')">
-            {{ tx('Cancelar') }}
+            {{ traducir('Cancelar') }}
           </button>
         </div>
         <form v-else class="form-email" @submit.prevent="enviarEmail">
           <label>
-            {{ tx('Dirección de email') }}
+            {{ traducir('Dirección de email') }}
             <input
               ref="inputEmail"
               v-model="email"
@@ -105,12 +105,12 @@ function enviarEmail() {
               inputmode="email"
               autocomplete="email"
               required
-              :placeholder="tx('varios, separados por coma')"
+              :placeholder="traducir('varios, separados por coma')"
             />
           </label>
           <div class="acciones">
             <button type="button" class="btn" :disabled="procesando" @click="mostrandoEmail = false">
-              {{ tx('Atrás') }}
+              {{ traducir('Atrás') }}
             </button>
             <button type="submit" class="btn email" :disabled="procesando || !email.trim()">
               {{ procesando ? 'Enviando…' : 'Enviar' }}

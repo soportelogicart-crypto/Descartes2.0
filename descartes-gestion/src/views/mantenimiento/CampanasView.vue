@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -661,7 +661,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
 
 <template>
   <section class="campanas-view">
-    <h2>{{ tx('Campañas') }}</h2>
+    <h2>{{ traducir('Campañas') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver campanas.</p>
 
@@ -680,7 +680,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
           />
             <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
               <ToolIcon name="nuevo" />
-              <span>{{ tx('Nuevo') }}</span>
+              <span>{{ traducir('Nuevo') }}</span>
             </button>
             <button
               type="button"
@@ -688,7 +688,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
               :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
               @click="abrirFicha()"
             >
-              {{ tx('Ficha') }}
+              {{ traducir('Ficha') }}
             </button>
             <div class="toolbar-spacer"></div>
             <button
@@ -699,7 +699,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
               @click="solicitarEliminar"
             >
               <ToolIcon name="borrar" />
-              <span>{{ tx('Borrar') }}</span>
+              <span>{{ traducir('Borrar') }}</span>
             </button>
           </div>
 
@@ -720,7 +720,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
           />
 
           <p class="hint">
-            Doble clic o <strong>{{ tx('Ficha') }}</strong> abre el detalle. La fila <strong>*</strong> crea con Nuevo.
+            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila <strong>*</strong> crea con Nuevo.
           </p>
         </div>
       </template>
@@ -728,7 +728,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
       <template v-else>
         <div class="ficha-panel">
           <div class="sticky-chrome">
-            <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
+            <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
             <div class="toolbar ficha-toolbar">
               <div class="toolbar-group">
                 <button
@@ -739,7 +739,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   @click="onNuevo"
                 >
                   <ToolIcon name="nuevo" />
-                  <span>{{ tx('Nuevo') }}</span>
+                  <span>{{ traducir('Nuevo') }}</span>
                 </button>
                 <button
                   v-if="puedeEditar"
@@ -749,7 +749,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   @click="onModificar"
                 >
                   <ToolIcon name="modificar" />
-                  <span>{{ tx('Modificar') }}</span>
+                  <span>{{ traducir('Modificar') }}</span>
                 </button>
                 <button
                   v-if="puedeEliminar"
@@ -759,7 +759,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   @click="solicitarEliminar"
                 >
                   <ToolIcon name="borrar" />
-                  <span>{{ tx('Borrar') }}</span>
+                  <span>{{ traducir('Borrar') }}</span>
                 </button>
               </div>
 
@@ -801,10 +801,10 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   :disabled="saving"
                   @click="onGuardar"
                 >
-                  {{ tx('Guardar') }}
+                  {{ traducir('Guardar') }}
                 </button>
                 <button v-if="modoEdicion || esNuevo" type="button" class="tool-btn" @click="onCancelar">
-                  {{ tx('Cancelar') }}
+                  {{ traducir('Cancelar') }}
                 </button>
               </div>
             </div>
@@ -813,11 +813,11 @@ async function resolverClienteLinea(lin: CampanaLinea) {
           <div class="ficha">
             <div class="cabecera">
               <label>
-                {{ tx('Campaña') }}
+                {{ traducir('Campaña') }}
                 <input :value="form.campana" readonly class="campana-input" />
               </label>
               <label class="grow">
-                {{ tx('Descripción *') }}
+                {{ traducir('Descripción *') }}
                 <input
                   v-model="form.descripcion"
                   data-field-key="descripcion"
@@ -826,7 +826,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                 />
               </label>
               <label>
-                {{ tx('Tipo de Campaña') }}
+                {{ traducir('Tipo de Campaña') }}
                 <select
                   v-model.number="form.tipoCampana"
                   :disabled="soloLectura"
@@ -840,15 +840,15 @@ async function resolverClienteLinea(lin: CampanaLinea) {
             </div>
 
             <label class="obs-label">
-              {{ tx('Observaciones') }}
+              {{ traducir('Observaciones') }}
               <textarea v-model="form.observaciones" rows="2" :readonly="soloLectura" />
             </label>
 
             <fieldset class="bloque params-box">
-              <legend>{{ tx('Parámetros') }}</legend>
+              <legend>{{ traducir('Parámetros') }}</legend>
               <div class="row-tipo">
                 <label class="tipo-char">
-                  {{ tx('Tipo') }}
+                  {{ traducir('Tipo') }}
                   <input
                     :value="form.tipo"
                     maxlength="1"
@@ -895,7 +895,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     type="checkbox"
                     :disabled="soloLectura || !esCampanaVales"
                   />
-                  {{ tx('Vale Múltiple') }}
+                  {{ traducir('Vale Múltiple') }}
                 </label>
                 <label class="check">
                   <input
@@ -903,21 +903,21 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     type="checkbox"
                     :disabled="soloLectura || !esCampanaVales"
                   />
-                  {{ tx('Aplicar al cliente varios') }}
+                  {{ traducir('Aplicar al cliente varios') }}
                 </label>
               </div>
             </fieldset>
 
             <div class="fechas-importes-row">
               <fieldset class="bloque fechas-box">
-                <legend>{{ tx('Fechas') }}</legend>
+                <legend>{{ traducir('Fechas') }}</legend>
                 <div class="fechas-grid">
                   <label class="fila-fecha">
-                    <span>{{ tx('Fecha Inicio') }}</span>
+                    <span>{{ traducir('Fecha Inicio') }}</span>
                     <input v-model="form.fecha" type="date" class="input-sm" :readonly="soloLectura" />
                   </label>
                   <label class="fila-fecha">
-                    <span>{{ tx('Fecha Final') }}</span>
+                    <span>{{ traducir('Fecha Final') }}</span>
                     <input
                       v-model="form.fechaFinalizacion"
                       type="date"
@@ -926,7 +926,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     />
                   </label>
                   <label class="fila-fecha">
-                    <span>{{ tx('Validez desde') }}</span>
+                    <span>{{ traducir('Validez desde') }}</span>
                     <input
                       v-model="form.fechaInicioCaducidadVale"
                       type="date"
@@ -935,7 +935,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     />
                   </label>
                   <label class="fila-fecha">
-                    <span>{{ tx('Hasta') }}</span>
+                    <span>{{ traducir('Hasta') }}</span>
                     <input
                       v-model="form.fechaCaducidadVale"
                       type="date"
@@ -947,10 +947,10 @@ async function resolverClienteLinea(lin: CampanaLinea) {
               </fieldset>
 
               <fieldset class="bloque importes-box">
-                <legend>{{ tx('Importes') }}</legend>
+                <legend>{{ traducir('Importes') }}</legend>
                 <div class="importes-grid">
                   <label class="fila-importe">
-                    <span>{{ tx('Importe Descuento') }}</span>
+                    <span>{{ traducir('Importe Descuento') }}</span>
                     <select v-model="form.tipoImporte" class="input-sm" :disabled="soloLectura">
                       <option v-for="o in TIPO_IMPORTE_OPTS" :key="o.value" :value="o.value">
                         {{ o.label }}
@@ -958,7 +958,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     </select>
                   </label>
                   <label class="fila-importe">
-                    <span>{{ tx('Importe') }}</span>
+                    <span>{{ traducir('Importe') }}</span>
                     <DecimalInput
                       v-model="form.importeVale"
                       class="input-sm"
@@ -967,7 +967,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     />
                   </label>
                   <label class="fila-importe">
-                    <span>{{ tx('Importe mínimo') }}</span>
+                    <span>{{ traducir('Importe mínimo') }}</span>
                     <DecimalInput
                       v-model="form.importeMinimo"
                       class="input-sm"
@@ -985,7 +985,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   </label>
                   <label class="check">
                     <input v-model="form.diaSinIva" type="checkbox" :disabled="soloLectura" />
-                    {{ tx('Día sin IVA') }}
+                    {{ traducir('Día sin IVA') }}
                   </label>
                 </div>
               </fieldset>
@@ -1044,9 +1044,9 @@ async function resolverClienteLinea(lin: CampanaLinea) {
             </div>
 
             <div class="informar-row">
-              <span class="section-title">{{ tx('Informar') }}</span>
+              <span class="section-title">{{ traducir('Informar') }}</span>
               <label>
-                {{ tx('Tipo aviso') }}
+                {{ traducir('Tipo aviso') }}
                 <select v-model.number="form.tipoAviso" :disabled="soloLectura">
                   <option v-for="o in TIPO_AVISO_OPTS" :key="o.value" :value="o.value">
                     {{ o.label }}
@@ -1055,13 +1055,13 @@ async function resolverClienteLinea(lin: CampanaLinea) {
               </label>
               <label class="check">
                 <input v-model="form.avisoMultiple" type="checkbox" :disabled="soloLectura" />
-                {{ tx('Aviso múltiple') }}
+                {{ traducir('Aviso múltiple') }}
               </label>
             </div>
 
             <div class="literales-row">
               <fieldset class="bloque literales-box">
-                <legend>{{ tx('Literales Vales') }}</legend>
+                <legend>{{ traducir('Literales Vales') }}</legend>
                 <div class="literales">
                   <input v-model="form.literalVale1" maxlength="60" :readonly="soloLectura" />
                   <input v-model="form.literalVale2" maxlength="60" :readonly="soloLectura" />
@@ -1071,7 +1071,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
               </fieldset>
 
               <fieldset class="bloque literales-box">
-                <legend>{{ tx('Literales Información') }}</legend>
+                <legend>{{ traducir('Literales Información') }}</legend>
                 <div class="literales">
                   <input v-model="form.literalAviso1" maxlength="60" :readonly="soloLectura" />
                   <input v-model="form.literalAviso2" maxlength="60" :readonly="soloLectura" />
@@ -1082,10 +1082,10 @@ async function resolverClienteLinea(lin: CampanaLinea) {
             </div>
 
             <fieldset class="bloque lineas-box">
-              <legend>{{ tx('Clientes de la campaña') }}</legend>
+              <legend>{{ traducir('Clientes de la campaña') }}</legend>
               <div class="lineas-toolbar">
                 <button type="button" class="tool-btn" :disabled="!puedeEditar && !esNuevo" @click="agregarLinea">
-                  {{ tx('Añadir linea') }}
+                  {{ traducir('Añadir linea') }}
                 </button>
                 <button
                   type="button"
@@ -1093,7 +1093,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   :disabled="(!puedeEditar && !esNuevo) || form.lineas.length === 0"
                   @click="quitarLinea"
                 >
-                  {{ tx('Quitar') }}
+                  {{ traducir('Quitar') }}
                 </button>
                 <span v-if="soloLectura && puedeEditar" class="hint-lineas">
                   Pulsa Añadir (pasa a Modificar) o Modificar para editar lineas.
@@ -1103,12 +1103,12 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                 <table class="lineas-table">
                   <thead>
                     <tr>
-                      <th>{{ tx('Cliente') }}</th>
-                      <th>{{ tx('Nombre') }}</th>
-                      <th>{{ tx('Aviso') }}</th>
-                      <th>{{ tx('Emitido') }}</th>
-                      <th>{{ tx('Liquidado') }}</th>
-                      <th>{{ tx('Observación') }}</th>
+                      <th>{{ traducir('Cliente') }}</th>
+                      <th>{{ traducir('Nombre') }}</th>
+                      <th>{{ traducir('Aviso') }}</th>
+                      <th>{{ traducir('Emitido') }}</th>
+                      <th>{{ traducir('Liquidado') }}</th>
+                      <th>{{ traducir('Observación') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1130,7 +1130,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                             v-if="!soloLectura"
                             type="button"
                             class="btn-lupa"
-                            :title="tx('Buscar cliente')"
+                            :title="traducir('Buscar cliente')"
                             @click="abrirBuscarCliente(i)"
                           >
                             <ToolIcon name="buscar" />

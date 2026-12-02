@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import ListadoInformeLayout from '@/components/listados/ListadoInformeLayout.vue'
 import { generarListadoStockMinimos, type StockMinimosResult } from '@/api/listados'
@@ -150,7 +150,7 @@ onMounted(() => {
   >
     <template #filtros>
       <label>
-        <span>{{ tx('Almacén') }}</span>
+        <span>{{ traducir('Almacén') }}</span>
         <select v-model.number="almacen">
           <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
         </select>
@@ -166,13 +166,13 @@ onMounted(() => {
       <table class="grid">
         <thead>
           <tr>
-            <th>{{ tx('Artículo') }}</th>
-            <th>{{ tx('Descripción') }}</th>
+            <th>{{ traducir('Artículo') }}</th>
+            <th>{{ traducir('Descripción') }}</th>
             <th class="num">Alm.</th>
-            <th class="num">{{ tx('Stock') }}</th>
-            <th class="num">{{ tx('Mínimo') }}</th>
-            <th class="num">{{ tx('Óptimo') }}</th>
-            <th class="num">{{ tx('Faltan') }}</th>
+            <th class="num">{{ traducir('Stock') }}</th>
+            <th class="num">{{ traducir('Mínimo') }}</th>
+            <th class="num">{{ traducir('Óptimo') }}</th>
+            <th class="num">{{ traducir('Faltan') }}</th>
             <th>Prov.</th>
           </tr>
         </thead>

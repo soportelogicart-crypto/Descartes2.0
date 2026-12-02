@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -342,15 +342,15 @@ async function seleccionar(codigo: string) {
 
 <template>
   <section class="fid">
-    <RouterLink to="/configuracion" class="volver">{{ tx('← Configuración') }}</RouterLink>
-    <h2>{{ tx('Fidelización') }}</h2>
+    <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
+    <h2>{{ traducir('Fidelización') }}</h2>
     <p class="intro">
     Seleccione un único modelo para la tienda {{ empresa }}. El círculo marcado es el programa que
     se aplicará en las ventas. Los puntos suman las compras de las tiendas que sí hacen fidelización.
     </p>
     <p class="intro nota-vales">
-      El modelo <strong>{{ tx('Puntos') }}</strong> acumula en el cliente y canjea como descuento en venta; no crea filas en
-      <em>{{ tx('Vales') }}</em>. Los vales de fidelización (tipo M) solo los genera el programa <strong>{{ tx('Vale semestral') }}</strong>,
+      El modelo <strong>{{ traducir('Puntos') }}</strong> acumula en el cliente y canjea como descuento en venta; no crea filas en
+      <em>{{ traducir('Vales') }}</em>. Los vales de fidelización (tipo M) solo los genera el programa <strong>{{ traducir('Vale semestral') }}</strong>,
       con «Emitir vales» más abajo.
     </p>
 
@@ -358,9 +358,9 @@ async function seleccionar(codigo: string) {
       <table>
         <thead>
           <tr>
-            <th class="seleccion">{{ tx('Usar') }}</th>
-            <th>{{ tx('Modelo') }}</th>
-            <th>{{ tx('Funcionamiento') }}</th>
+            <th class="seleccion">{{ traducir('Usar') }}</th>
+            <th>{{ traducir('Modelo') }}</th>
+            <th>{{ traducir('Funcionamiento') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -404,9 +404,9 @@ async function seleccionar(codigo: string) {
       <table>
         <thead>
           <tr>
-            <th>{{ tx('Tienda') }}</th>
-            <th>{{ tx('Nombre') }}</th>
-            <th class="sin-puntos">{{ tx('No hace puntos') }}</th>
+            <th>{{ traducir('Tienda') }}</th>
+            <th>{{ traducir('Nombre') }}</th>
+            <th class="sin-puntos">{{ traducir('No hace puntos') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -432,7 +432,7 @@ async function seleccionar(codigo: string) {
 
     <div v-if="esPuntos" class="ficha-panel">
       <div class="toolbar">
-        <span class="toolbar-titulo">{{ tx('Puntos (1 / €)') }}</span>
+        <span class="toolbar-titulo">{{ traducir('Puntos (1 / €)') }}</span>
         <div class="toolbar-spacer"></div>
         <button
           v-if="puedeEditarPuntos"
@@ -441,7 +441,7 @@ async function seleccionar(codigo: string) {
           :disabled="editandoPuntos"
           @click="modificarPuntos"
         >
-          {{ tx('Modificar') }}
+          {{ traducir('Modificar') }}
         </button>
         <button
           v-if="puedeEditarPuntos && editandoPuntos"
@@ -453,7 +453,7 @@ async function seleccionar(codigo: string) {
           {{ guardandoPuntos ? 'Guardando…' : 'Guardar' }}
         </button>
         <button v-if="editandoPuntos" type="button" class="tool-btn" @click="cancelarPuntos">
-          {{ tx('Cancelar') }}
+          {{ traducir('Cancelar') }}
         </button>
       </div>
 
@@ -461,9 +461,9 @@ async function seleccionar(codigo: string) {
         <div class="bloques">
           <div class="col-izquierda">
             <fieldset class="bloque">
-              <legend>{{ tx('Cálculo') }}</legend>
+              <legend>{{ traducir('Cálculo') }}</legend>
               <div class="fila-campo">
-                <span>{{ tx('% sobre la venta') }}</span>
+                <span>{{ traducir('% sobre la venta') }}</span>
                 <DecimalInput
                   v-model="puntos.porcentaje"
                   class="input-num"
@@ -472,7 +472,7 @@ async function seleccionar(codigo: string) {
                 />
               </div>
               <div class="fila-campo">
-                <span>{{ tx('Importe mínimo venta') }}</span>
+                <span>{{ traducir('Importe mínimo venta') }}</span>
                 <DecimalInput
                   v-model="puntos.importeMinimo"
                   class="input-num"
@@ -483,9 +483,9 @@ async function seleccionar(codigo: string) {
             </fieldset>
 
             <fieldset class="bloque">
-              <legend>{{ tx('Canje') }}</legend>
+              <legend>{{ traducir('Canje') }}</legend>
               <div class="fila-campo">
-                <span>{{ tx('Múltiplo de canje') }}</span>
+                <span>{{ traducir('Múltiplo de canje') }}</span>
                 <DecimalInput
                   v-model="puntos.multiplo"
                   class="input-num"
@@ -495,7 +495,7 @@ async function seleccionar(codigo: string) {
                 />
               </div>
               <div class="fila-campo">
-                <span>{{ tx('Valor de cada punto (€)') }}</span>
+                <span>{{ traducir('Valor de cada punto (€)') }}</span>
                 <DecimalInput
                   v-model="puntos.valorPunto"
                   class="input-num"
@@ -506,7 +506,7 @@ async function seleccionar(codigo: string) {
             </fieldset>
 
             <fieldset class="bloque">
-              <legend>{{ tx('Resumen') }}</legend>
+              <legend>{{ traducir('Resumen') }}</legend>
               <p class="nota">
                 Una venta de 100 € genera
                 {{ Math.floor((100 * (Number(puntos.porcentaje) || 0)) / 100) }} puntos. Cada punto vale
@@ -518,7 +518,7 @@ async function seleccionar(codigo: string) {
 
           <div class="col-derecha">
             <fieldset class="bloque">
-              <legend>{{ tx('Artículos excluidos') }}</legend>
+              <legend>{{ traducir('Artículos excluidos') }}</legend>
               <p class="nota">
                 Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.
               </p>
@@ -543,7 +543,7 @@ async function seleccionar(codigo: string) {
           :disabled="editandoClub"
           @click="editandoClub = true"
         >
-          {{ tx('Modificar exclusiones') }}
+          {{ traducir('Modificar exclusiones') }}
         </button>
         <button
           v-if="puedeEditarPuntos && editandoClub"
@@ -556,7 +556,7 @@ async function seleccionar(codigo: string) {
         </button>
       </div>
       <fieldset class="bloque">
-        <legend>{{ tx('Artículos excluidos del club') }}</legend>
+        <legend>{{ traducir('Artículos excluidos del club') }}</legend>
         <FidelizacionArbolExclusion
           v-model="clubExclusiones"
           :readonly="!editandoClub"
@@ -565,26 +565,26 @@ async function seleccionar(codigo: string) {
       <fieldset class="bloque">
         <legend>Promociones caja (10 % incompatible con saldo)</legend>
         <div class="ficha fila-promo">
-          <label>{{ tx('Nombre') }} <input v-model="promoNueva.nombre" type="text" /></label>
+          <label>{{ traducir('Nombre') }} <input v-model="promoNueva.nombre" type="text" /></label>
           <label>% <DecimalInput v-model="promoNueva.pjeDescuento" :decimales="2" /></label>
-          <label>{{ tx('Desde') }} <input v-model="promoNueva.fechaInicio" type="datetime-local" /></label>
-          <label>{{ tx('Hasta') }} <input v-model="promoNueva.fechaFin" type="datetime-local" /></label>
+          <label>{{ traducir('Desde') }} <input v-model="promoNueva.fechaInicio" type="datetime-local" /></label>
+          <label>{{ traducir('Hasta') }} <input v-model="promoNueva.fechaFin" type="datetime-local" /></label>
           <button v-if="puedeEditarPuntos" type="button" class="tool-btn" @click="guardarPromoClub">
-            {{ tx('Añadir / guardar') }}
+            {{ traducir('Añadir / guardar') }}
           </button>
         </div>
         <ul v-if="promocionesClub.length">
           <li v-for="p in promocionesClub" :key="p.id">
             {{ p.nombre }} — {{ p.pjeDescuento }} % ({{ p.fechaInicio }} → {{ p.fechaFin }})
             <button v-if="puedeEditarPuntos" type="button" class="tool-btn" @click="borrarPromoClub(p.id)">
-              {{ tx('Eliminar') }}
+              {{ traducir('Eliminar') }}
             </button>
           </li>
         </ul>
       </fieldset>
       <fieldset class="bloque">
-        <legend>{{ tx('Informe mensual') }}</legend>
-        <button type="button" class="tool-btn" @click="cargarInformeClub">{{ tx('Actualizar mes actual') }}</button>
+        <legend>{{ traducir('Informe mensual') }}</legend>
+        <button type="button" class="tool-btn" @click="cargarInformeClub">{{ traducir('Actualizar mes actual') }}</button>
         <p v-if="informeClub">
           Socios nuevos: {{ informeClub.sociosNuevos }} · Generado:
           {{ informeClub.generadoEuros.toFixed(2) }} € · Canjeado:
@@ -599,7 +599,7 @@ async function seleccionar(codigo: string) {
 
     <div v-if="esSemestral" class="ficha-panel">
       <div class="toolbar">
-        <span class="toolbar-titulo">{{ tx('Vale semestral (1 punto por euro)') }}</span>
+        <span class="toolbar-titulo">{{ traducir('Vale semestral (1 punto por euro)') }}</span>
         <div class="toolbar-spacer"></div>
         <button
           v-if="puedeEditarPuntos"
@@ -608,7 +608,7 @@ async function seleccionar(codigo: string) {
           :disabled="editandoSemestre"
           @click="modificarSemestre"
         >
-          {{ tx('Modificar') }}
+          {{ traducir('Modificar') }}
         </button>
         <button
           v-if="puedeEditarPuntos && editandoSemestre"
@@ -620,7 +620,7 @@ async function seleccionar(codigo: string) {
           {{ cargando ? 'Guardando…' : 'Guardar' }}
         </button>
         <button v-if="editandoSemestre" type="button" class="tool-btn" @click="cancelarSemestre">
-          {{ tx('Cancelar') }}
+          {{ traducir('Cancelar') }}
         </button>
         <button type="button" class="tool-btn" :disabled="cargando" @click="lanzar(true)">
           {{ cargando ? 'Calculando…' : 'Previsualizar' }}
@@ -631,7 +631,7 @@ async function seleccionar(codigo: string) {
           :disabled="cargando || !puede('ventas-vales', 'crear')"
           @click="lanzar(false)"
         >
-          {{ tx('Emitir vales') }}
+          {{ traducir('Emitir vales') }}
         </button>
       </div>
 
@@ -639,9 +639,9 @@ async function seleccionar(codigo: string) {
         <div class="bloques">
           <div class="col-izquierda">
             <fieldset class="bloque">
-              <legend>{{ tx('Canje') }}</legend>
+              <legend>{{ traducir('Canje') }}</legend>
               <div class="fila-campo">
-                <span>{{ tx('% del vale') }}</span>
+                <span>{{ traducir('% del vale') }}</span>
                 <DecimalInput
                   v-model="pjeCanje"
                   class="input-num"
@@ -653,7 +653,7 @@ async function seleccionar(codigo: string) {
             </fieldset>
 
             <fieldset class="bloque">
-              <legend>{{ tx('Generar vales') }}</legend>
+              <legend>{{ traducir('Generar vales') }}</legend>
               <p class="nota">
                 Se generan solos, una vez, al abrir el programa entre el
                 {{ estadoAutomatico?.ventanaInicio ?? '1 de enero / 1 de julio' }} y el
@@ -663,27 +663,27 @@ async function seleccionar(codigo: string) {
                 </template>
               </p>
               <div class="fila-campo">
-                <span>{{ tx('Empresa') }}</span>
+                <span>{{ traducir('Empresa') }}</span>
                 <input v-model="empresa" class="input-corto" maxlength="4" />
               </div>
               <div class="fila-campo">
-                <span>{{ tx('Desde') }}</span>
+                <span>{{ traducir('Desde') }}</span>
                 <input v-model="fechaInicio" class="input-fecha" type="date" />
               </div>
               <div class="fila-campo">
-                <span>{{ tx('Hasta') }}</span>
+                <span>{{ traducir('Hasta') }}</span>
                 <input v-model="fechaFin" class="input-fecha" type="date" />
               </div>
               <label class="check">
                 <input v-model="forzar" type="checkbox" />
-                {{ tx('Forzar si este periodo ya se generó') }}
+                {{ traducir('Forzar si este periodo ya se generó') }}
               </label>
             </fieldset>
           </div>
 
           <div class="col-derecha">
             <fieldset class="bloque">
-              <legend>{{ tx('Artículos excluidos') }}</legend>
+              <legend>{{ traducir('Artículos excluidos') }}</legend>
               <p class="nota">
                 Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.
               </p>
@@ -701,13 +701,13 @@ async function seleccionar(codigo: string) {
       <table>
         <thead>
           <tr>
-            <th>{{ tx('Cliente') }}</th>
-            <th>{{ tx('Razón social') }}</th>
-            <th>{{ tx('Tarjeta') }}</th>
-            <th class="n">{{ tx('Compras') }}</th>
-            <th class="n">{{ tx('Puntos') }}</th>
-            <th class="n">{{ tx('Vale') }}</th>
-            <th v-if="!resultado.simulado" class="n">{{ tx('Nº vale') }}</th>
+            <th>{{ traducir('Cliente') }}</th>
+            <th>{{ traducir('Razón social') }}</th>
+            <th>{{ traducir('Tarjeta') }}</th>
+            <th class="n">{{ traducir('Compras') }}</th>
+            <th class="n">{{ traducir('Puntos') }}</th>
+            <th class="n">{{ traducir('Vale') }}</th>
+            <th v-if="!resultado.simulado" class="n">{{ traducir('Nº vale') }}</th>
           </tr>
         </thead>
         <tbody>

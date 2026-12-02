@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { emitirValeRegaloTpv } from '@/api/tpv'
 import { extractApiError } from '@/composables/extractApiError'
@@ -154,17 +154,17 @@ async function confirmar() {
   <Teleport to="body">
     <div v-if="open" class="overlay" @mousedown.self.prevent>
       <div class="ventana" role="dialog" aria-modal="true" @mousedown.stop>
-        <header class="barra">{{ tx('VALE REGALO') }}</header>
+        <header class="barra">{{ traducir('VALE REGALO') }}</header>
         <div class="cuerpo">
           <p class="hint">
             Registra una entrada de caja y emite un vale canjeable. El importe suma al acumulado de
             la forma de pago elegida.
           </p>
           <p class="cliente">
-            {{ tx('Cliente:') }} <strong>{{ clienteEtiqueta }}</strong>
+            {{ traducir('Cliente:') }} <strong>{{ clienteEtiqueta }}</strong>
           </p>
           <label class="campo">
-            {{ tx('Forma de pago') }}
+            {{ traducir('Forma de pago') }}
             <select
               v-if="formasPago.length"
               v-model="formaPago"
@@ -179,7 +179,7 @@ async function confirmar() {
             <span v-else class="hint">No hay formas de pago de contado en el puesto.</span>
           </label>
           <label class="campo">
-            {{ tx('Caducidad (opcional)') }}
+            {{ traducir('Caducidad (opcional)') }}
             <input
               v-model="fechaCaducidad"
               type="date"
@@ -189,7 +189,7 @@ async function confirmar() {
             />
           </label>
           <label class="campo">
-            {{ tx('Concepto (opcional)') }}
+            {{ traducir('Concepto (opcional)') }}
             <input
               v-model="concepto"
               type="text"
@@ -200,7 +200,7 @@ async function confirmar() {
             />
           </label>
         <div class="visor">
-          <span>{{ tx('IMPORTE') }}</span>
+          <span>{{ traducir('IMPORTE') }}</span>
           <strong>{{ importeStr || '0' }} €</strong>
         </div>
         <div class="pad">
@@ -224,7 +224,7 @@ async function confirmar() {
             ←
           </button>
           <button type="button" class="btn limpiar" :disabled="procesando" @click="importeStr = ''">
-            {{ tx('BORRAR') }}
+            {{ traducir('BORRAR') }}
           </button>
         </div>
         <p v-if="errorLocal" class="err">{{ errorLocal }}</p>
@@ -234,7 +234,7 @@ async function confirmar() {
           {{ procesando ? 'Emitiendo…' : 'EMITIR VALE' }}
         </button>
         <button type="button" class="btn cancelar" :disabled="procesando" @click="emit('cerrar')">
-          {{ tx('CANCELAR') }}
+          {{ traducir('CANCELAR') }}
         </button>
         </footer>
       </div>

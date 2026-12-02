@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
@@ -458,7 +458,7 @@ async function onUltimo() {
 
 <template>
   <section class="proveedores-view">
-    <h2>{{ tx('Proveedores') }}</h2>
+    <h2>{{ traducir('Proveedores') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver proveedores.</p>
 
@@ -476,7 +476,7 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           />
             <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-              {{ tx('Nuevo') }}
+              {{ traducir('Nuevo') }}
             </button>
             <button
               type="button"
@@ -484,7 +484,7 @@ async function onUltimo() {
               :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
               @click="abrirFicha()"
             >
-              {{ tx('Ficha') }}
+              {{ traducir('Ficha') }}
             </button>
             <div class="toolbar-spacer"></div>
             <button
@@ -494,7 +494,7 @@ async function onUltimo() {
               :disabled="loading || !puedeGuardarGrid"
               @click="onGuardarGrid"
             >
-              {{ tx('Guardar') }}
+              {{ traducir('Guardar') }}
             </button>
             <button
               v-if="puedeMostrarEliminar"
@@ -503,7 +503,7 @@ async function onUltimo() {
               :disabled="loading"
               @click="solicitarEliminar"
             >
-              {{ tx('Eliminar') }}
+              {{ traducir('Eliminar') }}
             </button>
           </div>
 
@@ -524,15 +524,15 @@ async function onUltimo() {
           />
 
           <p class="hint">
-            Al escribir en <strong>{{ tx('Codigo') }}</strong>, <strong>{{ tx('Razon social') }}</strong> o <strong>{{ tx('NIF') }}</strong> se busca en
+            Al escribir en <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong> o <strong>{{ traducir('NIF') }}</strong> se busca en
             <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga).
-            Doble clic o <strong>{{ tx('Ficha') }}</strong> abre el detalle.
+            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
           </p>
         </div>
       </template>
 
       <template v-else>
-        <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
+        <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
 
         <div class="ficha-panel">
           <ProveedorToolbar
@@ -562,7 +562,7 @@ async function onUltimo() {
 
           <div class="ficha-header">
             <label class="hdr-codigo" :class="{ 'campo-invalido': camposInvalidos.includes('codigo') }">
-              <span>{{ tx('Codigo *') }}</span>
+              <span>{{ traducir('Codigo *') }}</span>
               <input
                 v-model="ficha.codigo"
                 data-field-key="codigo"
@@ -571,7 +571,7 @@ async function onUltimo() {
               />
             </label>
             <label class="hdr-nombre" :class="{ 'campo-invalido': camposInvalidos.includes('nombre') }">
-              <span>{{ tx('Razon social *') }}</span>
+              <span>{{ traducir('Razon social *') }}</span>
               <input
                 v-model="ficha.nombre"
                 data-field-key="nombre"
@@ -590,7 +590,7 @@ async function onUltimo() {
               :class="{ active: tabActiva === tab.id }"
               @click="tabActiva = tab.id"
             >
-              {{ tx(tab.label) }}
+              {{ traducir(tab.label) }}
             </button>
           </div>
 

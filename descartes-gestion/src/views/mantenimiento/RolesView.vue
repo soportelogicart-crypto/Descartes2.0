@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
@@ -305,7 +305,7 @@ async function onUltimo() {
 
 <template>
   <section class="roles-view">
-    <h2>{{ tx('Roles') }}</h2>
+    <h2>{{ traducir('Roles') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver roles.</p>
 
@@ -323,7 +323,7 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-            {{ tx('Nuevo') }}
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -331,7 +331,7 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            {{ tx('Ficha') }}
+            {{ traducir('Ficha') }}
           </button>
           <div class="toolbar-spacer"></div>
           <button
@@ -341,7 +341,7 @@ async function onUltimo() {
             :disabled="loading || !puedeGuardarGrid"
             @click="onGuardarGrid"
           >
-            {{ tx('Guardar') }}
+            {{ traducir('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -350,7 +350,7 @@ async function onUltimo() {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            {{ tx('Eliminar') }}
+            {{ traducir('Eliminar') }}
           </button>
         </div>
 
@@ -371,21 +371,21 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ tx('Filtra por') }} <strong>{{ tx('Codigo') }}</strong> y <strong>{{ tx('Nombre') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ tx('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Nombre') }}</strong> escribiendo bajo cada columna. Doble clic o
+          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
 
           <div class="toolbar ficha-toolbar">
             <div class="toolbar-group">
               <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" @click="onNuevo">
                 <ToolIcon name="nuevo" />
-                <span>{{ tx('Nuevo') }}</span>
+                <span>{{ traducir('Nuevo') }}</span>
               </button>
               <button
                 type="button"
@@ -394,7 +394,7 @@ async function onUltimo() {
                 @click="onModificar"
               >
                 <ToolIcon name="modificar" />
-                <span>{{ tx('Modificar') }}</span>
+                <span>{{ traducir('Modificar') }}</span>
               </button>
               <button
                 type="button"
@@ -403,11 +403,11 @@ async function onUltimo() {
                 @click="onBorrarFicha"
               >
                 <ToolIcon name="borrar" />
-                <span>{{ tx('Borrar') }}</span>
+                <span>{{ traducir('Borrar') }}</span>
               </button>
               <button type="button" class="tool-btn" :disabled="loading" @click="volverAlGrid">
                 <ToolIcon name="buscar" />
-                <span>{{ tx('Buscar') }}</span>
+                <span>{{ traducir('Buscar') }}</span>
               </button>
             </div>
 
@@ -445,7 +445,7 @@ async function onUltimo() {
                 :disabled="loading || !puedeGuardarFicha"
                 @click="onGuardarFicha"
               >
-                {{ tx('Guardar') }}
+                {{ traducir('Guardar') }}
               </button>
               <button
                 v-if="modoEdicion || esNuevo"
@@ -454,7 +454,7 @@ async function onUltimo() {
                 :disabled="loading"
                 @click="onCancelarFicha"
               >
-                {{ tx('Cancelar') }}
+                {{ traducir('Cancelar') }}
               </button>
             </div>
           </div>
@@ -462,10 +462,10 @@ async function onUltimo() {
 
         <div class="ficha">
           <fieldset class="form-section">
-            <legend>{{ tx('Datos del rol') }}</legend>
+            <legend>{{ traducir('Datos del rol') }}</legend>
             <div class="ficha-campos">
               <label>
-                {{ tx('Codigo *') }}
+                {{ traducir('Codigo *') }}
                 <input
                   v-model="ficha.codigo"
                   :readonly="!esNuevo"
@@ -475,12 +475,12 @@ async function onUltimo() {
                 />
               </label>
               <label class="nombre-input">
-                {{ tx('Nombre *') }}
+                {{ traducir('Nombre *') }}
                 <input v-model="ficha.nombre" :readonly="soloLecturaFicha" maxlength="50" required />
               </label>
               <label class="activo-field">
                 <input v-model="ficha.activo" type="checkbox" :disabled="soloLecturaFicha" />
-                {{ tx('Activo') }}
+                {{ traducir('Activo') }}
               </label>
             </div>
           </fieldset>

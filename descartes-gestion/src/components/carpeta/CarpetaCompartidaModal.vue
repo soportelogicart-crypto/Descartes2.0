@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { onBeforeUnmount, watch } from 'vue'
 import CarpetaCompartidaExplorador from '@/components/carpeta/CarpetaCompartidaExplorador.vue'
 
@@ -39,7 +39,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onTecla))
       <div class="dialogo">
         <header class="cabecera">
           <h2>{{ titulo }}</h2>
-          <button type="button" class="cerrar" :aria-label="tx('Cerrar')" @click="emit('cerrar')">×</button>
+          <button type="button" class="cerrar" :aria-label="traducir('Cerrar')" @click="emit('cerrar')">×</button>
         </header>
         <div class="cuerpo">
           <CarpetaCompartidaExplorador :ruta="ruta" :solo-archivos="soloArchivos" />

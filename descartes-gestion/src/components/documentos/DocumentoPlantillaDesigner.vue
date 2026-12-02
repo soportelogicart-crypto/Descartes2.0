@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { DocumentoPlantilla, PlantillaBloque, PlantillaBloqueTipo } from '@/config/documentos-plantillas'
 import {
@@ -410,7 +410,7 @@ function quitarBloque(id?: string) {
   if (props.readonly) return
   const target = id ?? selectedId.value
   if (!target) return
-  if (!confirm(tx('¿Eliminar este recuadro?'))) return
+  if (!confirm(traducir('¿Eliminar este recuadro?'))) return
   plantilla.value = {
     ...plantilla.value,
     blocks: plantilla.value.blocks.filter((b) => b.id !== target),
@@ -757,19 +757,19 @@ defineExpose({
     <div class="toolbar">
       <span class="hint">
         <template v-if="esEtiqueta">
-          {{ tx('Etiqueta') }} {{ PAGE_W }}×{{ PAGE_H }} mm · {{ tx('arrastre recuadros') }} · {{ tx('Supr para borrar') }}
+          {{ traducir('Etiqueta') }} {{ PAGE_W }}×{{ PAGE_H }} mm · {{ traducir('arrastre recuadros') }} · {{ traducir('Supr para borrar') }}
         </template>
         <template v-else>
-          {{ tx('Arrastre para mover · esquina para tamaño · flechas 1 mm (Mayús 5 mm) · Supr borra') }}
+          {{ traducir('Arrastre para mover · esquina para tamaño · flechas 1 mm (Mayús 5 mm) · Supr borra') }}
         </template>
       </span>
       <div v-if="esEtiqueta" class="tamano-etiq">
         <label>
-          {{ tx('Formato') }}
+          {{ traducir('Formato') }}
           <select
             :value="tamanoPresetKey"
             :disabled="readonly"
-            :title="tx('Tamaño de etiqueta')"
+            :title="traducir('Tamaño de etiqueta')"
             @change="onPresetTamano(($event.target as HTMLSelectElement).value)"
           >
             <option
@@ -780,12 +780,12 @@ defineExpose({
               {{ t.label }}
             </option>
             <option v-if="tamanoPresetKey === 'custom'" value="custom">
-              {{ tx('Personalizado') }} ({{ PAGE_W }}×{{ PAGE_H }} mm)
+              {{ traducir('Personalizado') }} ({{ PAGE_W }}×{{ PAGE_H }} mm)
             </option>
           </select>
         </label>
         <label>
-          {{ tx('Ancho') }}
+          {{ traducir('Ancho') }}
           <input
             type="number"
             min="10"
@@ -798,7 +798,7 @@ defineExpose({
           mm
         </label>
         <label>
-          {{ tx('Alto') }}
+          {{ traducir('Alto') }}
           <input
             type="number"
             min="10"
@@ -817,13 +817,13 @@ defineExpose({
         :disabled="readonly || !selected"
         @click="quitarBloque()"
       >
-        {{ tx('Quitar recuadro') }}
+        {{ traducir('Quitar recuadro') }}
       </button>
     </div>
 
     <div class="workspace">
       <aside class="palette">
-        <h4>{{ tx('Añadir') }}</h4>
+        <h4>{{ traducir('Añadir') }}</h4>
         <template v-if="esEtiqueta">
           <button
             v-for="item in catalogo"
@@ -844,12 +844,12 @@ defineExpose({
             :disabled="readonly || tieneCampoNumeroDocumento"
             :title="
               tieneCampoNumeroDocumento
-                ? tx('La plantilla ya contiene el número del documento')
-                : tx('Añade FACTURA/ALBARÁN y su número alineados')
+                ? traducir('La plantilla ya contiene el número del documento')
+                : traducir('Añade FACTURA/ALBARÁN y su número alineados')
             "
             @click="anadirNumeroDocumento"
           >
-            {{ tx('+ Nº de documento') }}
+            {{ traducir('+ Nº de documento') }}
           </button>
           <div v-for="grupo in catalogoAgrupado" :key="grupo.id" class="pal-grupo">
             <h5>{{ grupo.titulo }}</h5>
@@ -859,7 +859,7 @@ defineExpose({
               type="button"
               class="pal-btn"
               :disabled="readonly || !puedeAnadir(item.type)"
-              :title="item.unico && !puedeAnadir(item.type) ? tx('Ya está en la plantilla') : item.nombre"
+              :title="item.unico && !puedeAnadir(item.type) ? traducir('Ya está en la plantilla') : item.nombre"
               @click="anadirBloque(item.type)"
             >
               + {{ item.nombre }}
@@ -894,7 +894,7 @@ defineExpose({
             <span
               v-if="!readonly"
               class="resize-handle"
-              :title="tx('Redimensionar')"
+              :title="traducir('Redimensionar')"
               @mousedown="startResize(b, $event)"
             />
           </div>
@@ -903,30 +903,30 @@ defineExpose({
 
       <aside class="inspector" @keydown.stop @keyup.stop>
         <template v-if="selected">
-          <h4>{{ tx('Contenido') }}</h4>
+          <h4>{{ traducir('Contenido') }}</h4>
           <p class="tipo-tag">{{ etiquetaTipoBloque(selected.type) }}</p>
 
           <div class="geom">
-            <label>{{ tx('Izq.') }} <input type="number" step="0.5" :value="selected.x" :disabled="readonly" :title="tx('Distancia desde la izquierda (mm)')" @change="onGeomInput('x', ($event.target as HTMLInputElement).value)" /></label>
-            <label>{{ tx('Arriba') }} <input type="number" step="0.5" :value="selected.y" :disabled="readonly" :title="tx('Distancia desde arriba (mm)')" @change="onGeomInput('y', ($event.target as HTMLInputElement).value)" /></label>
-            <label>{{ tx('Ancho') }} <input type="number" step="0.5" :value="selected.w" :disabled="readonly" :title="tx('Ancho (mm)')" @change="onGeomInput('w', ($event.target as HTMLInputElement).value)" /></label>
-            <label>{{ tx('Alto') }} <input type="number" step="0.5" :value="selected.h" :disabled="readonly" :title="tx('Alto (mm)')" @change="onGeomInput('h', ($event.target as HTMLInputElement).value)" /></label>
+            <label>{{ traducir('Izq.') }} <input type="number" step="0.5" :value="selected.x" :disabled="readonly" :title="traducir('Distancia desde la izquierda (mm)')" @change="onGeomInput('x', ($event.target as HTMLInputElement).value)" /></label>
+            <label>{{ traducir('Arriba') }} <input type="number" step="0.5" :value="selected.y" :disabled="readonly" :title="traducir('Distancia desde arriba (mm)')" @change="onGeomInput('y', ($event.target as HTMLInputElement).value)" /></label>
+            <label>{{ traducir('Ancho') }} <input type="number" step="0.5" :value="selected.w" :disabled="readonly" :title="traducir('Ancho (mm)')" @change="onGeomInput('w', ($event.target as HTMLInputElement).value)" /></label>
+            <label>{{ traducir('Alto') }} <input type="number" step="0.5" :value="selected.h" :disabled="readonly" :title="traducir('Alto (mm)')" @change="onGeomInput('h', ($event.target as HTMLInputElement).value)" /></label>
           </div>
           <div v-if="!readonly && !esEtiqueta" class="nudge">
-            <span>{{ tx('Mover 1 mm') }}</span>
-            <button type="button" :title="tx('Arriba')" @click="nudgeSeleccionado(0, -1)">↑</button>
-            <button type="button" :title="tx('Izquierda')" @click="nudgeSeleccionado(-1, 0)">←</button>
-            <button type="button" :title="tx('Derecha')" @click="nudgeSeleccionado(1, 0)">→</button>
-            <button type="button" :title="tx('Abajo')" @click="nudgeSeleccionado(0, 1)">↓</button>
+            <span>{{ traducir('Mover 1 mm') }}</span>
+            <button type="button" :title="traducir('Arriba')" @click="nudgeSeleccionado(0, -1)">↑</button>
+            <button type="button" :title="traducir('Izquierda')" @click="nudgeSeleccionado(-1, 0)">←</button>
+            <button type="button" :title="traducir('Derecha')" @click="nudgeSeleccionado(1, 0)">→</button>
+            <button type="button" :title="traducir('Abajo')" @click="nudgeSeleccionado(0, 1)">↓</button>
           </div>
 
           <label class="field" for="bloque-texto-libre">
             {{
               selected.type === 'texto'
-                ? tx('Texto a imprimir')
+                ? traducir('Texto a imprimir')
                 : selected.type === 'titulo-documento'
-                  ? tx('Texto del título (impresión)')
-                  : tx('Nombre del recuadro')
+                  ? traducir('Texto del título (impresión)')
+                  : traducir('Nombre del recuadro')
             }}
             <textarea
               v-if="selected.type === 'texto' || selected.type === 'titulo-documento'"
@@ -938,8 +938,8 @@ defineExpose({
               spellcheck="false"
               :placeholder="
                 selected.type === 'titulo-documento'
-                  ? tx('Ej. FACTURA DE CRÉDITO (una línea; ensanche el recuadro si no cabe)')
-                  : tx('Escriba aquí el texto (p. ej. Oferta, IVA incl.)')
+                  ? traducir('Ej. FACTURA DE CRÉDITO (una línea; ensanche el recuadro si no cabe)')
+                  : traducir('Escriba aquí el texto (p. ej. Oferta, IVA incl.)')
               "
               @input="commitLabelEdit(($event.target as HTMLTextAreaElement).value)"
               @keydown.stop
@@ -950,19 +950,19 @@ defineExpose({
               type="text"
               :value="labelEditLocal"
               :disabled="readonly"
-              :placeholder="tx('Nombre interno del recuadro')"
+              :placeholder="traducir('Nombre interno del recuadro')"
               @input="commitLabelEdit(($event.target as HTMLInputElement).value)"
               @keydown.stop
             />
             <span v-if="selected.type === 'texto' || selected.type === 'titulo-documento'" class="help">
-              {{ tx('Escriba en el panel derecho (doble clic en el recuadro). Las flechas mueven el recuadro solo si el cursor no está aquí.') }}
+              {{ traducir('Escriba en el panel derecho (doble clic en el recuadro). Las flechas mueven el recuadro solo si el cursor no está aquí.') }}
             </span>
           </label>
 
           <div v-if="muestraBarras" class="tipografia">
-            <h5>{{ tx('Código de barras') }}</h5>
+            <h5>{{ traducir('Código de barras') }}</h5>
             <label class="field">
-              {{ tx('Tamaño') }}
+              {{ traducir('Tamaño') }}
               <select
                 :value="barcodePresetKey"
                 :disabled="readonly"
@@ -973,16 +973,16 @@ defineExpose({
                   :key="p.id"
                   :value="p.id"
                 >
-                  {{ tx(p.label) }} ({{ p.w }}×{{ p.h }} mm)
+                  {{ traducir(p.label) }} ({{ p.w }}×{{ p.h }} mm)
                 </option>
                 <option v-if="barcodePresetKey === 'custom'" value="custom">
-                  {{ tx('Personalizado') }} ({{ selected.w }}×{{ selected.h }} mm)
+                  {{ traducir('Personalizado') }} ({{ selected.w }}×{{ selected.h }} mm)
                 </option>
               </select>
-              <span class="help">{{ tx('También puede arrastrar la esquina del recuadro (W × H).') }}</span>
+              <span class="help">{{ traducir('También puede arrastrar la esquina del recuadro (W × H).') }}</span>
             </label>
             <label class="field">
-              {{ tx('Grosor de barras') }}
+              {{ traducir('Grosor de barras') }}
               <div class="font-row">
                 <input
                   v-model.number="barcodeModuleWidth"
@@ -997,23 +997,23 @@ defineExpose({
                   :disabled="readonly"
                   @change="barcodeModuleWidth = Number(($event.target as HTMLSelectElement).value)"
                 >
-                  <option :value="0.8">{{ tx('Fino') }}</option>
-                  <option :value="1.2">{{ tx('Normal') }}</option>
-                  <option :value="1.6">{{ tx('Medio') }}</option>
-                  <option :value="2">{{ tx('Grueso') }}</option>
+                  <option :value="0.8">{{ traducir('Fino') }}</option>
+                  <option :value="1.2">{{ traducir('Normal') }}</option>
+                  <option :value="1.6">{{ traducir('Medio') }}</option>
+                  <option :value="2">{{ traducir('Grueso') }}</option>
                 </select>
               </div>
             </label>
             <label class="field check">
               <input v-model="barcodeShowValue" type="checkbox" :disabled="readonly" />
-              {{ tx('Mostrar dígitos debajo') }}
+              {{ traducir('Mostrar dígitos debajo') }}
             </label>
           </div>
 
           <div v-if="muestraTipografia" class="tipografia">
-            <h5>{{ tx('Tipografía') }}</h5>
+            <h5>{{ traducir('Tipografía') }}</h5>
             <label class="field">
-              {{ tx('Tamaño (mm)') }}
+              {{ traducir('Tamaño (mm)') }}
               <div class="font-row">
                 <input
                   v-model.number="fontSizeMm"
@@ -1026,7 +1026,7 @@ defineExpose({
                 <select
                   :value="fontSizeMm"
                   :disabled="readonly"
-                  :title="tx('Presets')"
+                  :title="traducir('Presets')"
                   @change="fontSizeMm = Number(($event.target as HTMLSelectElement).value)"
                 >
                   <option :value="2">2</option>
@@ -1040,21 +1040,21 @@ defineExpose({
                   <option :value="10">10</option>
                 </select>
               </div>
-              <span class="help">{{ tx('En etiqueta: mm reales de impresión (p. ej. 4–6 para precio).') }}</span>
+              <span class="help">{{ traducir('En etiqueta: mm reales de impresión (p. ej. 4–6 para precio).') }}</span>
             </label>
             <label class="field">
-              {{ tx('Grosor') }}
+              {{ traducir('Grosor') }}
               <select v-model="fontWeight" :disabled="readonly">
-                <option value="normal">{{ tx('Normal') }}</option>
-                <option value="bold">{{ tx('Negrita') }}</option>
+                <option value="normal">{{ traducir('Normal') }}</option>
+                <option value="bold">{{ traducir('Negrita') }}</option>
               </select>
             </label>
             <label class="field">
-              {{ tx('Alineación') }}
+              {{ traducir('Alineación') }}
               <select v-model="textAlign" :disabled="readonly">
-                <option value="left">{{ tx('Izquierda') }}</option>
-                <option value="center">{{ tx('Centro') }}</option>
-                <option value="right">{{ tx('Derecha') }}</option>
+                <option value="left">{{ traducir('Izquierda') }}</option>
+                <option value="center">{{ traducir('Centro') }}</option>
+                <option value="right">{{ traducir('Derecha') }}</option>
               </select>
             </label>
           </div>
@@ -1063,35 +1063,35 @@ defineExpose({
             v-if="selected.type === 'titulo-documento' || selected.type === 'totales-iva'"
             class="field"
           >
-            {{ selected.type === 'totales-iva' ? tx('Etiqueta total') : tx('Subtítulo opcional (2ª línea)') }}
+            {{ selected.type === 'totales-iva' ? traducir('Etiqueta total') : traducir('Subtítulo opcional (2ª línea)') }}
             <input
               v-if="selected.type === 'totales-iva'"
               v-model="etiquetaTotal"
               type="text"
               :readonly="readonly"
-              :placeholder="tx('IMPORTE EU')"
+              :placeholder="traducir('IMPORTE EU')"
             />
             <input
               v-else
               v-model="etiquetaModo"
               type="text"
               :readonly="readonly"
-              :placeholder="tx('Vacío = solo el título de arriba')"
+              :placeholder="traducir('Vacío = solo el título de arriba')"
               @keydown.stop
             />
             <span v-if="selected.type === 'titulo-documento'" class="help">
-              {{ tx('Si rellena esto, en la factura saldrá debajo del título principal. Déjelo vacío para una sola línea.') }}
+              {{ traducir('Si rellena esto, en la factura saldrá debajo del título principal. Déjelo vacío para una sola línea.') }}
             </span>
           </label>
 
           <label v-if="selected.type === 'pie'" class="field">
-            {{ tx('Plantilla pie') }}
+            {{ traducir('Plantilla pie') }}
             <textarea v-model="piePlantilla" rows="3" :readonly="readonly" spellcheck="false" />
-            <span class="help">{{ tx('Use variables como empresa.razonSocial entre dobles llaves.') }}</span>
+            <span class="help">{{ traducir('Use variables como empresa.razonSocial entre dobles llaves.') }}</span>
           </label>
 
           <div v-if="selected.type === 'bloque-cliente'" class="campos-cliente">
-            <h5>{{ tx('Datos que se imprimen') }}</h5>
+            <h5>{{ traducir('Datos que se imprimen') }}</h5>
             <label v-for="campo in CAMPOS_CLIENTE" :key="campo.path" class="field check">
               <input
                 type="checkbox"
@@ -1101,9 +1101,9 @@ defineExpose({
                   toggleCampoCliente(campo.path, ($event.target as HTMLInputElement).checked)
                 "
               />
-              {{ tx(campo.label) }}
+              {{ traducir(campo.label) }}
             </label>
-            <span class="help">{{ tx('Desmarque los datos que no quiera mostrar.') }}</span>
+            <span class="help">{{ traducir('Desmarque los datos que no quiera mostrar.') }}</span>
           </div>
 
           <label
@@ -1115,7 +1115,7 @@ defineExpose({
             "
             class="field"
           >
-            {{ tx('Campos enlazados (uno por línea)') }}
+            {{ traducir('Campos enlazados (uno por línea)') }}
             <textarea v-model="bindText" rows="5" :readonly="readonly" spellcheck="false" />
           </label>
 
@@ -1129,7 +1129,7 @@ defineExpose({
             "
             class="sugeridos"
           >
-            <span class="help">{{ tx('Añadir sugerido:') }}</span>
+            <span class="help">{{ traducir('Añadir sugerido:') }}</span>
             <select @change="addBindSugerido(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
               <option value="">—</option>
               <option v-for="c in bindsSugeridos" :key="c" :value="c">{{ c }}</option>
@@ -1138,8 +1138,8 @@ defineExpose({
 
           <div v-if="selected.type === 'tabla-lineas'" class="cols-ed">
             <div class="cols-cab">
-              <h5>{{ tx('Columnas') }}</h5>
-              <button type="button" class="btn-mini" :disabled="readonly" @click="addColumna">{{ tx('+ Columna') }}</button>
+              <h5>{{ traducir('Columnas') }}</h5>
+              <button type="button" class="btn-mini" :disabled="readonly" @click="addColumna">{{ traducir('+ Columna') }}</button>
             </div>
             <div v-for="(col, idx) in selected.columns ?? []" :key="idx" class="col-row">
               <input
@@ -1147,14 +1147,14 @@ defineExpose({
                 :value="col.key"
                 :readonly="readonly"
                 placeholder="key"
-                :title="tx('Clave de dato')"
+                :title="traducir('Clave de dato')"
                 @change="patchColumna(idx, 'key', ($event.target as HTMLInputElement).value)"
               />
               <input
                 type="text"
                 :value="col.label"
                 :readonly="readonly"
-                :placeholder="tx('Etiqueta')"
+                :placeholder="traducir('Etiqueta')"
                 @change="patchColumna(idx, 'label', ($event.target as HTMLInputElement).value)"
               />
               <input
@@ -1162,7 +1162,7 @@ defineExpose({
                 class="w-num"
                 :value="col.width"
                 :readonly="readonly"
-                :title="tx('Ancho relativo')"
+                :title="traducir('Ancho relativo')"
                 @change="patchColumna(idx, 'width', ($event.target as HTMLInputElement).value)"
               />
               <button type="button" class="btn-mini danger" :disabled="readonly" @click="removeColumna(idx)">×</button>
@@ -1170,10 +1170,10 @@ defineExpose({
           </div>
 
           <button type="button" class="btn-del full" :disabled="readonly" @click="quitarBloque()">
-            {{ tx('Quitar este recuadro') }}
+            {{ traducir('Quitar este recuadro') }}
           </button>
         </template>
-        <p v-else class="empty">{{ tx('Seleccione un recuadro para editar su contenido.') }}</p>
+        <p v-else class="empty">{{ traducir('Seleccione un recuadro para editar su contenido.') }}</p>
       </aside>
     </div>
   </div>

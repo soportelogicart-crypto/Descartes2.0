@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx, txMostrandoDe, txMostrandoPrimeros } from '@/i18n/tx'
+import { traducir, mostrandoDe, mostrandoPrimeros } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { type GridColumn, type GridFila } from '@/config/entidad-grid-columns'
 import { type ColumnFilter } from '@/composables/useGridColumnFilters'
@@ -50,10 +50,10 @@ const avisoLimite = computed(() => {
   const total = Number(props.totalServidor ?? 0)
   const datos = props.filas.filter((f) => !f._nuevo).length
   if (total > datos && datos > 0) {
-    return txMostrandoDe(datos, total)
+    return mostrandoDe(datos, total)
   }
   if (!total && datos >= GRID_LIMITE_INICIAL) {
-    return txMostrandoPrimeros(GRID_LIMITE_INICIAL)
+    return mostrandoPrimeros(GRID_LIMITE_INICIAL)
   }
   return ''
 })
@@ -110,7 +110,7 @@ function onRowDblClick(fila: GridFila) {
 
 <template>
   <div class="grid-wrap">
-    <p v-if="loading" class="loading-banner">{{ tx('Cargando...') }}</p>
+    <p v-if="loading" class="loading-banner">{{ traducir('Cargando...') }}</p>
     <p v-else-if="avisoLimite" class="loading-banner">{{ avisoLimite }}</p>
     <table class="entidad-grid">
       <thead>
@@ -121,10 +121,10 @@ function onRowDblClick(fila: GridFila) {
             :key="col.key"
             class="ordenable"
             :style="col.width ? { minWidth: col.width, width: col.width } : undefined"
-            :title="tx('Ordenar por') + ' ' + tx(col.label)"
+            :title="traducir('Ordenar por') + ' ' + traducir(col.label)"
             @click="clicar(col.key)"
           >
-            {{ tx(col.label) }}
+            {{ traducir(col.label) }}
             <span v-if="orden?.key === col.key" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>

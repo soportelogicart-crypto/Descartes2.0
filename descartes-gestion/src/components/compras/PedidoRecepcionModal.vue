@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { PedidoProveedorDetalle } from '@/types/compras'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -147,7 +147,7 @@ function fmt(n: number) {
     >
       <div class="modal">
         <header class="modal-header">
-          <h3>{{ tx('Generar albarán de compra') }}</h3>
+          <h3>{{ traducir('Generar albarán de compra') }}</h3>
           <p v-if="pedido" class="sub">
             Pedido {{ pedido.empresa }}-{{ pedido.pedido }}
             <span v-if="pedido.proveedor"> · Prov. {{ pedido.proveedor }}</span>
@@ -156,15 +156,15 @@ function fmt(n: number) {
 
         <div class="cab">
           <label>
-            {{ tx('Fecha albarán') }}
+            {{ traducir('Fecha albarán') }}
             <input v-model="fechaAlbaran" type="date" :disabled="loading" />
           </label>
           <label>
-            {{ tx('Su albarán') }}
+            {{ traducir('Su albarán') }}
             <input v-model="suAlbaran" :disabled="loading" placeholder="Nº proveedor" />
           </label>
           <label>
-            {{ tx('Almacén') }}
+            {{ traducir('Almacén') }}
             <input
               :value="almacen ?? ''"
               type="number"
@@ -178,10 +178,10 @@ function fmt(n: number) {
 
         <div class="acciones-lineas">
           <button type="button" class="btn-link" :disabled="loading" @click="todoPendiente">
-            {{ tx('Todo el pendiente') }}
+            {{ traducir('Todo el pendiente') }}
           </button>
           <button type="button" class="btn-link" :disabled="loading" @click="limpiar">
-            {{ tx('Limpiar') }}
+            {{ traducir('Limpiar') }}
           </button>
         </div>
 
@@ -190,12 +190,12 @@ function fmt(n: number) {
             <thead>
               <tr>
                 <th class="col-n">#</th>
-                <th class="col-art">{{ tx('Artículo') }}</th>
-                <th>{{ tx('Descripción') }}</th>
-                <th class="num">{{ tx('Pedida') }}</th>
-                <th class="num">{{ tx('Servida') }}</th>
-                <th class="num">{{ tx('Pendiente') }}</th>
-                <th class="num col-rec">{{ tx('A recibir') }}</th>
+                <th class="col-art">{{ traducir('Artículo') }}</th>
+                <th>{{ traducir('Descripción') }}</th>
+                <th class="num">{{ traducir('Pedida') }}</th>
+                <th class="num">{{ traducir('Servida') }}</th>
+                <th class="num">{{ traducir('Pendiente') }}</th>
+                <th class="num col-rec">{{ traducir('A recibir') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -211,7 +211,7 @@ function fmt(n: number) {
                 </td>
               </tr>
               <tr v-if="lineas.length === 0">
-                <td colspan="7">{{ tx('No hay líneas con cantidad pendiente') }}</td>
+                <td colspan="7">{{ traducir('No hay líneas con cantidad pendiente') }}</td>
               </tr>
             </tbody>
           </table>
@@ -221,7 +221,7 @@ function fmt(n: number) {
 
         <footer class="modal-footer">
           <button type="button" class="btn-cancel" :disabled="loading" @click="emit('cancelar')">
-            {{ tx('Cancelar') }}
+            {{ traducir('Cancelar') }}
           </button>
           <button
             type="button"

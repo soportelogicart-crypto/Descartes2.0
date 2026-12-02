@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { guardarGridPageSize } from '@/composables/useGridPageSize'
 
@@ -50,19 +50,19 @@ function onPageSize(e: Event) {
   <div class="pager" role="navigation" aria-label="Paginacion">
     <span class="info">
       <template v-if="total > 0"> {{ desde }}–{{ hasta }} de {{ total }} </template>
-      <template v-else>{{ tx('0 registros') }}</template>
+      <template v-else>{{ traducir('0 registros') }}</template>
     </span>
     <label class="size">
-      {{ tx('Por pagina') }}
+      {{ traducir('Por pagina') }}
       <select :value="pageSize" :disabled="loading" @change="onPageSize">
         <option v-for="n in pageSizeOptions" :key="n" :value="n">{{ n }}</option>
       </select>
     </label>
     <div class="nav">
       <button type="button" :disabled="!puedeAnterior" @click="ir(1)">«</button>
-      <button type="button" :disabled="!puedeAnterior" @click="ir(page - 1)">{{ tx('Anterior') }}</button>
+      <button type="button" :disabled="!puedeAnterior" @click="ir(page - 1)">{{ traducir('Anterior') }}</button>
       <span class="page">Pag. {{ page }} / {{ totalPages }}</span>
-      <button type="button" :disabled="!puedeSiguiente" @click="ir(page + 1)">{{ tx('Siguiente') }}</button>
+      <button type="button" :disabled="!puedeSiguiente" @click="ir(page + 1)">{{ traducir('Siguiente') }}</button>
       <button type="button" :disabled="!puedeSiguiente" @click="ir(totalPages)">»</button>
     </div>
   </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -305,7 +305,7 @@ function abrirAlbaran(e: Encargo) {
   <section class="encargos">
     <header class="head">
       <div>
-        <h2>{{ tx('Seguimiento de encargos') }}</h2>
+        <h2>{{ traducir('Seguimiento de encargos') }}</h2>
         <p class="hint">
           Los encargos nacen en la venta: un artículo «lleva sobre» crea el encargo y sus etiquetas.
           Aquí se buscan, se reimprimen las etiquetas y se marcan como entregados.
@@ -318,17 +318,17 @@ function abrirAlbaran(e: Encargo) {
 
     <div class="filtros">
       <label class="campo buscar">
-        <span>{{ tx('Buscar') }}</span>
+        <span>{{ traducir('Buscar') }}</span>
         <input
           v-model="filtroEncargo"
-          :placeholder="tx('Pase el lector por la etiqueta o escriba albarán, cliente o teléfono')"
+          :placeholder="traducir('Pase el lector por la etiqueta o escriba albarán, cliente o teléfono')"
           autofocus
           @keydown.enter.prevent="buscarAhora"
         />
       </label>
       <div class="campo">
-        <span>{{ tx('Mostrar') }}</span>
-        <div class="segmentos" role="group" :aria-label="tx('Mostrar')">
+        <span>{{ traducir('Mostrar') }}</span>
+        <div class="segmentos" role="group" :aria-label="traducir('Mostrar')">
           <button
             v-for="op in ([['todos', 'Todos'], ['pendientes', 'Pendientes'], ['entregados', 'Entregados']] as const)"
             :key="op[0]"
@@ -344,20 +344,20 @@ function abrirAlbaran(e: Encargo) {
     </div>
 
     <div class="tabla-wrap">
-      <p v-if="cargando" class="vacio">{{ tx('Cargando…') }}</p>
+      <p v-if="cargando" class="vacio">{{ traducir('Cargando…') }}</p>
       <table v-else>
         <thead>
           <tr>
-            <th>{{ tx('Código') }}</th>
-            <th>{{ tx('Fecha') }}</th>
-            <th class="num">{{ tx('Sobres') }}</th>
-            <th>{{ tx('Cliente') }}</th>
-            <th class="euros">{{ tx('Importe') }}</th>
-            <th class="euros">{{ tx('A cuenta') }}</th>
-            <th class="euros">{{ tx('Pendiente') }}</th>
-            <th>{{ tx('Trabajo') }}</th>
-            <th>{{ tx('Situación') }}</th>
-            <th class="col-acc">{{ tx('Acciones') }}</th>
+            <th>{{ traducir('Código') }}</th>
+            <th>{{ traducir('Fecha') }}</th>
+            <th class="num">{{ traducir('Sobres') }}</th>
+            <th>{{ traducir('Cliente') }}</th>
+            <th class="euros">{{ traducir('Importe') }}</th>
+            <th class="euros">{{ traducir('A cuenta') }}</th>
+            <th class="euros">{{ traducir('Pendiente') }}</th>
+            <th>{{ traducir('Trabajo') }}</th>
+            <th>{{ traducir('Situación') }}</th>
+            <th class="col-acc">{{ traducir('Acciones') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -384,7 +384,7 @@ function abrirAlbaran(e: Encargo) {
             </td>
             <td class="col-acc">
               <div class="acc">
-                <button type="button" class="btn btn-secundario" @click="abrirAlbaran(e)">{{ tx('Albarán') }}</button>
+                <button type="button" class="btn btn-secundario" @click="abrirAlbaran(e)">{{ traducir('Albarán') }}</button>
                 <button
                   v-if="e.tipo !== 'impresion' && e.estado !== 'entregado'"
                   type="button"
@@ -401,7 +401,7 @@ function abrirAlbaran(e: Encargo) {
                   :disabled="imprimiendo !== null"
                   @click="entregar(e)"
                 >
-                  {{ tx('Entregar') }}
+                  {{ traducir('Entregar') }}
                 </button>
                 <button
                   v-if="e.modalidad === 'envio' && e.estado === 'pendiente_entrega'"
@@ -409,13 +409,13 @@ function abrirAlbaran(e: Encargo) {
                   class="btn btn-secundario"
                   @click="imprimirTransporte(e)"
                 >
-                  {{ tx('Transporte') }}
+                  {{ traducir('Transporte') }}
                 </button>
               </div>
             </td>
           </tr>
           <tr v-if="!visibles.length">
-            <td colspan="10" class="vacio">{{ tx('No hay encargos que mostrar.') }}</td>
+            <td colspan="10" class="vacio">{{ traducir('No hay encargos que mostrar.') }}</td>
           </tr>
         </tbody>
       </table>

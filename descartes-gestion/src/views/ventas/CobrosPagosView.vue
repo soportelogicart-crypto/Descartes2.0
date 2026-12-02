@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { listarCobrosPagos } from '@/api/ventas'
 import type { CobroPago } from '@/types/ventas'
@@ -132,7 +132,7 @@ onMounted(async () => {
   <section class="cobros-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>{{ tx('Cobros y Pagos') }}</h2>
+        <h2>{{ traducir('Cobros y Pagos') }}</h2>
         <p class="hint">Clasificación según FormasPago.CobroPago (C = cobro, P = pago).</p>
       </div>
     </div>
@@ -141,33 +141,33 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel filtros-form" @submit.prevent="buscar">
           <div class="fila">
-            <span class="fila-label">{{ tx('Tipo') }}</span>
+            <span class="fila-label">{{ traducir('Tipo') }}</span>
             <select v-model="filtros.tipo" class="fila-control">
-              <option value="todos">{{ tx('Todos') }}</option>
-              <option value="cobro">{{ tx('Cobro') }}</option>
-              <option value="pago">{{ tx('Pago') }}</option>
+              <option value="todos">{{ traducir('Todos') }}</option>
+              <option value="cobro">{{ traducir('Cobro') }}</option>
+              <option value="pago">{{ traducir('Pago') }}</option>
             </select>
           </div>
           <div class="fila">
-            <span class="fila-label">{{ tx('Forma pago') }}</span>
+            <span class="fila-label">{{ traducir('Forma pago') }}</span>
             <select v-model="filtros.formaPago" class="fila-control" :disabled="loadingOpts">
-              <option value="">{{ tx('Todas') }}</option>
+              <option value="">{{ traducir('Todas') }}</option>
               <option v-for="f in formasPago" :key="f.value" :value="f.value">{{ f.label }}</option>
             </select>
           </div>
           <div class="fila">
-            <span class="fila-label">{{ tx('Puesto') }}</span>
+            <span class="fila-label">{{ traducir('Puesto') }}</span>
             <select v-model="filtros.puesto" class="fila-control" :disabled="loadingOpts">
-              <option value="">{{ tx('Todos') }}</option>
+              <option value="">{{ traducir('Todos') }}</option>
               <option v-for="p in puestos" :key="p.value" :value="p.value">{{ p.label }}</option>
             </select>
           </div>
           <div class="fila fechas">
-            <span class="fila-label">{{ tx('Desde') }}</span>
+            <span class="fila-label">{{ traducir('Desde') }}</span>
             <input v-model="filtros.fechaDesde" type="date" class="fila-control" />
           </div>
           <div class="fila fechas">
-            <span class="fila-label">{{ tx('Hasta') }}</span>
+            <span class="fila-label">{{ traducir('Hasta') }}</span>
             <input v-model="filtros.fechaHasta" type="date" class="fila-control" />
           </div>
           <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
@@ -179,20 +179,20 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="avisoLimite" class="hint aviso-limite">{{ avisoLimite }}</p>
-        <p v-if="loading && !hayResultados" class="hint">{{ tx('Cargando movimientos…') }}</p>
+        <p v-if="loading && !hayResultados" class="hint">{{ traducir('Cargando movimientos…') }}</p>
 
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th>{{ tx('Movimiento') }}</th>
-                <th>{{ tx('Forma pago') }}</th>
-                <th class="num">{{ tx('Importe') }}</th>
-                <th>{{ tx('Fecha') }}</th>
-                <th>{{ tx('Puesto') }}</th>
-                <th>{{ tx('Empresa') }}</th>
-                <th>{{ tx('Tipo doc.') }}</th>
-                <th class="num">{{ tx('Albarán') }}</th>
+                <th>{{ traducir('Movimiento') }}</th>
+                <th>{{ traducir('Forma pago') }}</th>
+                <th class="num">{{ traducir('Importe') }}</th>
+                <th>{{ traducir('Fecha') }}</th>
+                <th>{{ traducir('Puesto') }}</th>
+                <th>{{ traducir('Empresa') }}</th>
+                <th>{{ traducir('Tipo doc.') }}</th>
+                <th class="num">{{ traducir('Albarán') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -207,7 +207,7 @@ onMounted(async () => {
                 <td class="num">{{ m.albaran }}</td>
               </tr>
               <tr v-if="!loading && !items.length">
-                <td colspan="8">{{ tx('Sin movimientos') }}</td>
+                <td colspan="8">{{ traducir('Sin movimientos') }}</td>
               </tr>
             </tbody>
           </table>

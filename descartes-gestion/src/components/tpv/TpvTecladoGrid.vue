@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { imagenTeclado } from '@/composables/imagenesTeclado'
 import type { TpvBoton, TpvNivel, TpvZonaTeclado } from '@/types/tpv'
@@ -99,7 +99,7 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
 
 <template>
   <div class="teclado" :class="{ configurando }">
-    <p v-if="cargando && !nivel" class="teclado-msg">{{ tx('Cargando teclado…') }}</p>
+    <p v-if="cargando && !nivel" class="teclado-msg">{{ traducir('Cargando teclado…') }}</p>
     <div v-else class="teclado-cuerpo" :class="{ 'sin-grupos': !conGrupos }">
       <div v-if="conGrupos" class="col-grupos">
         <button

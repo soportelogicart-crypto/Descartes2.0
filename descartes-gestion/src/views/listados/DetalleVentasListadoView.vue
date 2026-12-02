@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '@/api/client'
 import ListadoInformeLayout from '@/components/listados/ListadoInformeLayout.vue'
@@ -247,26 +247,26 @@ onMounted(() => {
   >
     <template #filtros>
       <label>
-        <span>{{ tx('Desde') }}</span>
+        <span>{{ traducir('Desde') }}</span>
         <input v-model="form.fechaDesde" type="date" />
       </label>
       <label>
-        <span>{{ tx('Hasta') }}</span>
+        <span>{{ traducir('Hasta') }}</span>
         <input v-model="form.fechaHasta" type="date" />
       </label>
       <label>
-        <span>{{ tx('Tienda') }}</span>
+        <span>{{ traducir('Tienda') }}</span>
         <select v-model="form.tienda" :disabled="loadingOpts">
-          <option value="">{{ tx('Todas') }}</option>
+          <option value="">{{ traducir('Todas') }}</option>
           <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
       </label>
       <label>
-        <span>{{ tx('Ventas') }}</span>
+        <span>{{ traducir('Ventas') }}</span>
         <select v-model="form.tipoVenta">
-          <option value="todos">{{ tx('Todas (albaranes y tickets)') }}</option>
-          <option value="albaranes">{{ tx('Solo albaranes') }}</option>
-          <option value="tickets">{{ tx('Solo tickets') }}</option>
+          <option value="todos">{{ traducir('Todas (albaranes y tickets)') }}</option>
+          <option value="albaranes">{{ traducir('Solo albaranes') }}</option>
+          <option value="tickets">{{ traducir('Solo tickets') }}</option>
         </select>
       </label>
     </template>
@@ -280,8 +280,8 @@ onMounted(() => {
             <EntidadLookupField v-model="rangos[r.key].hasta" :entidad="r.entidad" titulo-modal="Buscar" />
           </template>
           <template v-else>
-            <input v-model="rangos[r.key].desde" :placeholder="tx('Desde')" />
-            <input v-model="rangos[r.key].hasta" :placeholder="tx('Hasta')" />
+            <input v-model="rangos[r.key].desde" :placeholder="traducir('Desde')" />
+            <input v-model="rangos[r.key].hasta" :placeholder="traducir('Hasta')" />
           </template>
         </div>
       </div>
@@ -296,14 +296,14 @@ onMounted(() => {
       <table class="grid">
         <thead>
           <tr>
-            <th>{{ tx('Fecha') }}</th>
-            <th>{{ tx('Documento') }}</th>
-            <th>{{ tx('Artículo') }}</th>
-            <th>{{ tx('Descripción') }}</th>
-            <th class="num">{{ tx('Precio') }}</th>
-            <th class="num">{{ tx('Unidades') }}</th>
-            <th class="num">{{ tx('Dto.') }}</th>
-            <th class="num">{{ tx('Importe') }}</th>
+            <th>{{ traducir('Fecha') }}</th>
+            <th>{{ traducir('Documento') }}</th>
+            <th>{{ traducir('Artículo') }}</th>
+            <th>{{ traducir('Descripción') }}</th>
+            <th class="num">{{ traducir('Precio') }}</th>
+            <th class="num">{{ traducir('Unidades') }}</th>
+            <th class="num">{{ traducir('Dto.') }}</th>
+            <th class="num">{{ traducir('Importe') }}</th>
           </tr>
         </thead>
         <template v-for="g in resultado!.grupos" :key="g.clienteCodigo">
@@ -322,7 +322,7 @@ onMounted(() => {
               <td class="num">{{ numCsv(l.importe) }}</td>
             </tr>
             <tr class="total-cliente">
-              <td colspan="5"><strong>{{ tx('Total cliente') }}</strong></td>
+              <td colspan="5"><strong>{{ traducir('Total cliente') }}</strong></td>
               <td class="num"><strong>{{ numCsv(g.totales.unidades) }}</strong></td>
               <td></td>
               <td class="num"><strong>{{ numCsv(g.totales.importe) }}</strong></td>
@@ -331,7 +331,7 @@ onMounted(() => {
         </template>
         <tfoot>
           <tr>
-            <td colspan="5"><strong>{{ tx('Total general') }}</strong></td>
+            <td colspan="5"><strong>{{ traducir('Total general') }}</strong></td>
             <td class="num"><strong>{{ numCsv(resultado!.totales.unidades) }}</strong></td>
             <td></td>
             <td class="num"><strong>{{ numCsv(resultado!.totales.importe) }}</strong></td>

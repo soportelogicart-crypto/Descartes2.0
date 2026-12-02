@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ABC_COMPRAS_LISTADOS } from '@/config/abc-compras-dimensiones'
@@ -35,7 +35,7 @@ function etiquetaCorta(titulo: string): string {
 <template>
   <section class="abc-hub">
     <header class="cabecera">
-      <h2>{{ tx('ABC de compras') }}</h2>
+      <h2>{{ traducir('ABC de compras') }}</h2>
       <p class="intro">Elija la dimensión de agrupación (menú ComprasAbc legacy).</p>
     </header>
     <ul class="opciones">

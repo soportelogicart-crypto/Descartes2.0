@@ -301,7 +301,7 @@ function tituloParaPestana(): string | undefined {
   return tituloInformeRuta() ?? (typeof route.meta.titulo === 'string' ? route.meta.titulo : undefined)
 }
 
-function tx(clave: string, fallback: string): string {
+function tituloMenu(clave: string, fallback: string): string {
   const k = `menu.${clave}`
   const v = t(k)
   return v === k ? fallback : v
@@ -551,11 +551,11 @@ async function salirDelTpv() {
           }"
           :disabled="!seccion.habilitado"
           :data-ayuda="seccion.id"
-          :title="seccion.habilitado ? tx(seccion.id, seccion.titulo) : `${tx(seccion.id, seccion.titulo)} — ${t('menu.sinPermiso')}`"
+          :title="seccion.habilitado ? tituloMenu(seccion.id, seccion.titulo) : `${tituloMenu(seccion.id, seccion.titulo)} — ${t('menu.sinPermiso')}`"
           @click="seccion.habilitado && toggleSeccion(seccion.id)"
         >
           <ToolIcon :name="seccion.icono" class="brand-icono" />
-          <span v-if="mostrarTexto">{{ tx(seccion.id, seccion.titulo) }}</span>
+          <span v-if="mostrarTexto">{{ tituloMenu(seccion.id, seccion.titulo) }}</span>
           <span v-if="mostrarTexto && seccion.id !== 'novedades'" class="chevron">
             {{ seccionesAbiertas[seccion.id] ? '▾' : '▸' }}
           </span>
@@ -571,10 +571,10 @@ async function salirDelTpv() {
               :data-ayuda="item.slug"
               @click="cerrarMenu"
             >
-              {{ tx(item.slug, item.titulo) }}
+              {{ tituloMenu(item.slug, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link disabled" :data-ayuda="item.slug" :title="t('menu.sinPermiso')">{{
-              tx(item.slug, item.titulo)
+              tituloMenu(item.slug, item.titulo)
             }}</span>
           </template>
 
@@ -598,10 +598,10 @@ async function salirDelTpv() {
                   :data-ayuda="item.slug"
                   @click="cerrarMenu"
                 >
-                  {{ tx(item.slug, item.titulo) }}
+                  {{ tituloMenu(item.slug, item.titulo) }}
                 </RouterLink>
                 <span v-else class="nav-link nav-child disabled" :data-ayuda="item.slug" :title="t('menu.sinPermiso')">{{
-                  tx(item.slug, item.titulo)
+                  tituloMenu(item.slug, item.titulo)
                 }}</span>
               </template>
             </div>
@@ -627,10 +627,10 @@ async function salirDelTpv() {
                   :data-ayuda="item.slug"
                   @click="cerrarMenu"
                 >
-                  {{ tx(item.slug, item.titulo) }}
+                  {{ tituloMenu(item.slug, item.titulo) }}
                 </RouterLink>
                 <span v-else class="nav-link nav-child disabled" :data-ayuda="item.slug" :title="t('menu.sinPermiso')">{{
-                  tx(item.slug, item.titulo)
+                  tituloMenu(item.slug, item.titulo)
                 }}</span>
               </template>
             </div>
@@ -656,10 +656,10 @@ async function salirDelTpv() {
                   :data-ayuda="item.slug"
                   @click="cerrarMenu"
                 >
-                  {{ tx(item.slug, item.titulo) }}
+                  {{ tituloMenu(item.slug, item.titulo) }}
                 </RouterLink>
                 <span v-else class="nav-link nav-child disabled" :data-ayuda="item.slug" :title="t('menu.sinPermiso')">{{
-                  tx(item.slug, item.titulo)
+                  tituloMenu(item.slug, item.titulo)
                 }}</span>
               </template>
             </div>
@@ -685,10 +685,10 @@ async function salirDelTpv() {
                   :data-ayuda="item.slug"
                   @click="cerrarMenu"
                 >
-                  {{ tx(item.slug, item.titulo) }}
+                  {{ tituloMenu(item.slug, item.titulo) }}
                 </RouterLink>
                 <span v-else class="nav-link nav-child disabled" :data-ayuda="item.slug" :title="t('menu.sinPermiso')">{{
-                  tx(item.slug, item.titulo)
+                  tituloMenu(item.slug, item.titulo)
                 }}</span>
               </template>
             </div>
@@ -709,10 +709,10 @@ async function salirDelTpv() {
               :data-ayuda="item.id"
               @click="cerrarMenu"
             >
-              {{ tx(item.id, item.titulo) }}
+              {{ tituloMenu(item.id, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
-              tx(item.id, item.titulo)
+              tituloMenu(item.id, item.titulo)
             }}</span>
           </template>
         </nav>
@@ -731,10 +731,10 @@ async function salirDelTpv() {
               :data-ayuda="item.id"
               @click="cerrarMenu"
             >
-              {{ tx(item.id, item.titulo) }}
+              {{ tituloMenu(item.id, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
-              tx(item.id, item.titulo)
+              tituloMenu(item.id, item.titulo)
             }}</span>
           </template>
         </nav>
@@ -750,10 +750,10 @@ async function salirDelTpv() {
               :data-ayuda="item.id"
               @click="cerrarMenu"
             >
-              {{ tx(item.id, item.titulo) }}
+              {{ tituloMenu(item.id, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
-              tx(item.id, item.titulo)
+              tituloMenu(item.id, item.titulo)
             }}</span>
           </template>
         </nav>
@@ -769,10 +769,10 @@ async function salirDelTpv() {
               :data-ayuda="item.id"
               @click="cerrarMenu"
             >
-              {{ tx(item.id, item.titulo) }}
+              {{ tituloMenu(item.id, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
-              tx(item.id, item.titulo)
+              tituloMenu(item.id, item.titulo)
             }}</span>
           </template>
         </nav>
@@ -814,7 +814,7 @@ async function salirDelTpv() {
             :class="{ active: route.path === '/restaurante' || route.path.startsWith('/restaurante/mesa') }"
             @click="cerrarMenu"
           >
-            {{ tx('restaurante-mesas', 'Mesas') }}
+            {{ tituloMenu('restaurante-mesas', 'Mesas') }}
           </RouterLink>
           <RouterLink
             v-if="puede('restaurante', 'editar')"
@@ -824,14 +824,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/restaurante/configuracion') }"
             @click="cerrarMenu"
           >
-            {{ tx('restaurante-salas', 'Salas y mesas') }}
+            {{ tituloMenu('restaurante-salas', 'Salas y mesas') }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="restaurante-salas"
             :title="t('menu.sinPermiso')"
-            >{{ tx('restaurante-salas', 'Salas y mesas') }}</span
+            >{{ tituloMenu('restaurante-salas', 'Salas y mesas') }}</span
           >
         </nav>
 
@@ -850,10 +850,10 @@ async function salirDelTpv() {
               :data-ayuda="item.id"
               @click="cerrarMenu"
             >
-              {{ tx(item.id, item.titulo) }}
+              {{ tituloMenu(item.id, item.titulo) }}
             </RouterLink>
             <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
-              tx(item.id, item.titulo)
+              tituloMenu(item.id, item.titulo)
             }}</span>
           </template>
         </nav>
@@ -885,14 +885,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/catalogo-excel') }"
             @click="cerrarMenu"
           >
-            {{ tx('utilidades-catalogo-excel', 'Catálogo en Excel') }}
+            {{ tituloMenu('utilidades-catalogo-excel', 'Catálogo en Excel') }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-catalogo-excel"
             :title="t('menu.sinPermiso')"
-            >{{ tx('utilidades-catalogo-excel', 'Catálogo en Excel') }}</span
+            >{{ tituloMenu('utilidades-catalogo-excel', 'Catálogo en Excel') }}</span
           >
           <RouterLink
             v-if="puede('tpv', 'ver')"
@@ -902,14 +902,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/teclado-excel') }"
             @click="cerrarMenu"
           >
-            {{ tx('utilidades-teclado-excel', 'Teclado en Excel') }}
+            {{ tituloMenu('utilidades-teclado-excel', 'Teclado en Excel') }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-teclado-excel"
             :title="t('menu.sinPermiso')"
-            >            {{ tx('utilidades-teclado-excel', 'Teclado en Excel') }}</span
+            >            {{ tituloMenu('utilidades-teclado-excel', 'Teclado en Excel') }}</span
           >
           <RouterLink
             v-if="puede('ventas', 'ver')"
@@ -919,21 +919,21 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/factusol') }"
             @click="cerrarMenu"
           >
-            {{ tx('utilidades-factusol', 'Ventas para Factusol') }}
+            {{ tituloMenu('utilidades-factusol', 'Ventas para Factusol') }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-factusol"
             :title="t('menu.sinPermiso')"
-            >{{ tx('utilidades-factusol', 'Ventas para Factusol') }}</span
+            >{{ tituloMenu('utilidades-factusol', 'Ventas para Factusol') }}</span
           >
         </nav>
 
         <!-- Resto de secciones: placeholder hasta completar -->
         <nav v-else v-show="seccionesAbiertas[seccion.id]" class="nav-placeholder">
           <RouterLink :to="seccion.ruta" class="nav-link nav-child" :data-ayuda="seccion.id" @click="cerrarMenu">
-            {{ t('menu.enConstruccion', { nombre: tx(seccion.id, seccion.titulo) }) }}
+            {{ t('menu.enConstruccion', { nombre: tituloMenu(seccion.id, seccion.titulo) }) }}
           </RouterLink>
         </nav>
       </div>

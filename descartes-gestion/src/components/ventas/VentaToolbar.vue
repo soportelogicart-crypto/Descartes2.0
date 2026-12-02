@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { withDefaults } from 'vue'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
@@ -88,21 +88,21 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEliminar || !hayDocumento || bloqueado || esTicketCerrado || modoEdicion"
-        :title="tx('Borrar documento')"
+        :title="traducir('Borrar documento')"
         @click="$emit('borrar')"
       >
         <ToolIcon name="borrar" />
-        <span>{{ tx('Borrar') }}</span>
+        <span>{{ traducir('Borrar') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || puedeBuscar === false"
-        :title="tx('Volver al grid de albaranes periódicos')"
+        :title="traducir('Volver al grid de albaranes periódicos')"
         @click="$emit('buscar')"
       >
         <ToolIcon name="buscar" />
-        <span>{{ tx('Volver') }}</span>
+        <span>{{ traducir('Volver') }}</span>
       </button>
     </div>
 
@@ -111,21 +111,21 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || puedeImprimir === false"
-        :title="tx('Imprimir plantilla')"
+        :title="traducir('Imprimir plantilla')"
         @click="$emit('imprimir')"
       >
         <ToolIcon name="listado" />
-        <span>{{ tx('Imprimir') }}</span>
+        <span>{{ traducir('Imprimir') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion || !hayDocumento || bloqueado"
-        :title="tx('Modificar plantilla')"
+        :title="traducir('Modificar plantilla')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>{{ tx('Modificar') }}</span>
+        <span>{{ traducir('Modificar') }}</span>
       </button>
     </div>
 
@@ -138,7 +138,7 @@ defineEmits<{
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ tx('Guardar') }}</span>
+        <span>{{ traducir('Guardar') }}</span>
       </button>
       <button
         v-if="modoEdicion"
@@ -147,13 +147,13 @@ defineEmits<{
         :disabled="loading"
         @click="$emit('cancelar')"
       >
-        {{ tx('Cancelar') }}
+        {{ traducir('Cancelar') }}
       </button>
     </div>
   </div>
 
   <div v-else-if="modoAlta" class="toolbar toolbar-alta">
-    <strong>{{ tx('Nueva venta') }}</strong>
+    <strong>{{ traducir('Nueva venta') }}</strong>
     <div class="toolbar-group">
       <button
         type="button"
@@ -167,16 +167,16 @@ defineEmits<{
         @click="$emit('finalizar')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ tx('Guardar y finalizar') }}</span>
+        <span>{{ traducir('Guardar y finalizar') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Descartar la venta sin grabar')"
+        :title="traducir('Descartar la venta sin grabar')"
         @click="$emit('cancelar')"
       >
-        {{ tx('Cancelar') }}
+        {{ traducir('Cancelar') }}
       </button>
     </div>
   </div>
@@ -187,32 +187,32 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || puedeCrear === false"
-        :title="tx('Nuevo')"
+        :title="traducir('Nuevo')"
         @click="$emit('nuevo')"
       >
         <ToolIcon name="nuevo" />
-        <span>{{ tx('Nuevo') }}</span>
+        <span>{{ traducir('Nuevo') }}</span>
       </button>
       <button
         v-if="mostrarModificar"
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion || !hayDocumento || bloqueado"
-        :title="tx('Modificar')"
+        :title="traducir('Modificar')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>{{ tx('Modificar') }}</span>
+        <span>{{ traducir('Modificar') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEliminar || !hayDocumento || bloqueado || esTicketCerrado || modoEdicion"
-        :title="tx('Borrar')"
+        :title="traducir('Borrar')"
         @click="$emit('borrar')"
       >
         <ToolIcon name="borrar" />
-        <span>{{ tx('Borrar') }}</span>
+        <span>{{ traducir('Borrar') }}</span>
       </button>
       <button
         type="button"
@@ -229,11 +229,11 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || puedeCrear === false"
-        :title="tx('Copiar cabecera y líneas a un albarán nuevo (puede cambiar el cliente)')"
+        :title="traducir('Copiar cabecera y líneas a un albarán nuevo (puede cambiar el cliente)')"
         @click="$emit('otraVenta')"
       >
         <ToolIcon name="nuevo" />
-        <span>{{ tx('Otra venta') }}</span>
+        <span>{{ traducir('Otra venta') }}</span>
       </button>
     </div>
 
@@ -305,22 +305,22 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading"
-        :title="tx('Revertir entradas de stock y permitir modificar (legacy Recuperar)')"
+        :title="traducir('Revertir entradas de stock y permitir modificar (legacy Recuperar)')"
         @click="$emit('recuperar')"
       >
         <ToolIcon name="modificar" />
-        <span>{{ tx('Recuperar') }}</span>
+        <span>{{ traducir('Recuperar') }}</span>
       </button>
       <button
         v-if="puedeActualizarStock"
         type="button"
         class="tool-btn tool-btn-stock"
         :disabled="loading"
-        :title="tx('Aplicar entradas de stock y marcar ACTUALIZADO')"
+        :title="traducir('Aplicar entradas de stock y marcar ACTUALIZADO')"
         @click="$emit('actualizarStock')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ tx('Actualizar') }}</span>
+        <span>{{ traducir('Actualizar') }}</span>
       </button>
     </div>
 
@@ -330,11 +330,11 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || puedeImprimir === false"
-        :title="tx('Imprimir ticket o albarán / factura / presupuesto')"
+        :title="traducir('Imprimir ticket o albarán / factura / presupuesto')"
         @click="$emit('imprimir')"
       >
         <ToolIcon name="listado" />
-        <span>{{ tx('Imprimir') }}</span>
+        <span>{{ traducir('Imprimir') }}</span>
       </button>
       <button
         v-if="mostrarFinalizar"
@@ -359,11 +359,11 @@ defineEmits<{
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeAbonar"
-        :title="tx('Abono parcial por líneas (albarán cerrado, ticket o factura de contado)')"
+        :title="traducir('Abono parcial por líneas (albarán cerrado, ticket o factura de contado)')"
         @click="$emit('abonar')"
       >
         <ToolIcon name="aviso" />
-        <span>{{ tx('Abono') }}</span>
+        <span>{{ traducir('Abono') }}</span>
       </button>
     </div>
 
@@ -376,10 +376,10 @@ defineEmits<{
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ tx('Guardar') }}</span>
+        <span>{{ traducir('Guardar') }}</span>
       </button>
       <button v-if="modoEdicion" type="button" class="tool-btn" :disabled="loading" @click="$emit('cancelar')">
-        {{ tx('Cancelar') }}
+        {{ traducir('Cancelar') }}
       </button>
     </div>
   </div>

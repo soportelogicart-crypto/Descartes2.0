@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -360,7 +360,7 @@ onActivated(() => {
       <div>
         <h2>{{ soloPendientesStock ? 'Pendientes de actualizar stock' : 'Albaranes de compra' }}</h2>
         <p class="hint">
-          {{ tx('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
+          {{ traducir('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
           —
           <template v-if="soloPendientesStock">
             Albaranes sin stock aplicado. El botón Actualizar lo aplica; el número abre la ficha.
@@ -372,29 +372,29 @@ onActivated(() => {
         </p>
       </div>
       <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">
-        {{ tx('Nuevo albarán') }}
+        {{ traducir('Nuevo albarán') }}
       </button>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>{{ tx('Búsqueda') }}</h3>
+        <h3>{{ traducir('Búsqueda') }}</h3>
 
         <label class="filtro-tienda">
-          {{ tx('Tienda') }}
-          <select v-model="filtros.empresa" :title="tx('Tienda')">
-            <option value="">{{ tx('Todas') }}</option>
+          {{ traducir('Tienda') }}
+          <select v-model="filtros.empresa" :title="traducir('Tienda')">
+            <option value="">{{ traducir('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
 
         <div class="fechas-row">
           <label>
-            {{ tx('Desde') }}
+            {{ traducir('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            {{ tx('Hasta') }}
+            {{ traducir('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -402,25 +402,25 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.proveedor"
           label="Proveedor"
-          :placeholder="tx('Código / nombre')"
+          :placeholder="traducir('Código / nombre')"
           @buscar="buscarOpen = true"
         />
 
         <label>
-          {{ tx('Almacén') }}
-          <select v-model="filtros.almacen" :title="tx('Almacén')">
-            <option value="">{{ tx('Todos') }}</option>
+          {{ traducir('Almacén') }}
+          <select v-model="filtros.almacen" :title="traducir('Almacén')">
+            <option value="">{{ traducir('Todos') }}</option>
             <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
           </select>
         </label>
 
         <label>
-          {{ tx('Albarán') }}
+          {{ traducir('Albarán') }}
           <input v-model="filtros.albaran" type="text" inputmode="numeric" placeholder="Nº" />
         </label>
 
         <label>
-          {{ tx('Su albarán') }}
+          {{ traducir('Su albarán') }}
           <input v-model="filtros.suAlbaran" type="text" placeholder="Nº proveedor" />
         </label>
 
@@ -524,7 +524,7 @@ onActivated(() => {
             class="btn-limpiar"
             @click="limpiarFiltrosColumna"
           >
-            {{ tx('Limpiar filtros') }}
+            {{ traducir('Limpiar filtros') }}
           </button>
         </div>
       </div>

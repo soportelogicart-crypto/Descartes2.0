@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { listarAlbaranesPendientesFacturar, obtenerAlbaranPendiente } from '@/api/facturacion'
 import { api } from '@/api/client'
@@ -413,7 +413,7 @@ onMounted(async () => {
   <section class="page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>{{ tx('Albaranes pendientes de facturar') }}</h2>
+        <h2>{{ traducir('Albaranes pendientes de facturar') }}</h2>
         <p class="hint">
           Informe de crédito pendiente (solo consulta). Pulse una línea para ver el albarán.
         </p>
@@ -432,14 +432,14 @@ onMounted(async () => {
       <aside class="sidebar">
       <form class="panel" @submit.prevent="buscar">
         <fieldset class="intervalos">
-          <legend>{{ tx('Intervalos') }}</legend>
+          <legend>{{ traducir('Intervalos') }}</legend>
           <div class="rango-head">
             <span></span>
-            <span>{{ tx('Desde') }}</span>
-            <span>{{ tx('Hasta') }}</span>
+            <span>{{ traducir('Desde') }}</span>
+            <span>{{ traducir('Hasta') }}</span>
           </div>
           <div class="rango-row">
-            <span class="rango-label">{{ tx('Tienda') }}</span>
+            <span class="rango-label">{{ traducir('Tienda') }}</span>
             <select v-model="form.empresaDesde" :disabled="loadingOpts">
               <option value="">—</option>
               <option v-for="t in tiendas" :key="`d-${t.value}`" :value="t.value">{{ t.value }}</option>
@@ -450,18 +450,18 @@ onMounted(async () => {
             </select>
           </div>
           <div class="rango-row">
-            <span class="rango-label">{{ tx('Fecha') }}</span>
+            <span class="rango-label">{{ traducir('Fecha') }}</span>
             <input v-model="form.fechaDesde" type="date" />
             <input v-model="form.fechaHasta" type="date" />
           </div>
           <div class="rango-row">
-            <span class="rango-label">{{ tx('Cliente') }}</span>
+            <span class="rango-label">{{ traducir('Cliente') }}</span>
             <div class="con-lupa">
               <input v-model="form.clienteDesde" maxlength="12" />
               <button
                 type="button"
                 class="btn-lupa"
-                :title="tx('Buscar cliente desde')"
+                :title="traducir('Buscar cliente desde')"
                 @click="abrirBuscarCliente('desde')"
               >
                 <ToolIcon name="buscar" />
@@ -472,7 +472,7 @@ onMounted(async () => {
               <button
                 type="button"
                 class="btn-lupa"
-                :title="tx('Buscar cliente hasta')"
+                :title="traducir('Buscar cliente hasta')"
                 @click="abrirBuscarCliente('hasta')"
               >
                 <ToolIcon name="buscar" />
@@ -480,7 +480,7 @@ onMounted(async () => {
             </div>
           </div>
           <div class="rango-row">
-            <span class="rango-label">{{ tx('Albarán') }}</span>
+            <span class="rango-label">{{ traducir('Albarán') }}</span>
             <DecimalInput
               :model-value="form.albaranDesde === '' || form.albaranDesde == null ? null : Number(form.albaranDesde)"
               :empty-as-null="true"
@@ -497,24 +497,24 @@ onMounted(async () => {
         </fieldset>
 
         <fieldset class="opciones">
-          <legend>{{ tx('Opciones') }}</legend>
+          <legend>{{ traducir('Opciones') }}</legend>
           <label>
-            <span>{{ tx('Prefactura') }}</span>
+            <span>{{ traducir('Prefactura') }}</span>
             <select v-model="form.seleccion">
-              <option value="todos">{{ tx('Todos') }}</option>
-              <option value="con_prefactura">{{ tx('Con Prefactura') }}</option>
-              <option value="sin_prefactura">{{ tx('Sin Prefactura') }}</option>
+              <option value="todos">{{ traducir('Todos') }}</option>
+              <option value="con_prefactura">{{ traducir('Con Prefactura') }}</option>
+              <option value="sin_prefactura">{{ traducir('Sin Prefactura') }}</option>
             </select>
           </label>
         </fieldset>
 
         <div class="resumen">
           <div>
-            <span>{{ tx('Listadas') }}</span>
+            <span>{{ traducir('Listadas') }}</span>
             <strong>{{ itemsFiltrados.length }}</strong>
           </div>
           <div>
-            <span>{{ tx('Total') }}</span>
+            <span>{{ traducir('Total') }}</span>
             <strong>{{ items.length }}</strong>
           </div>
         </div>
@@ -524,7 +524,7 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">{{ tx('Cargando…') }}</p>
+        <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
         <div v-if="items.length" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
           <table>
             <thead>
@@ -556,7 +556,7 @@ onMounted(async () => {
                 v-for="r in visibles"
                 :key="`${r.empresa}|${r.tipo}|${r.albaran}`"
                 class="fila"
-                :title="tx('Ver albarán')"
+                :title="traducir('Ver albarán')"
                 @click="abrirDetalle(r)"
               >
                 <td>{{ r.fecha }}</td>
@@ -569,7 +569,7 @@ onMounted(async () => {
                 <td>{{ r.prefactura ? 'Sí' : '' }}</td>
               </tr>
               <tr v-if="!itemsFiltrados.length">
-                <td :colspan="COLUMNAS.length" class="empty">{{ tx('Ningún albarán con esos filtros') }}</td>
+                <td :colspan="COLUMNAS.length" class="empty">{{ traducir('Ningún albarán con esos filtros') }}</td>
               </tr>
             </tbody>
           </table>
@@ -579,14 +579,14 @@ onMounted(async () => {
         </p>
         <div v-if="hayFiltroColumna" class="pie-grid">
           <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
-          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ tx('Limpiar filtros') }}</button>
+          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </div>
     </div>
 
     <Teleport to="body">
       <div v-if="detalleOpen" class="alb-overlay" @click.self="cerrarDetalle">
-        <div class="alb-modal" role="dialog" aria-modal="true" :aria-label="tx('Albarán')">
+        <div class="alb-modal" role="dialog" aria-modal="true" :aria-label="traducir('Albarán')">
           <header class="alb-head">
             <h3>
               Albarán {{ detalleRef?.tipo }}/{{ detalleRef?.albaran }}
@@ -601,41 +601,41 @@ onMounted(async () => {
               >
                 {{ imprimiendo ? 'Preparando…' : 'Ver / imprimir' }}
               </button>
-              <button type="button" class="btn" @click="cerrarDetalle">{{ tx('Cerrar') }}</button>
+              <button type="button" class="btn" @click="cerrarDetalle">{{ traducir('Cerrar') }}</button>
             </div>
           </header>
 
           <div class="alb-body">
             <p v-if="detalleError" class="error">{{ detalleError }}</p>
-            <p v-if="detalleLoading" class="empty">{{ tx('Cargando albarán…') }}</p>
+            <p v-if="detalleLoading" class="empty">{{ traducir('Cargando albarán…') }}</p>
 
             <template v-if="detalle">
               <dl class="alb-datos">
-                <div><dt>{{ tx('Fecha') }}</dt><dd>{{ detalle.fecha }}</dd></div>
-                <div><dt>{{ tx('Cliente') }}</dt><dd>{{ detalle.cliente }}</dd></div>
-                <div class="ancho"><dt>{{ tx('Razón social') }}</dt><dd>{{ detalle.razonSocial }}</dd></div>
-                <div><dt>{{ tx('NIF') }}</dt><dd>{{ detalle.nif }}</dd></div>
-                <div><dt>{{ tx('Puesto') }}</dt><dd>{{ detalle.puesto }}</dd></div>
-                <div><dt>{{ tx('Vendedor') }}</dt><dd>{{ detalle.vendedor }}</dd></div>
-                <div><dt>{{ tx('Estado') }}</dt><dd>{{ detalle.estado }}</dd></div>
-                <div class="ancho"><dt>{{ tx('Dirección envío') }}</dt><dd>{{ detalle.direccionEnvio }}</dd></div>
+                <div><dt>{{ traducir('Fecha') }}</dt><dd>{{ detalle.fecha }}</dd></div>
+                <div><dt>{{ traducir('Cliente') }}</dt><dd>{{ detalle.cliente }}</dd></div>
+                <div class="ancho"><dt>{{ traducir('Razón social') }}</dt><dd>{{ detalle.razonSocial }}</dd></div>
+                <div><dt>{{ traducir('NIF') }}</dt><dd>{{ detalle.nif }}</dd></div>
+                <div><dt>{{ traducir('Puesto') }}</dt><dd>{{ detalle.puesto }}</dd></div>
+                <div><dt>{{ traducir('Vendedor') }}</dt><dd>{{ detalle.vendedor }}</dd></div>
+                <div><dt>{{ traducir('Estado') }}</dt><dd>{{ detalle.estado }}</dd></div>
+                <div class="ancho"><dt>{{ traducir('Dirección envío') }}</dt><dd>{{ detalle.direccionEnvio }}</dd></div>
                 <div>
-                  <dt>{{ tx('Población') }}</dt>
+                  <dt>{{ traducir('Población') }}</dt>
                   <dd>{{ detalle.codigoPostalEnvio }} {{ detalle.poblacionEnvio }}</dd>
                 </div>
-                <div><dt>{{ tx('Prefactura') }}</dt><dd>{{ detalleRef?.prefactura ? 'Sí' : 'No' }}</dd></div>
+                <div><dt>{{ traducir('Prefactura') }}</dt><dd>{{ detalleRef?.prefactura ? 'Sí' : 'No' }}</dd></div>
               </dl>
 
               <div class="alb-lineas">
                 <table>
                   <thead>
                     <tr>
-                      <th>{{ tx('Artículo') }}</th>
-                      <th>{{ tx('Descripción') }}</th>
-                      <th class="num">{{ tx('Cantidad') }}</th>
-                      <th class="num">{{ tx('Precio') }}</th>
-                      <th class="num">{{ tx('% Dto') }}</th>
-                      <th class="num">{{ tx('Importe') }}</th>
+                      <th>{{ traducir('Artículo') }}</th>
+                      <th>{{ traducir('Descripción') }}</th>
+                      <th class="num">{{ traducir('Cantidad') }}</th>
+                      <th class="num">{{ traducir('Precio') }}</th>
+                      <th class="num">{{ traducir('% Dto') }}</th>
+                      <th class="num">{{ traducir('Importe') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -648,7 +648,7 @@ onMounted(async () => {
                       <td class="num">{{ num(l.importe) }}</td>
                     </tr>
                     <tr v-if="!detalle.lineas.length">
-                      <td colspan="6" class="empty">{{ tx('El albarán no tiene líneas.') }}</td>
+                      <td colspan="6" class="empty">{{ traducir('El albarán no tiene líneas.') }}</td>
                     </tr>
                   </tbody>
                 </table>

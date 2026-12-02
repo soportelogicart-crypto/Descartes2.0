@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -306,37 +306,37 @@ onActivated(() => {
   <section class="compras-pedidos-view">
     <div class="head">
       <div>
-        <h2>{{ tx('Pedidos a proveedor') }}</h2>
+        <h2>{{ traducir('Pedidos a proveedor') }}</h2>
         <p class="hint">
-          {{ tx('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
+          {{ traducir('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
           — Escriba bajo cada columna para filtrar. Pedido y Proveedor buscan en toda la base de
           datos; el resto filtra lo ya cargado.
         </p>
       </div>
       <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">
-        {{ tx('Nuevo pedido') }}
+        {{ traducir('Nuevo pedido') }}
       </button>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>{{ tx('Búsqueda') }}</h3>
+        <h3>{{ traducir('Búsqueda') }}</h3>
 
         <label class="filtro-tienda">
-          {{ tx('Tienda') }}
-          <select v-model="filtros.empresa" :title="tx('Tienda')">
-            <option value="">{{ tx('Todas') }}</option>
+          {{ traducir('Tienda') }}
+          <select v-model="filtros.empresa" :title="traducir('Tienda')">
+            <option value="">{{ traducir('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
 
         <div class="fechas-row">
           <label>
-            {{ tx('Desde') }}
+            {{ traducir('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            {{ tx('Hasta') }}
+            {{ traducir('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -344,30 +344,30 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.proveedor"
           label="Proveedor"
-          :placeholder="tx('Código / nombre')"
+          :placeholder="traducir('Código / nombre')"
           @buscar="buscarOpen = true"
         />
 
         <label>
-          {{ tx('Almacén') }}
-          <select v-model="filtros.almacen" :title="tx('Almacén')">
-            <option value="">{{ tx('Todos') }}</option>
+          {{ traducir('Almacén') }}
+          <select v-model="filtros.almacen" :title="traducir('Almacén')">
+            <option value="">{{ traducir('Todos') }}</option>
             <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
           </select>
         </label>
 
         <label>
-          {{ tx('Pedido') }}
+          {{ traducir('Pedido') }}
           <input v-model="filtros.pedido" type="text" inputmode="numeric" placeholder="Nº" />
         </label>
 
         <label>
-          {{ tx('Situación') }}
-          <select v-model="filtros.situacion" :title="tx('Situación')">
-            <option value="">{{ tx('Todas') }}</option>
-            <option value="0">{{ tx('Pendiente') }}</option>
-            <option value="1">{{ tx('Parcial') }}</option>
-            <option value="2">{{ tx('Servido') }}</option>
+          {{ traducir('Situación') }}
+          <select v-model="filtros.situacion" :title="traducir('Situación')">
+            <option value="">{{ traducir('Todas') }}</option>
+            <option value="0">{{ traducir('Pendiente') }}</option>
+            <option value="1">{{ traducir('Parcial') }}</option>
+            <option value="2">{{ traducir('Servido') }}</option>
           </select>
         </label>
 
@@ -459,7 +459,7 @@ onActivated(() => {
             class="btn-limpiar"
             @click="limpiarFiltrosColumna"
           >
-            {{ tx('Limpiar filtros') }}
+            {{ traducir('Limpiar filtros') }}
           </button>
         </div>
       </div>

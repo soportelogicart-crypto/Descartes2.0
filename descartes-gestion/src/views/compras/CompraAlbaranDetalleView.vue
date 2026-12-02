@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { routeNavigationFrom, albaranCompraFocusLineas } from '@/router'
@@ -2265,59 +2265,59 @@ watch(
     />
 
     <ol v-if="esNuevo" class="pasos-alta" aria-label="Pasos alta albarán">
-      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ tx('1. Tienda') }}</li>
-      <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">{{ tx('2. Proveedor') }}</li>
-      <li :class="{ activo: pasoAlta === 'listo' }">{{ tx('3. Líneas') }}</li>
+      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ traducir('1. Tienda') }}</li>
+      <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">{{ traducir('2. Proveedor') }}</li>
+      <li :class="{ activo: pasoAlta === 'listo' }">{{ traducir('3. Líneas') }}</li>
     </ol>
     <ol v-else-if="modoEdicion && ficha" class="pasos-alta" aria-label="Pasos albarán">
-      <li class="hecho">{{ tx('1. Tienda') }}</li>
-      <li class="hecho">{{ tx('2. Proveedor') }}</li>
-      <li class="activo">{{ tx('3. Líneas · Guardar') }}</li>
+      <li class="hecho">{{ traducir('1. Tienda') }}</li>
+      <li class="hecho">{{ traducir('2. Proveedor') }}</li>
+      <li class="activo">{{ traducir('3. Líneas · Guardar') }}</li>
     </ol>
 
     <p v-if="avisoConsulta" class="banner-doc">{{ avisoConsulta }}</p>
     <div v-if="esNuevo && pasoAlta === 'tienda'" class="paso-accion">
-      <span>Confirme la <strong>{{ tx('tienda') }}</strong> para comenzar.</span>
+      <span>Confirme la <strong>{{ traducir('tienda') }}</strong> para comenzar.</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="onIntroCabecera">
-        {{ tx('Continuar') }}
+        {{ traducir('Continuar') }}
       </button>
     </div>
     <div v-else-if="esNuevo && pasoAlta === 'proveedor'" class="paso-accion">
       <span>¿De qué proveedor es el albarán?</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="abrirBuscarProveedor">
-        {{ tx('Buscar proveedor') }}
+        {{ traducir('Buscar proveedor') }}
       </button>
     </div>
     <p v-else-if="esNuevo && pasoAlta === 'listo'" class="hint-paso">
       Intro avanza por proyecto, observaciones y Más datos. <strong>F3</strong> salta a las líneas.
-      El número de albarán se asigna al pulsar <strong>{{ tx('Guardar') }}</strong>.
+      El número de albarán se asigna al pulsar <strong>{{ traducir('Guardar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && !esNuevo" class="ok">
-      Editando. <strong>{{ tx('Guardar') }}</strong> actualiza la cabecera. Las líneas se graban al pulsar
-      <strong>{{ tx('Intro') }}</strong>.
+      Editando. <strong>{{ traducir('Guardar') }}</strong> actualiza la cabecera. Las líneas se graban al pulsar
+      <strong>{{ traducir('Intro') }}</strong>.
     </p>
     <p v-else-if="!esNuevo && !modoEdicion && ficha && !ficha.actualizado && !ficha.trasCtb" class="ok">
-      Albarán listo. Puede <strong>{{ tx('Actualizar') }}</strong> stock o <strong>{{ tx('Imprimir') }}</strong>.
+      Albarán listo. Puede <strong>{{ traducir('Actualizar') }}</strong> stock o <strong>{{ traducir('Imprimir') }}</strong>.
     </p>
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje" class="ok">{{ mensaje }}</p>
-    <p v-if="loading && !ficha && !esNuevo" class="msg">{{ tx('Cargando...') }}</p>
+    <p v-if="loading && !ficha && !esNuevo" class="msg">{{ traducir('Cargando...') }}</p>
 
     <template v-if="ficha || esNuevo">
       <div class="ficha-compra-body">
       <div class="tab-form">
         <div class="doc-row">
           <section class="section grow">
-            <h3>{{ tx('Documento') }}</h3>
+            <h3>{{ traducir('Documento') }}</h3>
             <div class="fields cols-6">
               <label class="field field-tienda">
-                <span class="label">{{ tx('Tienda') }}</span>
+                <span class="label">{{ traducir('Tienda') }}</span>
                 <select
                   v-if="esNuevo && camposEditables"
                   ref="tiendaSelectRef"
                   v-model="form.empresa"
-                  :title="tx('Tienda')"
+                  :title="traducir('Tienda')"
                   @change="onEmpresaNuevoChange"
                 >
                   <option value="">--</option>
@@ -2326,7 +2326,7 @@ watch(
                 <input v-else :value="form.empresa" readonly />
               </label>
               <label class="field">
-                <span class="label">{{ tx('N. albarán') }}</span>
+                <span class="label">{{ traducir('N. albarán') }}</span>
                 <input
                   ref="albaranInputRef"
                   tabindex="0"
@@ -2335,19 +2335,19 @@ watch(
                 />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Fecha') }}</span>
+                <span class="label">{{ traducir('Fecha') }}</span>
                 <input v-model="form.fechaAlbaran" type="date" :readonly="!camposEditables" />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Su albarán') }}</span>
+                <span class="label">{{ traducir('Su albarán') }}</span>
                 <input v-model="form.suAlbaran" maxlength="20" :readonly="!camposEditables" />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Almacén') }}</span>
+                <span class="label">{{ traducir('Almacén') }}</span>
                 <select
                   v-if="camposEditables"
                   v-model.number="form.almacen"
-                  :title="tx('Almacén')"
+                  :title="traducir('Almacén')"
                 >
                   <option :value="null">—</option>
                   <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
@@ -2359,25 +2359,25 @@ watch(
                 />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Serie') }}</span>
+                <span class="label">{{ traducir('Serie') }}</span>
                 <input :value="form.serie" readonly title="Serie (solo lectura)" />
               </label>
             </div>
           </section>
           <div class="totales-box">
-            <div><span>{{ tx('Bruto') }}</span><strong>{{ fmtNum(brutoMostrado) }}</strong></div>
-            <div><span>{{ tx('Dtos') }}</span><strong>{{ fmtNum(ficha?.importeDtos) }}</strong></div>
-            <div><span>{{ tx('IVA') }}</span><strong>{{ fmtNum(ficha?.importeIva) }}</strong></div>
-            <div class="imp"><span>{{ tx('Importe') }}</span><strong>{{ fmtNum(importeMostrado) }}</strong></div>
+            <div><span>{{ traducir('Bruto') }}</span><strong>{{ fmtNum(brutoMostrado) }}</strong></div>
+            <div><span>{{ traducir('Dtos') }}</span><strong>{{ fmtNum(ficha?.importeDtos) }}</strong></div>
+            <div><span>{{ traducir('IVA') }}</span><strong>{{ fmtNum(ficha?.importeIva) }}</strong></div>
+            <div class="imp"><span>{{ traducir('Importe') }}</span><strong>{{ fmtNum(importeMostrado) }}</strong></div>
           </div>
         </div>
 
         <div v-if="mostrarProveedor" class="section-row paired single">
           <section class="section">
-            <h3>{{ tx('Proveedor') }}</h3>
+            <h3>{{ traducir('Proveedor') }}</h3>
             <div class="fields cols-3">
               <label class="field">
-                <span class="label">{{ tx('Código') }}</span>
+                <span class="label">{{ traducir('Código') }}</span>
                 <div
                   class="combo-input"
                   :class="{ locked: proveedorBloqueado }"
@@ -2387,7 +2387,7 @@ watch(
                     v-model="form.proveedor"
                     class="combo-codigo"
                     maxlength="6"
-                    :placeholder="tx('Cód.')"
+                    :placeholder="traducir('Cód.')"
                     :readonly="proveedorBloqueado"
                     :title="form.razonSocial || 'Proveedor. Intro / F4 para buscar.'"
                     @keydown.f4.prevent="abrirBuscarProveedor"
@@ -2405,7 +2405,7 @@ watch(
                 </div>
               </label>
               <label class="field span-2">
-                <span class="label">{{ tx('Razón social') }}</span>
+                <span class="label">{{ traducir('Razón social') }}</span>
                 <input
                   v-model="form.razonSocial"
                   maxlength="50"
@@ -2413,7 +2413,7 @@ watch(
                 />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Proyecto') }}</span>
+                <span class="label">{{ traducir('Proyecto') }}</span>
                 <input
                   v-model="form.proyecto"
                   data-cabecera-nav="proyecto"
@@ -2423,7 +2423,7 @@ watch(
                 />
               </label>
               <label class="field span-2">
-                <span class="label">{{ tx('Observaciones') }}</span>
+                <span class="label">{{ traducir('Observaciones') }}</span>
                 <input
                   v-model="form.observaciones"
                   data-cabecera-nav="observaciones"
@@ -2432,7 +2432,7 @@ watch(
                 />
               </label>
             </div>
-            <p v-if="ficha?.albaranDevolucion" class="cab-dev-flag">{{ tx('Albarán de devolución / abono') }}</p>
+            <p v-if="ficha?.albaranDevolucion" class="cab-dev-flag">{{ traducir('Albarán de devolución / abono') }}</p>
           </section>
         </div>
 
@@ -2442,12 +2442,12 @@ watch(
           class="detalles-adicionales"
           :open="!cabeceraCompacta"
         >
-          <summary>{{ tx('Más datos de la compra') }}</summary>
+          <summary>{{ traducir('Más datos de la compra') }}</summary>
           <section class="section">
-            <h3>{{ tx('Transporte y márgenes') }}</h3>
+            <h3>{{ traducir('Transporte y márgenes') }}</h3>
             <div class="fields cols-6">
               <label class="field">
-                <span class="label">{{ tx('Transporte') }}</span>
+                <span class="label">{{ traducir('Transporte') }}</span>
                 <DecimalInput
                   v-if="camposEditables"
                   v-model="form.importeTransporte"
@@ -2471,7 +2471,7 @@ watch(
                 <input v-else class="num" :value="fmtNum(form.brutoConTransporte)" readonly />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Coef. transporte') }}</span>
+                <span class="label">{{ traducir('Coef. transporte') }}</span>
                 <DecimalInput
                   v-if="camposEditables"
                   v-model="form.coeficienteTransporte"
@@ -2483,15 +2483,15 @@ watch(
                 <input v-else class="num" :value="fmtNum(form.coeficienteTransporte, 4)" readonly />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Imp. + transporte') }}</span>
+                <span class="label">{{ traducir('Imp. + transporte') }}</span>
                 <input class="num" :value="fmtNum(importeConTransporteMostrado)" readonly />
               </label>
               <label class="field">
-                <span class="label">{{ tx('Total a PVP') }}</span>
+                <span class="label">{{ traducir('Total a PVP') }}</span>
                 <input class="num" :value="fmtNum(totalPvpMostrado)" readonly />
               </label>
               <label class="field">
-                <span class="label">{{ tx('% Margen') }}</span>
+                <span class="label">{{ traducir('% Margen') }}</span>
                 <input class="num" :value="fmtNum(margenMostrado, 2)" readonly />
               </label>
             </div>
@@ -2527,9 +2527,9 @@ watch(
         :class="{ 'lineas-bloqueadas': !lineasEditables }"
       >
         <div class="lineas-head">
-          <h3>{{ tx('Líneas') }}</h3>
+          <h3>{{ traducir('Líneas') }}</h3>
           <p v-if="!lineasEditables && esNuevo" class="lineas-bloqueo-msg">
-            {{ tx('Indique el proveedor para añadir líneas') }}
+            {{ traducir('Indique el proveedor para añadir líneas') }}
           </p>
           <div class="lineas-acciones">
             <button
@@ -2550,7 +2550,7 @@ watch(
               title="Abrir cola de etiquetas"
               @click="irAColaEtiquetas"
             >
-              {{ tx('Ver cola') }}
+              {{ traducir('Ver cola') }}
             </button>
             <button
               v-if="lineasEditables"
@@ -2558,7 +2558,7 @@ watch(
               class="btn-add"
               @click="form.lineas.push(lineaVacia())"
             >
-              {{ tx('+ Línea') }}
+              {{ traducir('+ Línea') }}
             </button>
           </div>
         </div>
@@ -2566,18 +2566,18 @@ watch(
           <table>
             <thead>
               <tr>
-                <th class="num col-ped">{{ tx('Pedido') }}</th>
-                <th class="col-art">{{ tx('Artículo') }}</th>
-                <th class="col-desc">{{ tx('Descripción') }}</th>
-                <th class="col-alm">{{ tx('Almacén') }}</th>
-                <th class="col-lote">{{ tx('Lote') }}</th>
-                <th class="num col-q">{{ tx('Cant.') }}</th>
-                <th class="num col-p">{{ tx('Precio') }}</th>
+                <th class="num col-ped">{{ traducir('Pedido') }}</th>
+                <th class="col-art">{{ traducir('Artículo') }}</th>
+                <th class="col-desc">{{ traducir('Descripción') }}</th>
+                <th class="col-alm">{{ traducir('Almacén') }}</th>
+                <th class="col-lote">{{ traducir('Lote') }}</th>
+                <th class="num col-q">{{ traducir('Cant.') }}</th>
+                <th class="num col-p">{{ traducir('Precio') }}</th>
                 <th class="num col-pct">Precio CT</th>
-                <th class="num col-d">{{ tx('Dto1') }}</th>
-                <th class="num col-d">{{ tx('Dto2') }}</th>
-                <th class="num col-d">{{ tx('Dto3') }}</th>
-                <th class="num col-imp">{{ tx('Importe') }}</th>
+                <th class="num col-d">{{ traducir('Dto1') }}</th>
+                <th class="num col-d">{{ traducir('Dto2') }}</th>
+                <th class="num col-d">{{ traducir('Dto3') }}</th>
+                <th class="num col-imp">{{ traducir('Importe') }}</th>
                 <th v-if="lineasEditables" class="col-act" />
               </tr>
             </thead>
@@ -2610,7 +2610,7 @@ watch(
                     <button
                       type="button"
                       class="btn-lupa"
-                      :title="tx('Buscar artículo (Intro / F4)')"
+                      :title="traducir('Buscar artículo (Intro / F4)')"
                       @click="abrirBuscarArticulo(idx)"
                     >
                       <ToolIcon name="buscar" />
@@ -2688,7 +2688,7 @@ watch(
                 </td>
                 <td class="num col-imp">{{ fmtNum(importeLinea(l)) }}</td>
                 <td v-if="lineasEditables" class="col-act">
-                  <button type="button" class="btn-del" :title="tx('Quitar')" @click="quitarLinea(idx)">
+                  <button type="button" class="btn-del" :title="traducir('Quitar')" @click="quitarLinea(idx)">
                     ×
                   </button>
                 </td>
@@ -2697,7 +2697,7 @@ watch(
           </table>
         </div>
         <p v-if="lineasEditables" class="lineas-hint">
-          En código: <strong>{{ tx('Intro') }}</strong> carga el artículo (si existe) o abre búsqueda;
+          En código: <strong>{{ traducir('Intro') }}</strong> carga el artículo (si existe) o abre búsqueda;
           <strong>F4</strong> / … abre siempre la búsqueda. Cada línea se guarda al completarla.
         </p>
       </div>
@@ -2819,7 +2819,7 @@ watch(
     />
     <ConfirmDialog
       :open="confirmTransporte"
-      :title="tx('Transporte')"
+      :title="traducir('Transporte')"
       message="Se va a repercutir el coste del transporte en todas las líneas del albarán al guardar."
       confirm-label="Aceptar"
       cancel-label="Cancelar"
@@ -2862,24 +2862,24 @@ watch(
     <Teleport to="body">
       <div v-if="abonoOpen" class="overlay" @click.self="abonoOpen = false">
         <div class="modal-abono">
-          <h3>{{ tx('Generar abono / devolución') }}</h3>
+          <h3>{{ traducir('Generar abono / devolución') }}</h3>
           <p>
             Desmarque las líneas que <strong>no</strong> quiera abonar. Se creará un albarán de
             devolución nuevo con las líneas seleccionadas.
           </p>
           <div class="abono-acciones">
-            <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">{{ tx('Todas') }}</button>
-            <button type="button" class="linkish" @click="seleccionarTodasAbono(false)">{{ tx('Ninguna') }}</button>
+            <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">{{ traducir('Todas') }}</button>
+            <button type="button" class="linkish" @click="seleccionarTodasAbono(false)">{{ traducir('Ninguna') }}</button>
           </div>
           <div class="abono-tabla-wrap">
             <table class="abono-tabla">
               <thead>
                 <tr>
                   <th />
-                  <th>{{ tx('Artículo') }}</th>
-                  <th>{{ tx('Descripción') }}</th>
-                  <th class="num">{{ tx('Cant.') }}</th>
-                  <th class="num">{{ tx('Precio') }}</th>
+                  <th>{{ traducir('Artículo') }}</th>
+                  <th>{{ traducir('Descripción') }}</th>
+                  <th class="num">{{ traducir('Cant.') }}</th>
+                  <th class="num">{{ traducir('Precio') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -2905,19 +2905,19 @@ watch(
             </table>
           </div>
           <label class="abono-obs">
-            {{ tx('Observación (opcional)') }}
+            {{ traducir('Observación (opcional)') }}
             <input v-model="abonoObservacion" type="text" maxlength="200" />
           </label>
           <p class="hint">Seleccionadas: {{ abonoNroLins.length }}</p>
           <footer>
-            <button type="button" @click="abonoOpen = false">{{ tx('Cancelar') }}</button>
+            <button type="button" @click="abonoOpen = false">{{ traducir('Cancelar') }}</button>
             <button
               type="button"
               class="primary"
               :disabled="!abonoNroLins.length"
               @click="confirmarAbono"
             >
-              {{ tx('Crear abono') }}
+              {{ traducir('Crear abono') }}
             </button>
           </footer>
         </div>

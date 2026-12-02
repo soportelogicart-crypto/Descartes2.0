@@ -1,6 +1,8 @@
 import type { es } from './es'
+import { textosCa } from './textos-ca'
 
 export const ca: typeof es = {
+  textos: textosCa,
   app: { nombre: 'Descartes Gestió' },
   comun: { aceptar: 'Acceptar' },
   login: {

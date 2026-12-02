@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -205,14 +205,14 @@ function imprimir() {
     <div class="modal ficha-botanica-print">
       <header class="modal-header no-print">
         <div class="tools">
-          <button type="button" class="tool" :disabled="readonly || loading" @click="onNuevo">{{ tx('Nuevo') }}</button>
+          <button type="button" class="tool" :disabled="readonly || loading" @click="onNuevo">{{ traducir('Nuevo') }}</button>
           <button type="button" class="tool" :disabled="readonly || loading || modoEdicion" @click="onModificar">
-            {{ tx('Modificar') }}
+            {{ traducir('Modificar') }}
           </button>
           <button type="button" class="tool" :disabled="readonly || loading || !ficha.codigo" @click="onBorrar">
-            {{ tx('Borrar') }}
+            {{ traducir('Borrar') }}
           </button>
-          <button type="button" class="tool" :disabled="loading" @click="abrirBuscar">{{ tx('Buscar') }}</button>
+          <button type="button" class="tool" :disabled="loading" @click="abrirBuscar">{{ traducir('Buscar') }}</button>
           <button
             v-if="modoEdicion"
             type="button"
@@ -220,9 +220,9 @@ function imprimir() {
             :disabled="saving"
             @click="onGuardar"
           >
-            {{ tx('Guardar') }}
+            {{ traducir('Guardar') }}
           </button>
-          <button type="button" class="tool" @click="imprimir">{{ tx('Listado') }}</button>
+          <button type="button" class="tool" @click="imprimir">{{ traducir('Listado') }}</button>
         </div>
         <button type="button" class="close" @click="emit('cerrar')">×</button>
       </header>
@@ -233,36 +233,36 @@ function imprimir() {
       </p>
       <p v-if="error" class="error no-print">{{ error }}</p>
       <p v-else-if="mensaje" class="ok no-print">{{ mensaje }}</p>
-      <p v-else-if="loading" class="hint no-print">{{ tx('Cargando...') }}</p>
+      <p v-else-if="loading" class="hint no-print">{{ traducir('Cargando...') }}</p>
 
       <div class="tabs">
-        <span class="tab active">{{ tx('General') }}</span>
+        <span class="tab active">{{ traducir('General') }}</span>
       </div>
 
       <div class="form-grid" :class="{ readonly: !puedeEditarAhora }">
         <div class="col-left">
           <label class="field">
-            <span>{{ tx('Ficha') }}</span>
+            <span>{{ traducir('Ficha') }}</span>
             <input v-model="ficha.nombreFormatoFicha" :readonly="!puedeEditarAhora" />
           </label>
           <label class="field">
-            <span>{{ tx('Nombre Botanico') }}</span>
+            <span>{{ traducir('Nombre Botanico') }}</span>
             <input v-model="ficha.nombreBotanico" :readonly="!puedeEditarAhora" />
           </label>
           <label class="field">
-            <span>{{ tx('Nombre Comun') }}</span>
+            <span>{{ traducir('Nombre Comun') }}</span>
             <input v-model="ficha.nombreComun" :readonly="!puedeEditarAhora" />
           </label>
           <label class="field">
-            <span>{{ tx('Sinonimo') }}</span>
+            <span>{{ traducir('Sinonimo') }}</span>
             <input v-model="ficha.sinonimos" :readonly="!puedeEditarAhora" />
           </label>
           <label class="field area">
-            <span>{{ tx('Descripcion') }}</span>
+            <span>{{ traducir('Descripcion') }}</span>
             <textarea v-model="ficha.descripcion" rows="8" :readonly="!puedeEditarAhora" />
           </label>
           <label class="field area">
-            <span>{{ tx('Consejo') }}</span>
+            <span>{{ traducir('Consejo') }}</span>
             <textarea v-model="ficha.consejo" rows="3" :readonly="!puedeEditarAhora" />
           </label>
         </div>
@@ -271,7 +271,7 @@ function imprimir() {
           <div class="fotos">
             <div class="foto">
               <img v-if="imagenSrc(ficha.imagen)" :src="imagenSrc(ficha.imagen)" alt="" />
-              <div v-else class="foto-ph">{{ tx('Foto 1') }}</div>
+              <div v-else class="foto-ph">{{ traducir('Foto 1') }}</div>
               <input
                 v-if="puedeEditarAhora"
                 v-model="ficha.imagen"
@@ -281,7 +281,7 @@ function imprimir() {
             </div>
             <div class="foto">
               <img v-if="imagenSrc(ficha.imagen2)" :src="imagenSrc(ficha.imagen2)" alt="" />
-              <div v-else class="foto-ph">{{ tx('Foto 2') }}</div>
+              <div v-else class="foto-ph">{{ traducir('Foto 2') }}</div>
               <input
                 v-if="puedeEditarAhora"
                 v-model="ficha.imagen2"
@@ -293,25 +293,25 @@ function imprimir() {
 
           <div class="attrs">
             <select v-model.number="ficha.exposicion" :disabled="!puedeEditarAhora">
-              <option :value="null">{{ tx('Exposicion') }}</option>
+              <option :value="null">{{ traducir('Exposicion') }}</option>
               <option v-for="g in opciones('E')" :key="'e' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
             </select>
             <select v-model.number="ficha.exposicion2" :disabled="!puedeEditarAhora">
-              <option :value="null">{{ tx('Exposicion 2') }}</option>
+              <option :value="null">{{ traducir('Exposicion 2') }}</option>
               <option v-for="g in opciones('E')" :key="'e2' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
             </select>
             <select v-model.number="ficha.exposicion3" :disabled="!puedeEditarAhora">
-              <option :value="null">{{ tx('Exposicion 3') }}</option>
+              <option :value="null">{{ traducir('Exposicion 3') }}</option>
               <option v-for="g in opciones('E')" :key="'e3' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
             </select>
             <label class="inline">
-              <span>{{ tx('Crecimiento') }}</span>
+              <span>{{ traducir('Crecimiento') }}</span>
               <select v-model.number="ficha.crecimiento" :disabled="!puedeEditarAhora">
                 <option :value="null">--</option>
                 <option v-for="g in opciones('C')" :key="'c' + g.codigo" :value="g.codigo">
@@ -345,27 +345,27 @@ function imprimir() {
           </div>
           <div class="row2">
             <label>
-              <span>{{ tx('Altura') }}</span>
+              <span>{{ traducir('Altura') }}</span>
               <input v-model="ficha.altura" :readonly="!puedeEditarAhora" />
             </label>
             <label>
-              <span>{{ tx('Anchura') }}</span>
+              <span>{{ traducir('Anchura') }}</span>
               <input v-model="ficha.anchura" :readonly="!puedeEditarAhora" />
             </label>
           </div>
           <div class="row2">
             <label>
-              <span>{{ tx('Profundidad') }}</span>
+              <span>{{ traducir('Profundidad') }}</span>
               <input v-model="ficha.profundidad" :readonly="!puedeEditarAhora" />
             </label>
             <label>
-              <span>{{ tx('Temperatura') }}</span>
+              <span>{{ traducir('Temperatura') }}</span>
               <input v-model="ficha.temperatura" :readonly="!puedeEditarAhora" />
             </label>
           </div>
           <div class="row2">
             <label>
-              <span>{{ tx('Forma / Porte') }}</span>
+              <span>{{ traducir('Forma / Porte') }}</span>
               <select v-model.number="ficha.porte" :disabled="!puedeEditarAhora">
                 <option :value="null">--</option>
                 <option v-for="g in opciones('P')" :key="'p' + g.codigo" :value="g.codigo">
@@ -385,13 +385,13 @@ function imprimir() {
           </div>
           <div class="row2">
             <select v-model.number="ficha.hoja" :disabled="!puedeEditarAhora">
-              <option :value="null">{{ tx('Hoja') }}</option>
+              <option :value="null">{{ traducir('Hoja') }}</option>
               <option v-for="g in opciones('H')" :key="'h' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
             </select>
             <select v-model.number="ficha.hoja2" :disabled="!puedeEditarAhora">
-              <option :value="null">{{ tx('Hoja 2') }}</option>
+              <option :value="null">{{ traducir('Hoja 2') }}</option>
               <option v-for="g in opciones('H')" :key="'h2' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
@@ -404,12 +404,12 @@ function imprimir() {
     <div v-if="mostrarBuscar" class="buscar-overlay" @click.self="mostrarBuscar = false">
       <div class="buscar-modal">
         <header>
-          <h4>{{ tx('Buscar ficha') }}</h4>
+          <h4>{{ traducir('Buscar ficha') }}</h4>
           <button type="button" @click="mostrarBuscar = false">×</button>
         </header>
         <div class="buscar-bar">
           <input v-model="buscarQ" placeholder="Codigo / nombre..." @keydown.enter.prevent="buscarFichas" />
-          <button type="button" @click="buscarFichas">{{ tx('Buscar') }}</button>
+          <button type="button" @click="buscarFichas">{{ traducir('Buscar') }}</button>
         </div>
         <ul>
           <li v-for="item in buscarItems" :key="item.codigo" @click="seleccionarBusqueda(item.codigo)">

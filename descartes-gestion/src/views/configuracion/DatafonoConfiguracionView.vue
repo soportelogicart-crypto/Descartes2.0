@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -148,14 +148,14 @@ async function probar() {
 
 <template>
   <section class="datafono-config">
-    <RouterLink to="/configuracion" class="volver">{{ tx('← Configuración') }}</RouterLink>
-    <h2>{{ tx('Datáfono integrado') }}</h2>
+    <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
+    <h2>{{ traducir('Datáfono integrado') }}</h2>
     <p class="intro">
       Datos de este PC, equivalentes al INI legacy (<code>Tef*</code>). Se guardan en el JSON del
       puesto. La clave no se muestra al volver a abrir la pantalla.
     </p>
 
-    <p v-if="cargando">{{ tx('Cargando…') }}</p>
+    <p v-if="cargando">{{ traducir('Cargando…') }}</p>
     <form v-else class="panel" @submit.prevent="guardar">
       <label class="check">
         <input v-model="form.activo" type="checkbox" />
@@ -166,10 +166,10 @@ async function probar() {
         <span>Modo demo (TefDemo): no realiza el cargo real</span>
       </label>
 
-      <h3>{{ tx('Comunicación') }}</h3>
+      <h3>{{ traducir('Comunicación') }}</h3>
       <div class="grid">
         <label>
-          <span>{{ tx('Tipo de comunicación (TefCentro)') }}</span>
+          <span>{{ traducir('Tipo de comunicación (TefCentro)') }}</span>
           <select v-model.number="form.centro">
             <option v-for="c in DATAFONO_CENTROS" :key="c.value" :value="c.value">
               {{ c.label }}
@@ -177,12 +177,12 @@ async function probar() {
           </select>
         </label>
         <label>
-          <span>{{ tx('Conector') }}</span>
+          <span>{{ traducir('Conector') }}</span>
           <input :value="form.driver" readonly />
           <small>Se asigna según TefCentro.</small>
         </label>
         <label>
-          <span>{{ tx('Versión (TefVersion)') }}</span>
+          <span>{{ traducir('Versión (TefVersion)') }}</span>
           <input v-model="form.version" maxlength="20" placeholder="4.1" />
         </label>
         <label>
@@ -190,12 +190,12 @@ async function probar() {
           <input v-model="form.terminal" maxlength="100" placeholder="4" />
         </label>
         <label>
-          <span>{{ tx('Tiempo máximo de respuesta') }}</span>
+          <span>{{ traducir('Tiempo máximo de respuesta') }}</span>
           <select v-model.number="form.timeoutMs">
-            <option :value="30000">{{ tx('30 segundos') }}</option>
-            <option :value="60000">{{ tx('60 segundos') }}</option>
-            <option :value="120000">{{ tx('120 segundos') }}</option>
-            <option :value="180000">{{ tx('180 segundos') }}</option>
+            <option :value="30000">{{ traducir('30 segundos') }}</option>
+            <option :value="60000">{{ traducir('60 segundos') }}</option>
+            <option :value="120000">{{ traducir('120 segundos') }}</option>
+            <option :value="180000">{{ traducir('180 segundos') }}</option>
           </select>
         </label>
       </div>
@@ -204,11 +204,11 @@ async function probar() {
         <h3>Sermepa / Redsys TPV-PC</h3>
         <div class="grid">
           <label>
-            <span>{{ tx('Número de comercio (TefComercio)') }}</span>
+            <span>{{ traducir('Número de comercio (TefComercio)') }}</span>
             <input v-model="form.comercio" maxlength="50" placeholder="000341735" />
           </label>
           <label>
-            <span>{{ tx('Clave del TPV (TefClave)') }}</span>
+            <span>{{ traducir('Clave del TPV (TefClave)') }}</span>
             <input
               v-model="claveNueva"
               type="password"
@@ -233,22 +233,22 @@ async function probar() {
         </div>
       </template>
 
-      <h3>{{ tx('Pinpad físico') }}</h3>
+      <h3>{{ traducir('Pinpad físico') }}</h3>
       <div class="grid">
         <label>
-          <span>{{ tx('Proveedor') }}</span>
+          <span>{{ traducir('Proveedor') }}</span>
           <input v-model="form.proveedor" maxlength="100" placeholder="Banco o integrador" />
         </label>
         <label>
-          <span>{{ tx('Marca') }}</span>
+          <span>{{ traducir('Marca') }}</span>
           <input v-model="form.marca" maxlength="100" placeholder="Ingenico" />
         </label>
         <label>
-          <span>{{ tx('Modelo') }}</span>
+          <span>{{ traducir('Modelo') }}</span>
           <input v-model="form.modelo" maxlength="100" placeholder="i3370 / i3380" />
         </label>
         <label class="ancho">
-          <span>{{ tx('Puerto (TefPuerto)') }}</span>
+          <span>{{ traducir('Puerto (TefPuerto)') }}</span>
           <input
             v-model="form.puerto"
             maxlength="120"

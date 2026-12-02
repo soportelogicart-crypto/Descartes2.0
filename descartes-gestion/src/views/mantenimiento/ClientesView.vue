@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -901,7 +901,7 @@ async function onUltimo() {
 
 <template>
   <section class="clientes-view">
-    <h2>{{ tx('Clientes') }}</h2>
+    <h2>{{ traducir('Clientes') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver clientes.</p>
 
@@ -925,7 +925,7 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">
-            {{ tx('Nuevo') }}
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -933,7 +933,7 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            {{ tx('Ficha') }}
+            {{ traducir('Ficha') }}
           </button>
           <div class="toolbar-spacer"></div>
           <button
@@ -943,7 +943,7 @@ async function onUltimo() {
             :disabled="loading || !puedeGuardarGrid"
             @click="onGuardarGrid"
           >
-            {{ tx('Guardar') }}
+            {{ traducir('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -952,7 +952,7 @@ async function onUltimo() {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            {{ tx('Eliminar') }}
+            {{ traducir('Eliminar') }}
           </button>
         </div>
 
@@ -974,17 +974,17 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Al escribir en <strong>{{ tx('Codigo') }}</strong>, <strong>{{ tx('Razon social') }}</strong>, <strong>{{ tx('NIF') }}</strong> o
-          <strong>{{ tx('Telefono') }}</strong> se busca en <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga).
-          <strong>{{ tx('Tienda') }}</strong> filtra en pantalla. Doble clic o <strong>{{ tx('Ficha') }}</strong> abre el detalle.
+          Al escribir en <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong>, <strong>{{ traducir('NIF') }}</strong> o
+          <strong>{{ traducir('Telefono') }}</strong> se busca en <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga).
+          <strong>{{ traducir('Tienda') }}</strong> filtra en pantalla. Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">{{ tx('← Volver a la rejilla') }}</button>
-          <button v-if="desdeEncargo" type="button" class="btn-volver" @click="volverAlEncargo">{{ tx('Volver al encargo') }}</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
+          <button v-if="desdeEncargo" type="button" class="btn-volver" @click="volverAlEncargo">{{ traducir('Volver al encargo') }}</button>
 
           <ClienteToolbar
             :puede-crear="puedeCrear"
@@ -1019,7 +1019,7 @@ async function onUltimo() {
           <div ref="fichaCamposRoot" class="ficha-campos" @keydown="onFichaCamposEnterNav">
           <div class="ficha-header">
             <label :class="{ 'campo-invalido': camposInvalidos.includes('codigo') }">
-              {{ tx('Codigo *') }}
+              {{ traducir('Codigo *') }}
               <input
                 ref="codigoInput"
                 v-model="ficha.codigo"
@@ -1033,7 +1033,7 @@ async function onUltimo() {
               class="nombre-input"
               :class="{ 'campo-invalido': camposInvalidos.includes('nombre') }"
             >
-              {{ tx('Razon social *') }}
+              {{ traducir('Razon social *') }}
               <input
                 v-model="ficha.nombre"
                 data-field-key="nombre"
@@ -1052,7 +1052,7 @@ async function onUltimo() {
               />
             </label>
             <label :class="{ 'campo-invalido': camposInvalidos.includes('formaPago') }">
-              {{ tx('Forma pago *') }}
+              {{ traducir('Forma pago *') }}
               <select
                 v-model="ficha.formaPago"
                 data-field-key="formaPago"
@@ -1075,7 +1075,7 @@ async function onUltimo() {
               :class="{ active: tabActiva === tab.id }"
               @click="tabActiva = tab.id"
             >
-              {{ tx(tab.label) }}
+              {{ traducir(tab.label) }}
             </button>
           </div>
 

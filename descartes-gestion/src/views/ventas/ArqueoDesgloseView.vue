@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref } from 'vue'
 import {
   obtenerDesgloseArqueoTextoTermico,
@@ -339,9 +339,9 @@ onMounted(async () => {
   <section class="desglose-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>{{ tx('Desglose de arqueo') }}</h2>
+        <h2>{{ traducir('Desglose de arqueo') }}</h2>
         <p class="hint">
-          Misma estructura que legacy. <strong>{{ tx('Imprimir térmica') }}</strong> = Registradora.
+          Misma estructura que legacy. <strong>{{ traducir('Imprimir térmica') }}</strong> = Registradora.
         </p>
       </div>
       <div class="toolbar-actions">
@@ -349,19 +349,19 @@ onMounted(async () => {
           type="button"
           class="btn"
           :disabled="saving || loading || !data?.totales.documentos"
-          :title="tx('Desglose de Arqueo Registradora')"
+          :title="traducir('Desglose de Arqueo Registradora')"
           @click="imprimirTermica"
         >
-          {{ tx('Imprimir') }}
+          {{ traducir('Imprimir') }}
         </button>
         <button
           type="button"
           class="btn"
           :disabled="saving || loading || !data?.totales.documentos"
-          :title="tx('Vista previa e impresión A4 (mismo formato que otros listados)')"
+          :title="traducir('Vista previa e impresión A4 (mismo formato que otros listados)')"
           @click="exportarPdf"
         >
-          {{ tx('PDF / A4') }}
+          {{ traducir('PDF / A4') }}
         </button>
         <button
           type="button"
@@ -369,7 +369,7 @@ onMounted(async () => {
           :disabled="loading || !data?.totales.documentos"
           @click="exportarExcel"
         >
-          {{ tx('Excel') }}
+          {{ traducir('Excel') }}
         </button>
       </div>
     </div>
@@ -378,63 +378,63 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel" @submit.prevent="consultar">
           <fieldset class="opciones">
-            <legend>{{ tx('Opciones') }}</legend>
+            <legend>{{ traducir('Opciones') }}</legend>
             <label>
-              {{ tx('Idioma') }}
+              {{ traducir('Idioma') }}
               <select v-model="form.idioma">
-                <option value="castellano">{{ tx('Castellano') }}</option>
+                <option value="castellano">{{ traducir('Castellano') }}</option>
               </select>
             </label>
             <label>
-              {{ tx('Divisa') }}
+              {{ traducir('Divisa') }}
               <select v-model="form.divisa">
                 <option value="EU">EU</option>
               </select>
             </label>
             <label>
-              {{ tx('Formato') }}
+              {{ traducir('Formato') }}
               <select v-model="form.formato">
-                <option value="desglosado">{{ tx('Desglosado') }}</option>
-                <option value="resumido">{{ tx('Resumido') }}</option>
+                <option value="desglosado">{{ traducir('Desglosado') }}</option>
+                <option value="resumido">{{ traducir('Resumido') }}</option>
               </select>
             </label>
             <label>
-              {{ tx('Subtotal') }}
+              {{ traducir('Subtotal') }}
               <select v-model="form.subtotal">
-                <option value="F">{{ tx('Fecha') }}</option>
-                <option value="P">{{ tx('Puesto') }}</option>
-                <option value="S">{{ tx('Sesión') }}</option>
-                <option value="V">{{ tx('Vendedor') }}</option>
+                <option value="F">{{ traducir('Fecha') }}</option>
+                <option value="P">{{ traducir('Puesto') }}</option>
+                <option value="S">{{ traducir('Sesión') }}</option>
+                <option value="V">{{ traducir('Vendedor') }}</option>
               </select>
             </label>
             <label>
-              {{ tx('Reservas') }}
+              {{ traducir('Reservas') }}
               <select v-model="form.reservas">
-                <option value="excluidas">{{ tx('Reservas excluidas') }}</option>
-                <option value="incluidas">{{ tx('Reservas incluidas') }}</option>
+                <option value="excluidas">{{ traducir('Reservas excluidas') }}</option>
+                <option value="incluidas">{{ traducir('Reservas incluidas') }}</option>
               </select>
             </label>
             <label>
-              {{ tx('Albaranes') }}
+              {{ traducir('Albaranes') }}
               <select v-model="form.albaranes">
-                <option value="todos">{{ tx('Todos') }}</option>
-                <option value="excluir_facturados">{{ tx('Excluir facturados') }}</option>
-                <option value="solo_tickets_facturas">{{ tx('Tickets + facturas') }}</option>
-                <option value="facturas_contado">{{ tx('Facturas contado') }}</option>
+                <option value="todos">{{ traducir('Todos') }}</option>
+                <option value="excluir_facturados">{{ traducir('Excluir facturados') }}</option>
+                <option value="solo_tickets_facturas">{{ traducir('Tickets + facturas') }}</option>
+                <option value="facturas_contado">{{ traducir('Facturas contado') }}</option>
               </select>
             </label>
           </fieldset>
 
           <fieldset class="rangos">
-            <legend>{{ tx('Intervalos') }}</legend>
+            <legend>{{ traducir('Intervalos') }}</legend>
             <div class="rango-head">
               <span></span>
-              <span>{{ tx('Desde') }}</span>
-              <span>{{ tx('Hasta') }}</span>
+              <span>{{ traducir('Desde') }}</span>
+              <span>{{ traducir('Hasta') }}</span>
             </div>
 
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Tienda') }}</span>
+              <span class="rango-label">{{ traducir('Tienda') }}</span>
               <select v-model="form.empresaDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="t in tiendas" :key="'ed-' + t.value" :value="t.value">{{ t.value }}</option>
@@ -445,7 +445,7 @@ onMounted(async () => {
               </select>
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Puesto') }}</span>
+              <span class="rango-label">{{ traducir('Puesto') }}</span>
               <select v-model="form.puestoDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="p in puestos" :key="'pd-' + p.value" :value="p.value">{{ p.value }}</option>
@@ -456,7 +456,7 @@ onMounted(async () => {
               </select>
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Sesión') }}</span>
+              <span class="rango-label">{{ traducir('Sesión') }}</span>
               <DecimalInput
                 :model-value="form.sesionDesde === '' || form.sesionDesde == null ? null : Number(form.sesionDesde)"
                 :empty-as-null="true"
@@ -471,22 +471,22 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Fecha') }}</span>
+              <span class="rango-label">{{ traducir('Fecha') }}</span>
               <input v-model="form.fechaDesde" type="date" />
               <input v-model="form.fechaHasta" type="date" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Vendedor') }}</span>
+              <span class="rango-label">{{ traducir('Vendedor') }}</span>
               <input v-model="form.vendedorDesde" type="text" />
               <input v-model="form.vendedorHasta" type="text" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Cliente') }}</span>
+              <span class="rango-label">{{ traducir('Cliente') }}</span>
               <input v-model="form.clienteDesde" type="text" />
               <input v-model="form.clienteHasta" type="text" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('Albarán') }}</span>
+              <span class="rango-label">{{ traducir('Albarán') }}</span>
               <DecimalInput
                 :model-value="form.albaranDesde === '' || form.albaranDesde == null ? null : Number(form.albaranDesde)"
                 :empty-as-null="true"
@@ -501,7 +501,7 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">{{ tx('F.Pago') }}</span>
+              <span class="rango-label">{{ traducir('F.Pago') }}</span>
               <input v-model="form.fpagoDesde" type="text" maxlength="4" />
               <input v-model="form.fpagoHasta" type="text" maxlength="4" />
             </div>
@@ -516,15 +516,15 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">{{ tx('Generando informe…') }}</p>
+        <p v-if="loading" class="hint">{{ traducir('Generando informe…') }}</p>
         <p v-if="!data && !loading && !error" class="empty">
-          Configure opciones e intervalos a la izquierda y pulse <strong>{{ tx('Consultar') }}</strong>.
+          Configure opciones e intervalos a la izquierda y pulse <strong>{{ traducir('Consultar') }}</strong>.
         </p>
 
         <template v-if="data">
           <header class="informe-cab">
             <div>
-              <strong>{{ tx('DESGLOSE DE ARQUEO') }}</strong>
+              <strong>{{ traducir('DESGLOSE DE ARQUEO') }}</strong>
               <span>{{ form.divisa }} · {{ data.formato }} · Subtotal {{ data.subtotal }}</span>
             </div>
             <div>
@@ -548,15 +548,15 @@ onMounted(async () => {
               <table>
                 <thead>
                   <tr>
-                    <th>{{ tx('Albarán') }}</th>
-                    <th>{{ tx('Fecha') }}</th>
-                    <th>{{ tx('Tipo') }}</th>
-                    <th>{{ tx('Puesto') }}</th>
-                    <th>{{ tx('Sesión') }}</th>
-                    <th>{{ tx('FP') }}</th>
-                    <th class="num">{{ tx('Contado') }}</th>
-                    <th class="num">{{ tx('Crédito') }}</th>
-                    <th class="num">{{ tx('Total') }}</th>
+                    <th>{{ traducir('Albarán') }}</th>
+                    <th>{{ traducir('Fecha') }}</th>
+                    <th>{{ traducir('Tipo') }}</th>
+                    <th>{{ traducir('Puesto') }}</th>
+                    <th>{{ traducir('Sesión') }}</th>
+                    <th>{{ traducir('FP') }}</th>
+                    <th class="num">{{ traducir('Contado') }}</th>
+                    <th class="num">{{ traducir('Crédito') }}</th>
+                    <th class="num">{{ traducir('Total') }}</th>
                   </tr>
                 </thead>
                 <tbody>

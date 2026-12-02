@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/extractApiError'
@@ -85,22 +85,22 @@ async function quitar() {
 
 <template>
   <section class="tienda-logo-panel">
-    <h3>{{ tx('Logo de etiquetas de encargos') }}</h3>
+    <h3>{{ traducir('Logo de etiquetas de encargos') }}</h3>
     <p class="hint">
       Se imprime al principio de la etiqueta del encargo cuando el material se entrega en esta tienda.
-      <template v-if="archivo"> {{ tx('Archivo:') }} <strong>{{ archivo }}</strong>.</template>
+      <template v-if="archivo"> {{ traducir('Archivo:') }} <strong>{{ archivo }}</strong>.</template>
     </p>
     <div class="logo-row">
       <div v-if="previewUrl" class="logo-preview">
         <img :src="previewUrl" alt="Logo de encargos" />
       </div>
-      <div v-else class="logo-preview vacio">{{ tx('Sin logo') }}</div>
+      <div v-else class="logo-preview vacio">{{ traducir('Sin logo') }}</div>
       <div class="logo-acciones">
         <div class="logo-botones">
           <button type="button" class="btn-primary" :disabled="guardando || deshabilitado || !codigo" @click="inputArchivo?.click()">
             {{ guardando ? 'Guardando…' : 'Elegir archivo…' }}
           </button>
-          <button type="button" :disabled="guardando || !archivo" @click="quitar">{{ tx('Quitar') }}</button>
+          <button type="button" :disabled="guardando || !archivo" @click="quitar">{{ traducir('Quitar') }}</button>
         </div>
         <input ref="inputArchivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden @change="onArchivo" />
         <p v-if="!codigo || deshabilitado" class="hint mini">Guarde la tienda con un código antes de asignar el logo.</p>

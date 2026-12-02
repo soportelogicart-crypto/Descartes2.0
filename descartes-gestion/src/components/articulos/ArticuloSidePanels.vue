@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -41,7 +41,7 @@ function fmtNum(n: number) {
 <template>
   <aside class="side-panels">
     <section class="panel">
-      <header>{{ tx('Stock por almacen') }}</header>
+      <header>{{ traducir('Stock por almacen') }}</header>
       <div class="table-wrap">
         <table class="tbl-stock">
           <colgroup>
@@ -55,13 +55,13 @@ function fmtNum(n: number) {
           </colgroup>
           <thead>
             <tr>
-              <th>{{ tx('Codigo') }}</th>
-              <th>{{ tx('Almacen') }}</th>
-              <th class="num">{{ tx('Stock') }}</th>
-              <th class="num">{{ tx('Pendiente') }}</th>
-              <th class="num">{{ tx('Minimo') }}</th>
-              <th class="num">{{ tx('Optimo') }}</th>
-              <th class="num">{{ tx('Estadistica') }}</th>
+              <th>{{ traducir('Codigo') }}</th>
+              <th>{{ traducir('Almacen') }}</th>
+              <th class="num">{{ traducir('Stock') }}</th>
+              <th class="num">{{ traducir('Pendiente') }}</th>
+              <th class="num">{{ traducir('Minimo') }}</th>
+              <th class="num">{{ traducir('Optimo') }}</th>
+              <th class="num">{{ traducir('Estadistica') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -75,7 +75,7 @@ function fmtNum(n: number) {
               <td class="num">{{ fmtNum(0) }}</td>
             </tr>
             <tr v-if="stockRows.length === 0">
-              <td colspan="7" class="empty">{{ tx('Sin stock') }}</td>
+              <td colspan="7" class="empty">{{ traducir('Sin stock') }}</td>
             </tr>
           </tbody>
         </table>
@@ -83,7 +83,7 @@ function fmtNum(n: number) {
     </section>
 
     <section class="panel">
-      <header>{{ tx('Tarifas') }}</header>
+      <header>{{ traducir('Tarifas') }}</header>
       <div class="table-wrap">
         <table class="tbl-tarifas">
           <colgroup>
@@ -98,14 +98,14 @@ function fmtNum(n: number) {
           </colgroup>
           <thead>
             <tr>
-              <th>{{ tx('Tarifa') }}</th>
-              <th>{{ tx('Tipo') }}</th>
-              <th>{{ tx('Tarifa') }}</th>
-              <th>{{ tx('Oferta') }}</th>
-              <th class="num">{{ tx('Precio') }}</th>
-              <th class="num">{{ tx('Dto') }}</th>
-              <th class="num">{{ tx('Neto') }}</th>
-              <th class="num">{{ tx('Sin Iva') }}</th>
+              <th>{{ traducir('Tarifa') }}</th>
+              <th>{{ traducir('Tipo') }}</th>
+              <th>{{ traducir('Tarifa') }}</th>
+              <th>{{ traducir('Oferta') }}</th>
+              <th class="num">{{ traducir('Precio') }}</th>
+              <th class="num">{{ traducir('Dto') }}</th>
+              <th class="num">{{ traducir('Neto') }}</th>
+              <th class="num">{{ traducir('Sin Iva') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -120,7 +120,7 @@ function fmtNum(n: number) {
               <td class="num">{{ fmtNum(row.sinIva) }}</td>
             </tr>
             <tr v-if="tarifasRows.length === 0">
-              <td colspan="8" class="empty">{{ tx('Sin tarifas') }}</td>
+              <td colspan="8" class="empty">{{ traducir('Sin tarifas') }}</td>
             </tr>
           </tbody>
         </table>
@@ -128,7 +128,7 @@ function fmtNum(n: number) {
     </section>
 
     <section class="panel">
-      <header>{{ tx('Proveedores') }}</header>
+      <header>{{ traducir('Proveedores') }}</header>
       <div class="table-wrap">
         <table class="tbl-prov">
           <colgroup>
@@ -141,12 +141,12 @@ function fmtNum(n: number) {
           </colgroup>
           <thead>
             <tr>
-              <th>{{ tx('Proveedor') }}</th>
-              <th>{{ tx('Nombre') }}</th>
-              <th>{{ tx('Fecha') }}</th>
+              <th>{{ traducir('Proveedor') }}</th>
+              <th>{{ traducir('Nombre') }}</th>
+              <th>{{ traducir('Fecha') }}</th>
               <th class="num">Precio ST</th>
               <th class="num">Precio CT</th>
-              <th class="num">{{ tx('Transporte') }}</th>
+              <th class="num">{{ traducir('Transporte') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -159,7 +159,7 @@ function fmtNum(n: number) {
               <td class="num">{{ fmtNum(0) }}</td>
             </tr>
             <tr v-else>
-              <td colspan="6" class="empty">{{ tx('Sin proveedor habitual') }}</td>
+              <td colspan="6" class="empty">{{ traducir('Sin proveedor habitual') }}</td>
             </tr>
           </tbody>
         </table>

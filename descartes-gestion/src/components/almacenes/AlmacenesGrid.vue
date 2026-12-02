@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { almacenColumns, type AlmacenColumn, type AlmacenFila } from '@/config/almacenes-columns'
 import { type ColumnFilter } from '@/composables/useGridColumnFilters'
@@ -63,7 +63,7 @@ function cellValue(fila: AlmacenFila, col: AlmacenColumn) {
 
 <template>
   <div class="grid-wrap">
-    <p v-if="loading" class="loading-banner">{{ tx('Cargando...') }}</p>
+    <p v-if="loading" class="loading-banner">{{ traducir('Cargando...') }}</p>
     <table class="almacenes-grid">
       <thead>
         <tr>
@@ -73,10 +73,10 @@ function cellValue(fila: AlmacenFila, col: AlmacenColumn) {
             :key="col.key"
             class="ordenable"
             :style="{ minWidth: col.width }"
-            :title="tx('Ordenar por') + ' ' + tx(col.label)"
+            :title="traducir('Ordenar por') + ' ' + traducir(col.label)"
             @click="clicar(col.key)"
           >
-            {{ tx(col.label) }}
+            {{ traducir(col.label) }}
             <span v-if="orden?.key === col.key" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>

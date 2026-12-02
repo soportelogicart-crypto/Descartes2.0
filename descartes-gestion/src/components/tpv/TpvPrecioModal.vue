@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -71,19 +71,19 @@ function confirmar() {
 
       <div class="cuerpo">
         <dl class="datos">
-          <dt>{{ tx('Articulo') }}</dt>
+          <dt>{{ traducir('Articulo') }}</dt>
           <dd>{{ articulo }}</dd>
-          <dt>{{ tx('Descripcion') }}</dt>
+          <dt>{{ traducir('Descripcion') }}</dt>
           <dd>{{ descripcion || '—' }}</dd>
-          <dt>{{ tx('Cantidad') }}</dt>
+          <dt>{{ traducir('Cantidad') }}</dt>
           <dd>{{ cantidad }}</dd>
         </dl>
 
         <div class="visor">
-          <span class="visor-lbl">{{ tx('PRECIO €') }}</span>
+          <span class="visor-lbl">{{ traducir('PRECIO €') }}</span>
           <span class="visor-val">{{ visor }}</span>
         </div>
-        <p class="importe">{{ tx('Importe linea:') }} <strong>{{ importe }} €</strong></p>
+        <p class="importe">{{ traducir('Importe linea:') }} <strong>{{ importe }} €</strong></p>
 
         <div class="pad">
           <button
@@ -103,9 +103,9 @@ function confirmar() {
 
       <footer class="pie">
         <button type="button" class="btn-legacy aceptar" :disabled="!valido" @click="confirmar">
-          {{ tx('ACEPTAR') }}
+          {{ traducir('ACEPTAR') }}
         </button>
-        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
+        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
       </footer>
     </div>
   </div>

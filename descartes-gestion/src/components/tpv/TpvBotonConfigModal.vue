@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { buscarArticulosTpv, buscarClasificacionTpv, resolverArticuloTpv } from '@/api/tpv'
 import TpvTecladoNumerico from '@/components/tpv/TpvTecladoNumerico.vue'
@@ -356,7 +356,7 @@ async function confirmar() {
         <div class="cuerpo">
           <div v-if="esGrupoColumna" class="tipos">
             <button type="button" :class="{ activo: tipo === 'grupo' }" @click="elegirTipo('grupo')">
-              {{ tx('GRUPO') }}
+              {{ traducir('GRUPO') }}
             </button>
             <button
               type="button"
@@ -364,7 +364,7 @@ async function confirmar() {
               title="Muestra los productos de una familia, siempre al día"
               @click="elegirTipo('familia')"
             >
-              {{ tx('FAMILIA') }}
+              {{ traducir('FAMILIA') }}
             </button>
           </div>
 
@@ -375,7 +375,7 @@ async function confirmar() {
 
           <div v-else-if="!esGrupoColumna" class="tipos">
             <button type="button" :class="{ activo: tipo === 'articulo' }" @click="elegirTipo('articulo')">
-              {{ tx('ARTÍCULO') }}
+              {{ traducir('ARTÍCULO') }}
             </button>
             <button
               type="button"
@@ -384,7 +384,7 @@ async function confirmar() {
               :title="puedeTenerGrupos ? 'Grupo manual: usted elige sus botones' : 'No caben más grupos dentro de este'"
               @click="elegirTipo('grupo')"
             >
-              {{ tx('GRUPO') }}
+              {{ traducir('GRUPO') }}
             </button>
             <button
               type="button"
@@ -392,7 +392,7 @@ async function confirmar() {
               title="Muestra los productos de una familia, siempre al día"
               @click="elegirTipo('familia')"
             >
-              {{ tx('FAMILIA') }}
+              {{ traducir('FAMILIA') }}
             </button>
             <button
               type="button"
@@ -400,10 +400,10 @@ async function confirmar() {
               title="Muestra los productos de una subfamilia, siempre al día"
               @click="elegirTipo('subfamilia')"
             >
-              {{ tx('SUBFAMILIA') }}
+              {{ traducir('SUBFAMILIA') }}
             </button>
             <button type="button" :class="{ activo: tipo === 'texto' }" @click="elegirTipo('texto')">
-              {{ tx('TEXTO') }}
+              {{ traducir('TEXTO') }}
             </button>
           </div>
 
@@ -445,13 +445,13 @@ async function confirmar() {
             <div class="visor">{{ codigo || 'Código de artículo' }}</div>
 
             <form class="buscador" @submit.prevent="buscarArticulo">
-              <select v-model="ambitoBusqueda" :aria-label="tx('Buscar por')">
-                <option value="todos">{{ tx('Todo') }}</option>
-                <option value="articulo">{{ tx('Artículo') }}</option>
-                <option value="macrofamilia">{{ tx('Macrofamilia') }}</option>
-                <option value="familia">{{ tx('Familia') }}</option>
-                <option value="subfamilia">{{ tx('Subfamilia') }}</option>
-                <option value="agrupacion">{{ tx('Agrupación') }}</option>
+              <select v-model="ambitoBusqueda" :aria-label="traducir('Buscar por')">
+                <option value="todos">{{ traducir('Todo') }}</option>
+                <option value="articulo">{{ traducir('Artículo') }}</option>
+                <option value="macrofamilia">{{ traducir('Macrofamilia') }}</option>
+                <option value="familia">{{ traducir('Familia') }}</option>
+                <option value="subfamilia">{{ traducir('Subfamilia') }}</option>
+                <option value="agrupacion">{{ traducir('Agrupación') }}</option>
               </select>
               <input v-model="textoBusqueda" type="text" placeholder="Código o descripción" />
               <button type="submit" :disabled="buscando || !textoBusqueda.trim()">
@@ -480,13 +480,13 @@ async function confirmar() {
 
             <label class="check">
               <input v-model="pedirPrecio" type="checkbox" />
-              {{ tx('Pedir el precio cada vez que se pulse') }}
+              {{ traducir('Pedir el precio cada vez que se pulse') }}
             </label>
           </template>
 
           <template v-else-if="!esGrupoColumna && tipo === 'texto'">
             <label>
-              {{ tx('Texto que se añade al ticket') }}
+              {{ traducir('Texto que se añade al ticket') }}
               <input v-model="texto" type="text" :maxlength="LARGO_TEXTO" placeholder="Ej.: SIN SAL" />
             </label>
           </template>
@@ -497,7 +497,7 @@ async function confirmar() {
 
           <div class="disenyo">
             <div class="etiquetas">
-              <span class="titulo-campo">{{ tx('Texto del botón (3 líneas)') }}</span>
+              <span class="titulo-campo">{{ traducir('Texto del botón (3 líneas)') }}</span>
               <input
                 v-for="i in 3"
                 :key="i"
@@ -508,7 +508,7 @@ async function confirmar() {
               />
             </div>
             <div class="previa-caja">
-              <span class="titulo-campo">{{ tx('Así se verá') }}</span>
+              <span class="titulo-campo">{{ traducir('Así se verá') }}</span>
               <div class="previa" :class="{ 'con-imagen': !!imagenTeclado(icono) }" :style="vistaPrevia">
                 <span v-if="imagenTeclado(icono)" class="previa-icono">
                   <img :src="imagenTeclado(icono)" alt="" draggable="false" />
@@ -521,7 +521,7 @@ async function confirmar() {
           </div>
 
           <div>
-            <span class="titulo-campo">{{ tx('Color') }}</span>
+            <span class="titulo-campo">{{ traducir('Color') }}</span>
             <div class="paleta">
               <button
                 type="button"
@@ -544,7 +544,7 @@ async function confirmar() {
               ></button>
             </div>
             <div v-if="colorFondo" class="texto-color">
-              <span>{{ tx('Letra:') }}</span>
+              <span>{{ traducir('Letra:') }}</span>
               <button type="button" :class="{ activo: colorTexto === '#000000' }" @click="colorTexto = '#000000'">
                 NEGRA
               </button>
@@ -555,11 +555,11 @@ async function confirmar() {
           </div>
 
           <div>
-            <span class="titulo-campo">{{ tx('Imagen') }}</span>
+            <span class="titulo-campo">{{ traducir('Imagen') }}</span>
             <div class="imagen">
               <template v-if="conImagenes">
                 <button type="button" @click="elegirImagen">ELEGIR IMAGEN…</button>
-                <button v-if="icono" type="button" @click="icono = null">{{ tx('QUITAR') }}</button>
+                <button v-if="icono" type="button" @click="icono = null">{{ traducir('QUITAR') }}</button>
               </template>
               <small v-else>Las imágenes solo se ven en la aplicación de escritorio de la caja.</small>
               <small v-if="icono" class="ruta" :title="icono">{{ icono }}</small>
@@ -571,8 +571,8 @@ async function confirmar() {
 
         <div v-if="avisoBorrar" class="confirma">
           <p>{{ avisoBorrar }}</p>
-          <button type="button" class="borrar" @click="emit('borrar', true)">{{ tx('ELIMINAR GRUPO Y BOTONES') }}</button>
-          <button type="button" @click="emit('cancelar')">{{ tx('CANCELAR') }}</button>
+          <button type="button" class="borrar" @click="emit('borrar', true)">{{ traducir('ELIMINAR GRUPO Y BOTONES') }}</button>
+          <button type="button" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
         </div>
 
         <footer class="pie">
@@ -584,7 +584,7 @@ async function confirmar() {
               :disabled="resolviendo"
               @click="emit('borrar', false)"
             >
-              {{ tx('ELIMINAR') }}
+              {{ traducir('ELIMINAR') }}
             </button>
             <button
               v-if="!esNuevo"
@@ -593,11 +593,11 @@ async function confirmar() {
               title="Después toque la casilla a la que lo quiere llevar"
               @click="emit('mover')"
             >
-              {{ tx('MOVER') }}
+              {{ traducir('MOVER') }}
             </button>
           </div>
           <button type="button" :disabled="resolviendo" @click="emit('cancelar')">
-            {{ tx('CANCELAR') }}
+            {{ traducir('CANCELAR') }}
           </button>
           <button type="button" class="guardar" :disabled="resolviendo" @click="confirmar">
             {{ resolviendo ? 'BUSCANDO…' : 'GUARDAR' }}

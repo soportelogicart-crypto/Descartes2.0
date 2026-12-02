@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 /**
  * Teclado en pantalla para los campos de texto del TPV (búsqueda de cliente,
  * observaciones). Complementa a `TpvTecladoNumerico`, que solo da dígitos.
@@ -38,9 +38,9 @@ const FILAS: string[][] = [
     </div>
 
     <div class="fila">
-      <button type="button" class="tecla espacio" @click="emit('tecla', ' ')">{{ tx('ESPACIO') }}</button>
+      <button type="button" class="tecla espacio" @click="emit('tecla', ' ')">{{ traducir('ESPACIO') }}</button>
       <button type="button" class="tecla aux" @click="emit('borrar')">←</button>
-      <button type="button" class="tecla aux" @click="emit('limpiar')">{{ tx('BORRAR TODO') }}</button>
+      <button type="button" class="tecla aux" @click="emit('limpiar')">{{ traducir('BORRAR TODO') }}</button>
     </div>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { getDescartesBridge, isElectronShell } from '@/bridge/electron'
 import { cargarEmblemaEmpresa, invalidarEmblemaEmpresa } from '@/composables/cargarEmblemaEmpresa'
@@ -123,7 +123,7 @@ async function abrirCarpeta() {
 
 <template>
   <section v-if="enElectron" class="tienda-logo-panel">
-    <h3>{{ tx('Logo en albarán / factura (este PC)') }}</h3>
+    <h3>{{ traducir('Logo en albarán / factura (este PC)') }}</h3>
     <p class="hint">
       Se guarda en este ordenador con el nombre <strong>{{ codigo || '…' }}.png</strong> (u otro
       formato). Al imprimir desde Electron se usa el código de tienda.
@@ -146,7 +146,7 @@ async function abrirCarpeta() {
           >
             {{ guardando ? 'Guardando…' : 'Elegir imagen…' }}
           </button>
-          <button type="button" @click="abrirCarpeta">{{ tx('Abrir carpeta logos') }}</button>
+          <button type="button" @click="abrirCarpeta">{{ traducir('Abrir carpeta logos') }}</button>
         </div>
         <p
           v-if="avisoLocal"

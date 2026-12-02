@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { liquidarValesLote, listarVales } from '@/api/ventas'
 import type { Vale } from '@/types/ventas'
@@ -231,7 +231,7 @@ onMounted(async () => {
   <section class="vales-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>{{ tx('Liquidación de vales') }}</h2>
+        <h2>{{ traducir('Liquidación de vales') }}</h2>
         <p class="hint">
           Solo vales pendientes: regalo, compra y fidelización. Los movimientos de caja (I/S/P) no se listan aquí.
         </p>
@@ -242,18 +242,18 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel filtros-form" @submit.prevent="buscar">
           <div class="fila fechas">
-            <span class="fila-label">{{ tx('Desde') }}</span>
+            <span class="fila-label">{{ traducir('Desde') }}</span>
             <input v-model="filtros.fechaDesde" type="date" class="fila-control" />
           </div>
           <div class="fila fechas">
-            <span class="fila-label">{{ tx('Hasta') }}</span>
+            <span class="fila-label">{{ traducir('Hasta') }}</span>
             <input v-model="filtros.fechaHasta" type="date" class="fila-control" />
           </div>
           <div class="fila fila-lookup">
-            <span class="fila-label">{{ tx('Empresa') }}</span>
+            <span class="fila-label">{{ traducir('Empresa') }}</span>
             <div class="fila-stack">
               <select v-model="filtros.empresa" class="fila-control" :disabled="loadingOpts">
-                <option value="">{{ tx('Todas') }}</option>
+                <option value="">{{ traducir('Todas') }}</option>
                 <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
               </select>
               <EntidadLookupField
@@ -265,7 +265,7 @@ onMounted(async () => {
             </div>
           </div>
           <div class="fila fila-lookup">
-            <span class="fila-label">{{ tx('Cliente') }}</span>
+            <span class="fila-label">{{ traducir('Cliente') }}</span>
             <EntidadLookupField
               v-model="filtros.cliente"
               entidad="clientes"
@@ -369,19 +369,19 @@ onMounted(async () => {
 
     <div v-if="modalLiquidar" class="modal-backdrop" @click.self="modalLiquidar = false">
       <form class="modal-panel" @submit.prevent="confirmarLiquidarLote">
-        <h3>{{ tx('Liquidar vales') }}</h3>
+        <h3>{{ traducir('Liquidar vales') }}</h3>
         <p class="hint">{{ seleccionadosLista.length }} vale(s) seleccionado(s).</p>
         <label class="modal-field">
-          <span>{{ tx('Motivo operador') }}</span>
+          <span>{{ traducir('Motivo operador') }}</span>
           <input v-model="motivoOperador" maxlength="30" required autofocus />
         </label>
         <label class="modal-field">
-          <span>{{ tx('Fecha liquidación') }}</span>
+          <span>{{ traducir('Fecha liquidación') }}</span>
           <input v-model="liquidarForm.fechaLiquidacion" type="date" required />
         </label>
         <div class="modal-actions">
           <button type="button" class="btn" :disabled="liquidando" @click="modalLiquidar = false">
-            {{ tx('Cancelar') }}
+            {{ traducir('Cancelar') }}
           </button>
           <button type="submit" class="btn primary" :disabled="liquidando">
             {{ liquidando ? 'Liquidando…' : 'Confirmar' }}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import type { CampoEntidad } from '@/config/entidades'
 
 defineProps<{
@@ -18,12 +18,12 @@ defineEmits<{
 
 <template>
   <div class="table-wrap">
-    <p v-if="loading" class="loading-banner">{{ tx('Cargando...') }}</p>
+    <p v-if="loading" class="loading-banner">{{ traducir('Cargando...') }}</p>
     <table>
       <thead>
         <tr>
-          <th v-for="campo in campos.slice(0, 4)" :key="campo.key">{{ tx(campo.label) }}</th>
-          <th>{{ tx('Acciones') }}</th>
+          <th v-for="campo in campos.slice(0, 4)" :key="campo.key">{{ traducir(campo.label) }}</th>
+          <th>{{ traducir('Acciones') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -33,7 +33,7 @@ defineEmits<{
           </td>
           <td class="actions">
             <button v-if="puedeEditar !== false" type="button" @click="$emit('editar', String(item.codigo))">
-              {{ tx('Editar') }}
+              {{ traducir('Editar') }}
             </button>
             <button
               v-if="puedeEliminar !== false"
@@ -41,12 +41,12 @@ defineEmits<{
               class="danger"
               @click="$emit('eliminar', String(item.codigo))"
             >
-              {{ tx('Baja') }}
+              {{ traducir('Baja') }}
             </button>
           </td>
         </tr>
         <tr v-if="items.length === 0">
-          <td :colspan="campos.length + 1">{{ tx('Sin registros') }}</td>
+          <td :colspan="campos.length + 1">{{ traducir('Sin registros') }}</td>
         </tr>
       </tbody>
     </table>

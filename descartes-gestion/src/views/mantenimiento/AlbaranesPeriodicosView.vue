@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -576,7 +576,7 @@ async function generarAhora() {
 
 <template>
   <section class="periodicos-view">
-    <h2>{{ tx('Albaranes periódicos') }}</h2>
+    <h2>{{ traducir('Albaranes periódicos') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver albaranes periódicos.</p>
 
@@ -591,15 +591,15 @@ async function generarAhora() {
         role="status"
       >
         <template v-if="generarFeedback.generado && generarFeedback.rutaVentas">
-          {{ tx('Albarán') }} <strong>{{ generarFeedback.etiquetaAlbaran }}</strong> generado.
+          {{ traducir('Albarán') }} <strong>{{ generarFeedback.etiquetaAlbaran }}</strong> generado.
           <router-link :to="generarFeedback.rutaVentas" class="link-ventas">
-            {{ tx('Abrir en Ventas →') }}
+            {{ traducir('Abrir en Ventas →') }}
           </router-link>
         </template>
         <template v-else>
           {{ generarFeedback.motivo }}
         </template>
-        <button type="button" class="btn-dismiss" :title="tx('Cerrar')" @click="generarFeedback = null">
+        <button type="button" class="btn-dismiss" :title="traducir('Cerrar')" @click="generarFeedback = null">
           ×
         </button>
       </div>
@@ -620,7 +620,7 @@ async function generarAhora() {
             @click="onNuevaPlantilla"
           >
             <ToolIcon name="nuevo" />
-            <span>{{ tx('Nueva plantilla') }}</span>
+            <span>{{ traducir('Nueva plantilla') }}</span>
           </button>
           <button
             v-if="puedeCrear"
@@ -629,7 +629,7 @@ async function generarAhora() {
             :disabled="loading"
             @click="onRegistrarExistente"
           >
-            {{ tx('Documento existente') }}
+            {{ traducir('Documento existente') }}
           </button>
           <button
             v-if="puedeEditar"
@@ -638,7 +638,7 @@ async function generarAhora() {
             :disabled="!filaSeleccionada"
             @click="onEditar()"
           >
-            {{ tx('Editar') }}
+            {{ traducir('Editar') }}
           </button>
           <button
             v-if="puedeEditar"
@@ -660,7 +660,7 @@ async function generarAhora() {
             :disabled="!puedeAbrirPlantilla"
             @click="abrirPlantilla()"
           >
-            {{ tx('Abrir plantilla') }}
+            {{ traducir('Abrir plantilla') }}
           </button>
           <button
             v-if="puedeGenerar"
@@ -669,11 +669,11 @@ async function generarAhora() {
             :disabled="!puedeGenerarFila || generando || loading"
             @click="generarAhora()"
           >
-            {{ tx('Generar ahora') }}
+            {{ traducir('Generar ahora') }}
           </button>
           <div class="toolbar-spacer"></div>
           <label class="buscar-inline">
-            <span>{{ tx('Buscar') }}</span>
+            <span>{{ traducir('Buscar') }}</span>
             <input
               v-model="busqueda"
               type="search"
@@ -682,7 +682,7 @@ async function generarAhora() {
             />
           </label>
           <button type="button" class="tool-btn" :disabled="loading" @click="cargar()">
-            {{ tx('Actualizar') }}
+            {{ traducir('Actualizar') }}
           </button>
           <button
             v-if="puedeEliminar"
@@ -692,7 +692,7 @@ async function generarAhora() {
             @click="solicitarEliminar"
           >
             <ToolIcon name="borrar" />
-            <span>{{ tx('Quitar') }}</span>
+            <span>{{ traducir('Quitar') }}</span>
           </button>
         </div>
 
@@ -712,7 +712,7 @@ async function generarAhora() {
         />
 
         <p class="hint">
-          {{ tx('Tienda activa:') }} <strong>{{ empresaCodigo || '—' }}</strong>.
+          {{ traducir('Tienda activa:') }} <strong>{{ empresaCodigo || '—' }}</strong>.
           Escriba bajo cada columna o en Buscar para filtrar. Doble clic abre edición.
           Gen.Alb por lotes sigue en Facturación → Generador manual.
         </p>
@@ -721,25 +721,25 @@ async function generarAhora() {
       <Teleport to="body">
         <div v-if="addOpen" class="modal-overlay" @click.self="addOpen = false">
           <div class="modal-panel modal-wide" role="dialog" aria-labelledby="add-title">
-            <h3 id="add-title">{{ tx('Registrar documento existente') }}</h3>
+            <h3 id="add-title">{{ traducir('Registrar documento existente') }}</h3>
             <p class="hint modal-intro">
               Busque un presupuesto o albarán ya creado en Ventas y marque su periodicidad.
             </p>
 
             <fieldset class="bloque">
-              <legend>{{ tx('Buscar documento en Ventas') }}</legend>
+              <legend>{{ traducir('Buscar documento en Ventas') }}</legend>
               <div class="filtros-ventas">
                 <label>
-                  {{ tx('Cliente') }}
+                  {{ traducir('Cliente') }}
                   <div class="codigo-buscar">
                     <input v-model="buscarVentas.cliente" maxlength="15" />
-                    <button type="button" class="btn-lupa" :title="tx('Buscar cliente')" @click="buscarClienteOpen = true">
+                    <button type="button" class="btn-lupa" :title="traducir('Buscar cliente')" @click="buscarClienteOpen = true">
                       <ToolIcon name="buscar" />
                     </button>
                   </div>
                 </label>
                 <label>
-                  {{ tx('Tipo') }}
+                  {{ traducir('Tipo') }}
                   <select v-model="buscarVentas.claseDocumento">
                     <option v-for="opt in CLASES_PLANTILLA" :key="opt.value" :value="opt.value">
                       {{ opt.label }}
@@ -747,7 +747,7 @@ async function generarAhora() {
                   </select>
                 </label>
                 <label>
-                  {{ tx('Nº documento') }}
+                  {{ traducir('Nº documento') }}
                   <input v-model="buscarVentas.documento" inputmode="numeric" />
                 </label>
                 <button type="button" class="tool-btn primary" @click="buscarDocumentosVentas">
@@ -761,11 +761,11 @@ async function generarAhora() {
                 <thead>
                   <tr>
                     <th></th>
-                    <th>{{ tx('Tipo') }}</th>
+                    <th>{{ traducir('Tipo') }}</th>
                     <th>Nº</th>
-                    <th>{{ tx('Fecha') }}</th>
-                    <th>{{ tx('Cliente') }}</th>
-                    <th>{{ tx('Importe') }}</th>
+                    <th>{{ traducir('Fecha') }}</th>
+                    <th>{{ traducir('Cliente') }}</th>
+                    <th>{{ traducir('Importe') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -796,9 +796,9 @@ async function generarAhora() {
             </fieldset>
 
             <fieldset class="bloque">
-              <legend>{{ tx('Periodicidad') }}</legend>
+              <legend>{{ traducir('Periodicidad') }}</legend>
               <label>
-                {{ tx('Preset') }}
+                {{ traducir('Preset') }}
                 <select v-model.number="addForm.presetPeriodicidad">
                   <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
                     {{ p.label }}
@@ -806,11 +806,11 @@ async function generarAhora() {
                 </select>
               </label>
               <label v-if="addForm.presetPeriodicidad === 0">
-                {{ tx('Días') }}
+                {{ traducir('Días') }}
                 <input v-model.number="addForm.periodicidadCustom" type="number" min="1" />
               </label>
               <label>
-                {{ tx('Fecha base (última generación)') }}
+                {{ traducir('Fecha base (última generación)') }}
                 <input v-model="addForm.ultimaGeneracion" type="date" />
                 <small class="ayuda">
                   Es el inicio del periodo ya generado. El primer albarán saldrá con fecha
@@ -825,9 +825,9 @@ async function generarAhora() {
             </fieldset>
 
             <div class="modal-actions">
-              <button type="button" class="tool-btn" @click="addOpen = false">{{ tx('Cancelar') }}</button>
+              <button type="button" class="tool-btn" @click="addOpen = false">{{ traducir('Cancelar') }}</button>
               <button type="button" class="tool-btn primary" :disabled="saving" @click="guardarAlta">
-                {{ tx('Guardar') }}
+                {{ traducir('Guardar') }}
               </button>
             </div>
           </div>
@@ -835,7 +835,7 @@ async function generarAhora() {
 
         <div v-if="editOpen" class="modal-overlay" @click.self="editOpen = false">
           <div class="modal-panel" role="dialog" aria-labelledby="edit-title">
-            <h3 id="edit-title">{{ tx('Editar base periódica') }}</h3>
+            <h3 id="edit-title">{{ traducir('Editar base periódica') }}</h3>
             <p class="doc-ref">
               {{ editForm.tipo }}/{{ editForm.albaran }} — {{ editForm.cliente }}
               {{ editForm.razonSocial }}
@@ -843,7 +843,7 @@ async function generarAhora() {
 
             <label class="check-activo">
               <input v-model="editForm.activo" type="checkbox" />
-              <span>{{ tx('Activo') }}</span>
+              <span>{{ traducir('Activo') }}</span>
               <small class="ayuda">
                 Desmarcado, la base queda pausada: mantiene periodicidad y fecha base, pero
                 Gen.Alb no genera nada hasta que la vuelva a marcar.
@@ -851,7 +851,7 @@ async function generarAhora() {
             </label>
 
             <label>
-              {{ tx('Preset periodicidad') }}
+              {{ traducir('Preset periodicidad') }}
               <select v-model.number="editForm.presetPeriodicidad">
                 <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
                   {{ p.label }}
@@ -859,22 +859,22 @@ async function generarAhora() {
               </select>
             </label>
             <label v-if="editForm.presetPeriodicidad === 0">
-              {{ tx('Días') }}
+              {{ traducir('Días') }}
               <input v-model.number="editForm.periodicidadCustom" type="number" min="1" />
             </label>
             <label>
-              {{ tx('Fecha base (última generación)') }}
+              {{ traducir('Fecha base (última generación)') }}
               <input v-model="editForm.ultimaGeneracion" type="date" />
               <small class="ayuda">
-                {{ tx('Próxima generación: ') }}<strong>{{ proximaEdit || '—' }}</strong>
+                {{ traducir('Próxima generación: ') }}<strong>{{ proximaEdit || '—' }}</strong>
                 <template v-if="!editForm.activo"> (no se generará mientras esté pausada)</template>
               </small>
             </label>
 
             <div class="modal-actions">
-              <button type="button" class="tool-btn" @click="editOpen = false">{{ tx('Cancelar') }}</button>
+              <button type="button" class="tool-btn" @click="editOpen = false">{{ traducir('Cancelar') }}</button>
               <button type="button" class="tool-btn primary" :disabled="saving" @click="guardarEdicion">
-                {{ tx('Guardar') }}
+                {{ traducir('Guardar') }}
               </button>
             </div>
           </div>

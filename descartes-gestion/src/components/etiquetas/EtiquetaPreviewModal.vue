@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 /**
  * Preview WYSIWYG de etiqueta antes de imprimir (005 / T024 / US4).
  * Usa el mismo HTML que Electron `printLabel` (renderEtiquetaDesdeCola).
@@ -207,11 +207,11 @@ watch(
           </div>
           <dl v-if="lineaActual && !loading && !error" class="datos">
             <div>
-              <dt>{{ tx('Código') }}</dt>
+              <dt>{{ traducir('Código') }}</dt>
               <dd>{{ lineaActual.articulo }}</dd>
             </div>
             <div>
-              <dt>{{ tx('Descripción') }}</dt>
+              <dt>{{ traducir('Descripción') }}</dt>
               <dd>{{ lineaActual.descripcion || '—' }}</dd>
             </div>
             <div>
@@ -219,7 +219,7 @@ watch(
               <dd>{{ lineaActual.ean || '—' }}</dd>
             </div>
             <div>
-              <dt>{{ tx('Precio') }}</dt>
+              <dt>{{ traducir('Precio') }}</dt>
               <dd>{{ Number(lineaActual.precio ?? 0).toFixed(2) }}</dd>
             </div>
           </dl>
@@ -227,7 +227,7 @@ watch(
 
         <footer class="foot">
           <button type="button" class="btn" :disabled="imprimiendo" @click="emit('cerrar')">
-            {{ tx('Cerrar') }}
+            {{ traducir('Cerrar') }}
           </button>
           <button
             v-if="permitirImprimir"

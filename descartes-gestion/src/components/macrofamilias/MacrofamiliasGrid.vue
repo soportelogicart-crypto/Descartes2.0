@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 import { ref } from 'vue'
 import type { MacrofamiliaFila } from '@/config/macrofamilias-columns'
 import type { ColumnFilter } from '@/composables/useGridColumnFilters'
@@ -46,19 +46,19 @@ function onRowDblClick(fila: MacrofamiliaFila) {
 
 <template>
   <div class="grid-wrap" :class="{ 'filter-menu-open': filterMenuOpen }">
-    <p v-if="loading" class="loading-banner">{{ tx('Cargando...') }}</p>
+    <p v-if="loading" class="loading-banner">{{ traducir('Cargando...') }}</p>
     <table class="macro-grid">
       <thead>
         <tr>
           <th class="col-ind"></th>
-          <th class="col-codigo ordenable" :title="tx('Ordenar por codigo')" @click="clicar('codigo')">
-            {{ tx('Codigo') }}
+          <th class="col-codigo ordenable" :title="traducir('Ordenar por codigo')" @click="clicar('codigo')">
+            {{ traducir('Codigo') }}
             <span v-if="orden?.key === 'codigo'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>
           </th>
-          <th class="col-descripcion ordenable" :title="tx('Ordenar por descripcion')" @click="clicar('descripcion')">
-            {{ tx('Descripcion') }}
+          <th class="col-descripcion ordenable" :title="traducir('Ordenar por descripcion')" @click="clicar('descripcion')">
+            {{ traducir('Descripcion') }}
             <span v-if="orden?.key === 'descripcion'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tx } from '@/i18n/tx'
+import { traducir } from '@/i18n/traducir'
 /**
  * Vista previa de un documento A4 dentro de la propia página. Muestra el mismo
  * HTML que se imprime, así que no necesita ventanas emergentes.
@@ -26,16 +26,16 @@ const emit = defineEmits<{
         <header>
           <h3>{{ titulo }}</h3>
           <p class="meta">
-            {{ tx('Impresora por defecto:') }}
+            {{ traducir('Impresora por defecto:') }}
             <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
           </p>
         </header>
         <div class="vista">
-          <iframe :srcdoc="html" class="marco" :title="tx('Vista previa del documento')" />
+          <iframe :srcdoc="html" class="marco" :title="traducir('Vista previa del documento')" />
         </div>
         <footer>
           <span v-if="error" class="error">{{ error }}</span>
-          <button type="button" @click="emit('cerrar')">{{ tx('Cerrar') }}</button>
+          <button type="button" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
           <button
             type="button"
             class="primary"

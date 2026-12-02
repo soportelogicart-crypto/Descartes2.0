@@ -1,5 +1,8 @@
 /** Textos en castellano. Las otras lenguas replican estas claves. */
+import { textosEs } from './textos-es'
+
 export const es = {
+  textos: textosEs,
   app: { nombre: 'Descartes Gestión' },
   comun: { aceptar: 'Aceptar' },
   login: {
