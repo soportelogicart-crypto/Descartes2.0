@@ -426,7 +426,8 @@ namespace VentasExcel
                 try
                 {
                     EmpresaDatos empresa = LeerEmpresaBloqueada(cn, tx, a.Tienda);
-                    empresa.Sesion = SesionAbiertaPuesto(cn, tx, a);
+                    // Si el puesto no tiene caja abierta, se abre una sesión nueva dentro de esta misma transacción.
+                    empresa.Sesion = SesionAbiertaPuesto(cn, tx, a) ?? AbrirSesionPuesto(cn, tx, a);
                     foreach (VentaImp v in pendientes)
                     {
                         int albaran = empresa.UltAlbaran + 1;
@@ -718,19 +719,47 @@ namespace VentasExcel
             };
         }
 
-        /// <summary>Sesión abierta del puesto: Puestos.UltSesion, si su Sesiones.Cerrada = 0. Si no, lanza error.</summary>
-        private static int SesionAbiertaPuesto(SqlConnection cn, SqlTransaction tx, Ajustes a)
+        /// <summary>
+        /// Sesión abierta del puesto (Puestos.UltSesion con Sesiones.Cerrada = 0), o null si no hay ninguna abierta.
+        /// Lanza error solo si el puesto no existe.
+        /// </summary>
+        private static int? SesionAbiertaPuesto(SqlConnection cn, SqlTransaction tx, Ajustes a)
         {
             object ult = Sql.Cmd(cn, tx, "SELECT UltSesion FROM Puestos WHERE RTRIM(Puesto) = @p", "@p", a.Puesto).ExecuteScalar();
-            if (ult == null || ult == DBNull.Value)
+            if (ult == null)
                 throw new InvalidOperationException("El puesto «" + a.Puesto + "» no existe.");
+            if (ult == DBNull.Value) return null;
             int sesion = Convert.ToInt32(ult);
             object cerrada = Sql.Cmd(cn, tx,
                 "SELECT Cerrada FROM Sesiones WHERE Empresa = @e AND RTRIM(Puesto) = @p AND Sesion = @s",
                 "@e", a.Tienda, "@p", a.Puesto, "@s", sesion).ExecuteScalar();
-            if (cerrada == null || cerrada == DBNull.Value || Convert.ToBoolean(cerrada))
-                throw new InvalidOperationException("El puesto «" + a.Puesto + "» no tiene sesión abierta.");
+            if (cerrada == null || cerrada == DBNull.Value || Convert.ToBoolean(cerrada)) return null;
             return sesion;
+        }
+
+        /// <summary>
+        /// Abre una sesión nueva del puesto, como hace la caja al cerrar la anterior: número = mayor sesión
+        /// conocida + 1, Puestos.UltSesion apuntando a ella y una fila en Sesiones sin cerrar.
+        /// La numeración es del puesto (no de la empresa), igual que en la API: se mira en todas las empresas.
+        /// Se llama dentro de la transacción de importación.
+        /// </summary>
+        private static int AbrirSesionPuesto(SqlConnection cn, SqlTransaction tx, Ajustes a)
+        {
+            object ult = Sql.Cmd(cn, tx, "SELECT UltSesion FROM Puestos WITH (UPDLOCK, ROWLOCK) WHERE RTRIM(Puesto) = @p", "@p", a.Puesto).ExecuteScalar();
+            int actual = ult == null || ult == DBNull.Value ? 0 : Convert.ToInt32(ult);
+            object max = Sql.Cmd(cn, tx,
+                "SELECT MAX(Sesion) FROM Sesiones WHERE RTRIM(Puesto) = @p",
+                "@p", a.Puesto).ExecuteScalar();
+            int mayor = max == null || max == DBNull.Value ? 0 : Convert.ToInt32(max);
+            int nueva = Math.Max(actual, mayor) + 1;
+
+            Sql.Cmd(cn, tx, "UPDATE Puestos SET UltSesion = @n, UltTicket = 0 WHERE RTRIM(Puesto) = @p",
+                "@n", nueva, "@p", a.Puesto).ExecuteNonQuery();
+            Sql.Cmd(cn, tx,
+                @"INSERT INTO Sesiones (Empresa, Puesto, Sesion, Cerrada, Arqueo, FechaInicio, TrasModem)
+                  VALUES (@e, @p, @s, 0, 0, GETDATE(), 0)",
+                "@e", a.Tienda, "@p", a.Puesto, "@s", nueva).ExecuteNonQuery();
+            return nueva;
         }
 
         private static void ComprobarSesion(SqlConnection cn, Ajustes a, InformeImportacion inf)
@@ -742,11 +771,14 @@ namespace VentasExcel
             }
             try
             {
-                SesionAbiertaPuesto(cn, null, a);
+                if (SesionAbiertaPuesto(cn, null, a) == null)
+                {
+                    inf.Avisos.Add("El puesto «" + a.Puesto + "» no tiene caja abierta: al importar se abrirá una sesión nueva.");
+                }
             }
             catch (InvalidOperationException ex)
             {
-                inf.ErroresGenerales.Add(ex.Message + " Abra la caja de ese puesto antes de importar.");
+                inf.ErroresGenerales.Add(ex.Message);
             }
         }
 

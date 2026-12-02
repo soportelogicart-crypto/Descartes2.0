@@ -56,7 +56,9 @@ IMPORTAR
     PjeIva (opcional: vacío = IVA del artículo; 0 = exento).
     Las líneas con cantidad 0 y precio 0 (textos como "BBVA") se ignoran.
   - Varios tipos de IVA en una venta son válidos (hasta 6 tramos).
-  - Si el puesto no tiene caja abierta, la importación se rechaza.
+  - Si el puesto no tiene caja abierta, se abre una sesión nueva al importar (número =
+    la mayor sesión del puesto + 1). La comprobación lo indica como AVISO.
+  - Puesto (Puestos.Puesto) debe existir; si no, la importación se rechaza.
 
   Pedidos de la tienda web (CSV, exportación de pedidos de WooCommerce):
   Se abre directamente, sin convertirlo a Excel (UTF-8 o Windows-1252, separador , o ;).

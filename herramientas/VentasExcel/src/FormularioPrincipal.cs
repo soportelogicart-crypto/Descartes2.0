@@ -90,7 +90,7 @@ namespace VentasExcel
                 Location = new Point(200, y + 6),
                 Size = new Size(580, 60),
                 Text = "Las ventas importadas se crean en esta tienda y en la sesión abierta de este puesto. " +
-                       "Si el puesto no tiene caja abierta, la importación se rechaza.",
+                       "Si el puesto no tiene caja abierta, se abre una sesión nueva al importar.",
             };
             p.Controls.Add(aviso);
 
