@@ -184,6 +184,102 @@ final class TraspasoContableService
     return $respuesta;
   }
 
+  /**
+   * Traspasa a contabilidad los tickets de sesiones ya cerradas que siguen pendientes
+   * (TrasCtb = 0), por rango de fechas. Cada sesion va en su propia transaccion: si una
+   * falla, las demas se traspasan igualmente y el fallo queda en "errores".
+   * Con $simular = true solo lista lo que se traspasaria.
+   *
+   * @return array<string, mixed>
+   */
+  public function traspasarTicketsPendientes(
+    string $empresa,
+    string $desde,
+    string $hasta,
+    bool $simular = false
+  ): array {
+    $empresa = strtoupper(trim($empresa));
+    if ($empresa === '') {
+      throw new \InvalidArgumentException('La tienda es obligatoria');
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta)) {
+      throw new \InvalidArgumentException('Las fechas deben tener formato AAAA-MM-DD');
+    }
+    if ($desde > $hasta) {
+      throw new \InvalidArgumentException('La fecha inicial es posterior a la final');
+    }
+
+    $activa = $this->conexion->activaPara($empresa);
+    if (!$simular && !$activa) {
+      throw new \RuntimeException("La tienda {$empresa} no tiene contabilidad propia activada", 409);
+    }
+
+    // Solo sesiones cerradas: una sesion abierta se traspasa al cerrarla.
+    $stmt = $this->gestion->prepare(
+      "SELECT a.Puesto, a.Sesion, COUNT(*) AS tickets, SUM(a.Importe) AS importe
+       FROM AlbaranesVentasCab a
+       INNER JOIN Sesiones s
+         ON s.Empresa = a.Empresa AND RTRIM(s.Puesto) = RTRIM(a.Puesto) AND s.Sesion = a.Sesion
+       WHERE a.Empresa = :empresa
+         AND a.FacturaTipo = 'T'
+         AND ISNULL(a.TrasCtb, 0) = 0
+         AND s.Cerrada = 1
+         AND a.Fecha >= CONVERT(datetime, :desde, 120)
+         AND a.Fecha <= CONVERT(datetime, :hasta, 120)
+       GROUP BY a.Puesto, a.Sesion
+       ORDER BY MIN(a.Fecha), a.Puesto, a.Sesion"
+    );
+    $stmt->execute([
+      'empresa' => $empresa,
+      'desde' => $desde . ' 00:00:00',
+      'hasta' => $hasta . ' 23:59:59',
+    ]);
+
+    $resumen = [
+      'empresa' => $empresa,
+      'desde' => $desde,
+      'hasta' => $hasta,
+      'contabilidadActiva' => $activa,
+      'simulado' => $simular,
+      'sesiones' => [],
+      'tickets' => 0,
+      'traspasadas' => 0,
+      'errores' => [],
+    ];
+
+    foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $fila) {
+      $sesion = [
+        'puesto' => trim((string) $fila['Puesto']),
+        'sesion' => (int) $fila['Sesion'],
+        'tickets' => (int) $fila['tickets'],
+        'importe' => round((float) $fila['importe'], 2),
+      ];
+      $resumen['sesiones'][] = $sesion;
+      $resumen['tickets'] += $sesion['tickets'];
+      if ($simular) {
+        continue;
+      }
+
+      $this->gestion->beginTransaction();
+      try {
+        $this->traspasarTicketsSesion($empresa, $sesion['puesto'], $sesion['sesion']);
+        $this->gestion->commit();
+        $resumen['traspasadas']++;
+      } catch (\Throwable $e) {
+        if ($this->gestion->inTransaction()) {
+          $this->gestion->rollBack();
+        }
+        $resumen['errores'][] = [
+          'puesto' => $sesion['puesto'],
+          'sesion' => $sesion['sesion'],
+          'motivo' => $e->getMessage(),
+        ];
+      }
+    }
+
+    return $resumen;
+  }
+
   /** @return array{serie: ?string, numero: ?int, numeroCobro: ?int, tickets: int, importe: float, recuperado: bool} */
   private function contabilizarTicketsSesion(string $empresa, string $puesto, int $sesion): array
   {

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
-import { ejecutarTraspasoContable, listarTraspasoContable } from '@/api/facturacion'
+import {
+  ejecutarTraspasoContable,
+  listarTraspasoContable,
+  traspasarTicketsPendientes,
+  type TicketsPendientesResultado,
+} from '@/api/facturacion'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
 import { useOrdenLista } from '@/composables/useOrdenCabeceraGrid'
@@ -33,6 +38,37 @@ const filtros = ref({
 })
 const tiendas = ref<Array<{ value: string; label: string }>>([])
 const buscarEmpresaOpen = ref(false)
+
+// Tickets de sesiones cerradas que el cierre no pudo traspasar (contabilidad no activa).
+const pendientes = ref<TicketsPendientesResultado | null>(null)
+const pendientesBusy = ref(false)
+
+async function tratarTicketsPendientes(simular: boolean) {
+  const empresa = filtros.value.empresa.trim()
+  if (!empresa) {
+    error.value = 'Indique la tienda (campo Empresa)'
+    return
+  }
+  pendientesBusy.value = true
+  error.value = null
+  mensaje.value = null
+  try {
+    const r = await traspasarTicketsPendientes({
+      empresa,
+      desde: filtros.value.fechaDesde,
+      hasta: filtros.value.fechaHasta,
+      simular,
+    })
+    pendientes.value = r
+    if (!simular) {
+      mensaje.value = `Traspasados ${r.traspasadas} de ${r.sesiones.length} sesiones (${r.tickets} tickets).`
+    }
+  } catch (e) {
+    error.value = extractApiError(e, 'No se pudieron traspasar los tickets pendientes')
+  } finally {
+    pendientesBusy.value = false
+  }
+}
 
 const empresaEtiqueta = computed(() => {
   const codigo = filtros.value.empresa.trim()
@@ -266,6 +302,40 @@ onMounted(async () => {
           {{ traspasando ? 'Traspasando…' : `Traspasar (${seleccionadas.length})` }}
         </button>
       </div>
+    </div>
+
+    <div class="panel pendientes-tickets">
+      <strong>Tickets de cajas cerradas sin traspasar</strong>
+      <p class="hint">
+        Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas.
+        Los tickets se traspasan al cerrar la caja cuando la tienda tiene contabilidad activa.
+      </p>
+      <div class="toolbar-actions">
+        <button type="button" class="btn" :disabled="pendientesBusy" @click="tratarTicketsPendientes(true)">
+          {{ pendientesBusy ? 'Buscando…' : 'Simular' }}
+        </button>
+        <button
+          type="button"
+          class="btn primary"
+          :disabled="pendientesBusy || !pendientes || pendientes.sesiones.length === 0 || !pendientes.contabilidadActiva"
+          @click="tratarTicketsPendientes(false)"
+        >
+          Traspasar tickets
+        </button>
+      </div>
+      <template v-if="pendientes">
+        <p>
+          Sesiones: {{ pendientes.sesiones.length }} · Tickets: {{ pendientes.tickets }}
+          <span v-if="!pendientes.contabilidadActiva" class="error">
+            · La tienda {{ pendientes.empresa }} no tiene contabilidad propia activada
+          </span>
+        </p>
+        <ul v-if="pendientes.errores.length" class="error">
+          <li v-for="e in pendientes.errores" :key="`${e.puesto}-${e.sesion}`">
+            Caja {{ e.puesto }}, sesión {{ e.sesion }}: {{ e.motivo }}
+          </li>
+        </ul>
+      </template>
     </div>
 
     <div class="layout">

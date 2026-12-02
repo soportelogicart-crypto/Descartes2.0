@@ -344,6 +344,33 @@ final class FacturacionController
     }
   }
 
+  public function traspasarTicketsPendientes(Request $request, Response $response): Response
+  {
+    $body = (array) json_decode((string) $request->getBody(), true);
+    try {
+      $resultado = $this->contabilidad->traspasarTicketsPendientes(
+        (string) ($body['empresa'] ?? ''),
+        (string) ($body['desde'] ?? ''),
+        (string) ($body['hasta'] ?? ''),
+        !empty($body['simular'])
+      );
+      $this->logger->info('Tickets pendientes traspasados a contabilidad', [
+        'source' => 'api',
+        'action' => 'facturacion.contabilidad.tickets-pendientes',
+        'simulado' => $resultado['simulado'],
+        'traspasadas' => $resultado['traspasadas'],
+        'errores' => count($resultado['errores']),
+      ]);
+      return $this->json($response, 200, $resultado);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\RuntimeException $e) {
+      return $this->runtimeError($response, $e);
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
   public function listTraspasoContable(Request $request, Response $response): Response
   {
     try {

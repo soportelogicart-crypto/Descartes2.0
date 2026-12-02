@@ -49,6 +49,32 @@ export async function ejecutarTraspasoContable(
   return data
 }
 
+export interface TicketsPendientesResultado {
+  empresa: string
+  desde: string
+  hasta: string
+  contabilidadActiva: boolean
+  simulado: boolean
+  sesiones: Array<{ puesto: string; sesion: number; tickets: number; importe: number }>
+  tickets: number
+  traspasadas: number
+  errores: Array<{ puesto: string; sesion: number; motivo: string }>
+}
+
+/** Tickets de sesiones cerradas pendientes de contabilidad (simular = solo listar). */
+export async function traspasarTicketsPendientes(params: {
+  empresa: string
+  desde: string
+  hasta: string
+  simular: boolean
+}): Promise<TicketsPendientesResultado> {
+  const { data } = await api.post<TicketsPendientesResultado>(
+    '/api/facturacion/contabilidad/tickets-pendientes',
+    params
+  )
+  return data
+}
+
 export async function listarFacturasManualPendientes(
   params: Record<string, string | number | undefined>
 ): Promise<FacturasManualPendientesResponse> {

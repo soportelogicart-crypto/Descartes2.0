@@ -42,6 +42,8 @@ return function (App $app): void {
       ->add($setPermiso('facturacion-contabilidad', 'ver'));
     $group->post('/contabilidad/traspasar', [FacturacionController::class, 'ejecutarTraspasoContable'])
       ->add($setPermiso('facturacion-contabilidad', 'crear'));
+    $group->post('/contabilidad/tickets-pendientes', [FacturacionController::class, 'traspasarTicketsPendientes'])
+      ->add($setPermiso('facturacion-contabilidad', 'crear'));
 
     $group->get('/generar/preview', [FacturacionController::class, 'previewGeneracion'])
       ->add($setPermiso('facturacion-generacion', 'ver'));
