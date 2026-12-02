@@ -1,0 +1,29 @@
+name: Probe FTP temporal
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Listar rutas FTP (solo lectura)
+        env:
+          FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          FTP_USER: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          FTP_PASS: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import ftplib, os
+          ftp = ftplib.FTP(os.environ['FTP_SERVER'], timeout=60)
+          ftp.login(os.environ['FTP_USER'], os.environ['FTP_PASS'])
+          print('PWD inicial:', ftp.pwd())
+          print('Raiz:', ftp.nlst('/'))
+          for d in ['/domains', '/home/u887121068/domains', '/home/u887121068/domains/pruebas-gestion.topay-comunicacion.es/public_html', '/home/u887121068/domains/gestion.topay-comunicacion.es/public_html', 'domains/pruebas-gestion.topay-comunicacion.es/public_html', '../domains/pruebas-gestion.topay-comunicacion.es/public_html']:
+              try:
+                  ftp.cwd('/')
+                  ftp.cwd(d)
+                  print('CWD OK', d, '->', ftp.pwd())
+              except Exception as e:
+                  print('CWD FALLA', d, '->', str(e)[:150])
+          PY
