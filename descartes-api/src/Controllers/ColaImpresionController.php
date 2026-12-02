@@ -70,7 +70,8 @@ final class ColaImpresionController
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
     } catch (\RuntimeException $e) {
-      $code = $e->getCode() >= 400 && $e->getCode() < 600 ? (int) $e->getCode() : 500;
+      $c = $e->getCode();
+      $code = is_int($c) && $c >= 400 && $c < 600 ? $c : 500;
       return ErrorResponse::json($response, $code, $e->getMessage(), $code === 404 ? 'NO_ENCONTRADO' : 'ERROR');
     } catch (\Throwable $e) {
       return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');

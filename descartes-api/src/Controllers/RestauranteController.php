@@ -363,7 +363,9 @@ final class RestauranteController
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
     } catch (\RuntimeException $e) {
-      $code = $e->getCode() >= 400 && $e->getCode() < 600 ? (int) $e->getCode() : 500;
+      // PDOException (hereda de RuntimeException) usa SQLSTATE como codigo (ej. '42S22'): no es un estado HTTP.
+      $c = $e->getCode();
+      $code = is_int($c) && $c >= 400 && $c < 600 ? $c : 500;
       $codigo = match ($code) {
         404 => 'NO_ENCONTRADO',
         409 => 'CONFLICTO',

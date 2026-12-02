@@ -517,7 +517,7 @@ final class RestauranteService
     $this->asegurarActivo($empresa);
     return array_map(fn (array $r): array => $this->cocinaDesdeFila($r), $this->filas(
       'SELECT Codigo, Descripcion, Nombre, NombreImpresora2, LineasDeSalto, CortePorPlato
-       FROM cocinas ORDER BY Codigo',
+       FROM Cocinas ORDER BY Codigo',
       []
     ));
   }
@@ -534,7 +534,7 @@ final class RestauranteService
     $cortePorPlato = !empty($datos['cortePorPlato']) ? 1 : 0;
 
     if ($codigo === null) {
-      $st = $this->pdo->query('SELECT COALESCE(MAX(Codigo), 0) + 1 FROM cocinas');
+      $st = $this->pdo->query('SELECT COALESCE(MAX(Codigo), 0) + 1 FROM Cocinas');
       $codigo = (int) $st->fetchColumn();
     }
     if ($codigo < 1 || $codigo > 999) {
@@ -542,7 +542,7 @@ final class RestauranteService
     }
 
     $this->pdo->prepare(
-      'INSERT INTO cocinas (Codigo, Descripcion, Nombre, NombreImpresora2, LineasDeSalto, CortePorPlato)
+      'INSERT INTO Cocinas (Codigo, Descripcion, Nombre, NombreImpresora2, LineasDeSalto, CortePorPlato)
        VALUES (:codigo, :descripcion, :impresora, :impresora2, :lineas, :corte)
        ON DUPLICATE KEY UPDATE Descripcion = VALUES(Descripcion), Nombre = VALUES(Nombre),
          NombreImpresora2 = VALUES(NombreImpresora2), LineasDeSalto = VALUES(LineasDeSalto),
@@ -577,7 +577,7 @@ final class RestauranteService
     if ((int) $st->fetchColumn() > 0) {
       throw new \RuntimeException('Hay artículos asignados a esta cocina. Cámbielos antes.', 409);
     }
-    $this->pdo->prepare('DELETE FROM cocinas WHERE Codigo = :c')->execute(['c' => $codigo]);
+    $this->pdo->prepare('DELETE FROM Cocinas WHERE Codigo = :c')->execute(['c' => $codigo]);
   }
 
   /** @param array<string, mixed> $r @return array<string, mixed> */
@@ -659,8 +659,8 @@ final class RestauranteService
     ], $this->filas(
       "SELECT c.Codigo, IFNULL(c.Descripcion, '') AS Descripcion,
               IFNULL(i.Impresora, '') AS Impresora, IFNULL(i.Impresora2, '') AS Impresora2
-       FROM cocinas c
-       LEFT JOIN impresorascocinapuesto i
+       FROM Cocinas c
+       LEFT JOIN ImpresorasCocinaPuesto i
          ON i.Cocina = c.Codigo AND i.Puesto = :puesto AND i.CentroProduccion = ''
        ORDER BY c.Codigo",
       ['puesto' => $puesto]
@@ -679,11 +679,11 @@ final class RestauranteService
 
     if ($impresora === '' && $impresora2 === '') {
       $this->pdo->prepare(
-        "DELETE FROM impresorascocinapuesto WHERE Puesto = :puesto AND CentroProduccion = '' AND Cocina = :cocina"
+        "DELETE FROM ImpresorasCocinaPuesto WHERE Puesto = :puesto AND CentroProduccion = '' AND Cocina = :cocina"
       )->execute(['puesto' => $puesto, 'cocina' => $cocina]);
     } else {
       $this->pdo->prepare(
-        "INSERT INTO impresorascocinapuesto (Puesto, CentroProduccion, Cocina, Impresora, Impresora2)
+        "INSERT INTO ImpresorasCocinaPuesto (Puesto, CentroProduccion, Cocina, Impresora, Impresora2)
          VALUES (:puesto, '', :cocina, :impresora, :impresora2)
          ON DUPLICATE KEY UPDATE Impresora = VALUES(Impresora), Impresora2 = VALUES(Impresora2)"
       )->execute(['puesto' => $puesto, 'cocina' => $cocina, 'impresora' => $impresora, 'impresora2' => $impresora2]);
@@ -1377,14 +1377,14 @@ final class RestauranteService
 
     foreach ($this->filas(
       "SELECT RTRIM(Puesto) AS Puesto, RTRIM(IFNULL(Impresora, '')) AS Impresora, RTRIM(IFNULL(Impresora2, '')) AS Impresora2
-       FROM impresorascocinapuesto WHERE Cocina = :cocina AND CentroProduccion = ''",
+       FROM ImpresorasCocinaPuesto WHERE Cocina = :cocina AND CentroProduccion = ''",
       ['cocina' => $cocina]
     ) as $r) {
       $add((string) $r['Puesto'], (string) $r['Impresora']);
       $add((string) $r['Puesto'], (string) $r['Impresora2']);
     }
     if ($destinos === []) {
-      $st = $this->pdo->prepare('SELECT Nombre, NombreImpresora2 FROM cocinas WHERE Codigo = :cocina');
+      $st = $this->pdo->prepare('SELECT Nombre, NombreImpresora2 FROM Cocinas WHERE Codigo = :cocina');
       $st->execute(['cocina' => $cocina]);
       $r = $st->fetch(PDO::FETCH_ASSOC);
       if ($r) {
@@ -1556,7 +1556,7 @@ final class RestauranteService
   private function nombresCocinas(array $codigos): array
   {
     $nombres = [];
-    $sql = 'SELECT Codigo, IFNULL(Descripcion, \'\') AS Descripcion FROM cocinas';
+    $sql = 'SELECT Codigo, IFNULL(Descripcion, \'\') AS Descripcion FROM Cocinas';
     $params = [];
     if ($codigos !== []) {
       $sql .= ' WHERE Codigo IN (' . implode(',', array_map('intval', $codigos)) . ')';
@@ -1573,7 +1573,7 @@ final class RestauranteService
     if ($cocina === 0) {
       return;
     }
-    $st = $this->pdo->prepare('SELECT COUNT(*) FROM cocinas WHERE Codigo = :c');
+    $st = $this->pdo->prepare('SELECT COUNT(*) FROM Cocinas WHERE Codigo = :c');
     $st->execute(['c' => $cocina]);
     if ((int) $st->fetchColumn() === 0) {
       throw new \InvalidArgumentException($campo . ' no existe');
