@@ -247,7 +247,12 @@ export type DescartesBridge = {
     message?: string
   }>
   readScale: () => Promise<{ ok: boolean; stub?: boolean; weight: number | null; unit?: string; message?: string }>
-  displayPrice: (payload: unknown) => Promise<{ ok: boolean; stub?: boolean; message?: string }>
+  /** Visor de cliente por puerto serie. Cada línea: texto o { izq, der } (importe a la derecha). */
+  displayPrice: (payload: {
+    puerto: string
+    lineas?: Array<string | { izq: string; der?: string }>
+    limpiar?: boolean
+  }) => Promise<{ ok: boolean; stub?: boolean; message?: string }>
   paymentTerminalStatus: (payload: Partial<PaymentTerminalPayload>) => Promise<PaymentTerminalResult>
   paymentTerminalCharge: (payload: PaymentTerminalPayload) => Promise<PaymentTerminalResult>
   paymentTerminalCancel: (

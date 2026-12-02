@@ -24,6 +24,7 @@ import RestauranteNotaLineaModal from '@/components/restaurante/RestauranteNotaL
 import VentaImpresionA4Modal from '@/components/ventas/VentaImpresionA4Modal.vue'
 import VentaPostFinalizacionModal from '@/components/ventas/VentaPostFinalizacionModal.vue'
 import { abrirCajonPuesto } from '@/composables/abrirCajonPuesto'
+import { useVisorCliente } from '@/composables/useVisorCliente'
 import { extractApiError } from '@/composables/extractApiError'
 import { APARTADOS_RAPIDOS, dividirNotas, esLineaMensaje } from '@/composables/restauranteNotas'
 import RestauranteApartadoModal from '@/components/restaurante/RestauranteApartadoModal.vue'
@@ -407,6 +408,21 @@ function abrirCobro() {
   cobroAbierto.value = true
 }
 
+/**
+ * Visor de cliente del puesto: solo sigue lo que se entra desde este puesto
+ * (`cambiosLocales`); lo que otro terminal, como el móvil, añade a la mesa no se muestra.
+ */
+const visor = useVisorCliente(() => codigoPuesto.value)
+visor.seguirVenta(
+  () => cuenta.cambiosLocales,
+  () => cuenta.lineas,
+  () => cuenta.total,
+  () => !cerrada.value
+)
+watch(cobroAbierto, (abierto) => {
+  if (abierto) visor.mostrarCobro(cuenta.total)
+})
+
 async function onCobroConfirmado(datos: {
   tipoDocumento: string
   formaPago: string
@@ -458,6 +474,9 @@ async function onCobroConfirmado(datos: {
   // El modal ya calcula el cambio (con dos formas de pago solo cuenta la segunda).
   const cambio = datos.cambio ?? (datos.entregado > 0 ? datos.entregado - cobradoCaja : 0)
   cambioCobro.value = cambio > 0.005 ? { entregado: datos.entregado, cambio: Math.round(cambio * 100) / 100 } : null
+  // Visor de cliente: lo entregado y el cambio a devolver (o el total pagado si no hay cambio).
+  if (cambio > 0.005) visor.mostrarCambio(datos.entregado, cambio)
+  else visor.mostrarPagado(cobradoCaja)
   mensajeCobro.value =
     cambio > 0.005 ? `${documentoCerrado.value} finalizado. Cambio ${euros(cambio)}` : `${documentoCerrado.value} finalizado`
   if (enviadasACocina > 0) {

@@ -15,6 +15,26 @@ function equipoPath() {
   return path.join(configDir(), 'equipo.json')
 }
 
+function visorPath() {
+  return path.join(configDir(), 'visor.json')
+}
+
+/**
+ * Parámetros opcionales del visor de cliente de este PC (visor.json):
+ * { baudios, bits, paridad, paradas, columnas, protocolo: 'plano'|'cr'|'cd5220' }.
+ * Sin fichero devuelve {} y el módulo del visor usa sus valores por defecto.
+ */
+function readVisorConfig() {
+  const file = visorPath()
+  if (!fs.existsSync(file)) return {}
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return raw && typeof raw === 'object' ? raw : {}
+  } catch {
+    return {}
+  }
+}
+
 function vinculoPath() {
   return path.join(configDir(), 'instalacion-vinculo.json')
 }
@@ -229,6 +249,8 @@ module.exports = {
   writeContadorOffline,
   clearEquipo,
   equipoPath,
+  readVisorConfig,
+  visorPath,
   readVinculo,
   writeVinculo,
   clearVinculo,

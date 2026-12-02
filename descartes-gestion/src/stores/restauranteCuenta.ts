@@ -36,6 +36,11 @@ export const useRestauranteCuentaStore = defineStore('restauranteCuenta', () => 
   const guardando = ref(false)
   /** Cambios de línea en curso (añadir, quitar…): mientras los hay no se recarga desde el servidor. */
   const operaciones = ref(0)
+  /**
+   * Cambios de línea hechos y guardados desde este puesto. No sube cuando la cuenta se actualiza
+   * con lo que otro terminal (p. ej. el móvil) ha añadido: el visor del cliente solo sigue este contador.
+   */
+  const cambiosLocales = ref(0)
   const error = ref<string | null>(null)
   const aviso = ref<string | null>(null)
   /** Mensaje para mostrar en el mapa al volver (p. ej. «enviado a cocina»); el mapa lo recoge y lo borra. */
@@ -313,6 +318,7 @@ export const useRestauranteCuentaStore = defineStore('restauranteCuenta', () => 
     try {
       await cambio()
       await persistir()
+      cambiosLocales.value++
       return true
     } catch (e: unknown) {
       error.value = extractApiError(e, mensajeError)
@@ -743,6 +749,7 @@ export const useRestauranteCuentaStore = defineStore('restauranteCuenta', () => 
     ultimasLineas,
     recargar,
     comprobarCambios,
+    cambiosLocales,
     cargando,
     guardando,
     error,
