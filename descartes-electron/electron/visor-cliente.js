@@ -20,13 +20,14 @@ const ESCRITURA_TIMEOUT_MS = 3000
 
 const PROTOCOLOS = ['plano', 'cr', 'cd5220']
 
+/** Valores probados en el visor del TPV (COM1): CD5220 a 9600 8N1. */
 const DEFECTO = {
-  baudios: 1200,
-  bits: 7,
+  baudios: 9600,
+  bits: 8,
   paridad: 'N',
   paradas: 1,
   columnas: 20,
-  protocolo: 'plano',
+  protocolo: 'cd5220',
   configurarPuerto: true,
 }
 
@@ -95,7 +96,9 @@ function construirBuffer(lineas, cfg) {
   const l2 = componerLinea(lineas[1], cfg.columnas)
   const FF = Buffer.from([0x0c])
   if (cfg.protocolo === 'cd5220') {
+    // ESC @ reinicia el visor; FF borra; ESC Q A / ESC Q B escriben cada línea.
     return Buffer.concat([
+      Buffer.from('\x1b@', 'latin1'),
       FF,
       Buffer.from(`\x1bQA${l1}\r\x1bQB${l2}\r`, 'latin1'),
     ])
