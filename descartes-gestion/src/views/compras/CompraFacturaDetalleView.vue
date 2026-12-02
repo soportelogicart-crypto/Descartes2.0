@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { obtenerFacturaCompra } from '@/api/compras'
@@ -154,58 +155,58 @@ watch(
         <h2>{{ titulo }}</h2>
         <p class="hint">Consulta solo lectura — bases, IVA y vencimientos</p>
       </div>
-      <p class="badge-bloqueo">Solo lectura</p>
+      <p class="badge-bloqueo">{{ traducir('Solo lectura') }}</p>
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="loading && !ficha" class="msg">Cargando...</p>
+    <p v-if="loading && !ficha" class="msg">{{ traducir('Cargando...') }}</p>
 
     <template v-if="ficha">
       <div class="panel cabecera">
-        <h3>Cabecera</h3>
+        <h3>{{ traducir('Cabecera') }}</h3>
         <div class="grid-cab">
           <label>
-            Factura
+            {{ traducir('Factura') }}
             <input :value="ficha.factura" readonly />
           </label>
           <label>
-            Su factura
+            {{ traducir('Su factura') }}
             <input :value="ficha.suFactura || ''" readonly />
           </label>
           <label>
-            Fecha
+            {{ traducir('Fecha') }}
             <input :value="fmtFecha(ficha.fecha)" readonly />
           </label>
           <label>
-            Estado
+            {{ traducir('Estado') }}
             <input :value="ficha.estado || ''" readonly />
           </label>
           <label>
-            Proveedor
+            {{ traducir('Proveedor') }}
             <input :value="ficha.proveedor || ''" readonly />
           </label>
           <label class="span-2">
-            Razón social
+            {{ traducir('Razón social') }}
             <input :value="ficha.razonSocial || ''" readonly />
           </label>
           <label>
-            Forma pago
+            {{ traducir('Forma pago') }}
             <input :value="ficha.fpago || ''" readonly />
           </label>
         </div>
       </div>
 
       <div class="panel">
-        <h3>Bases e IVA</h3>
+        <h3>{{ traducir('Bases e IVA') }}</h3>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
                 <th class="col-n">#</th>
-                <th class="num">Base imponible</th>
-                <th class="num">% IVA</th>
-                <th class="num">% Recargo</th>
-                <th class="num">Cuota IVA</th>
+                <th class="num">{{ traducir('Base imponible') }}</th>
+                <th class="num">{{ traducir('% IVA') }}</th>
+                <th class="num">{{ traducir('% Recargo') }}</th>
+                <th class="num">{{ traducir('Cuota IVA') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +218,7 @@ watch(
                 <td class="num">{{ fmtNum(b.base * b.iva / 100) }}</td>
               </tr>
               <tr v-if="bases.length === 0">
-                <td colspan="5">Sin bases</td>
+                <td colspan="5">{{ traducir('Sin bases') }}</td>
               </tr>
             </tbody>
           </table>
@@ -225,15 +226,15 @@ watch(
       </div>
 
       <div class="panel">
-        <h3>Vencimientos</h3>
+        <h3>{{ traducir('Vencimientos') }}</h3>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
                 <th class="col-n">#</th>
-                <th>Fecha</th>
-                <th class="num">Importe</th>
-                <th>Estado</th>
+                <th>{{ traducir('Fecha') }}</th>
+                <th class="num">{{ traducir('Importe') }}</th>
+                <th>{{ traducir('Estado') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -244,7 +245,7 @@ watch(
                 <td>{{ v.estado }}</td>
               </tr>
               <tr v-if="vencimientos.length === 0">
-                <td colspan="4">Sin vencimientos</td>
+                <td colspan="4">{{ traducir('Sin vencimientos') }}</td>
               </tr>
             </tbody>
           </table>

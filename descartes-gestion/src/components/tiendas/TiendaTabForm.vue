@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { TiendaField, TiendaSection } from '@/config/tiendas-tabs'
@@ -6,6 +7,7 @@ import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
+import { SKIN_OPCIONES } from '@/config/restaurante-skins'
 
 const props = defineProps<{
   sections: TiendaSection[]
@@ -144,6 +146,7 @@ function optionsFor(field: TiendaField) {
   if (field.optionsSource === 'tipos-calculo-fidelizacion') {
     return tiposCalculoFidelizacionOptions.value
   }
+  if (field.optionsSource === 'skins-restaurante') return SKIN_OPCIONES
   return []
 }
 
@@ -220,13 +223,13 @@ function atributosPairs(section: TiendaSection) {
 <template>
   <div class="tab-form">
     <fieldset v-for="section in seccionesVisibles" :key="section.title" class="form-section">
-      <legend>{{ section.title }}</legend>
+      <legend>{{ traducir(section.title) }}</legend>
 
       <!-- Atributos / Col: filas compactas como legacy -->
       <div v-if="section.variant === 'atributos'" class="atributos-wrap">
         <div class="atributos-head">
-          <span>Atributos</span>
-          <span>Col</span>
+          <span>{{ traducir('Atributos') }}</span>
+          <span>{{ traducir('Col') }}</span>
         </div>
         <div
           v-for="pair in atributosPairs(section).pairs"
@@ -260,7 +263,7 @@ function atributosPairs(section: TiendaSection) {
             :disabled="readonly"
             @change="updateField('appWeb', ($event.target as HTMLInputElement).checked)"
           />
-          App Web
+          {{ traducir('App Web') }}
         </label>
       </div>
 
@@ -272,7 +275,7 @@ function atributosPairs(section: TiendaSection) {
           class="copias-row"
           :class="{ 'field-invalid': esInvalido(field.key) }"
         >
-          <span>{{ field.label }}</span>
+          <span>{{ traducir(field.label) }}</span>
           <DecimalInput
             :integer="true"
             :model-value="(modelValue[field.key] as number | null) ?? null"
@@ -295,7 +298,7 @@ function atributosPairs(section: TiendaSection) {
             esInvalido(field.key) ? 'field-invalid' : '',
           ]"
         >
-          <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+          <span class="field-label">{{ traducir(field.label) }}<em v-if="field.required"> *</em></span>
 
           <textarea
             v-if="field.type === 'textarea'"

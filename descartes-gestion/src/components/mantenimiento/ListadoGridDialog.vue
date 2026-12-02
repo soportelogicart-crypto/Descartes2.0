@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -28,9 +29,9 @@ const emit = defineEmits<{
           Se exportarán <strong>{{ filasCount }}</strong> fila(s) visibles (filtros de columna aplicados).
         </p>
         <footer class="modal-footer">
-          <button type="button" class="btn-cancel" @click="emit('cancel')">Cancelar</button>
-          <button type="button" class="btn-secondary" @click="emit('excel')">Excel (CSV)</button>
-          <button type="button" class="btn-confirm" @click="emit('imprimir')">Vista previa / Imprimir</button>
+          <button type="button" class="btn-cancel" @click="emit('cancel')">{{ traducir('Cancelar') }}</button>
+          <button type="button" class="btn-secondary" @click="emit('excel')">{{ traducir('Excel (CSV)') }}</button>
+          <button type="button" class="btn-confirm" @click="emit('imprimir')">{{ traducir('Vista previa / Imprimir') }}</button>
         </footer>
       </div>
     </div>

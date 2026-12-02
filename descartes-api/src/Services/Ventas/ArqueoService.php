@@ -434,7 +434,11 @@ final class ArqueoService
         ]);
       }
 
-      $traspaso = $this->contabilidad->traspasarTicketsSesion($empresa, $puesto, $sesion);
+      // Sin contabilidad propia activa el cierre no traspasa: los tickets y pagos a cuenta
+      // quedan pendientes (TrasCtb = 0) y los recoge traspasarTicketsPendientes.
+      $traspaso = (new ConexionContableService($this->pdo))->activaPara($empresa)
+        ? $this->contabilidad->traspasarTicketsSesion($empresa, $puesto, $sesion)
+        : null;
 
       $this->pdo->commit();
     } catch (\Throwable $e) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { routeNavigationFrom } from '@/router'
@@ -990,38 +991,38 @@ watch(lineasEnPantalla, (visibles, antes) => {
       @imprimir="onImprimir"
     />
 
-    <ol v-if="esNuevo" class="pasos-alta" aria-label="Pasos alta pedido">
-      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">1. Tienda</li>
-      <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">2. Proveedor</li>
-      <li :class="{ activo: pasoAlta === 'listo' }">3. Líneas</li>
+    <ol v-if="esNuevo" class="pasos-alta" :aria-label="traducir('Pasos alta pedido')">
+      <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ traducir('1. Tienda') }}</li>
+      <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">{{ traducir('2. Proveedor') }}</li>
+      <li :class="{ activo: pasoAlta === 'listo' }">{{ traducir('3. Líneas') }}</li>
     </ol>
     <ol v-else-if="modoEdicion && ficha" class="pasos-alta" aria-label="Pasos pedido">
-      <li class="hecho">1. Tienda</li>
-      <li class="hecho">2. Proveedor</li>
-      <li class="activo">3. Líneas · Guardar</li>
+      <li class="hecho">{{ traducir('1. Tienda') }}</li>
+      <li class="hecho">{{ traducir('2. Proveedor') }}</li>
+      <li class="activo">{{ traducir('3. Líneas · Guardar') }}</li>
     </ol>
 
     <p v-if="soloLecturaMotivo" class="banner-doc">Solo lectura — {{ soloLecturaMotivo }}</p>
     <div v-if="esNuevo && pasoAlta === 'tienda'" class="paso-accion">
-      <span>Confirme la <strong>tienda</strong> para comenzar.</span>
+      <span>Confirme la <strong>{{ traducir('tienda') }}</strong> para comenzar.</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="onIntroCabecera">
-        Continuar
+        {{ traducir('Continuar') }}
       </button>
     </div>
     <div v-else-if="esNuevo && pasoAlta === 'proveedor'" class="paso-accion">
       <span>¿A qué proveedor se hace el pedido?</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="abrirBuscarProveedor">
-        Buscar proveedor
+        {{ traducir('Buscar proveedor') }}
       </button>
     </div>
     <p v-else-if="esNuevo && pasoAlta === 'listo'" class="ok">
-      Introduzca los artículos: código + <strong>Intro</strong> (o F4 / … para buscar). El número de
-      pedido se asigna al pulsar <strong>Guardar</strong>.
+      Introduzca los artículos: código + <strong>{{ traducir('Intro') }}</strong> (o F4 / … para buscar). El número de
+      pedido se asigna al pulsar <strong>{{ traducir('Guardar') }}</strong>.
     </p>
-    <p v-else-if="modoEdicion && !esNuevo" class="ok">Editando. <strong>Guardar</strong> actualiza cabecera y líneas.</p>
+    <p v-else-if="modoEdicion && !esNuevo" class="ok">Editando. <strong>{{ traducir('Guardar') }}</strong> actualiza cabecera y líneas.</p>
     <p v-else-if="!esNuevo && !modoEdicion && ficha && puedeRecibir" class="ok">
-      Pedido {{ situacionBadge.text.toLowerCase() }}. Puede <strong>Recibir</strong> mercancía o
-      <strong>Imprimir</strong>.
+      Pedido {{ situacionBadge.text.toLowerCase() }}. Puede <strong>{{ traducir('Recibir') }}</strong> mercancía o
+      <strong>{{ traducir('Imprimir') }}</strong>.
     </p>
     <div v-if="puedeRecibir" class="paso-accion recibir-bar">
       <span>Reciba mercancía y genere el albarán de compra.</span>
@@ -1032,13 +1033,13 @@ watch(lineasEnPantalla, (visibles, antes) => {
         title="Recibir mercancía del proveedor (albarán de compra)"
         @click="abrirRecepcion"
       >
-        Recibir
+        {{ traducir('Recibir') }}
       </button>
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje && !esNuevo" class="ok">{{ mensaje }}</p>
-    <p v-if="loading && !ficha && !esNuevo" class="msg">Cargando...</p>
+    <p v-if="loading && !ficha && !esNuevo" class="msg">{{ traducir('Cargando...') }}</p>
 
     <template v-if="ficha || esNuevo">
       <div class="ficha-compra-body" :class="{ 'con-lineas-amplias': cabeceraOculta }">
@@ -1049,20 +1050,20 @@ watch(lineasEnPantalla, (visibles, antes) => {
           {{ form.proveedor }} {{ form.razonSocial }}
         </span>
         <strong class="resumen-imp">{{ fmtNum(importeMostrado) }}</strong>
-        <button type="button" class="btn-cabecera" @click="mostrarCabecera">Cabecera</button>
+        <button type="button" class="btn-cabecera" @click="mostrarCabecera">{{ traducir('Cabecera') }}</button>
       </div>
       <div v-show="!cabeceraOculta" class="tab-form">
         <div class="doc-row">
           <section class="section grow">
-            <h3>Documento</h3>
+            <h3>{{ traducir('Documento') }}</h3>
             <div class="fields cols-6">
               <label class="field field-tienda">
-                <span class="label">Tienda</span>
+                <span class="label">{{ traducir('Tienda') }}</span>
                 <select
                   v-if="esNuevo && camposEditables"
                   ref="tiendaSelectRef"
                   v-model="form.empresa"
-                  title="Tienda"
+                  :title="traducir('Tienda')"
                   @change="onEmpresaNuevoChange"
                 >
                   <option value="">—</option>
@@ -1071,7 +1072,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 <input v-else :value="form.empresa" readonly />
               </label>
               <label class="field">
-                <span class="label">N. pedido</span>
+                <span class="label">{{ traducir('N. pedido') }}</span>
                 <input
                   ref="pedidoInputRef"
                   :value="esNuevo ? '—' : ficha?.pedido"
@@ -1080,7 +1081,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 />
               </label>
               <label class="field">
-                <span class="label">Fecha</span>
+                <span class="label">{{ traducir('Fecha') }}</span>
                 <input v-model="form.fechaPedido" type="date" :readonly="!camposEditables" />
               </label>
               <label class="field">
@@ -1093,11 +1094,11 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 />
               </label>
               <label class="field">
-                <span class="label">Almacén</span>
+                <span class="label">{{ traducir('Almacén') }}</span>
                 <select
                   v-if="camposEditables"
                   v-model.number="form.almacen"
-                  title="Almacén"
+                  :title="traducir('Almacén')"
                 >
                   <option :value="null">—</option>
                   <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
@@ -1109,7 +1110,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 />
               </label>
               <label class="field">
-                <span class="label">Situación</span>
+                <span class="label">{{ traducir('Situación') }}</span>
                 <input
                   :value="esNuevo ? '—' : situacionBadge.text"
                   readonly
@@ -1119,24 +1120,24 @@ watch(lineasEnPantalla, (visibles, antes) => {
             </div>
           </section>
           <div class="totales-box">
-            <div><span>Importe</span><strong>{{ fmtNum(importeMostrado) }}</strong></div>
-            <div class="imp"><span>Líneas</span><strong>{{ lineasConArticulo }}</strong></div>
+            <div><span>{{ traducir('Importe') }}</span><strong>{{ fmtNum(importeMostrado) }}</strong></div>
+            <div class="imp"><span>{{ traducir('Líneas') }}</span><strong>{{ lineasConArticulo }}</strong></div>
           </div>
         </div>
 
         <div v-if="mostrarProveedor" class="section-row paired single">
           <section class="section">
-            <h3>Proveedor</h3>
+            <h3>{{ traducir('Proveedor') }}</h3>
             <div class="fields cols-3">
               <label class="field">
-                <span class="label">Código</span>
+                <span class="label">{{ traducir('Código') }}</span>
                 <div class="combo-input" :class="{ locked: proveedorBloqueado }">
                   <input
                     ref="proveedorInputRef"
                     v-model="form.proveedor"
                     class="combo-codigo"
                     maxlength="6"
-                    placeholder="Cód."
+                    :placeholder="traducir('Cód.')"
                     :readonly="proveedorBloqueado"
                     :title="form.razonSocial || 'Proveedor. Intro / F4 para buscar.'"
                     @keydown.f4.prevent="abrirBuscarProveedor"
@@ -1154,7 +1155,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 </div>
               </label>
               <label class="field span-2">
-                <span class="label">Razón social</span>
+                <span class="label">{{ traducir('Razón social') }}</span>
                 <input
                   v-model="form.razonSocial"
                   maxlength="50"
@@ -1162,7 +1163,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 />
               </label>
               <label class="field">
-                <span class="label">Vendedor</span>
+                <span class="label">{{ traducir('Vendedor') }}</span>
                 <input
                   ref="vendedorInputRef"
                   v-model="form.vendedor"
@@ -1173,7 +1174,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 />
               </label>
               <label class="field span-2">
-                <span class="label">Observaciones</span>
+                <span class="label">{{ traducir('Observaciones') }}</span>
                 <input
                   ref="observacionesInputRef"
                   v-model="form.observaciones"
@@ -1186,12 +1187,12 @@ watch(lineasEnPantalla, (visibles, antes) => {
         </div>
 
         <details v-if="mostrarExtras" class="detalles-adicionales" :open="!cabeceraCompacta">
-          <summary>Más datos del pedido</summary>
+          <summary>{{ traducir('Más datos del pedido') }}</summary>
           <section class="section">
-            <h3>Interno</h3>
+            <h3>{{ traducir('Interno') }}</h3>
             <div class="fields cols-3">
               <label class="field span-2">
-                <span class="label">Observaciones internas</span>
+                <span class="label">{{ traducir('Observaciones internas') }}</span>
                 <input v-model="form.observInternas" :readonly="!camposEditables" />
               </label>
             </div>
@@ -1203,7 +1204,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
           class="btn-cabecera btn-ocultar-cab"
           @click="ocultarCabecera"
         >
-          Ocultar cabecera
+          {{ traducir('Ocultar cabecera') }}
         </button>
       </div>
 
@@ -1215,9 +1216,9 @@ watch(lineasEnPantalla, (visibles, antes) => {
         @focusin="onLineasFocusIn"
       >
         <div class="lineas-head">
-          <h3>Líneas</h3>
+          <h3>{{ traducir('Líneas') }}</h3>
           <p v-if="!lineasEditables && esNuevo" class="lineas-bloqueo-msg">
-            Indique el proveedor para añadir líneas
+            {{ traducir('Indique el proveedor para añadir líneas') }}
           </p>
           <button
             v-if="lineasEditables"
@@ -1225,19 +1226,19 @@ watch(lineasEnPantalla, (visibles, antes) => {
             class="btn-add"
             @click="form.lineas.push(lineaVacia())"
           >
-            + Línea
+            {{ traducir('+ Línea') }}
           </button>
         </div>
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th class="col-art">Artículo</th>
-                <th class="col-desc">Descripción</th>
-                <th class="num col-q">Pedida</th>
-                <th class="num col-q">Servida</th>
-                <th class="num col-p">Precio</th>
-                <th class="num col-d">% Dto</th>
+                <th class="col-art">{{ traducir('Artículo') }}</th>
+                <th class="col-desc">{{ traducir('Descripción') }}</th>
+                <th class="num col-q">{{ traducir('Pedida') }}</th>
+                <th class="num col-q">{{ traducir('Servida') }}</th>
+                <th class="num col-p">{{ traducir('Precio') }}</th>
+                <th class="num col-d">{{ traducir('% Dto') }}</th>
                 <th v-if="lineasEditables" class="col-act" />
               </tr>
             </thead>
@@ -1306,7 +1307,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                   <button
                     type="button"
                     class="btn-del"
-                    title="Quitar"
+                    :title="traducir('Quitar')"
                     :disabled="l.cantidadSer > 0"
                     @click="quitarLinea(idx)"
                   >

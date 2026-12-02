@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   listarFacturasImpresion,
@@ -572,7 +573,7 @@ onMounted(async () => {
   <section class="imp-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Impresión de facturas</h2>
+        <h2>{{ traducir('Impresión de facturas') }}</h2>
         <p class="hint">
           Diferidas = crédito (Estado G). Imprimir abre la factura A4 (plantilla del
           diseñador del puesto) y pregunta si quiere enviarla por email. Al imprimir, la
@@ -592,10 +593,10 @@ onMounted(async () => {
           type="button"
           class="btn"
           :disabled="saving || loading || seleccionados.length === 0"
-          title="Marcar Impresa sin PDF"
+          :title="traducir('Marcar Impresa sin PDF')"
           @click="marcarSolo"
         >
-          Marcar impresa
+          {{ traducir('Marcar impresa') }}
         </button>
       </div>
     </div>
@@ -604,79 +605,79 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel" @submit.prevent="buscar">
           <fieldset class="opciones">
-            <legend>Opciones</legend>
+            <legend>{{ traducir('Opciones') }}</legend>
             <label>
-              <span>Estado</span>
+              <span>{{ traducir('Estado') }}</span>
               <select v-model="form.estadoImpresion">
-                <option value="pendientes">Pendientes de Imprimir</option>
-                <option value="impresas">Impresas</option>
-                <option value="todas">Todas</option>
+                <option value="pendientes">{{ traducir('Pendientes de Imprimir') }}</option>
+                <option value="impresas">{{ traducir('Impresas') }}</option>
+                <option value="todas">{{ traducir('Todas') }}</option>
               </select>
             </label>
             <label>
-              <span>Tipo cobro</span>
+              <span>{{ traducir('Tipo cobro') }}</span>
               <select
                 v-model="form.tipoCobro"
                 title="Diferidas = Estado G (crédito). Contado = Estado F. Contado diferido TPV también es diferida."
               >
-                <option value="todas">Todas</option>
-                <option value="diferidas">Diferidas (crédito / Est. G)</option>
-                <option value="contado">Contado (Est. F)</option>
+                <option value="todas">{{ traducir('Todas') }}</option>
+                <option value="diferidas">{{ traducir('Diferidas (crédito / Est. G)') }}</option>
+                <option value="contado">{{ traducir('Contado (Est. F)') }}</option>
               </select>
             </label>
             <label>
-              <span>Tipo Factura</span>
+              <span>{{ traducir('Tipo Factura') }}</span>
               <select v-model="form.facturaTipo">
-                <option value="">Todas</option>
-                <option value="F">Facturas (F)</option>
-                <option value="A">Abonos (A)</option>
+                <option value="">{{ traducir('Todas') }}</option>
+                <option value="F">{{ traducir('Facturas (F)') }}</option>
+                <option value="A">{{ traducir('Abonos (A)') }}</option>
               </select>
             </label>
             <label>
-              <span>Facturación</span>
+              <span>{{ traducir('Facturación') }}</span>
               <select v-model="form.facturacion">
-                <option value="normal">Normal</option>
-                <option value="sujeto_pasivo">Sujeto pasivo</option>
+                <option value="normal">{{ traducir('Normal') }}</option>
+                <option value="sujeto_pasivo">{{ traducir('Sujeto pasivo') }}</option>
               </select>
             </label>
             <label>
-              <span>Texto en la factura</span>
-              <input v-model="textoFactura" type="text" maxlength="200" placeholder="Opcional" />
+              <span>{{ traducir('Texto en la factura') }}</span>
+              <input v-model="textoFactura" type="text" maxlength="200" :placeholder="traducir('Opcional')" />
             </label>
             <label>
-              <span>Idioma de los rótulos</span>
+              <span>{{ traducir('Idioma de los rótulos') }}</span>
               <select v-model="idiomaFactura">
-                <option value="">Según el país</option>
+                <option value="">{{ traducir('Según el país') }}</option>
                 <option value="es">Español</option>
-                <option value="fr">Francés</option>
-                <option value="en">Inglés</option>
+                <option value="fr">{{ traducir('Francés') }}</option>
+                <option value="en">{{ traducir('Inglés') }}</option>
               </select>
             </label>
             <label>
-              <span>Canal</span>
+              <span>{{ traducir('Canal') }}</span>
               <select v-model="form.canalImpresion">
-                <option value="impresora">Impresora</option>
-                <option value="email">Pendientes email</option>
+                <option value="impresora">{{ traducir('Impresora') }}</option>
+                <option value="email">{{ traducir('Pendientes email') }}</option>
               </select>
             </label>
             <label>
-              <span>Clientes</span>
+              <span>{{ traducir('Clientes') }}</span>
               <select v-model="form.clientesModo">
-                <option value="todos">Todos</option>
-                <option value="seleccionados">Clientes seleccionados</option>
+                <option value="todos">{{ traducir('Todos') }}</option>
+                <option value="seleccionados">{{ traducir('Clientes seleccionados') }}</option>
               </select>
             </label>
           </fieldset>
 
           <fieldset class="rangos">
-            <legend>Intervalos</legend>
+            <legend>{{ traducir('Intervalos') }}</legend>
             <div class="rango-head">
               <span></span>
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ traducir('Desde') }}</span>
+              <span>{{ traducir('Hasta') }}</span>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Tienda</span>
+              <span class="rango-label">{{ traducir('Tienda') }}</span>
               <select v-model="form.empresaDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="t in tiendas" :key="'ed-' + t.value" :value="t.value">{{ t.value }}</option>
@@ -687,18 +688,18 @@ onMounted(async () => {
               </select>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Fecha</span>
+              <span class="rango-label">{{ traducir('Fecha') }}</span>
               <input v-model="form.fechaDesde" type="date" />
               <input v-model="form.fechaHasta" type="date" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Cliente</span>
+              <span class="rango-label">{{ traducir('Cliente') }}</span>
               <div class="con-lupa">
                 <input v-model="form.clienteDesde" type="text" maxlength="12" />
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar cliente desde"
+                  :title="traducir('Buscar cliente desde')"
                   @click="abrirBuscarCliente('desde')"
                 >
                   <ToolIcon name="buscar" />
@@ -709,7 +710,7 @@ onMounted(async () => {
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar cliente hasta"
+                  :title="traducir('Buscar cliente hasta')"
                   @click="abrirBuscarCliente('hasta')"
                 >
                   <ToolIcon name="buscar" />
@@ -717,7 +718,7 @@ onMounted(async () => {
               </div>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Factura</span>
+              <span class="rango-label">{{ traducir('Factura') }}</span>
               <DecimalInput
                 :model-value="form.facturaDesde === '' || form.facturaDesde == null ? null : Number(form.facturaDesde)"
                 :empty-as-null="true"
@@ -732,7 +733,7 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Actividad</span>
+              <span class="rango-label">{{ traducir('Actividad') }}</span>
               <select v-model="form.actividadDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="a in actividades" :key="'ad-' + a.value" :value="a.value">{{ a.value }}</option>
@@ -750,11 +751,11 @@ onMounted(async () => {
 
           <div class="resumen">
             <div>
-              <span>Sel.</span>
+              <span>{{ traducir('Sel.') }}</span>
               <strong :class="{ sel: seleccionados.length > 0 }">{{ seleccionados.length }}</strong>
             </div>
             <div>
-              <span>Listadas</span>
+              <span>{{ traducir('Listadas') }}</span>
               <strong>{{ itemsFiltrados.length }}</strong>
             </div>
           </div>
@@ -764,7 +765,7 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando…</p>
+        <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
         <p v-if="!items.length && !loading && !error" class="empty">
           No hay facturas con estas opciones e intervalos.
         </p>
@@ -819,7 +820,7 @@ onMounted(async () => {
                     type="button"
                     class="btn-face"
                     :disabled="descargandoFace === rowKey(r)"
-                    title="Descargar el XML para firmarlo y enviarlo a FACe"
+                    :title="traducir('Descargar el XML para firmarlo y enviarlo a FACe')"
                     @click="descargarXmlFace(r)"
                   >
                     {{ descargandoFace === rowKey(r) ? '…' : 'XML' }}
@@ -838,14 +839,14 @@ onMounted(async () => {
               </tr>
               <tr v-if="!itemsFiltrados.length">
                 <td :colspan="COLUMNAS.length + 2" class="sin-filtro">
-                  Ninguna factura con esos filtros
+                  {{ traducir('Ninguna factura con esos filtros') }}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
         <div v-if="hayFiltroColumna" class="pie-grid">
-          <button type="button" class="btn" @click="limpiarFiltrosColumna">Limpiar filtros</button>
+          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </div>
     </div>
@@ -865,11 +866,11 @@ onMounted(async () => {
         class="modal-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label="Enviar factura por email"
+        :aria-label="traducir('Enviar factura por email')"
         @click.self="preguntaEmailOpen = false"
       >
         <div class="modal">
-          <h3>Imprimir factura</h3>
+          <h3>{{ traducir('Imprimir factura') }}</h3>
           <p class="modal-hint">
             {{
               seleccionados.length === 1
@@ -878,9 +879,9 @@ onMounted(async () => {
             }}
           </p>
           <div class="modal-actions">
-            <button type="button" class="btn" @click="preguntaEmailOpen = false">Cancelar</button>
-            <button type="button" class="btn" @click="soloImprimir">No, solo imprimir</button>
-            <button type="button" class="btn primary" @click="quererEmail">Sí, enviar</button>
+            <button type="button" class="btn" @click="preguntaEmailOpen = false">{{ traducir('Cancelar') }}</button>
+            <button type="button" class="btn" @click="soloImprimir">{{ traducir('No, solo imprimir') }}</button>
+            <button type="button" class="btn primary" @click="quererEmail">{{ traducir('Sí, enviar') }}</button>
           </div>
         </div>
       </div>
@@ -892,11 +893,11 @@ onMounted(async () => {
         class="modal-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label="Enviar facturas por email"
+        :aria-label="traducir('Enviar facturas por email')"
         @click.self="emailOpen = false"
       >
         <div class="modal">
-          <h3>Enviar por email</h3>
+          <h3>{{ traducir('Enviar por email') }}</h3>
           <p v-if="seleccionados.length === 1" class="modal-hint">
             Factura {{ seleccionados[0].facturaTipo }}/{{ seleccionados[0].factura }}
             · {{ seleccionados[0].razonSocial || seleccionados[0].cliente }}
@@ -910,12 +911,12 @@ onMounted(async () => {
                 ? 'Dirección de email (vacío = la del cliente)'
                 : 'Email (opcional, el mismo para todas)'
             }}</span>
-            <input v-model="emailDestino" type="text" placeholder="varios, separados por coma" />
+            <input v-model="emailDestino" type="text" :placeholder="traducir('varios, separados por coma')" />
           </label>
           <p v-if="error" class="error">{{ error }}</p>
           <div class="modal-actions">
             <button type="button" class="btn" :disabled="saving" @click="emailOpen = false">
-              Cancelar
+              {{ traducir('Cancelar') }}
             </button>
             <button type="button" class="btn primary" :disabled="saving" @click="confirmarEmail">
               {{ saving ? 'Enviando…' : 'Enviar e imprimir' }}

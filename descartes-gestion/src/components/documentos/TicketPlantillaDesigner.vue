@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref } from 'vue'
 import type { DocumentoPlantilla, PlantillaBloque } from '@/config/documentos-plantillas'
 import {
@@ -90,14 +91,12 @@ function patchSelected(patch: Partial<PlantillaBloque>) {
 <template>
   <div class="ticket-designer">
     <p class="hint">
-      Ticket 80 mm. Los <strong>literales</strong> salen del puesto (Literal 1…9); cuántos se imprimen lo
-      marca la tienda en <em>Literales ticket</em>. Los pies de factura/presupuesto/vale están en
-      Tiendas → Datos generales.
+      {{ traducir('Ticket 80 mm. Los') }} <strong>{{ traducir('literales') }}</strong> {{ traducir('salen del puesto (Literal 1…9); cuántos se imprimen lo marca la tienda en') }} <em>{{ traducir('Literales ticket') }}</em>{{ traducir('. Los pies de factura/presupuesto/vale están en Tiendas → Datos generales.') }}
     </p>
 
     <div class="workspace">
       <aside class="palette">
-        <h4>Añadir</h4>
+        <h4>{{ traducir('Añadir') }}</h4>
         <button
           v-for="c in CATALOGO_BLOQUES_TICKET"
           :key="c.type"
@@ -137,15 +136,15 @@ function patchSelected(patch: Partial<PlantillaBloque>) {
             </button>
           </div>
         </div>
-        <p v-if="!bloquesOrdenados.length" class="empty">Añada bloques desde la izquierda.</p>
+        <p v-if="!bloquesOrdenados.length" class="empty">{{ traducir('Añada bloques desde la izquierda.') }}</p>
       </div>
 
       <aside class="inspector">
-        <h4>Contenido</h4>
+        <h4>{{ traducir('Contenido') }}</h4>
         <template v-if="selected">
           <p class="tipo-tag">{{ etiquetaTipoBloque(selected.type) }}</p>
           <label v-if="selected.type === 'texto' || selected.type === 'titulo-documento' || selected.type === 'separador'">
-            Texto
+            {{ traducir('Texto') }}
             <input
               :value="selected.label ?? ''"
               :readonly="readonly"
@@ -153,14 +152,14 @@ function patchSelected(patch: Partial<PlantillaBloque>) {
             />
           </label>
           <p v-else-if="selected.type === 'literales-puesto'" class="note">
-            Imprime Literal1…N del puesto. N = campo <strong>Literales ticket</strong> de la tienda.
+            {{ traducir('Imprime Literal1…N del puesto. N = campo') }} <strong>{{ traducir('Literales ticket') }}</strong> {{ traducir('de la tienda.') }}
           </p>
-          <p v-else class="note">Bloque de datos de venta / empresa.</p>
+          <p v-else class="note">{{ traducir('Bloque de datos de venta / empresa.') }}</p>
           <button type="button" class="btn-del" :disabled="readonly" @click="quitar(selected.id)">
-            Quitar bloque
+            {{ traducir('Quitar bloque') }}
           </button>
         </template>
-        <p v-else class="empty">Seleccione un bloque.</p>
+        <p v-else class="empty">{{ traducir('Seleccione un bloque.') }}</p>
       </aside>
     </div>
   </div>

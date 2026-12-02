@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -89,26 +90,26 @@ watch(
     <div v-if="open" class="overlay" @click.self="emit('cerrar')">
       <div class="modal-pvp">
         <header>
-          <h3>Modificar precio de venta</h3>
+          <h3>{{ traducir('Modificar precio de venta') }}</h3>
           <p class="sub">
             {{ codigo }} — {{ descripcion || 'Artículo' }}
           </p>
         </header>
 
-        <div v-if="loading" class="hint">Cargando…</div>
+        <div v-if="loading" class="hint">{{ traducir('Cargando…') }}</div>
         <p v-if="error" class="err">{{ error }}</p>
 
         <div v-if="!loading" class="costes">
-          <div><span>Coste</span><strong>{{ costeBase.toFixed(4) }}</strong></div>
-          <div><span>Coste + transporte</span><strong>{{ costeConTransporte.toFixed(4) }}</strong></div>
+          <div><span>{{ traducir('Coste') }}</span><strong>{{ costeBase.toFixed(4) }}</strong></div>
+          <div><span>{{ traducir('Coste + transporte') }}</span><strong>{{ costeConTransporte.toFixed(4) }}</strong></div>
         </div>
 
         <table v-if="!loading" class="pvp-tabla">
           <thead>
             <tr>
-              <th>Tarifa</th>
-              <th class="num">Margen %</th>
-              <th class="num">Precio</th>
+              <th>{{ traducir('Tarifa') }}</th>
+              <th class="num">{{ traducir('Margen %') }}</th>
+              <th class="num">{{ traducir('Precio') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -130,7 +131,7 @@ watch(
         </table>
 
         <footer>
-          <button type="button" @click="emit('cerrar')">Cancelar</button>
+          <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
           <button type="button" class="primary" :disabled="saving || loading" @click="guardar">
             {{ saving ? 'Guardando…' : 'Guardar PVP' }}
           </button>

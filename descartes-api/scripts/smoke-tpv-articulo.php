@@ -65,5 +65,5 @@ printf(
 );
 
 if ((float) $art['precio'] <= 0) {
-  echo "    AVISO: sin PVP en la tarifa, el TPV pedira precio al cajero\n";
+  echo "    AVISO: sin PVP en la tarifa ni en la tarifa 1; la caja pedira confirmacion\n";
 }

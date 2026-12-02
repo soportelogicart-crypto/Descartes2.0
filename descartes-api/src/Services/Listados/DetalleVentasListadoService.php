@@ -59,7 +59,7 @@ final class DetalleVentasListadoService
       $where[] = "RTRIM(ISNULL(c.[FacturaTipo], '')) <> 'T'";
     }
 
-    ListadosFiltrosSql::filtroRangoFecha($where, $params, 'c.[Fecha]', $query, 'fechaDesde', 'fechaHasta', 'dv_fecha');
+    ListadosFiltrosSql::filtroRangoFecha($where, $params, 'COALESCE(c.[FechaFactura], c.[Fecha])', $query, 'fechaDesde', 'fechaHasta', 'dv_fecha');
     foreach (self::RANGOS_TEXTO as [$columna, $nombre]) {
       ListadosFiltrosSql::filtroRangoTexto(
         $where,
@@ -78,7 +78,7 @@ final class DetalleVentasListadoService
               RTRIM(c.[Empresa]) AS empresa,
               RTRIM(ISNULL(c.[Cliente], '')) AS clienteCodigo,
               RTRIM(ISNULL(cl.[RazonSocial], '')) AS clienteNombre,
-              CONVERT(varchar(10), c.[Fecha], 23) AS fecha,
+              CONVERT(varchar(10), COALESCE(c.[FechaFactura], c.[Fecha]), 23) AS fecha,
               c.[Albaran] AS albaran,
               RTRIM(ISNULL(c.[Tipo], '')) AS tipo,
               RTRIM(ISNULL(c.[FacturaTipo], '')) AS facturaTipo,
@@ -96,7 +96,7 @@ final class DetalleVentasListadoService
             LEFT JOIN [Familias] f ON RTRIM(f.[Codigo]) = RTRIM(a.[Familia])
             LEFT JOIN [Clientes] cl ON cl.[Codigo] = c.[Cliente]
             WHERE " . implode(' AND ', $where) . "
-            ORDER BY RTRIM(ISNULL(c.[Cliente], '')), c.[Fecha], c.[Albaran], l.[NroLin]";
+            ORDER BY RTRIM(ISNULL(c.[Cliente], '')), COALESCE(c.[FechaFactura], c.[Fecha]), c.[Albaran], l.[NroLin]";
 
     $stmt = $this->pdo->prepare($sql);
     $stmt->execute($params);

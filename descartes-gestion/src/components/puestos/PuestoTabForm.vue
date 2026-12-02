@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { PuestoField, PuestoImpresoraDoc, PuestoSection } from '@/config/puestos-tabs'
@@ -390,13 +391,13 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
       </option>
     </datalist>
     <fieldset v-for="section in seccionesVisibles" :key="section.title" class="form-section">
-      <legend>{{ section.title }}</legend>
+      <legend>{{ traducir(section.title) }}</legend>
 
       <div v-if="section.kind === 'impresoras'" class="impresoras-layout">
         <div class="impresoras-docs">
           <p class="docs-hint">
-            En <strong>Plantilla</strong> elija un diseño de Configuración → Albaranes y facturas / Tickets / Etiquetas.
-            La térmica de tickets se configura en <strong>Datos Generales</strong> (impresora Windows +
+            En <strong>{{ traducir('Plantilla') }}</strong> elija un diseño de Configuración → Albaranes y facturas / Tickets / Etiquetas.
+            La térmica de tickets se configura en <strong>{{ traducir('Datos Generales') }}</strong> (impresora Windows +
             copias), no aquí.
           </p>
           <p v-if="plantillasError" class="docs-hint warn">{{ plantillasError }}</p>
@@ -404,10 +405,10 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
           <table class="imp-table" :class="{ 'con-plantilla': tieneFormato }">
             <thead>
               <tr>
-                <th class="col-doc">Documento</th>
+                <th class="col-doc">{{ traducir('Documento') }}</th>
                 <th class="col-ind">Ind.</th>
-                <th class="col-imp">Impresora</th>
-                <th v-if="tieneFormato" class="col-plt">Plantilla</th>
+                <th class="col-imp">{{ traducir('Impresora') }}</th>
+                <th v-if="tieneFormato" class="col-plt">{{ traducir('Plantilla') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -473,7 +474,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
 
         <aside class="impresoras-sistema">
           <div class="sistema-cabecera">
-            <h4>Impresoras del sistema</h4>
+            <h4>{{ traducir('Impresoras del sistema') }}</h4>
             <button
               type="button"
               class="btn-refrescar"
@@ -484,7 +485,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
             </button>
           </div>
           <p class="sistema-hint">
-            Detectadas en este equipo
+            {{ traducir('Detectadas en este equipo') }}
             <span v-if="impresorasOnline" class="badge-ok">en linea</span>
             <span v-else class="badge-off">sin agente</span>
           </p>
@@ -532,7 +533,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
             field.type === 'number' ? 'field-number' : '',
           ]"
         >
-          <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+          <span class="field-label">{{ traducir(field.label) }}<em v-if="field.required"> *</em></span>
 
           <input
             v-if="field.type === 'checkbox'"
@@ -585,7 +586,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
               </button>
             </div>
             <p v-if="isReadOnly(field)" class="imp-sistema-hint">
-              Pulse <strong>Modificar</strong> para cambiar. Puede escribir el nombre Windows a mano.
+              Pulse <strong>{{ traducir('Modificar') }}</strong> para cambiar. Puede escribir el nombre Windows a mano.
             </p>
             <p v-else-if="esValorLegadoImpresora(field)" class="imp-sistema-hint warn">
               «{{ valorImpresoraField(field) }}» es un nombre lógico OPOS. Sustitúyalo por TICKETW,

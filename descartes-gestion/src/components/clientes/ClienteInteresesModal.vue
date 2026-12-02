@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { parseInteresesComerciales, serializeInteresesComerciales } from '@/config/clientes-tabs'
@@ -66,16 +67,16 @@ function aceptar() {
   <div v-if="open" class="overlay" role="dialog" aria-modal="true" @click.self="emit('cerrar')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Intereses</h3>
-        <button type="button" class="btn-salir" @click="aceptar">Salir</button>
+        <h3>{{ traducir('Intereses') }}</h3>
+        <button type="button" class="btn-salir" @click="aceptar">{{ traducir('Salir') }}</button>
       </header>
 
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ traducir('Cargando...') }}</p>
       <table v-else class="grid">
         <thead>
           <tr>
-            <th>Codigo</th>
-            <th>Descripcion</th>
+            <th>{{ traducir('Codigo') }}</th>
+            <th>{{ traducir('Descripcion') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -88,7 +89,7 @@ function aceptar() {
             </td>
           </tr>
           <tr v-if="intereses.length === 0">
-            <td colspan="3">Sin intereses definidos</td>
+            <td colspan="3">{{ traducir('Sin intereses definidos') }}</td>
           </tr>
         </tbody>
       </table>

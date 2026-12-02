@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, reactive, watch } from 'vue'
 import type { CampoEntidad } from '@/config/entidades'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
@@ -65,12 +66,11 @@ function onGuardar() {
 <template>
   <form class="form" @submit.prevent="onGuardar">
     <p v-if="esTiendaCentral" class="aviso-central">
-      Esta es la <strong>tienda central</strong> (sede principal). Los datos fiscales del cliente se
-      gestionan en Empresa. No se puede dar de baja desde aqui.
+      {{ traducir('Esta es la tienda central (sede principal). Los datos fiscales del cliente se gestionan en Empresa. No se puede dar de baja desde aqui.') }}
     </p>
 
     <div v-for="campo in camposVisibles" :key="campo.key" class="field">
-      <label :for="campo.key">{{ campo.label }}</label>
+      <label :for="campo.key">{{ traducir(campo.label) }}</label>
       <EntidadLookupField
         v-if="lookupEntidad(campo)"
         :model-value="(local[campo.key] as string | number | null) ?? null"
@@ -88,7 +88,7 @@ function onGuardar() {
         :required="campo.required"
         :disabled="campo.readOnly"
       >
-        <option value="">-- Seleccionar --</option>
+        <option value="">{{ traducir('-- Seleccionar --') }}</option>
         <option v-for="opt in campo.options ?? []" :key="opt.value" :value="opt.value">
           {{ opt.label }}
         </option>
@@ -115,7 +115,7 @@ function onGuardar() {
         :type="campo.type ?? 'text'"
         :required="campo.required"
         :readonly="campo.readOnly || (!esNuevo && campo.key === 'codigo')"
-        :placeholder="campo.type === 'password' && !esNuevo ? 'Dejar vacio para no cambiar' : undefined"
+        :placeholder="campo.type === 'password' && !esNuevo ? traducir('Dejar vacio para no cambiar') : undefined"
       />
     </div>
 
@@ -123,13 +123,13 @@ function onGuardar() {
       v-if="entidad === 'almacenes' && Array.isArray(modelValue.tiendasVinculadas) && modelValue.tiendasVinculadas.length"
       class="vinculo-info"
     >
-      Tiendas vinculadas (almacen principal):
+      {{ traducir('Tiendas vinculadas (almacen principal):') }}
       {{ (modelValue.tiendasVinculadas as string[]).join(', ') }}
     </p>
 
     <div class="actions">
-      <button type="submit">Guardar</button>
-      <button type="button" @click="emit('cancelar')">Cancelar</button>
+      <button type="submit">{{ traducir('Guardar') }}</button>
+      <button type="button" @click="emit('cancelar')">{{ traducir('Cancelar') }}</button>
     </div>
   </form>
 </template>

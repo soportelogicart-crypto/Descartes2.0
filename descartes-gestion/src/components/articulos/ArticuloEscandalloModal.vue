@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -104,7 +105,7 @@ async function guardar() {
     <div class="modal">
       <header class="modal-header">
         <div>
-          <h3>Escandallo</h3>
+          <h3>{{ traducir('Escandallo') }}</h3>
           <p class="sub">{{ codigo }} — {{ descripcion }}</p>
         </div>
         <button type="button" class="close" @click="emit('cerrar')">×</button>
@@ -118,18 +119,18 @@ async function guardar() {
         <table>
           <thead>
             <tr>
-              <th>Ingrediente</th>
-              <th>Descripcion</th>
-              <th>Cantidad</th>
+              <th>{{ traducir('Ingrediente') }}</th>
+              <th>{{ traducir('Descripcion') }}</th>
+              <th>{{ traducir('Cantidad') }}</th>
               <th v-if="!readonly"></th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td :colspan="readonly ? 3 : 4">Cargando...</td>
+              <td :colspan="readonly ? 3 : 4">{{ traducir('Cargando...') }}</td>
             </tr>
             <tr v-else-if="!filas.length">
-              <td :colspan="readonly ? 3 : 4">Sin ingredientes</td>
+              <td :colspan="readonly ? 3 : 4">{{ traducir('Sin ingredientes') }}</td>
             </tr>
             <tr v-for="(fila, index) in filas" v-else :key="index">
               <td>
@@ -148,7 +149,7 @@ async function guardar() {
                 <DecimalInput v-model="fila.cantidad" :empty-as-null="false" :readonly="readonly" />
               </td>
               <td v-if="!readonly">
-                <button type="button" class="btn-link" @click="quitar(index)">Quitar</button>
+                <button type="button" class="btn-link" @click="quitar(index)">{{ traducir('Quitar') }}</button>
               </td>
             </tr>
           </tbody>
@@ -157,13 +158,13 @@ async function guardar() {
 
       <footer class="modal-footer">
         <button v-if="!readonly" type="button" class="btn" :disabled="loading || saving" @click="anadir">
-          Anadir
+          {{ traducir('Anadir') }}
         </button>
         <div class="spacer"></div>
         <button v-if="!readonly" type="button" class="btn primary" :disabled="loading || saving" @click="guardar">
-          Guardar
+          {{ traducir('Guardar') }}
         </button>
-        <button type="button" class="btn" @click="emit('cerrar')">Cerrar</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </footer>
     </div>
   </div>

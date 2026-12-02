@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import type { TpvTicketEspera } from '@/types/tpv'
 
 defineProps<{
@@ -32,7 +33,7 @@ function euros(value: number): string {
   <Teleport to="body">
     <div v-if="open" class="overlay" @mousedown.prevent>
       <section class="ventana" role="dialog" aria-modal="true">
-        <header class="barra">TICKETS EN ESPERA</header>
+        <header class="barra">{{ traducir('TICKETS EN ESPERA') }}</header>
 
         <div class="cuerpo">
           <p v-if="cargando" class="estado">Cargando tickets…</p>
@@ -56,7 +57,7 @@ function euros(value: number): string {
         </div>
 
         <footer class="pie">
-          <button type="button" class="cerrar" @click="emit('cerrar')">CERRAR</button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('CERRAR') }}</button>
         </footer>
       </section>
     </div>

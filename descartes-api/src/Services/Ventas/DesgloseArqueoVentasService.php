@@ -211,10 +211,12 @@ final class DesgloseArqueoVentasService
   public function textoTermico(array $query): string
   {
     $data = $this->consultar($query);
+    // Columnas de la impresora de tickets del puesto (letra pequeña); por defecto 64.
+    $ancho = max(24, min(64, (int) ($query['ancho'] ?? 64) ?: 64));
     $out = [];
     $out[] = 'DESGLOSE DE ARQUEO';
     $out[] = 'Formato: ' . $data['formato'] . '  Subtotal: ' . $data['subtotal'];
-    $out[] = str_repeat('-', 42);
+    $out[] = str_repeat('-', $ancho);
 
     foreach ($data['grupos'] as $g) {
       $out[] = $g['etiqueta'];
@@ -241,7 +243,7 @@ final class DesgloseArqueoVentasService
 
     $t = $data['totales'];
     $a = $data['porAgrupacion'];
-    $out[] = str_repeat('=', 42);
+    $out[] = str_repeat('=', $ancho);
     $out[] = sprintf(
       'TOTAL C:%s R:%s T:%s',
       number_format((float) $t['contado'], 2, '.', ''),

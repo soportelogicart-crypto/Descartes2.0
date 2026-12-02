@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 /**
  * Cola de impresión de etiquetas (005 / T013 / T022 / T024 / US2·US4).
  * Alta, editar copias, borrar; preview e imprimir lote → vaciar OK.
@@ -486,7 +487,7 @@ onUnmounted(() => {
   <section class="etiquetas-cola-view">
     <div class="head">
       <div>
-        <h2>Cola de etiquetas</h2>
+        <h2>{{ traducir('Cola de etiquetas') }}</h2>
         <p class="hint">
           Añade por código, EAN o escáner. Edita
           <strong>cantidad</strong> (copias) e imprime más adelante.
@@ -499,13 +500,13 @@ onUnmounted(() => {
         </p>
       </div>
       <button type="button" class="btn-sec" :disabled="loading" @click="cargar">
-        Actualizar
+        {{ traducir('Actualizar') }}
       </button>
     </div>
 
     <form v-if="puedeCrear" class="alta-bar" @submit.prevent="encolarDesdeQuery(referencia)">
       <label class="campo-ref">
-        Artículo / EAN
+        {{ traducir('Artículo / EAN') }}
         <div class="ref-row">
           <input
             ref="refInput"
@@ -530,7 +531,7 @@ onUnmounted(() => {
         </div>
       </label>
       <label class="campo-copias">
-        Copias
+        {{ traducir('Copias') }}
         <input
           v-model.number="copias"
           type="number"
@@ -558,9 +559,9 @@ onUnmounted(() => {
 
     <div class="print-bar">
       <label class="campo-formato">
-        Formato
+        {{ traducir('Formato') }}
         <select v-model="plantillaId" :disabled="imprimiendo || formatoOpciones.length === 0">
-          <option v-if="formatoOpciones.length === 0" :value="null">Sin plantillas (esqueleto)</option>
+          <option v-if="formatoOpciones.length === 0" :value="null">{{ traducir('Sin plantillas (esqueleto)') }}</option>
           <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ o.label }}</option>
         </select>
       </label>
@@ -574,7 +575,7 @@ onUnmounted(() => {
         title="Vista previa (selección o página)"
         @click="vistaPreviaSeleccion"
       >
-        Vista previa
+        {{ traducir('Vista previa') }}
       </button>
       <template v-if="puedeImprimir">
         <button
@@ -591,7 +592,7 @@ onUnmounted(() => {
           :disabled="imprimiendo || items.length === 0"
           @click="imprimirTodas"
         >
-          Imprimir todas (página)
+          {{ traducir('Imprimir todas (página)') }}
         </button>
       </template>
       <template v-if="puedeEliminar">
@@ -617,7 +618,7 @@ onUnmounted(() => {
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje" class="ok">{{ mensaje }}</p>
-    <p v-if="loading" class="msg">Cargando…</p>
+    <p v-if="loading" class="msg">{{ traducir('Cargando…') }}</p>
 
     <div class="grid-wrap">
       <table>
@@ -632,12 +633,12 @@ onUnmounted(() => {
                 @change="toggleTodas"
               />
             </th>
-            <th class="col-art">Artículo</th>
-            <th>Descripción</th>
+            <th class="col-art">{{ traducir('Artículo') }}</th>
+            <th>{{ traducir('Descripción') }}</th>
             <th class="col-ean">EAN</th>
-            <th class="num col-precio">Precio</th>
-            <th class="num col-cant">Cantidad</th>
-            <th class="col-puesto">Puesto</th>
+            <th class="num col-precio">{{ traducir('Precio') }}</th>
+            <th class="num col-cant">{{ traducir('Cantidad') }}</th>
+            <th class="col-puesto">{{ traducir('Puesto') }}</th>
             <th class="col-acc"></th>
           </tr>
         </thead>
@@ -676,11 +677,11 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="btn-prev"
-                title="Vista previa"
+                :title="traducir('Vista previa')"
                 :disabled="imprimiendo"
                 @click="vistaPreviaLinea(l)"
               >
-                Preview
+                {{ traducir('Preview') }}
               </button>
               <button
                 v-if="puedeEliminar"
@@ -690,12 +691,12 @@ onUnmounted(() => {
                 :disabled="borrando || imprimiendo"
                 @click="pedirBorrar(l)"
               >
-                Quitar
+                {{ traducir('Quitar') }}
               </button>
             </td>
           </tr>
           <tr v-if="!loading && items.length === 0">
-            <td :colspan="puedeImprimir ? 8 : 7">Cola vacía</td>
+            <td :colspan="puedeImprimir ? 8 : 7">{{ traducir('Cola vacía') }}</td>
           </tr>
         </tbody>
       </table>

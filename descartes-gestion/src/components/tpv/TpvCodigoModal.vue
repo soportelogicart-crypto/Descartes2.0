@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { ref, watch } from 'vue'
 import TpvTecladoNumerico from '@/components/tpv/TpvTecladoNumerico.vue'
 
@@ -38,11 +39,11 @@ function confirmar() {
   <Teleport to="body">
     <div v-if="open" class="overlay" @mousedown.prevent>
       <section class="ventana" role="dialog" aria-modal="true">
-        <header class="barra">CODIGO DE ARTICULO</header>
+        <header class="barra">{{ traducir('CODIGO DE ARTICULO') }}</header>
 
         <div class="cuerpo">
           <div class="visor">
-            <span>CODIGO</span>
+            <span>{{ traducir('CODIGO') }}</span>
             <strong>{{ entrada || '—' }}</strong>
           </div>
 
@@ -55,9 +56,9 @@ function confirmar() {
 
         <footer class="pie">
           <button type="button" class="btn aceptar" :disabled="!entrada.trim()" @click="confirmar">
-            AÑADIR
+            {{ traducir('AÑADIR') }}
           </button>
-          <button type="button" class="btn" @click="emit('cancelar')">CANCELAR</button>
+          <button type="button" class="btn" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
         </footer>
       </section>
     </div>

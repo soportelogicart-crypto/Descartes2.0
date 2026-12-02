@@ -46,6 +46,11 @@ CREATE TABLE IF NOT EXISTS ventas_pendientes (
   error TEXT, proximo_intento TEXT, enviado TEXT, resultado TEXT, importe REAL, venta TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_ventas_pendientes_estado ON ventas_pendientes(estado, orden);
+CREATE TABLE IF NOT EXISTS rest_cola_impresion (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, empresa TEXT, puesto TEXT, impresora TEXT, tipo TEXT,
+  comanda INTEGER, texto TEXT, estado TEXT, intentos INTEGER, error TEXT, creado TEXT, impreso TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_rest_cola_puesto ON rest_cola_impresion(empresa, puesto, estado);
 `
 
 let SQL = null

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -345,7 +346,7 @@ async function onUltimo() {
 
 <template>
   <section class="familias-view">
-    <h2>Familias</h2>
+    <h2>{{ traducir('Familias') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver familias.</p>
 
@@ -363,11 +364,11 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           >
             <ToolIcon name="listado" />
-            <span>Listado</span>
+            <span>{{ traducir('Listado') }}</span>
           </MantenimientoListadoButton>
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
             <ToolIcon name="nuevo" />
-            <span>Nuevo</span>
+            <span>{{ traducir('Nuevo') }}</span>
           </button>
           <button
             type="button"
@@ -375,7 +376,7 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            Ficha
+            {{ traducir('Ficha') }}
           </button>
           <div class="toolbar-spacer"></div>
           <button
@@ -386,7 +387,7 @@ async function onUltimo() {
             @click="solicitarEliminar"
           >
             <ToolIcon name="borrar" />
-            <span>Eliminar</span>
+            <span>{{ traducir('Eliminar') }}</span>
           </button>
         </div>
 
@@ -404,20 +405,20 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Escriba bajo cada columna para filtrar. Doble clic o <strong>Ficha</strong> abre el detalle.
+          Escriba bajo cada columna para filtrar. Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">Volver a la rejilla</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('Volver a la rejilla') }}</button>
 
           <div class="toolbar ficha-toolbar">
             <div class="toolbar-group">
               <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" @click="onNuevo">
                 <ToolIcon name="nuevo" />
-                <span>Nuevo</span>
+                <span>{{ traducir('Nuevo') }}</span>
               </button>
               <button
                 type="button"
@@ -426,7 +427,7 @@ async function onUltimo() {
                 @click="onModificar"
               >
                 <ToolIcon name="modificar" />
-                <span>Modificar</span>
+                <span>{{ traducir('Modificar') }}</span>
               </button>
               <button
                 type="button"
@@ -435,11 +436,11 @@ async function onUltimo() {
                 @click="onBorrarFicha"
               >
                 <ToolIcon name="borrar" />
-                <span>Borrar</span>
+                <span>{{ traducir('Borrar') }}</span>
               </button>
               <button type="button" class="tool-btn" :disabled="loading" @click="volverAlGrid">
                 <ToolIcon name="buscar" />
-                <span>Buscar</span>
+                <span>{{ traducir('Buscar') }}</span>
               </button>
             </div>
 
@@ -477,7 +478,7 @@ async function onUltimo() {
                 :disabled="loading || !puedeGuardarFicha"
                 @click="onGuardarFicha"
               >
-                Guardar
+                {{ traducir('Guardar') }}
               </button>
               <button
                 v-if="modoEdicion || esNuevo"
@@ -486,7 +487,7 @@ async function onUltimo() {
                 :disabled="loading"
                 @click="onCancelarFicha"
               >
-                Cancelar
+                {{ traducir('Cancelar') }}
               </button>
             </div>
           </div>
@@ -494,7 +495,7 @@ async function onUltimo() {
 
         <div class="ficha-header">
           <label :class="{ 'campo-invalido': camposInvalidos.includes('codigo') }">
-            Codigo *
+            {{ traducir('Codigo *') }}
             <input
               ref="codigoInput"
               v-model="ficha.codigo"
@@ -508,7 +509,7 @@ async function onUltimo() {
             class="descripcion-input"
             :class="{ 'campo-invalido': camposInvalidos.includes('descripcion') }"
           >
-            Descripcion *
+            {{ traducir('Descripcion *') }}
             <input
               v-model="ficha.descripcion"
               data-field-key="descripcion"
@@ -519,10 +520,10 @@ async function onUltimo() {
         </div>
 
         <fieldset class="form-section">
-          <legend>Datos adicionales</legend>
+          <legend>{{ traducir('Datos adicionales') }}</legend>
           <div class="section-grid">
             <label class="field" :class="{ 'campo-invalido': camposInvalidos.includes('macroFamiliaCodigo') }">
-              <span class="field-label">Macrofamilia *</span>
+              <span class="field-label">{{ traducir('Macrofamilia *') }}</span>
               <EntidadLookupField
                 :model-value="ficha.macroFamiliaCodigo ?? null"
                 entidad="macrofamilias"
@@ -533,7 +534,7 @@ async function onUltimo() {
               />
             </label>
             <label class="field">
-              <span class="field-label">Cuenta Ctb.</span>
+              <span class="field-label">{{ traducir('Cuenta Ctb.') }}</span>
               <DecimalInput
                 :model-value="(ficha.cuentaCtb as number | null) ?? null"
                 :empty-as-null="false"
@@ -546,7 +547,7 @@ async function onUltimo() {
               <input v-model="ficha.cuentaCtbIta" type="text" maxlength="6" :readonly="soloLecturaFicha" />
             </label>
             <label class="field">
-              <span class="field-label">Id WEB</span>
+              <span class="field-label">{{ traducir('Id WEB') }}</span>
               <DecimalInput
                 :model-value="(ficha.idWeb as number | null) ?? null"
                 :empty-as-null="false"
@@ -556,7 +557,7 @@ async function onUltimo() {
               />
             </label>
             <label class="field">
-              <span class="field-label">Cta. Traspaso Entrada</span>
+              <span class="field-label">{{ traducir('Cta. Traspaso Entrada') }}</span>
               <DecimalInput
                 :model-value="(ficha.ctaTraspasoEntrada as number | null) ?? null"
                 :empty-as-null="false"
@@ -565,7 +566,7 @@ async function onUltimo() {
               />
             </label>
             <label class="field">
-              <span class="field-label">Cta. Traspaso Salida</span>
+              <span class="field-label">{{ traducir('Cta. Traspaso Salida') }}</span>
               <DecimalInput
                 :model-value="(ficha.ctaTraspasoSalida as number | null) ?? null"
                 :empty-as-null="false"

@@ -1,10 +1,14 @@
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+﻿<script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import type { ArticuloField, ArticuloSection } from '@/config/articulos-tabs'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
+import { listarCocinasRestaurante } from '@/api/restaurante'
+import { imagenTeclado, puedeUsarImagenesTeclado, recordarImagenTeclado } from '@/composables/imagenesTeclado'
+import { usePuestoContextoStore } from '@/stores/puestoContexto'
 
 const props = defineProps<{
   sections: ArticuloSection[]
@@ -22,8 +26,30 @@ const emit = defineEmits<{
 type FamiliaOpt = { value: string; macroFamiliaCodigo: string }
 
 const familiasAll = ref<FamiliaOpt[]>([])
+/** Cocinas del restaurante de la tienda del puesto (las cocinas son por empresa). */
+const cocinasRestaurante = ref<{ value: number; label: string }[]>([])
+const puestoCtx = usePuestoContextoStore()
 
 const allFields = computed(() => props.sections.flatMap((s) => s.fields))
+
+function opcionesSelect(field: ArticuloField): { value: number; label: string }[] {
+  return field.optionsSource === 'cocinas-restaurante' ? cocinasRestaurante.value : []
+}
+
+onMounted(async () => {
+  if (!allFields.value.some((f) => f.optionsSource === 'cocinas-restaurante')) return
+  const empresa = String(puestoCtx.empresaCodigo ?? '').trim()
+  if (!empresa) return
+  try {
+    const lista = await listarCocinasRestaurante(empresa)
+    cocinasRestaurante.value = lista.map((c) => ({
+      value: c.codigo,
+      label: `${c.codigo} · ${c.descripcion || 'Cocina ' + c.codigo}`,
+    }))
+  } catch {
+    cocinasRestaurante.value = []
+  }
+})
 
 onMounted(async () => {
   const needsFamilias = allFields.value.some(
@@ -128,6 +154,44 @@ function fieldLayout(field: ArticuloField) {
   return 'inline'
 }
 
+/** Vista previa de la foto del artículo: la lee Electron desde la ruta de disco guardada (igual que las teclas). */
+function imagenUrl(valor: string): string | null {
+  return imagenTeclado(valor) || null
+}
+
+/** Imagen ampliada (ruta guardada); null con la vista cerrada. */
+const imagenGrande = ref<string | null>(null)
+const imagenError = ref<string | null>(null)
+
+function abrirImagenGrande(valor: string) {
+  if (imagenUrl(valor)) imagenGrande.value = valor.trim()
+}
+
+/** Busca el fichero en el disco (diálogo de Electron), lo asigna al artículo y lo muestra ampliado. */
+async function buscarImagen(key: string) {
+  const elegir = window.descartes?.elegirImagenTeclado
+  if (!elegir) return
+  imagenError.value = null
+  const r = await elegir()
+  if (!r.ok) {
+    imagenError.value = r.message || 'No se pudo usar la imagen'
+    return
+  }
+  if (r.cancelado || !r.ruta) return
+  recordarImagenTeclado(r.ruta, r.dataUrl ?? '')
+  updateField(key, r.ruta)
+  imagenGrande.value = r.ruta
+}
+
+function cerrarConEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape' && imagenGrande.value) {
+    e.stopPropagation()
+    imagenGrande.value = null
+  }
+}
+onMounted(() => window.addEventListener('keydown', cerrarConEscape, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', cerrarConEscape, true))
+
 const isTarifasLayout = computed(() =>
   props.sections.some((s) => s.title.startsWith('Unidades') || s.title === 'Precios' || s.title === 'Costes')
 )
@@ -159,14 +223,14 @@ function sectionZoneClass(section: ArticuloSection) {
           || section.title === 'Estado',
       }"
     >
-      <legend>{{ section.title }}</legend>
+      <legend>{{ traducir(section.title) }}</legend>
       <div
         v-if="section.columnHeaders?.length"
         class="section-headers"
         :class="sectionClass(section)"
       >
         <span v-for="(header, idx) in section.columnHeaders" :key="`${section.title}-h-${idx}`" class="col-header">
-          {{ header }}
+          {{ traducir(header) }}
         </span>
       </div>
       <div class="section-grid" :class="gridClass(section)" :style="gridStyle(section)">
@@ -186,7 +250,7 @@ function sectionZoneClass(section: ArticuloSection) {
           :style="fieldStyle(field, section)"
         >
           <span v-if="!section.hideFieldLabels" class="field-label">
-            {{ field.label }}<em v-if="field.required"> *</em>
+            {{ traducir(field.label) }}<em v-if="field.required"> *</em>
           </span>
 
           <textarea
@@ -237,6 +301,53 @@ function sectionZoneClass(section: ArticuloSection) {
             @update:model-value="updateField(field.key, $event)"
           />
 
+          <div v-else-if="field.type === 'imagen'" class="imagen-campo">
+            <input
+              type="text"
+              :data-field-key="field.key"
+              :value="String(modelValue[field.key] ?? '')"
+              :readonly="isReadOnly(field)"
+              :maxlength="field.maxLength"
+              placeholder="Ruta del fichero (p. ej. C:\Imagenes\LX003.jpg)"
+              @input="updateField(field.key, ($event.target as HTMLInputElement).value)"
+            />
+            <div v-if="!isReadOnly(field) && puedeUsarImagenesTeclado()" class="imagen-botones">
+              <button type="button" @click="buscarImagen(field.key)">BUSCAR IMAGEN…</button>
+              <button
+                v-if="String(modelValue[field.key] ?? '').trim()"
+                type="button"
+                @click="updateField(field.key, '')"
+              >
+                {{ traducir('QUITAR') }}
+              </button>
+            </div>
+            <button
+              v-if="imagenUrl(String(modelValue[field.key] ?? ''))"
+              type="button"
+              class="imagen-vista imagen-vista--boton"
+              title="Ampliar la imagen"
+              @click="abrirImagenGrande(String(modelValue[field.key] ?? ''))"
+            >
+              <img :src="imagenUrl(String(modelValue[field.key] ?? ''))!" :alt="String(modelValue.descripcion ?? '')" />
+            </button>
+            <div v-else class="imagen-vista">
+              <span v-if="!String(modelValue[field.key] ?? '').trim()" class="imagen-aviso">Sin imagen</span>
+              <span v-else class="imagen-aviso">Sin vista previa</span>
+            </div>
+            <p v-if="imagenError" class="imagen-error" role="alert">{{ imagenError }}</p>
+          </div>
+
+          <select
+            v-else-if="field.type === 'select'"
+            :data-field-key="field.key"
+            :value="Number(modelValue[field.key] ?? 0)"
+            :disabled="isReadOnly(field)"
+            @change="updateField(field.key, Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option :value="0">— Sin cocina —</option>
+            <option v-for="o in opcionesSelect(field)" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+
           <input
             v-else
             type="text"
@@ -250,6 +361,22 @@ function sectionZoneClass(section: ArticuloSection) {
       </div>
     </fieldset>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="imagenGrande && imagenUrl(imagenGrande)"
+        class="imagen-grande-fondo"
+        role="dialog"
+        aria-modal="true"
+        @click.self="imagenGrande = null"
+      >
+        <div class="imagen-grande-caja">
+          <button type="button" class="imagen-grande-cerrar" title="Cerrar" @click="imagenGrande = null">×</button>
+          <img :src="imagenUrl(imagenGrande)!" :alt="String(modelValue.descripcion ?? '')" />
+          <p class="imagen-grande-ruta">{{ imagenGrande }}</p>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -581,5 +708,136 @@ select:disabled {
   .section-checkboxes .field.span-2 {
     grid-column: span 2;
   }
+}
+
+.imagen-campo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.imagen-campo input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.imagen-botones {
+  display: flex;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.imagen-botones button {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.imagen-botones button:hover {
+  background: #eef2f7;
+}
+
+.imagen-vista {
+  flex: 0 0 auto;
+  width: 9rem;
+  height: 9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.imagen-vista--boton {
+  cursor: zoom-in;
+}
+
+.imagen-vista--boton:hover {
+  border-color: #64748b;
+}
+
+.imagen-vista img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.imagen-aviso {
+  font-size: 0.7rem;
+  color: #64748b;
+  text-align: center;
+  padding: 0.25rem;
+}
+
+.imagen-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #b91c1c;
+}
+
+.imagen-grande-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.78);
+}
+
+.imagen-grande-caja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 94vw;
+  max-height: 94vh;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.imagen-grande-caja img {
+  max-width: 90vw;
+  max-height: 82vh;
+  object-fit: contain;
+}
+
+.imagen-grande-ruta {
+  margin: 0;
+  max-width: 90vw;
+  font-size: 0.75rem;
+  color: #64748b;
+  word-break: break-all;
+  text-align: center;
+}
+
+.imagen-grande-cerrar {
+  position: absolute;
+  top: -0.9rem;
+  right: -0.9rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -33,46 +34,46 @@ defineEmits<{
 <template>
   <div class="toolbar">
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" title="Nuevo" @click="$emit('nuevo')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" :title="traducir('Nuevo')" @click="$emit('nuevo')">
         <ToolIcon name="nuevo" />
-        <span>Nuevo</span>
+        <span>{{ traducir('Nuevo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion || !hayProveedor"
-        title="Modificar"
+        :title="traducir('Modificar')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>Modificar</span>
+        <span>{{ traducir('Modificar') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEliminar || !hayProveedor"
-        title="Borrar"
+        :title="traducir('Borrar')"
         @click="$emit('borrar')"
       >
         <ToolIcon name="borrar" />
-        <span>Borrar</span>
+        <span>{{ traducir('Borrar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading" title="Buscar" @click="$emit('buscar')">
+      <button type="button" class="tool-btn" :disabled="loading" :title="traducir('Buscar')" @click="$emit('buscar')">
         <ToolIcon name="buscar" />
-        <span>Buscar</span>
+        <span>{{ traducir('Buscar') }}</span>
       </button>
     </div>
 
     <div class="toolbar-group nav">
       <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) < 0" title="Primero" @click="$emit('primero')">|&lt;</button>
-      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" title="Anterior" @click="$emit('anterior')">&lt;</button>
+      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" :title="traducir('Anterior')" @click="$emit('anterior')">&lt;</button>
       <span class="nav-counter">
         {{ (indice ?? -1) >= 0 && total ? `${(indice ?? 0) + 1}/${total}` : `—/${total ?? 0}` }}
       </span>
       <button
         type="button"
         class="nav-btn"
-        title="Siguiente"
+        :title="traducir('Siguiente')"
         :disabled="loading || total === 0 || (indice ?? -1) < 0 || (indice ?? -1) >= (total ?? 1) - 1"
         @click="$emit('siguiente')"
       >
@@ -90,17 +91,17 @@ defineEmits<{
     </div>
 
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" title="Estadistica" @click="$emit('estadistica')">
+      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" :title="traducir('Estadistica')" @click="$emit('estadistica')">
         <ToolIcon name="estadistica" />
-        <span>Estadist.</span>
+        <span>{{ traducir('Estadist.') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" title="Contactos" @click="$emit('contactos')">
+      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" :title="traducir('Contactos')" @click="$emit('contactos')">
         <ToolIcon name="contactos" />
-        <span>Contactos</span>
+        <span>{{ traducir('Contactos') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" title="Intereses" @click="$emit('intereses')">
+      <button type="button" class="tool-btn" :disabled="loading || !hayProveedor" :title="traducir('Intereses')" @click="$emit('intereses')">
         <ToolIcon name="intereses" />
-        <span>Intereses</span>
+        <span>{{ traducir('Intereses') }}</span>
       </button>
     </div>
 
@@ -109,22 +110,22 @@ defineEmits<{
         v-if="modoEdicion"
         type="button"
         class="tool-btn primary"
-        title="Guardar"
+        :title="traducir('Guardar')"
         :disabled="loading || !puedeGuardar"
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>Guardar</span>
+        <span>{{ traducir('Guardar') }}</span>
       </button>
       <button
         v-if="modoEdicion"
         type="button"
         class="tool-btn"
-        title="Cancelar"
+        :title="traducir('Cancelar')"
         :disabled="loading"
         @click="$emit('cancelar')"
       >
-        <span>Cancelar</span>
+        <span>{{ traducir('Cancelar') }}</span>
       </button>
     </div>
   </div>

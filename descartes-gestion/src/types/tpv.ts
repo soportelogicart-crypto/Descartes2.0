@@ -2,7 +2,25 @@
  * `grupo` / `grupoVuelta` abren otro nivel (DefPlus M / F). Con F, tras vender
  * el teclado vuelve a ese grupo en lugar de al último abierto.
  */
-export type TpvBotonTipo = 'articulo' | 'texto' | 'grupo' | 'grupoVuelta' | 'vacio'
+export type TpvBotonTipo = 'articulo' | 'texto' | 'grupo' | 'grupoVuelta' | 'pagina' | 'vacio'
+
+/**
+ * Nivel que se calcula con los productos de una familia («F:código») o subfamilia («S:código»),
+ * con «@n» para la página n. No se edita: se cambia la tecla que lo abre.
+ */
+export const NIVEL_AUTOMATICO = /^[FS]:/
+
+export function esNivelAutomatico(nivel: string | null | undefined): boolean {
+  return NIVEL_AUTOMATICO.test(String(nivel ?? ''))
+}
+
+/** Familia o subfamilia del catálogo, para asignarla a una tecla. */
+export type TpvClasificacion = {
+  codigo: string
+  descripcion: string
+  familiaCodigo: string
+  familiaDescripcion: string
+}
 
 export type TpvBoton = {
   /** Posición fija legacy: 0..7 en la columna de grupos, 0..13 en la rejilla 2x7. */
@@ -17,6 +35,9 @@ export type TpvBoton = {
   icono: string | null
   tipo: TpvBotonTipo
   nivelDestino: string | null
+  /** Tecla de familia o subfamilia: su contenido se calcula al abrirla (tipo `grupoVuelta`). */
+  asignacion?: 'familia' | 'subfamilia' | null
+  codigoAsignado?: string | null
   articulo?: string | null
   texto?: string | null
   pedirPrecio?: boolean
@@ -36,11 +57,18 @@ export type TpvNivel = {
   botones: TpvBoton[]
   /** Falso en el último nivel posible (9 caracteres) y en complementos. */
   puedeTenerGrupos: boolean
+  /** Nivel de familia / subfamilia: sus botones salen del catálogo y no se pueden editar. */
+  automatico?: boolean
+  pagina?: number
+  paginas?: number
 }
 
 export type TpvBotonAsignacion = {
-  tipo: 'articulo' | 'texto' | 'grupo'
+  tipo: 'articulo' | 'texto' | 'grupo' | 'familia' | 'subfamilia'
   articulo?: string
+  /** Código de familia (tipo `familia`) o de subfamilia (tipo `subfamilia`). */
+  familia?: string
+  subfamilia?: string
   texto?: string
   etiqueta1: string
   etiqueta2: string
@@ -123,9 +151,21 @@ export type TpvContexto = {
   vendedor: string | null
   clienteRapido: string
   formasPago: TpvFormaPago[]
+  /** Restaurante: la tienda pide el comensal de cada producto (parámetro de la ficha de tienda). */
+  pedirComensal?: boolean
+  /** Aspecto de la tienda («clasico», «loxarel»…), de la ficha de tienda. */
+  restSkin?: string
 }
 
 export type TpvLineaBorrador = {
+  /** Número de línea en el servidor (0 o ausente: línea nueva aún sin guardar). */
+  nroLin?: number
+  /** Restaurante: ya enviada a cocina. */
+  impresaCocina?: boolean
+  /** Restaurante: nota para cocina sobre este producto («sin cebolla»). Máx. 80 caracteres. */
+  anotacion?: string
+  /** Restaurante: comensal que pide el producto (1..N). Null si la tienda no pide comensal. */
+  comensal?: number | null
   articulo: string
   descripcion: string
   cantidad: number
@@ -170,10 +210,25 @@ export type TpvPrecioPendiente = {
   pjeIva: number
 }
 
+/**
+ * De dónde sale el precio de un artículo en la tarifa de la sala:
+ * «tarifa» (tiene precio en esa tarifa), «tarifa1» (esa tarifa está a cero y se ofrece la 1)
+ * o «ninguno» (las dos están a cero).
+ */
+export type TpvOrigenPrecio = 'tarifa' | 'tarifa1' | 'ninguno'
+
 export type TpvArticuloPrecio = {
   codigo: string
   descripcion: string
+  /** Precio que se aplica: el de la tarifa pedida o, si está a cero, el de la tarifa 1. */
   precio: number
+  /** Tarifa pedida (1 a 9). */
+  tarifa?: number
+  /** Precio guardado en la tarifa pedida (0 si no lo tiene). */
+  precioTarifa?: number
+  /** Precio de la tarifa 1. */
+  precioBase?: number
+  origenPrecio?: TpvOrigenPrecio
   iva: number | null
   bloqueado: boolean
   familiaCodigo?: string

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 
 /** La columna Descripcion de la línea de albarán es nvarchar(50). */
@@ -91,7 +92,7 @@ function confirmar() {
                 :class="{ activa: mayusculas }"
                 @click="mayusculas = !mayusculas"
               >
-                MAYÚS
+                {{ traducir('MAYÚS') }}
               </button>
               <button type="button" class="tecla espacio" @click="escribir(' ')">espacio</button>
               <button type="button" class="tecla ancha" @click="entrada = entrada.slice(0, -1)">
@@ -101,8 +102,8 @@ function confirmar() {
           </div>
         </div>
         <footer class="pie">
-          <button type="button" @click="emit('cancelar')">CANCELAR</button>
-          <button type="button" class="aceptar" @click="confirmar">ACEPTAR</button>
+          <button type="button" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
+          <button type="button" class="aceptar" @click="confirmar">{{ traducir('ACEPTAR') }}</button>
         </footer>
       </section>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import type { FormaPagoField, FormaPagoFieldOption, FormaPagoSection } from '@/config/formas-pago-tabs'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -94,7 +95,7 @@ function sectionClass(section: FormaPagoSection) {
       :class="{ paired: fila.sections.length > 1 }"
     >
       <fieldset v-for="section in fila.sections" :key="section.title" class="form-section">
-        <legend>{{ section.title }}</legend>
+        <legend>{{ traducir(section.title) }}</legend>
         <div class="section-grid" :class="sectionClass(section)">
           <div
             v-for="field in section.fields"
@@ -114,11 +115,11 @@ function sectionClass(section: FormaPagoSection) {
                 :disabled="isReadOnly(field)"
                 @change="updateField(field.key, ($event.target as HTMLInputElement).checked)"
               />
-              <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+              <span class="field-label">{{ traducir(field.label) }}<em v-if="field.required"> *</em></span>
             </template>
 
             <template v-else>
-              <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+              <span class="field-label">{{ traducir(field.label) }}<em v-if="field.required"> *</em></span>
 
               <EntidadLookupField
                 v-if="entidadDesdeOptionsSource(field.optionsSource)"

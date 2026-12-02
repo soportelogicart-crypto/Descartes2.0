@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import ListadoInformeLayout from '@/components/listados/ListadoInformeLayout.vue'
@@ -219,21 +220,21 @@ onMounted(() => {
   >
     <template #filtros>
       <label class="cliente-field">
-        <span>Cliente</span>
+        <span>{{ traducir('Cliente') }}</span>
         <EntidadLookupField v-model="form.cliente" entidad="clientes" titulo-modal="Buscar cliente" />
       </label>
       <label>
-        <span>Desde</span>
+        <span>{{ traducir('Desde') }}</span>
         <input v-model="form.fechaDesde" type="date" />
       </label>
       <label>
-        <span>Hasta</span>
+        <span>{{ traducir('Hasta') }}</span>
         <input v-model="form.fechaHasta" type="date" />
       </label>
       <label>
-        <span>Tienda</span>
+        <span>{{ traducir('Tienda') }}</span>
         <select v-model="form.empresa" :disabled="loadingOpts">
-          <option value="">Todas</option>
+          <option value="">{{ traducir('Todas') }}</option>
           <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
       </label>
@@ -245,22 +246,22 @@ onMounted(() => {
     </template>
 
     <div v-if="resultado && !generando" class="resumen-saldos">
-      <span><strong>Saldo anterior:</strong> {{ numCsv(resultado.saldoAnterior) }} €</span>
-      <span v-if="tieneDatos"><strong>Saldo final periodo:</strong> {{ numCsv(resultado.saldoFinal) }} €</span>
-      <span><strong>Riesgo acumulado:</strong> {{ numCsv(resultado.riesgoAcumulado) }} €</span>
+      <span><strong>{{ traducir('Saldo anterior:') }}</strong> {{ numCsv(resultado.saldoAnterior) }} €</span>
+      <span v-if="tieneDatos"><strong>{{ traducir('Saldo final periodo:') }}</strong> {{ numCsv(resultado.saldoFinal) }} €</span>
+      <span><strong>{{ traducir('Riesgo acumulado:') }}</strong> {{ numCsv(resultado.riesgoAcumulado) }} €</span>
     </div>
 
     <div v-if="tieneDatos" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
       <table class="grid">
         <thead>
           <tr>
-            <th>Fecha</th>
-            <th>Documento</th>
-            <th>Tienda</th>
-            <th>Concepto</th>
-            <th class="num">Debe</th>
-            <th class="num">Haber</th>
-            <th class="num">Saldo</th>
+            <th>{{ traducir('Fecha') }}</th>
+            <th>{{ traducir('Documento') }}</th>
+            <th>{{ traducir('Tienda') }}</th>
+            <th>{{ traducir('Concepto') }}</th>
+            <th class="num">{{ traducir('Debe') }}</th>
+            <th class="num">{{ traducir('Haber') }}</th>
+            <th class="num">{{ traducir('Saldo') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -276,7 +277,7 @@ onMounted(() => {
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="4"><strong>Totales periodo</strong></td>
+            <td colspan="4"><strong>{{ traducir('Totales periodo') }}</strong></td>
             <td class="num">
               <strong>{{ numCsv(resultado!.totales.debe) }}</strong>
             </td>

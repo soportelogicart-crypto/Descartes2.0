@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import type { TpvLineaBorrador } from '@/types/tpv'
 
@@ -32,7 +33,7 @@ watch(
     <div v-if="open" class="overlay" @mousedown.prevent>
       <section class="ventana" role="dialog" aria-modal="true">
         <header class="barra">
-          <span>TICKET COMPLETO</span>
+          <span>{{ traducir('TICKET COMPLETO') }}</span>
           <span class="conteo">{{ lineas.length }} líneas</span>
         </header>
 
@@ -41,11 +42,11 @@ watch(
             <thead>
               <tr>
                 <th class="c-pos">#</th>
-                <th class="c-cant">Cant.</th>
-                <th class="c-desc">Descripcion</th>
-                <th class="c-num">Precio</th>
-                <th class="c-dto">Dto.</th>
-                <th class="c-num">Importe</th>
+                <th class="c-cant">{{ traducir('Cant.') }}</th>
+                <th class="c-desc">{{ traducir('Descripcion') }}</th>
+                <th class="c-num">{{ traducir('Precio') }}</th>
+                <th class="c-dto">{{ traducir('Dto.') }}</th>
+                <th class="c-num">{{ traducir('Importe') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -66,7 +67,7 @@ watch(
                 <td class="c-num">{{ l.articulo === 'NO' ? '—' : l.importe.toFixed(2) }}</td>
               </tr>
               <tr v-if="!lineas.length" class="vacia">
-                <td colspan="6">El ticket no tiene líneas</td>
+                <td colspan="6">{{ traducir('El ticket no tiene líneas') }}</td>
               </tr>
             </tbody>
           </table>
@@ -74,10 +75,10 @@ watch(
 
         <footer class="pie">
           <div class="total">
-            <span class="lbl">TOTAL</span>
+            <span class="lbl">{{ traducir('TOTAL') }}</span>
             <span class="val">{{ total }}</span>
           </div>
-          <button type="button" class="cerrar" @click="emit('cerrar')">CERRAR</button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('CERRAR') }}</button>
         </footer>
       </section>
     </div>

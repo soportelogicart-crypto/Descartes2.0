@@ -58,6 +58,18 @@ final class ConexionContableService
     ];
   }
 
+  /**
+   * true si la tienda tiene contabilidad propia activada. No lanza error: sirve para decidir
+   * si un cierre de caja traspasa tickets o los deja pendientes.
+   */
+  public function activaPara(string $empresa): bool
+  {
+    $stmt = $this->gestion->prepare('SELECT ContaPropia FROM Parametros WHERE Empresa = :empresa');
+    $stmt->execute(['empresa' => $empresa]);
+    $valor = $stmt->fetchColumn();
+    return $valor !== false && !empty($valor);
+  }
+
   private function faltanTablasContabilidad(): int
   {
     if ($this->gestion->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql') {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref } from 'vue'
 import {
   obtenerDesgloseArqueoTextoTermico,
@@ -6,7 +7,7 @@ import {
 } from '@/api/ventas'
 import type { DesgloseArqueoVentasResponse } from '@/types/ventas'
 import { extractApiError } from '@/composables/useMantenimiento'
-import { imprimirTicketTermica } from '@/composables/impresionTicketTermica'
+import { anchoTicketParaPuesto, imprimirTicketTermica } from '@/composables/impresionTicketTermica'
 import { imprimirListadoHtml } from '@/composables/imprimirListadoHtml'
 import { usePermisos } from '@/composables/usePermisos'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
@@ -311,13 +312,15 @@ async function imprimirTermica() {
   error.value = null
   mensaje.value = null
   try {
-    const { texto } = await obtenerDesgloseArqueoTextoTermico(paramsConsulta())
     const puesto =
       String(form.value.puestoDesde || puestoContexto.puestoCodigo || '').trim() || '00'
+    const ancho = await anchoTicketParaPuesto(puesto)
+    const { texto } = await obtenerDesgloseArqueoTextoTermico({ ...paramsConsulta(), ancho })
     const res = await imprimirTicketTermica({
       puestoCodigo: puesto,
       texto,
       tipo: 'desglose-arqueo',
+      ancho,
     })
     mensaje.value = res.stub ? `Térmica (stub / Registradora): ${res.message}` : res.message
   } catch (e: unknown) {
@@ -336,9 +339,9 @@ onMounted(async () => {
   <section class="desglose-page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Desglose de arqueo</h2>
+        <h2>{{ traducir('Desglose de arqueo') }}</h2>
         <p class="hint">
-          Misma estructura que legacy. <strong>Imprimir térmica</strong> = Registradora.
+          Misma estructura que legacy. <strong>{{ traducir('Imprimir térmica') }}</strong> = Registradora.
         </p>
       </div>
       <div class="toolbar-actions">
@@ -346,19 +349,19 @@ onMounted(async () => {
           type="button"
           class="btn"
           :disabled="saving || loading || !data?.totales.documentos"
-          title="Desglose de Arqueo Registradora"
+          :title="traducir('Desglose de Arqueo Registradora')"
           @click="imprimirTermica"
         >
-          Imprimir
+          {{ traducir('Imprimir') }}
         </button>
         <button
           type="button"
           class="btn"
           :disabled="saving || loading || !data?.totales.documentos"
-          title="Vista previa e impresión A4 (mismo formato que otros listados)"
+          :title="traducir('Vista previa e impresión A4 (mismo formato que otros listados)')"
           @click="exportarPdf"
         >
-          PDF / A4
+          {{ traducir('PDF / A4') }}
         </button>
         <button
           type="button"
@@ -366,7 +369,7 @@ onMounted(async () => {
           :disabled="loading || !data?.totales.documentos"
           @click="exportarExcel"
         >
-          Excel
+          {{ traducir('Excel') }}
         </button>
       </div>
     </div>
@@ -375,63 +378,63 @@ onMounted(async () => {
       <aside class="sidebar">
         <form class="panel" @submit.prevent="consultar">
           <fieldset class="opciones">
-            <legend>Opciones</legend>
+            <legend>{{ traducir('Opciones') }}</legend>
             <label>
-              Idioma
+              {{ traducir('Idioma') }}
               <select v-model="form.idioma">
-                <option value="castellano">Castellano</option>
+                <option value="castellano">{{ traducir('Castellano') }}</option>
               </select>
             </label>
             <label>
-              Divisa
+              {{ traducir('Divisa') }}
               <select v-model="form.divisa">
                 <option value="EU">EU</option>
               </select>
             </label>
             <label>
-              Formato
+              {{ traducir('Formato') }}
               <select v-model="form.formato">
-                <option value="desglosado">Desglosado</option>
-                <option value="resumido">Resumido</option>
+                <option value="desglosado">{{ traducir('Desglosado') }}</option>
+                <option value="resumido">{{ traducir('Resumido') }}</option>
               </select>
             </label>
             <label>
-              Subtotal
+              {{ traducir('Subtotal') }}
               <select v-model="form.subtotal">
-                <option value="F">Fecha</option>
-                <option value="P">Puesto</option>
-                <option value="S">Sesión</option>
-                <option value="V">Vendedor</option>
+                <option value="F">{{ traducir('Fecha') }}</option>
+                <option value="P">{{ traducir('Puesto') }}</option>
+                <option value="S">{{ traducir('Sesión') }}</option>
+                <option value="V">{{ traducir('Vendedor') }}</option>
               </select>
             </label>
             <label>
-              Reservas
+              {{ traducir('Reservas') }}
               <select v-model="form.reservas">
-                <option value="excluidas">Reservas excluidas</option>
-                <option value="incluidas">Reservas incluidas</option>
+                <option value="excluidas">{{ traducir('Reservas excluidas') }}</option>
+                <option value="incluidas">{{ traducir('Reservas incluidas') }}</option>
               </select>
             </label>
             <label>
-              Albaranes
+              {{ traducir('Albaranes') }}
               <select v-model="form.albaranes">
-                <option value="todos">Todos</option>
-                <option value="excluir_facturados">Excluir facturados</option>
-                <option value="solo_tickets_facturas">Tickets + facturas</option>
-                <option value="facturas_contado">Facturas contado</option>
+                <option value="todos">{{ traducir('Todos') }}</option>
+                <option value="excluir_facturados">{{ traducir('Excluir facturados') }}</option>
+                <option value="solo_tickets_facturas">{{ traducir('Tickets + facturas') }}</option>
+                <option value="facturas_contado">{{ traducir('Facturas contado') }}</option>
               </select>
             </label>
           </fieldset>
 
           <fieldset class="rangos">
-            <legend>Intervalos</legend>
+            <legend>{{ traducir('Intervalos') }}</legend>
             <div class="rango-head">
               <span></span>
-              <span>Desde</span>
-              <span>Hasta</span>
+              <span>{{ traducir('Desde') }}</span>
+              <span>{{ traducir('Hasta') }}</span>
             </div>
 
             <div class="rango-row">
-              <span class="rango-label">Tienda</span>
+              <span class="rango-label">{{ traducir('Tienda') }}</span>
               <select v-model="form.empresaDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="t in tiendas" :key="'ed-' + t.value" :value="t.value">{{ t.value }}</option>
@@ -442,7 +445,7 @@ onMounted(async () => {
               </select>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Puesto</span>
+              <span class="rango-label">{{ traducir('Puesto') }}</span>
               <select v-model="form.puestoDesde" :disabled="loadingOpts">
                 <option value="">—</option>
                 <option v-for="p in puestos" :key="'pd-' + p.value" :value="p.value">{{ p.value }}</option>
@@ -453,7 +456,7 @@ onMounted(async () => {
               </select>
             </div>
             <div class="rango-row">
-              <span class="rango-label">Sesión</span>
+              <span class="rango-label">{{ traducir('Sesión') }}</span>
               <DecimalInput
                 :model-value="form.sesionDesde === '' || form.sesionDesde == null ? null : Number(form.sesionDesde)"
                 :empty-as-null="true"
@@ -468,22 +471,22 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Fecha</span>
+              <span class="rango-label">{{ traducir('Fecha') }}</span>
               <input v-model="form.fechaDesde" type="date" />
               <input v-model="form.fechaHasta" type="date" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Vendedor</span>
+              <span class="rango-label">{{ traducir('Vendedor') }}</span>
               <input v-model="form.vendedorDesde" type="text" />
               <input v-model="form.vendedorHasta" type="text" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Cliente</span>
+              <span class="rango-label">{{ traducir('Cliente') }}</span>
               <input v-model="form.clienteDesde" type="text" />
               <input v-model="form.clienteHasta" type="text" />
             </div>
             <div class="rango-row">
-              <span class="rango-label">Albarán</span>
+              <span class="rango-label">{{ traducir('Albarán') }}</span>
               <DecimalInput
                 :model-value="form.albaranDesde === '' || form.albaranDesde == null ? null : Number(form.albaranDesde)"
                 :empty-as-null="true"
@@ -498,7 +501,7 @@ onMounted(async () => {
               />
             </div>
             <div class="rango-row">
-              <span class="rango-label">F.Pago</span>
+              <span class="rango-label">{{ traducir('F.Pago') }}</span>
               <input v-model="form.fpagoDesde" type="text" maxlength="4" />
               <input v-model="form.fpagoHasta" type="text" maxlength="4" />
             </div>
@@ -513,15 +516,15 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Generando informe…</p>
+        <p v-if="loading" class="hint">{{ traducir('Generando informe…') }}</p>
         <p v-if="!data && !loading && !error" class="empty">
-          Configure opciones e intervalos a la izquierda y pulse <strong>Consultar</strong>.
+          Configure opciones e intervalos a la izquierda y pulse <strong>{{ traducir('Consultar') }}</strong>.
         </p>
 
         <template v-if="data">
           <header class="informe-cab">
             <div>
-              <strong>DESGLOSE DE ARQUEO</strong>
+              <strong>{{ traducir('DESGLOSE DE ARQUEO') }}</strong>
               <span>{{ form.divisa }} · {{ data.formato }} · Subtotal {{ data.subtotal }}</span>
             </div>
             <div>
@@ -545,15 +548,15 @@ onMounted(async () => {
               <table>
                 <thead>
                   <tr>
-                    <th>Albarán</th>
-                    <th>Fecha</th>
-                    <th>Tipo</th>
-                    <th>Puesto</th>
-                    <th>Sesión</th>
-                    <th>FP</th>
-                    <th class="num">Contado</th>
-                    <th class="num">Crédito</th>
-                    <th class="num">Total</th>
+                    <th>{{ traducir('Albarán') }}</th>
+                    <th>{{ traducir('Fecha') }}</th>
+                    <th>{{ traducir('Tipo') }}</th>
+                    <th>{{ traducir('Puesto') }}</th>
+                    <th>{{ traducir('Sesión') }}</th>
+                    <th>{{ traducir('FP') }}</th>
+                    <th class="num">{{ traducir('Contado') }}</th>
+                    <th class="num">{{ traducir('Crédito') }}</th>
+                    <th class="num">{{ traducir('Total') }}</th>
                   </tr>
                 </thead>
                 <tbody>

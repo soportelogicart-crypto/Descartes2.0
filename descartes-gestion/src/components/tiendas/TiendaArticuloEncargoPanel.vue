@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/extractApiError'
@@ -87,19 +88,19 @@ async function quitar() {
 
 <template>
   <section class="tienda-articulo-panel">
-    <h3>Artículo por defecto del encargo</h3>
+    <h3>{{ traducir('Artículo por defecto del encargo') }}</h3>
     <p class="hint">
       Opcional. Si el código existe, al crear el encargo el albarán incluye una línea con tantas unidades como rodillos.
       Si está vacío o el artículo no existe, el albarán no lleva ninguna línea.
     </p>
     <div class="fila">
-      <label>Código
+      <label>{{ traducir('Código') }}
         <input v-model="articulo" maxlength="18" :disabled="deshabilitado || !codigo || guardando" />
       </label>
       <button type="button" class="btn-primary" :disabled="guardando || deshabilitado || !codigo" @click="guardar">
         {{ guardando ? 'Guardando…' : 'Guardar' }}
       </button>
-      <button type="button" :disabled="guardando || !articulo" @click="quitar">Quitar</button>
+      <button type="button" :disabled="guardando || !articulo" @click="quitar">{{ traducir('Quitar') }}</button>
     </div>
     <p v-if="articulo && existe && descripcion" class="hint">{{ descripcion }}</p>
     <p v-else-if="articulo && existe === false" class="hint falta">Ese artículo no está en el catálogo.</p>

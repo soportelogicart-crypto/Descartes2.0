@@ -6,7 +6,14 @@ declare(strict_types=1);
  * Lee la estructura (sin datos) del SQL Server configurado y escribe
  * database/schema/mysql/001-esquema.sql.
  *
- * Uso: php scripts/export-mysql-schema.php
+ * Uso: php scripts/export-mysql-schema.php [base_origen] [ruta_salida.sql]
+ *
+ * Sin segundo argumento escribe database/schema/mysql/001-esquema.sql (esquema canónico).
+ * Con él, escribe solo ese fichero y no toca el esquema canónico.
+ *
+ * Si la variable de entorno DESCARTES_ORIGEN_SQLSRV tiene un servidor SQL Server (p. ej. localhost),
+ * se usa ese servidor con autenticación de Windows en lugar de la instalación activa. Así se puede
+ * exportar una base legacy aunque la instalación activa sea MySQL.
  */
 
 use Descartes\Api\Config\Database;
@@ -16,7 +23,21 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
 $dotenv->safeLoad();
 
-$config = Database::resolveConfig();
+$origenSqlsrv = trim((string) (getenv('DESCARTES_ORIGEN_SQLSRV') ?: ''));
+if ($origenSqlsrv !== '') {
+  $config = [
+    'motor' => 'sqlsrv',
+    'tipo' => 'local',
+    'server' => $origenSqlsrv,
+    'database' => '',
+    'user' => '',
+    'password' => '',
+    'trust_cert' => true,
+    'encrypt' => false,
+  ];
+} else {
+  $config = Database::resolveConfig();
+}
 if (($config['motor'] ?? 'sqlsrv') !== 'sqlsrv') {
   fwrite(STDERR, "La configuración activa no es SQL Server.\n");
   exit(1);
@@ -175,12 +196,18 @@ foreach ($tablas as $nombre => $cols) {
     . "\n) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;\n\n";
 }
 
-$dir = dirname(__DIR__) . '/database/schema/mysql';
+$salidaPersonalizada = isset($argv[2]) ? trim((string) $argv[2]) : '';
+if ($salidaPersonalizada !== '') {
+  $path = $salidaPersonalizada;
+  $dir = dirname($path);
+} else {
+  $dir = dirname(__DIR__) . '/database/schema/mysql';
+  $path = $dir . '/001-esquema.sql';
+}
 if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
   fwrite(STDERR, "No se pudo crear {$dir}\n");
   exit(1);
 }
-$path = $dir . '/001-esquema.sql';
 if (file_put_contents($path, $sql) === false) {
   fwrite(STDERR, "No se pudo escribir el esquema.\n");
   exit(1);

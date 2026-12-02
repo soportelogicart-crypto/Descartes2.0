@@ -1,6 +1,8 @@
 import type { es } from './es'
+import { textosCa } from './textos-ca'
 
 export const ca: typeof es = {
+  textos: textosCa,
   app: { nombre: 'Descartes Gestió' },
   comun: { aceptar: 'Acceptar' },
   login: {
@@ -84,6 +86,8 @@ export const ca: typeof es = {
     stock: 'Llistat d\'estoc',
     'tpv-venta': 'Venda tàctil',
     'consulta-tpv': 'Consulta de clients i articles',
+    'restaurante-mesas': 'Taules',
+    'restaurante-salas': 'Sales i taules',
     'catalogo-informes': 'Catàleg d\'informes',
     configuracion: 'Configuració',
     salir: 'Sortir',
@@ -155,6 +159,8 @@ export const ca: typeof es = {
     stock: 'Existències per article, magatzem o família.',
     'tpv-venta': 'Pantalla de cobrament per a la caixa.',
     'consulta-tpv': 'Cercar un client o un article sense fer una venda.',
+    'restaurante-mesas': 'Mapa de taules i comptes del restaurant.',
+    'restaurante-salas': 'Crear sales i taules, cuines i missatges del restaurant.',
     'catalogo-informes': 'Tots els informes que té el programa.',
     configuracion: 'Base de dades, correu, fidelització i plantilles de documents.',
     salir: 'Tanca la sessió d\'aquest usuari.',
@@ -167,6 +173,9 @@ export const ca: typeof es = {
     tienda: 'Botiga activa',
     carpeta: 'Carpeta compartida',
     baseDatos: 'Base de dades {nombre}',
+    salirConfirmar: 'Sortir i tornar a demanar usuari i contrasenya?',
+    menu: 'Menú',
+    volverMenu: 'Sortir del TPV i tornar al menú principal',
   },
   tabs: {
     aria: 'Pestanyes obertes',

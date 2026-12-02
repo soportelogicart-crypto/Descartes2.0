@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import type { TpvFuncionExtra } from '@/types/tpv'
 
 defineProps<{
@@ -16,7 +17,7 @@ const emit = defineEmits<{
   <Teleport to="body">
     <div v-if="open" class="overlay" @mousedown.prevent>
       <section class="ventana" role="dialog" aria-modal="true">
-        <header class="barra">OTRAS FUNCIONES</header>
+        <header class="barra">{{ traducir('OTRAS FUNCIONES') }}</header>
 
         <div class="cuerpo">
           <button
@@ -35,7 +36,7 @@ const emit = defineEmits<{
         </div>
 
         <footer class="pie">
-          <button type="button" class="cerrar" @click="emit('cerrar')">CERRAR</button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('CERRAR') }}</button>
         </footer>
       </section>
     </div>
