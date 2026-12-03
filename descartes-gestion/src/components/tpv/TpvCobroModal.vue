@@ -162,6 +162,13 @@ const datafonoDiferencia = computed(
   () => Boolean(formaDiferencia.value?.datafono && formaDiferencia.value.chipAcumuladoMenu)
 )
 
+/** Rótulo del importe que está escribiendo el teclado (fijo sobre el teclado, que no cambia de sitio). */
+const etiquetaVisorZona = computed(() => {
+  if (!pagoPartido.value) return traducir('ENTREGADO (opcional)')
+  if (campoActivo.value === 'segunda' && formaSegunda.value) return `ENTREGADO EN ${textoForma(formaSegunda.value)}`
+  return formaSeleccionada.value ? `IMPORTE EN ${textoForma(formaSeleccionada.value)}` : traducir('ENTREGADO (opcional)')
+})
+
 const mostrarEntregado = computed(() => {
   if (!requierePago.value || pagoPartido.value) return false
   if (!pedirNumeroVale.value) return true
@@ -353,7 +360,7 @@ async function buscarVale() {
 
 <template>
   <div v-if="open" class="overlay" @mousedown.prevent>
-    <div class="ventana" role="dialog" aria-modal="true">
+    <div class="ventana" :class="{ 'ventana--fija': requierePago }" role="dialog" aria-modal="true">
       <header class="barra">{{ esDevolucion ? 'DEVOLUCIÓN / ABONO' : 'FINALIZAR VENTA' }}</header>
 
       <div class="cuerpo">
@@ -529,41 +536,49 @@ async function buscarVale() {
             </div>
           </template>
 
-          <template v-if="mostrarEntregado || pagoPartido">
-          <p v-if="mostrarEntregado" class="rotulo">{{ traducir('ENTREGADO (opcional)') }}</p>
-          <div v-if="mostrarEntregado" class="visor">
-            <span class="visor-lbl">€</span>
-            <span class="visor-val">{{ entrada || '0' }}</span>
-          </div>
-          <p v-if="mostrarEntregado" class="cambio" :class="{ falta }">
-            <template v-if="falta">Faltan {{ euros(-cambio) }}</template>
-            <template v-else-if="entregado > 0">{{ traducir('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
-            <template v-else-if="formaPago && !pedirNumeroVale && !esDevolucion">
-              Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.
-            </template>
-            <template v-else>Sin importe entregado no se calcula cambio</template>
-          </p>
-
-          <div class="pad">
-            <button
-              v-for="t in ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0']"
-              :key="t"
-              type="button"
-              class="btn-legacy num"
-              @click="pulsar(t)"
-            >
-              {{ t }}
-            </button>
-            <button type="button" class="btn-legacy num" @click="pulsar(',')">,</button>
-            <button type="button" class="btn-legacy num aux" @click="borrarUno">←</button>
-            <button type="button" class="btn-legacy aux exacto" @click="exacto">{{ traducir('EXACTO') }}</button>
-          </div>
-          </template>
           <p v-if="cobrandoDatafono" class="datafono-espera">
             Esperando respuesta del datáfono…
           </p>
         </template>
         <p v-else class="nota-documento">El presupuesto no genera cobro.</p>
+      </div>
+
+      <!-- Importe entregado, cambio y teclado: fuera de la zona con scroll para que no se muevan al teclear. -->
+      <div v-if="requierePago && (mostrarEntregado || pagoPartido)" class="zona-importe">
+        <div class="visor">
+          <span class="visor-lbl">{{ etiquetaVisorZona }} €</span>
+          <span class="visor-val">{{ campoActivo === 'segunda' ? entrada2 || '0' : entrada || '0' }}</span>
+        </div>
+        <p class="cambio" :class="{ falta: pagoPartido ? campoActivo === 'segunda' && falta2 : falta }">
+          <template v-if="pagoPartido">
+            <template v-if="campoActivo === 'segunda' && falta2">Faltan {{ euros(-cambio2) }}</template>
+            <template v-else-if="campoActivo === 'segunda' && cambio2 > 0.005">
+              {{ traducir('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
+            </template>
+            <template v-else>{{ traducir('PENDIENTE') }}: <strong>{{ euros(resto) }}</strong></template>
+          </template>
+          <template v-else-if="falta">Faltan {{ euros(-cambio) }}</template>
+          <template v-else-if="entregado > 0">{{ traducir('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
+          <template v-else-if="formaPago && !pedirNumeroVale && !esDevolucion">
+            Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.
+          </template>
+          <template v-else>Sin importe entregado no se calcula cambio</template>
+        </p>
+
+        <div class="pad">
+          <button
+            v-for="t in ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0']"
+            :key="t"
+            type="button"
+            class="btn-legacy num"
+            @click="pulsar(t)"
+          >
+            {{ t }}
+          </button>
+          <button type="button" class="btn-legacy num" @click="pulsar(',')">,</button>
+          <button type="button" class="btn-legacy num aux" @click="borrarUno">←</button>
+          <button type="button" class="btn-legacy aux exacto" @click="exacto">{{ traducir('EXACTO') }}</button>
+        </div>
       </div>
 
       <footer class="pie">
@@ -628,9 +643,59 @@ async function buscarVale() {
   font-weight: 600;
 }
 
+/* Con cobro, la ventana tiene siempre la misma altura: no se encoge ni crece al teclear el importe. */
+.ventana--fija {
+  height: min(92vh, 46rem);
+}
+
 .cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 0.75rem;
   overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Visor del importe, cambio y teclado: siempre en el mismo sitio, encima del pie. */
+.zona-importe {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.75rem 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.zona-importe .visor-lbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+
+.zona-importe .cambio {
+  /* Reserva dos líneas: el texto cambia al teclear y no debe mover el teclado. */
+  min-height: 2.4rem;
+  margin: 0.25rem 0 0.35rem;
+  line-height: 1.2;
+}
+
+.zona-importe .btn-legacy {
+  min-height: 2.8rem;
+}
+
+/* Pantallas bajas (TPV de 768 px): teclado más compacto para dejar sitio a las formas de pago. */
+@media (max-height: 820px) {
+  .zona-importe {
+    padding-top: 0.25rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .zona-importe .btn-legacy {
+    min-height: 2.35rem;
+  }
+
+  .zona-importe .cambio {
+    min-height: 2.1rem;
+    margin: 0.15rem 0 0.25rem;
+  }
 }
 
 .rotulo {

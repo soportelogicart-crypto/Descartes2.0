@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 import { obtenerVendedorPuesto } from '@/api/ventas'
 import { extractApiError } from '@/composables/useMantenimiento'
 import { getDescartesBridge, isElectronShell } from '@/bridge/electron'
+import { normalizarEmpresaWeb, recordarEmpresaWeb } from '@/api/vinculoInstalacion'
 
 const KEY_EQUIPO = 'descartes.equipoId'
 const KEY_PUESTO = 'descartes.puestoCodigo'
@@ -30,13 +31,33 @@ function normalizarEquipoId(valor: string): string {
  */
 export function recordarEquipoDeUrl(): void {
   if (typeof window === 'undefined' || isElectronShell()) return
-  const limpio = normalizarEquipoId(new URLSearchParams(window.location.search).get('equipo') ?? '')
+  const params = new URLSearchParams(window.location.search)
+  const limpio = normalizarEquipoId(params.get('equipo') ?? '')
+  // Tienda y puesto en la dirección: si el equipo aún no está configurado, se registran solos al entrar.
+  const tienda = (params.get('tienda') ?? '').trim()
+  const puesto = (params.get('puesto') ?? '').trim()
+  if (limpio && tienda && puesto) configuracionUrl = { equipo: limpio, tienda, puesto }
   if (!limpio || leer(KEY_EQUIPO) === limpio) return
   localStorage.setItem(KEY_EQUIPO, limpio)
   localStorage.removeItem(KEY_EMPRESA)
   localStorage.removeItem(KEY_PUESTO)
   localStorage.removeItem(KEY_TIENDA_NOMBRE)
   localStorage.removeItem(KEY_TIENDA_ACTIVA)
+}
+
+/** Equipo, tienda y puesto que trae la dirección (?equipo=&tienda=&puesto=). Se usa una vez. */
+let configuracionUrl: { equipo: string; tienda: string; puesto: string } | null = null
+
+/** Instalación de la dirección (?instalacion=loxarel) para el login web: no hace falta escribirla. */
+export function recordarInstalacionDeUrl(): void {
+  if (typeof window === 'undefined' || isElectronShell()) return
+  const valor = new URLSearchParams(window.location.search).get('instalacion') ?? ''
+  if (!valor.trim()) return
+  try {
+    recordarEmpresaWeb(normalizarEmpresaWeb(valor))
+  } catch {
+    // Identificador no válido: se ignora y se pide en el login.
+  }
 }
 
 export const usePuestoContextoStore = defineStore('puestoContexto', () => {
@@ -182,6 +203,22 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     }
   }
 
+  /**
+   * Registra el equipo con la tienda y el puesto de la dirección, si el equipo aún no está configurado.
+   * Solo se intenta una vez; si falla, la pantalla pedirá los datos como siempre.
+   */
+  async function aplicarConfiguracionUrl(): Promise<boolean> {
+    const c = configuracionUrl
+    if (!c || configurado.value) return false
+    configuracionUrl = null
+    try {
+      await setEquipo(c.equipo, c.tienda, c.puesto)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   async function setEquipo(id: string, empresa: string, puesto: string) {
     const empresaLimpia = empresa.trim()
     const puestoLimpio = puesto.trim()
@@ -316,6 +353,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     hydrateError,
     enElectron,
     hydrateFromApi,
+    aplicarConfiguracionUrl,
     hydrateFromElectron,
     obtenerDesdeServidor,
     cargarDesdeServidor,

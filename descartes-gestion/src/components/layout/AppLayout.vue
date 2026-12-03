@@ -373,6 +373,9 @@ watch(
       await puestoContexto.hydrateFromApi()
     }
     if (!puestoContexto.configurado) {
+      await puestoContexto.aplicarConfiguracionUrl()
+    }
+    if (!puestoContexto.configurado) {
       modalEquipoAbierto.value = true
       return
     }
@@ -1105,7 +1108,9 @@ async function salirDelTpv() {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.main--sin-menu {
+/* Sin barra de pestañas solo hay cabecera y contenido. Doble clase para ganar a `.main`, que se declara después:
+   si no, el contenido caía en una fila `auto` y las pantallas del TPV no ocupaban el alto disponible. */
+.main.main--sin-menu {
   grid-template-rows: auto 1fr;
 }
 
