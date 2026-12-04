@@ -84,6 +84,8 @@ export type VentaLinea = {
   precio: number
   /** Precio de tarifa de venta, para imprimir el albarán del jardinero sin guardar otro importe. */
   precioTarifa?: number
+  /** PVP actual del artículo, solo si la línea no guardó PrecioTarifa (albaranes antiguos). */
+  pvpVigente?: number
   anotacion?: string | null
   pjeDto: number
   importe: number
@@ -108,6 +110,12 @@ export type VentaDetalle = VentaResumen & {
   codigoPostalEnvio?: string | null
   provinciaEnvio?: string | null
   paisEnvio?: string | null
+  /** Dirección fiscal de la ficha de Clientes (solo impresión; distinta de la de envío). */
+  direccionFiscal?: string | null
+  codigoPostalFiscal?: string | null
+  poblacionFiscal?: string | null
+  provinciaFiscal?: string | null
+  paisFiscal?: string | null
   telefono?: string | null
   telefono2?: string | null
   fax?: string | null
@@ -520,6 +528,8 @@ export type PedidoLinea = {
   cantidadAServir?: number
   pendiente?: number
   precio: number
+  /** PVP vigente del artículo (Articulos.PrecioVen1), solo lectura: sirve para imprimir con Tarifa 1. */
+  precioTarifa?: number
   pjeDto?: number
   importe: number
   pjeIva?: number

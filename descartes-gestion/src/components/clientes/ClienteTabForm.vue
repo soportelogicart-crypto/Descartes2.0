@@ -344,7 +344,9 @@ function colsClass(section: ClienteSection) {
                 :data-field-key="field.key"
                 :value="String(displayValue(field))"
                 :readonly="isReadOnly(field)"
-                rows="4"
+                :rows="field.rows ?? 4"
+                :maxlength="field.maxLength"
+                :placeholder="field.placeholder"
                 @input="setValue(field, ($event.target as HTMLTextAreaElement).value)"
               />
 

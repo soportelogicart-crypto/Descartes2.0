@@ -436,7 +436,7 @@ CREATE TABLE IF NOT EXISTS `AlbaranesVentasCab` (
   `PreFactura` int DEFAULT 0,
   `Telefono2` varchar(15),
   `Fax` varchar(15),
-  `Email` varchar(200),
+  `Email` varchar(1000),
   `EmpresaPre` varchar(3),
   `FacturaPre` int DEFAULT 0,
   `Anulado` tinyint(1) DEFAULT 0,
@@ -1049,7 +1049,7 @@ CREATE TABLE IF NOT EXISTS `Articulos` (
   `Familia` varchar(6) DEFAULT '0',
   `UltProveedor` varchar(6) NULL,
   `Impuesto` varchar(2),
-  `Siglas` varchar(2),
+  `Siglas` varchar(6),
   `Empaquetado` float DEFAULT 0,
   `UnidadesCompra` float DEFAULT 0,
   `PrecioVen1` float DEFAULT 0,
@@ -1713,8 +1713,8 @@ CREATE TABLE IF NOT EXISTS `Clientes` (
   `CobroContraSaldo` tinyint(1) DEFAULT 0,
   `FacturasEmail` tinyint(1) DEFAULT 0,
   `TratamientoFiscal` varchar(1),
-  `EmailComercial` varchar(200),
-  `EmailFacturacion` varchar(200),
+  `EmailComercial` varchar(1000),
+  `EmailFacturacion` varchar(1000),
   `TipoDescuentoFidelizacion` varchar(6),
   `ObservacionesInternas` longtext,
   `InteresesComerciales` varchar(60),
@@ -1747,7 +1747,7 @@ CREATE TABLE IF NOT EXISTS `Clientes` (
   `AdressId` int DEFAULT 0,
   `Profesional` tinyint(1) DEFAULT 0,
   `Firma` longblob,
-  `EmailAlbaranes` varchar(200) NULL,
+  `EmailAlbaranes` varchar(1000) NULL,
   `Idioma` tinyint NULL,
   `CodigoPaisCliente` varchar(4) NULL,
   `CodigoPaisDireccion` varchar(4) NULL,
@@ -2213,11 +2213,11 @@ CREATE TABLE IF NOT EXISTS `Empresas` (
   `Codigo` int NOT NULL,
   `RazonSocial` varchar(40),
   `Nif` varchar(16),
-  `Direccion` varchar(40),
-  `Poblacion` varchar(40),
+  `Direccion` varchar(50),
+  `Poblacion` varchar(50),
   `CodPostal` varchar(6),
-  `Provincia` varchar(20),
-  `Pais` varchar(20),
+  `Provincia` varchar(50),
+  `Pais` varchar(30),
   `Telf1` varchar(12),
   `Telf2` varchar(12),
   `Fax` varchar(12),
@@ -3841,7 +3841,7 @@ CREATE TABLE IF NOT EXISTS `PedidosClientes` (
   `SuPedido` varchar(20),
   `upsize_ts` binary(8),
   `FechaPrevista` datetime,
-  `Email` char(50),
+  `Email` varchar(1000),
   `RazonSocial2` varchar(60),
   `Portes` varchar(1),
   `PedidosWeb` tinyint(1) DEFAULT 0,
@@ -4041,7 +4041,7 @@ CREATE TABLE IF NOT EXISTS `PlantAsientosBorradorLin` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `Plantilla` (
-  `Campo` varchar(18) NOT NULL,
+  `Campo` varchar(30) NOT NULL,
   `Descripcion` varchar(25),
   `Seleccion` tinyint(1) NOT NULL DEFAULT 0,
   `Campo2` varchar(12),
@@ -4159,7 +4159,7 @@ CREATE TABLE IF NOT EXISTS `PreFacturas` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `ProvCompras` (
-  `Codigo` varchar(4) NOT NULL,
+  `Codigo` varchar(6) NOT NULL,
   `Año` smallint NOT NULL DEFAULT 0,
   `Mes` smallint NOT NULL DEFAULT 0,
   `Importe` double DEFAULT 0,
@@ -4725,7 +4725,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `Siglas` (
-  `Codigo` varchar(2) NOT NULL,
+  `Codigo` varchar(6) NOT NULL,
   `Descripcion` varchar(50),
   `Descuento` float DEFAULT 0,
   `upsize_ts` binary(8),

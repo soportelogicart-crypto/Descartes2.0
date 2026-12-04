@@ -20,7 +20,9 @@ import {
   imprimirA4Html,
   literalesDesdePuesto,
   resolverNombreImpresoraDoc,
+  plantillaSinValorar,
   resolverPlantilla,
+  type ModoImpresionPrecios,
   type PrepImpresionA4,
 } from '@/composables/impresionDocumentoA4Shared'
 import {
@@ -107,8 +109,15 @@ export async function prepararOImprimirVenta(
     abrirCajon?: boolean
     /** Albarán del jardinero: muestra PrecioTarifa sin cambiar lo guardado. */
     preciosVenta?: boolean
+    /**
+     * Cómo se valora el A4: tarifa del cliente (lo guardado), PVP, ambas versiones
+     * o sin valorar (transportista). Prevalece sobre `preciosVenta`.
+     */
+    modoPrecios?: ModoImpresionPrecios
   }
 ): Promise<PrepImpresionResult> {
+  const modoPrecios: ModoImpresionPrecios =
+    opciones.modoPrecios ?? (opciones.preciosVenta ? 'pvp' : 'cliente')
   const formato = opciones.formato ?? 'auto'
   const metaAuto = tipoPlantillaDesdeVenta(venta)
   const comoTicket = formato === 'ticket' || (formato === 'auto' && metaAuto.esTicket)
@@ -132,13 +141,17 @@ export async function prepararOImprimirVenta(
     puesto,
     String(venta.empresa || '').trim()
   )
-  const datos = ventaAPreviewDatos(venta, {
+  const extrasDatos = {
     ...extras,
     literalesPuesto: literalesDesdePuesto(puesto),
     vendedorNombre,
     plantillaTipo: meta.plantillaTipo,
-    preciosVenta: opciones.preciosVenta,
     pagosACuenta,
+  }
+  const datos = ventaAPreviewDatos(venta, {
+    ...extrasDatos,
+    preciosVenta: modoPrecios === 'pvp',
+    sinValorar: modoPrecios === 'sin-valorar',
   })
   const receipt = String(opciones.receiptDatafono ?? '').trim()
   let comprobanteTarjeta: ComprobanteTarjetaDatos | null = null
@@ -193,14 +206,22 @@ export async function prepararOImprimirVenta(
 
   const formatoNombre =
     meta.formatoKey != null ? String(puesto[meta.formatoKey] ?? '').trim() : ''
-  const plantilla = resolverPlantilla(plantillas, formatoNombre, meta.plantillaTipo)
+  const plantillaBase = resolverPlantilla(plantillas, formatoNombre, meta.plantillaTipo)
+  const plantilla =
+    modoPrecios === 'sin-valorar' ? plantillaSinValorar(plantillaBase) : plantillaBase
   const imp = await resolverNombreImpresoraDoc(puesto, meta.nombreKey, meta.indiceKey)
+  // Ambas versiones: primero la tarifa del cliente (datos) y después el PVP.
+  const datosSegundos =
+    modoPrecios === 'ambas'
+      ? ventaAPreviewDatos(venta, { ...extrasDatos, preciosVenta: true })
+      : undefined
 
   return {
     kind: 'a4',
     prep: {
       plantilla,
       datos,
+      datosSegundos,
       impresoraNombre: imp.nombre,
       impresoraId: imp.id,
       titulo: `${meta.label} · Alb. ${venta.albaran}`,

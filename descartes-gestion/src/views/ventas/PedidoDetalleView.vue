@@ -24,7 +24,11 @@ import { extractApiError } from '@/composables/useMantenimiento'
 import { usePermisos } from '@/composables/usePermisos'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
 import { usePedidosBusquedaStore } from '@/stores/pedidosBusqueda'
-import type { PrepImpresionA4 } from '@/composables/impresionDocumentoA4Shared'
+import {
+  preciosAfectadosPorTarifa,
+  type ModoImpresionPrecios,
+  type PrepImpresionA4,
+} from '@/composables/impresionDocumentoA4Shared'
 import {
   imprimirA4PedidoCliente,
   prepararImpresionPedidoCliente,
@@ -35,6 +39,7 @@ import VentaVistaPreviewHtml from '@/components/ventas/VentaVistaPreviewHtml.vue
 import EntidadBuscarModal from '@/components/common/EntidadBuscarModal.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import OpcionesImpresionModal from '@/components/common/OpcionesImpresionModal.vue'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import PagosACuentaPanel from '@/components/ventas/PagosACuentaPanel.vue'
 
@@ -51,6 +56,8 @@ const a4Imprimiendo = ref(false)
 const previewAbierta = ref(false)
 const previewHtml = ref('')
 const previewError = ref('')
+const opcionesImpresionOpen = ref(false)
+let resolverModoImpresion: ((modo: ModoImpresionPrecios | null) => void) | null = null
 const a4ModalRef = ref<{ capturarHtmlFolio: () => Promise<string> } | null>(null)
 const busqueda = usePedidosBusquedaStore()
 
@@ -1461,13 +1468,33 @@ async function mostrarPreviewPedido(prep: PrepImpresionA4) {
   previewAbierta.value = true
 }
 
+function resolverOpcionesImpresion(modo: ModoImpresionPrecios | null) {
+  opcionesImpresionOpen.value = false
+  const resolver = resolverModoImpresion
+  resolverModoImpresion = null
+  resolver?.(modo)
+}
+
+/** Tarifa del cliente (lo guardado), PVP o ambas versiones. Null si se cancela. */
+function elegirModoImpresion(): Promise<ModoImpresionPrecios | null> {
+  // Sin precios de tarifa las versiones serían iguales: se imprime directamente.
+  if (!preciosAfectadosPorTarifa(detalle.value?.lineas)) return Promise.resolve('cliente')
+  opcionesImpresionOpen.value = true
+  return new Promise((resolve) => {
+    resolverModoImpresion = resolve
+  })
+}
+
 async function onImpreso() {
   if (!detalle.value || !(puedeEditar.value || puedeCrear.value)) return
   error.value = ''
+  const modoPrecios = await elegirModoImpresion()
+  if (!modoPrecios || !detalle.value) return
   try {
     await mostrarPreviewPedido(
       await prepararImpresionPedidoCliente(detalle.value, {
         puestoCodigo: String(puestoContexto.puestoCodigo || ''),
+        modoPrecios,
       })
     )
   } catch (e: unknown) {
@@ -1882,6 +1909,7 @@ onActivated(() => {
             E-Mail
             <input
               v-model="editForm.email"
+              maxlength="1000"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
@@ -2218,11 +2246,18 @@ onActivated(() => {
       :titulo="a4Prep?.titulo || 'Pedido'"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
+      :datos-segundos="a4Prep?.datosSegundos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"
       :imprimiendo="a4Imprimiendo"
       oculto
       @cerrar="a4Open = false"
       @imprimir="confirmarImpresionPedido"
+    />
+
+    <OpcionesImpresionModal
+      :open="opcionesImpresionOpen"
+      @elegir="resolverOpcionesImpresion"
+      @cancelar="resolverOpcionesImpresion(null)"
     />
 
     <VentaVistaPreviewHtml

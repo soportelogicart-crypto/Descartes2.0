@@ -250,6 +250,7 @@ final class VentaConsultaService
       ];
     }
     $this->enriquecerLineasFitosanitario($lineas);
+    $this->anexarPvpVigente($lineas);
 
     $detalle = $this->mapResumen($cab);
     $detalle['razonSocial2'] = $cab['RazonSocial2'] ?? null;
@@ -327,6 +328,32 @@ final class VentaConsultaService
   }
 
   /**
+   * PVP vigente (Articulos.PrecioVen1) de las líneas sin PrecioTarifa guardado, normalmente
+   * albaranes antiguos. Solo para imprimir con Tarifa 1: no se guarda ni sustituye a precioTarifa.
+   *
+   * @param list<array<string, mixed>> $lineas
+   */
+  private function anexarPvpVigente(array &$lineas): void
+  {
+    $sinTarifa = [];
+    foreach ($lineas as $lin) {
+      if ((float) ($lin['precioTarifa'] ?? 0) <= 0) {
+        $sinTarifa[] = (string) ($lin['articulo'] ?? '');
+      }
+    }
+    if ($sinTarifa === []) {
+      return;
+    }
+    $precios = PvpArticulos::porCodigo($this->pdo, $sinTarifa);
+    foreach ($lineas as &$lin) {
+      if ((float) ($lin['precioTarifa'] ?? 0) <= 0) {
+        $lin['pvpVigente'] = $precios[trim((string) ($lin['articulo'] ?? ''))] ?? 0.0;
+      }
+    }
+    unset($lin);
+  }
+
+  /**
    * Si la cabecera del albarán no trae dirección/teléfono (común en documentos antiguos),
    * rellena desde la ficha de Clientes para impresión.
    *
@@ -349,6 +376,13 @@ final class VentaConsultaService
       if ($row === false) {
         return;
       }
+
+      // Dirección fiscal de la ficha: el albarán imprime aparte la dirección de entrega.
+      $detalle['direccionFiscal'] = trim((string) ($row['Direccion'] ?? ''));
+      $detalle['codigoPostalFiscal'] = trim((string) ($row['CodigoPostal'] ?? ''));
+      $detalle['poblacionFiscal'] = trim((string) ($row['Poblacion'] ?? ''));
+      $detalle['provinciaFiscal'] = trim((string) ($row['Provincia'] ?? ''));
+      $detalle['paisFiscal'] = trim((string) ($row['Pais'] ?? ''));
 
       if (trim((string) ($detalle['razonSocial'] ?? '')) === '') {
         $detalle['razonSocial'] = trim((string) ($row['RazonSocial'] ?? ''));

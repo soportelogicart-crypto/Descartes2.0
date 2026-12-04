@@ -44,6 +44,49 @@ export function fechaPagoACuenta(fecha: string | undefined): string {
   return texto.slice(0, 10)
 }
 
+/**
+ * Base, cuotas de IVA e importe de lo que se imprime, a partir de las líneas ya valoradas.
+ * Lo usan la copia con PVP del albarán y la del pedido, para que ambas calculen igual.
+ */
+export function resumenIvaDesdeLineas(
+  lineas: { articulo?: string; pjeIva?: number; importe?: number }[],
+  ivaIncluido: boolean
+): { ivas: { pje: number; base: number; cuota: number }[]; base: number; importe: number } {
+  const importe = redondear2(lineas.reduce((s, l) => s + (Number(l.importe) || 0), 0))
+  const porPje = new Map<number, number>()
+  for (const l of lineas) {
+    if (!l.articulo) continue
+    const pje = Number(l.pjeIva) || 0
+    const importeLinea = Number(l.importe) || 0
+    const b = ivaIncluido || pje <= 0 ? importeLinea / (1 + pje / 100) : importeLinea
+    porPje.set(pje, (porPje.get(pje) ?? 0) + b)
+  }
+  const ivas = [...porPje.entries()].map(([pje, b]) => ({
+    pje,
+    base: redondear2(b),
+    cuota: redondear2((b * pje) / 100),
+  }))
+  return { ivas, base: ivas.reduce((s, i) => s + i.base, 0), importe }
+}
+
+/** Dirección en varias líneas (calle, CP y población, provincia y país). */
+function textoDireccion(d: {
+  direccion?: string | null
+  cp?: string | null
+  poblacion?: string | null
+  provincia?: string | null
+  pais?: string | null
+}): string {
+  const t = (v: string | null | undefined) => String(v ?? '').trim()
+  return [
+    t(d.direccion),
+    [t(d.cp), t(d.poblacion)].filter(Boolean).join(' '),
+    [t(d.provincia), t(d.pais)].filter(Boolean).join(' · '),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 /** Una línea por entrega, siempre con fecha, y el total debajo. */
 export function textoPagosACuenta(
   total: number,
@@ -151,6 +194,8 @@ export function ventaAPreviewDatos(
     plantillaTipo?: string
     /** Imprime PrecioTarifa. No cambia los importes guardados. */
     preciosVenta?: boolean
+    /** Albarán para el transportista: solo artículos y unidades, sin importes. No cambia lo guardado. */
+    sinValorar?: boolean
     /** Entregas a cuenta, cada una con su forma. En crédito puede haber varias. */
     pagosACuenta?: { importe: number; formaPago?: string; formaPagoNombre?: string; fecha?: string }[]
   } = {}
@@ -171,12 +216,14 @@ export function ventaAPreviewDatos(
   const refs = [venta.referencia1, venta.referencia2, venta.suPedido]
     .map((x) => String(x ?? '').trim())
     .filter(Boolean)
-  const pagoACuenta = Number(venta.pagoACuenta) || 0
+  const sinValorar = Boolean(extras.sinValorar)
+  const pagoACuenta = sinValorar ? 0 : Number(venta.pagoACuenta) || 0
+  const pagosACuenta = sinValorar ? [] : extras.pagosACuenta
   const observaciones = [
     numeroOffline ? 'EMITIDO SIN CONEXIÓN' : '',
     String(venta.clienteFinal ?? '').trim() ? `Cliente final: ${String(venta.clienteFinal).trim()}` : '',
     refs.length ? `Ref. cliente: ${refs.join(' · ')}` : '',
-    textoPagosACuenta(pagoACuenta, extras.pagosACuenta),
+    textoPagosACuenta(pagoACuenta, pagosACuenta),
     String(venta.observaciones ?? '').trim(),
   ]
     .filter(Boolean)
@@ -218,7 +265,7 @@ export function ventaAPreviewDatos(
     }
     const marcaFito = anotacionFitoAlbaran && lineaRequiereAsteriscoPasaporteFito(l)
     if (marcaFito) hayLineasFito = true
-    const precioTarifa = Number(l.precioTarifa) || 0
+    const precioTarifa = Number(l.precioTarifa) || Number(l.pvpVigente) || 0
     const precioLinea = Number(l.precio) || 0
     // Copia PVP: precio de tarifa y sin el descuento de la línea. Lo guardado no cambia.
     const copiaPvp = Boolean(extras.preciosVenta)
@@ -231,16 +278,17 @@ export function ventaAPreviewDatos(
     const pje = Number(l.pjeIva) || 0
     const factor = 1 + pje / 100
     const conIva = extras.preciosIvaIncluido || pje <= 0
+    // Sin valorar: solo artículo y unidades; ningún dato económico llega a la plantilla.
     lineas.push({
       articulo: art,
       descripcion: String(l.descripcion ?? ''),
       unidades,
-      precio,
-      precioSinIva: conIva ? redondear2(precio / factor) : precio,
-      dto,
-      pjeIva: pje,
-      importe,
-      pvp: conIva ? precio : redondear2(precio * factor),
+      precio: sinValorar ? 0 : precio,
+      precioSinIva: sinValorar ? 0 : conIva ? redondear2(precio / factor) : precio,
+      dto: sinValorar ? 0 : dto,
+      pjeIva: sinValorar ? 0 : pje,
+      importe: sinValorar ? 0 : importe,
+      pvp: sinValorar ? 0 : conIva ? precio : redondear2(precio * factor),
       marcaPasaporteFito: marcaFito || undefined,
     })
   }
@@ -261,28 +309,44 @@ export function ventaAPreviewDatos(
   }
 
   // Copia con PVP: base, IVA e importe salen de las mismas líneas que se imprimen.
-  const importePvp = redondear2(lineas.reduce((s, l) => s + (Number(l.importe) || 0), 0))
-  let baseDoc = base
-  let ivasDoc = ivas
-  if (extras.preciosVenta) {
-    const porPje = new Map<number, number>()
-    for (const l of lineas) {
-      if (!l.articulo) continue
-      const pje = Number(l.pjeIva) || 0
-      const importeLinea = Number(l.importe) || 0
-      const b = extras.preciosIvaIncluido || pje <= 0 ? importeLinea / (1 + pje / 100) : importeLinea
-      porPje.set(pje, (porPje.get(pje) ?? 0) + b)
-    }
-    ivasDoc = [...porPje.entries()].map(([pje, b]) => ({
-      pje,
-      base: redondear2(b),
-      cuota: redondear2((b * pje) / 100),
-    }))
-    baseDoc = ivasDoc.reduce((s, i) => s + i.base, 0)
+  let importePvp = 0
+  let baseDoc = sinValorar ? 0 : base
+  let ivasDoc = sinValorar ? [] : ivas
+  if (extras.preciosVenta && !sinValorar) {
+    const resumen = resumenIvaDesdeLineas(lineas, Boolean(extras.preciosIvaIncluido))
+    // Con precios sin IVA, el total de la copia PVP es base + cuotas (como el documento guardado).
+    importePvp = extras.preciosIvaIncluido
+      ? resumen.importe
+      : redondear2(resumen.base + resumen.ivas.reduce((s, i) => s + i.cuota, 0))
+    ivasDoc = resumen.ivas
+    baseDoc = resumen.base
   }
+  const copiaEconomica = Boolean(extras.preciosVenta) || sinValorar
 
   const anotacionPasaporteFitosanitario = anotacionFitoAlbaran
     ? anotacionPiePasaporteFitosanitario(extras.pasaporteFitosanitarioEmpresa ?? '', hayLineasFito)
+    : ''
+
+  // Albarán A4: el bloque de cliente lleva la dirección fiscal y la de entrega sale aparte, destacada.
+  const direccionEnvio = {
+    direccion: venta.direccionEnvio,
+    cp: venta.codigoPostalEnvio,
+    poblacion: venta.poblacionEnvio,
+    provincia: venta.provinciaEnvio,
+    pais: venta.paisEnvio,
+  }
+  const direccionFiscal = {
+    direccion: venta.direccionFiscal,
+    cp: venta.codigoPostalFiscal,
+    poblacion: venta.poblacionFiscal,
+    provincia: venta.provinciaFiscal,
+    pais: venta.paisFiscal,
+  }
+  const hayFiscal = Object.values(direccionFiscal).some((v) => String(v ?? '').trim() !== '')
+  const esAlbaranA4 = tipoDoc === 'albaran'
+  const dirCliente = esAlbaranA4 && hayFiscal ? direccionFiscal : direccionEnvio
+  const direccionEntrega = esAlbaranA4
+    ? textoDireccion(direccionEnvio) || textoDireccion(direccionFiscal)
     : ''
 
   return {
@@ -305,11 +369,11 @@ export function ventaAPreviewDatos(
     cliente: {
       codigo: String(venta.cliente ?? ''),
       nombre: String(venta.razonSocial ?? ''),
-      direccion: String(venta.direccionEnvio ?? ''),
-      cp: String(venta.codigoPostalEnvio ?? ''),
-      poblacion: String(venta.poblacionEnvio ?? ''),
-      provincia: String(venta.provinciaEnvio ?? ''),
-      pais: String(venta.paisEnvio ?? ''),
+      direccion: String(dirCliente.direccion ?? ''),
+      cp: String(dirCliente.cp ?? ''),
+      poblacion: String(dirCliente.poblacion ?? ''),
+      provincia: String(dirCliente.provincia ?? ''),
+      pais: String(dirCliente.pais ?? ''),
       cif: String(venta.nif ?? ''),
       telefono: String(venta.telefono ?? ''),
       cuentaBancaria: banco.cuentaBancaria,
@@ -330,37 +394,42 @@ export function ventaAPreviewDatos(
       transportista: String(venta.transporte ?? ''),
       portes: String(venta.portes ?? ''),
       observaciones,
-      formaPago: String(venta.formaPagoDescripcion ?? venta.formasPago?.[0]?.codigo ?? ''),
-      pagos: (venta.formasPago ?? [])
-        .filter((f) => String(f.codigo ?? '').trim() && Math.abs(Number(f.importe) || 0) > 0.004)
-        .map((f) => ({ codigo: String(f.codigo).trim(), importe: Number(f.importe) || 0 })),
+      formaPago: sinValorar
+        ? ''
+        : String(venta.formaPagoDescripcion ?? venta.formasPago?.[0]?.codigo ?? ''),
+      pagos: sinValorar
+        ? []
+        : (venta.formasPago ?? [])
+            .filter((f) => String(f.codigo ?? '').trim() && Math.abs(Number(f.importe) || 0) > 0.004)
+            .map((f) => ({ codigo: String(f.codigo).trim(), importe: Number(f.importe) || 0 })),
       codigoBarras: numeroOffline ? `*${numeroOffline}*` : `*${venta.empresa || ''}${venta.albaran || ''}*`,
       pagina: '1/1',
       anotacionPasaporteFitosanitario,
+      direccionEntrega,
       idioma: idiomaDocumento(venta.idioma),
     },
     lineas,
     totales: {
       base: redondear2(baseDoc),
       ivas: ivasDoc,
-      importe: extras.preciosVenta
+      importe: copiaEconomica
         ? importePvp
         : redondear2(Number(venta.importeFactura ?? venta.importe) || 0),
-      descuentoFidelizacion: extras.preciosVenta
+      descuentoFidelizacion: copiaEconomica
         ? 0
         : redondear2(Number(venta.descuentoFidelizacion) || 0),
-      pjeRetIrpf: Number(venta.pjeRetIrpf) || 0,
-      basRetIrpf: redondear2(Number(venta.basRetIrpf) || 0),
-      impRetIrpf: redondear2(Number(venta.impRetIrpf) || 0),
+      pjeRetIrpf: sinValorar ? 0 : Number(venta.pjeRetIrpf) || 0,
+      basRetIrpf: sinValorar ? 0 : redondear2(Number(venta.basRetIrpf) || 0),
+      impRetIrpf: sinValorar ? 0 : redondear2(Number(venta.impRetIrpf) || 0),
       pagoACuenta: redondear2(pagoACuenta),
-      pagosACuentaDetalle: (extras.pagosACuenta ?? [])
+      pagosACuentaDetalle: (pagosACuenta ?? [])
         .filter((p) => Math.abs(Number(p.importe) || 0) > 0.004)
         .map((p) => ({
           fecha: fechaPagoACuenta(p.fecha),
           importe: redondear2(Number(p.importe) || 0),
           forma: formaDelPago(p),
         })),
-      liquido: extras.preciosVenta
+      liquido: copiaEconomica
         ? importePvp
         : redondear2(
             venta.importeLiquido != null
@@ -369,13 +438,13 @@ export function ventaAPreviewDatos(
               : (Number(venta.importeFactura ?? venta.importe) || 0) - pagoACuenta
           ),
     },
-    fidelizacion: venta.fidelizacionPuntos
+    fidelizacion: venta.fidelizacionPuntos && !sinValorar
       ? {
           puntosCompra: redondear2(venta.fidelizacionPuntos.compra),
           puntosAcumulados: redondear2(venta.fidelizacionPuntos.acumulados),
         }
       : undefined,
-    clubSaldo: venta.clubFidelizacion
+    clubSaldo: venta.clubFidelizacion && !sinValorar
       ? {
           elegible: redondear2(venta.clubFidelizacion.elegible),
           generado: redondear2(venta.clubFidelizacion.generadoEuros),
@@ -384,10 +453,12 @@ export function ventaAPreviewDatos(
           proximaCaducidad: venta.clubFidelizacion.proximaCaducidad ?? null,
         }
       : undefined,
-    vencimientos: (venta.vencimientos ?? []).map((v) => ({
-      fecha: fmtFecha(v.fecha),
-      importe: redondear2(v.importe),
-    })),
+    vencimientos: sinValorar
+      ? []
+      : (venta.vencimientos ?? []).map((v) => ({
+          fecha: fmtFecha(v.fecha),
+          importe: redondear2(v.importe),
+        })),
     verifactu: { qrPayload: '', url: '' },
     tienda: {
       literalFacturaDiferida: extras.literalFacturaDiferida || '',

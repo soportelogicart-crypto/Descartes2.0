@@ -13,6 +13,10 @@ export type ClienteField = {
   readOnly?: boolean
   required?: boolean
   maxLength?: number
+  /** Filas visibles de un campo de varias líneas (por defecto 4). */
+  rows?: number
+  /** Texto de ayuda dentro del campo vacío. */
+  placeholder?: string
   options?: { value: string; label: string }[]
   optionsSource?:
     | 'tiendas'
@@ -48,6 +52,10 @@ function cb(key: string, label: string, extra: Partial<ClienteField> = {}): Clie
 function inline(key: string, label: string, extra: Partial<ClienteField> = {}): ClienteField {
   return { key, label, layout: 'inline', ...extra }
 }
+
+/** Capacidad de los campos de correo del cliente (columnas de 1000 caracteres). */
+const LARGO_CORREOS = 1000
+const AYUDA_CORREOS = 'Varias direcciones separadas por coma o punto y coma'
 
 function area(key: string, label: string, extra: Partial<ClienteField> = {}): ClienteField {
   return { key, label, type: 'textarea', layout: 'textarea', span: 4, ...extra }
@@ -110,10 +118,11 @@ export const clienteTabs: ClienteTab[] = [
           inline('telefono1', 'Telefono', { maxLength: 15 }),
           inline('telefono2', 'Movil', { maxLength: 15 }),
           inline('fax', 'Fax', { maxLength: 15 }),
-          inline('email', 'E-Mail', { span: 2, maxLength: 200 }),
-          inline('emailComercial', 'E-mail. Com.', { span: 2, maxLength: 200 }),
-          inline('emailFacturacion', 'E-mail. Fac.', { span: 2, maxLength: 200 }),
-          inline('emailAlbaranes', 'E-mail. Alb.', { span: 2, maxLength: 200 }),
+          // Varias direcciones separadas por coma o punto y coma: campo de varias líneas.
+          inline('email', 'E-Mail', { span: 2, type: 'textarea', maxLength: LARGO_CORREOS, rows: 2, placeholder: AYUDA_CORREOS }),
+          inline('emailComercial', 'E-mail. Com.', { span: 2, type: 'textarea', maxLength: LARGO_CORREOS, rows: 2, placeholder: AYUDA_CORREOS }),
+          inline('emailFacturacion', 'E-mail. Fac.', { span: 2, type: 'textarea', maxLength: LARGO_CORREOS, rows: 2, placeholder: AYUDA_CORREOS }),
+          inline('emailAlbaranes', 'E-mail. Alb.', { span: 2, type: 'textarea', maxLength: LARGO_CORREOS, rows: 2, placeholder: AYUDA_CORREOS }),
           // Vacío (--) = Automático: el idioma sale del país. Sirve para albaranes y facturas.
           inline('idioma', 'Idioma docs. (-- = por pais)', {
             span: 2,

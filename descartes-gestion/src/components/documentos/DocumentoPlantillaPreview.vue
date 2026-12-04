@@ -335,8 +335,13 @@ function lineasCampo(b: PlantillaBloque): string[] {
   return partes.length ? partes : ['']
 }
 
+/** Observaciones y dirección de entrega crecen hacia abajo en vez de recortarse. */
 function observacionesAmplias(b: PlantillaBloque): boolean {
-  return b.type === 'campo' && (b.bind ?? []).includes('documento.observaciones')
+  return (
+    b.type === 'campo' &&
+    ((b.bind ?? []).includes('documento.observaciones') ||
+      (b.bind ?? []).includes('documento.direccionEntrega'))
+  )
 }
 
 function metaFilas(b: PlantillaBloque): { label: string; valor: string }[] {
@@ -542,6 +547,7 @@ function sepStyle(b: PlantillaBloque): Record<string, string> | undefined {
                 'campo-right': b.props?.align === 'right',
                 'campo-inline': b.props?.inline === true,
                 'campo-fito-pie': b.props?.fitoDestacado === true,
+                'campo-entrega': b.props?.entregaDestacada === true,
                 'fs-mm': !!textStyle(b).fontSize,
               }"
               :style="textStyle(b)"

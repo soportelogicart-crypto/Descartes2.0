@@ -71,7 +71,10 @@ function codigoVariantes(raw) {
   add(safe)
   if (/^\d+$/.test(safe)) {
     add(String(parseInt(safe, 10)))
-    if (safe.length <= 3) add(safe.padStart(3, '0'))
+    if (safe.length <= 3) {
+      add(safe.padStart(2, '0'))
+      add(safe.padStart(3, '0'))
+    }
   }
   return out
 }

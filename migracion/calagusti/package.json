@@ -1,0 +1,15 @@
+{
+  "name": "migracion-calagusti",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Herramienta de un solo uso: genera el Excel de importacion de Descartes desde la base CalAgusti (TPV). Solo lectura.",
+  "type": "module",
+  "scripts": {
+    "generar": "node generar.mjs"
+  },
+  "dependencies": {
+    "mssql": "^11.0.1",
+    "read-excel-file": "^9.3.20",
+    "write-excel-file": "^4.1.1"
+  }
+}

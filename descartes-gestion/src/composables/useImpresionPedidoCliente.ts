@@ -1,6 +1,10 @@
 import { listarPagosPedido, type PagoACuentaItem } from '@/api/ventas'
 import type { DocumentoPreviewDatos } from '@/config/documentos-plantillas/preview-datos'
-import { fechaPagoACuenta, textoPagosACuenta } from '@/composables/ventaDocumentoPreview'
+import {
+  fechaPagoACuenta,
+  resumenIvaDesdeLineas,
+  textoPagosACuenta,
+} from '@/composables/ventaDocumentoPreview'
 import {
   cargarPuesto,
   cargarTienda,
@@ -8,6 +12,7 @@ import {
   imprimirA4Html,
   prepararImpresionA4Puesto,
   type MetaImpresionA4Puesto,
+  type ModoImpresionPrecios,
   type PrepImpresionA4,
 } from '@/composables/impresionDocumentoA4Shared'
 import type { PedidoDetalle } from '@/types/ventas'
@@ -47,8 +52,11 @@ export function pedidoClienteAPreviewDatos(
     empresaEmail?: string
     emblemaUrl?: string
     pagosACuenta?: PagoACuentaItem[]
+    /** Imprime el PVP vigente del artículo (Tarifa 1). No cambia lo guardado. */
+    preciosVenta?: boolean
   } = {}
 ): DocumentoPreviewDatos {
+  const copiaPvp = Boolean(extras.preciosVenta)
   const lineas: DocumentoPreviewDatos['lineas'] = []
   for (const l of ped.lineas ?? []) {
     const art = String(l.articulo ?? '').trim()
@@ -70,20 +78,35 @@ export function pedidoClienteAPreviewDatos(
       }
       continue
     }
+    const unidades = Number(l.cantidadPedida) || 0
+    const precioLinea = Number(l.precio) || 0
+    const tarifa = Number(l.precioTarifa) || 0
+    // Copia PVP: precio de tarifa y sin el descuento de la línea (igual que en el albarán).
+    const precio = copiaPvp ? (tarifa > 0 ? tarifa : precioLinea) : precioLinea
     lineas.push({
       zona: String(l.zona ?? '').trim(),
       articulo: art,
       descripcion: String(l.descripcion ?? ''),
-      unidades: Number(l.cantidadPedida) || 0,
-      precio: Number(l.precio) || 0,
-      dto: Number(l.pjeDto) || 0,
+      unidades,
+      precio,
+      dto: copiaPvp ? 0 : Number(l.pjeDto) || 0,
       pjeIva: Number(l.pjeIva) || 0,
-      importe: redondear2(Number(l.importe) || 0),
+      importe: copiaPvp ? redondear2(unidades * precio) : redondear2(Number(l.importe) || 0),
     })
   }
 
-  const base = redondear2(Number(ped.importeBase1) || Number(ped.importe) || 0)
-  const cuota = redondear2(Number(ped.importeIva1) || 0)
+  let base = redondear2(Number(ped.importeBase1) || Number(ped.importe) || 0)
+  let cuota = redondear2(Number(ped.importeIva1) || 0)
+  let importeDoc = redondear2(Number(ped.importe) || 0)
+  if (copiaPvp) {
+    // El pedido no guarda desglose por línea: la base sale de las líneas (precios sin IVA),
+    // la cuota se reescala con la misma proporción y el total es base + cuota.
+    const neto = resumenIvaDesdeLineas(lineas, false).importe
+    const factor = base > 0 ? neto / base : 1
+    base = redondear2(neto)
+    cuota = redondear2(cuota * factor)
+    importeDoc = redondear2(base + cuota)
+  }
   const pje = Number(ped.pjeIva1) || 0
   const pagoACuenta = redondear2(Number(ped.pagoACuenta) || 0)
   const pagos = extras.pagosACuenta ?? []
@@ -141,9 +164,9 @@ export function pedidoClienteAPreviewDatos(
     totales: {
       base,
       ivas: cuota || pje ? [{ pje, base, cuota }] : [],
-      importe: redondear2(Number(ped.importe) || 0),
+      importe: importeDoc,
       pagoACuenta,
-      liquido: redondear2((Number(ped.importe) || 0) - pagoACuenta),
+      liquido: redondear2(importeDoc - pagoACuenta),
       pagosACuentaDetalle: pagos
         .filter((p) => Math.abs(Number(p.importe) || 0) > 0.004)
         .map((p) => ({
@@ -167,8 +190,11 @@ export function pedidoClienteAPreviewDatos(
 
 export async function prepararImpresionPedidoCliente(
   ped: PedidoDetalle,
-  opciones: { puestoCodigo: string }
+  opciones: { puestoCodigo: string; modoPrecios?: ModoImpresionPrecios }
 ): Promise<PrepImpresionA4> {
+  // «Sin valorar» solo existe en albaranes: en el pedido se imprime con la tarifa del cliente.
+  const modo: ModoImpresionPrecios =
+    opciones.modoPrecios === 'sin-valorar' ? 'cliente' : (opciones.modoPrecios ?? 'cliente')
   const puestoCodigo = String(opciones.puestoCodigo || '').trim()
   if (!puestoCodigo) {
     throw new Error('Configure el puesto de este equipo para imprimir.')
@@ -181,13 +207,19 @@ export async function prepararImpresionPedidoCliente(
   ])
   const extras = await extrasEmpresaParaDocumento(tienda, puesto, empresa)
   const meta = metaImpresionPedidoCliente()
-  return prepararImpresionA4Puesto({
+  const extrasDatos = { ...extras, pagosACuenta: pagos?.items ?? [] }
+  const prep = await prepararImpresionA4Puesto({
     empresa,
     puestoCodigo,
     meta,
-    datos: pedidoClienteAPreviewDatos(ped, { ...extras, pagosACuenta: pagos?.items ?? [] }),
+    datos: pedidoClienteAPreviewDatos(ped, { ...extrasDatos, preciosVenta: modo === 'pvp' }),
     titulo: `${meta.label} · ${empresa}-${ped.pedido}`,
   })
+  // Ambas versiones: primero la tarifa del cliente y después el PVP.
+  if (modo === 'ambas') {
+    prep.datosSegundos = pedidoClienteAPreviewDatos(ped, { ...extrasDatos, preciosVenta: true })
+  }
+  return prep
 }
 
 export async function imprimirA4PedidoCliente(

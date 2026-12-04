@@ -232,6 +232,7 @@ async function printTicket(payload) {
   if (emblemaUrl) {
     const logo = buildLogoEscPos(emblemaUrl, nativeImage)
     if (logo.length) parts.push(logo)
+    else console.warn('[peripherals] printTicket: el logo no se pudo convertir (¿formato no PNG/JPEG?)')
   }
   parts.push(
     buildTicketBuffer({

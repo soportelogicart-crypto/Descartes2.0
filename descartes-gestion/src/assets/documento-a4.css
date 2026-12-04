@@ -281,6 +281,17 @@
   margin-right: 0.12em;
 }
 
+/* Dirección de entrega del albarán: recuadro propio, distinto del cliente/dirección fiscal. */
+.campo-entrega {
+  box-sizing: border-box;
+  min-height: 15mm;
+  padding: 0.15rem 0.35rem;
+  border: 0.35mm solid var(--block-accent, #14509b);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+}
+
 .campo-fito-pie,
 .fito-pie-flotante {
   font-weight: 600;

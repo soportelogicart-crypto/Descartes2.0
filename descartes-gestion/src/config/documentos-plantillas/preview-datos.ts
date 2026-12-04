@@ -75,6 +75,8 @@ export type DocumentoPreviewDatos = {
     pagina: string
     /** Pie albarán: artículos con control fitosanitario (asterisco en línea). */
     anotacionPasaporteFitosanitario?: string
+    /** Albarán: dirección de entrega (varias líneas), distinta de la fiscal del bloque cliente. */
+    direccionEntrega?: string
     /** es, fr o en. Solo se traducen los rótulos. */
     idioma?: string
   }

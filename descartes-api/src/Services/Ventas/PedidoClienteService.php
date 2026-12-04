@@ -197,6 +197,7 @@ final class PedidoClienteService
     while ($lin = $linStmt->fetch(PDO::FETCH_ASSOC)) {
       $lineas[] = $this->mapLinea($lin);
     }
+    $this->anexarPrecioTarifa($lineas);
 
     $detalle = $this->mapResumen($cab);
     $detalle['nif'] = isset($cab['NIF']) ? trim((string) $cab['NIF']) : null;
@@ -1465,6 +1466,26 @@ final class PedidoClienteService
     }
 
     return ['items' => $items, 'totalComision' => round($total, 2)];
+  }
+
+  /**
+   * Añade a cada línea el PVP vigente del artículo (Articulos.PrecioVen1).
+   * Solo lectura: el pedido no guarda PrecioTarifa; sirve para imprimir con Tarifa 1.
+   *
+   * @param list<array<string, mixed>> $lineas
+   */
+  private function anexarPrecioTarifa(array &$lineas): void
+  {
+    $precios = PvpArticulos::porCodigo(
+      $this->pdo,
+      array_map(static fn (array $lin): string => (string) ($lin['articulo'] ?? ''), $lineas)
+    );
+
+    foreach ($lineas as &$lin) {
+      $art = trim((string) ($lin['articulo'] ?? ''));
+      $lin['precioTarifa'] = $precios[$art] ?? 0.0;
+    }
+    unset($lin);
   }
 
   /** @param array<string, mixed> $lin */

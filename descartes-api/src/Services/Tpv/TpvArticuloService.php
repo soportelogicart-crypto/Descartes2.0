@@ -182,6 +182,8 @@ final class TpvArticuloService
 
     $st = $this->pdo->prepare(
       "SELECT a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa, a.FechaBaja,
+              a.PrecioVen1, a.PrecioVen2, a.PrecioVen3, a.PrecioVen4, a.PrecioVen5,
+              a.PrecioVen6, a.PrecioVen7, a.PrecioVen8, a.PrecioVen9,
               i.PjeIVA AS PjeIva
        FROM Articulos a
        LEFT JOIN Impuestos i ON a.Impuesto = i.Codigo
@@ -196,10 +198,22 @@ final class TpvArticuloService
     $fechaBaja = $row['FechaBaja'] ?? null;
     $bloqueado = $fechaBaja !== null && trim((string) $fechaBaja) !== '';
 
+    // Si el precio de la tarifa pedida es 0, usar la siguiente inferior (3 -> 2 -> 1).
+    $precio = 0.0;
+    $tarifaUsada = 0;
+    for ($n = $tarifa; $n >= 1; $n--) {
+      $valor = (float) ($row['PrecioVen' . $n] ?? 0);
+      if ($valor > 0) {
+        $precio = $valor;
+        $tarifaUsada = $n;
+        break;
+      }
+    }
+
     return [
       'codigo' => trim((string) ($row['Codigo'] ?? $codigo)),
       'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
-      'precio' => (float) ($row['PrecioTarifa'] ?? 0),
+      'precio' => $precio,
       'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
       'bloqueado' => $bloqueado,
     ];

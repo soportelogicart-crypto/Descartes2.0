@@ -14,7 +14,7 @@ const props = defineProps<{
   /** Tras un abono en TPV: preseleccionar la forma del ticket origen (p. ej. tarjeta). */
   formaPagoInicial?: string
   empresa?: string
-  /** Sin conexión y cliente que no cobra en caja: se puede cerrar como albarán. */
+  /** Cliente de crédito (no cobra en caja): se puede cerrar como albarán. */
   permiteAlbaran?: boolean
 }>()
 
@@ -44,7 +44,7 @@ const valeAviso = ref('')
 const valeBuscando = ref(false)
 const valeInputRef = ref<HTMLInputElement | null>(null)
 
-/** Contado TPV: ticket o factura. El albarán solo se ofrece a un cliente de crédito sin conexión. */
+/** Contado TPV: ticket o factura. El albarán solo se ofrece a un cliente de crédito. */
 const tiposDocumento = computed(() => {
   const tipos = [
     { codigo: 'T', etiqueta: 'TICKET' },

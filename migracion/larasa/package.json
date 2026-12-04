@@ -1,0 +1,19 @@
+{
+  "name": "migracion-larasa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Herramienta de un solo uso: genera el Excel de importacion de Descartes 2.0 (maestros + ventas, stock, barras, Verifactu...) desde la base Larasa2 (Descartes 1.0). Solo lectura.",
+  "type": "module",
+  "scripts": {
+    "exportar": "powershell -NoProfile -ExecutionPolicy Bypass -File exportar.ps1",
+    "exportar-tablas": "powershell -NoProfile -ExecutionPolicy Bypass -File exportar-tablas.ps1",
+    "generar": "node generar.mjs",
+    "generar-maestros": "node generar.mjs --sin-historico",
+    "verificar": "node verificar.mjs",
+    "probar": "node --experimental-strip-types --disable-warning=ExperimentalWarning probar-importacion.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "read-excel-file": "^9.3.20"
+  }
+}

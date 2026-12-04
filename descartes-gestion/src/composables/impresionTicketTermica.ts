@@ -3,6 +3,34 @@ import { getDescartesBridge } from '@/bridge/electron'
 import { cargarPuesto, type PuestoDoc } from '@/composables/impresionDocumentoA4Shared'
 import { ANCHO_TICKET } from '@/composables/comprobanteTarjeta'
 
+/**
+ * La térmica rasteriza el logo con nativeImage, que solo lee PNG y JPEG.
+ * Un logo BMP/GIF/WebP (válido en A4) se convierte a PNG antes de enviarlo.
+ */
+async function emblemaParaTermica(dataUrl: string | undefined): Promise<string | undefined> {
+  const url = String(dataUrl ?? '').trim()
+  if (!url || /^data:image\/(png|jpe?g);/i.test(url)) return url || undefined
+  try {
+    const img = new Image()
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve()
+      img.onerror = () => reject(new Error('imagen no legible'))
+      img.src = url
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return undefined
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return undefined
+  }
+}
+
 function impresoraTicketsPuesto(puesto: PuestoDoc): string {
   const principal = String(puesto.impresoraTickets ?? '').trim()
   if (principal) return principal
@@ -50,7 +78,7 @@ export async function imprimirTicketTermica(opciones: {
     abrirCajon: Boolean(opciones.abrirCajon),
     cortar: true,
     ancho: ANCHO_TICKET,
-    emblemaDataUrl: opciones.emblemaDataUrl || undefined,
+    emblemaDataUrl: await emblemaParaTermica(opciones.emblemaDataUrl),
   }
 
   const bridge = getDescartesBridge()

@@ -20,7 +20,7 @@ final class MejorasGestionSchema
     }
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $columnas = [
-      ['Clientes', 'EmailAlbaranes', 'VARCHAR(200) NULL', 'NVARCHAR(200) NULL'],
+      ['Clientes', 'EmailAlbaranes', 'VARCHAR(1000) NULL', 'NVARCHAR(1000) NULL'],
       // Idioma de albaranes y facturas del cliente: 0 español, 1 francés, 2 inglés; NULL = según país.
       ['Clientes', 'Idioma', 'TINYINT NULL', 'TINYINT NULL'],
       ['PedidosClientesLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],
@@ -70,7 +70,100 @@ final class MejorasGestionSchema
     self::asegurarPagosACuentaPedido($pdo, $driver);
     self::asegurarConfigInstalacion($pdo, $driver);
     self::asegurarCodigosJerarquiaTexto($pdo, $driver);
+    self::ampliarCorreos($pdo, $driver);
     self::$comprobado = true;
+  }
+
+  /** Largo de las columnas de correo que admiten listas de direcciones. */
+  private const LARGO_CORREOS = 1000;
+
+  /**
+   * Columnas donde se guarda el correo del cliente (una o varias direcciones separadas por , o ;).
+   *
+   * @var list<array{0: string, 1: string}>
+   */
+  private const COLUMNAS_CORREOS = [
+    ['Clientes', 'Email'],
+    ['Clientes', 'EmailComercial'],
+    ['Clientes', 'EmailFacturacion'],
+    ['Clientes', 'EmailAlbaranes'],
+    ['AlbaranesVentasCab', 'Email'],
+    ['PedidosClientes', 'Email'],
+  ];
+
+  /**
+   * Amplia a 1000 caracteres las columnas de correo. Solo amplia: no recorta ni cambia datos,
+   * y no hace nada si la tabla o la columna no existen, ya son mas largas o son text.
+   * Si algo falla se registra y el resto de la instalacion sigue.
+   */
+  private static function ampliarCorreos(PDO $pdo, string $driver): void
+  {
+    foreach (self::COLUMNAS_CORREOS as [$tabla, $columna]) {
+      try {
+        if ($driver === 'mysql') {
+          self::ampliarVarchar($pdo, $tabla, $columna, self::LARGO_CORREOS);
+        } else {
+          self::ampliarNvarcharSqlServer($pdo, $tabla, $columna, self::LARGO_CORREOS);
+        }
+      } catch (\Throwable $e) {
+        error_log('Ampliar correo ' . $tabla . '.' . $columna . ': ' . $e->getMessage());
+      }
+    }
+  }
+
+  /**
+   * SQL Server: amplia una columna de texto corta a NVARCHAR(minimo) conservando si admite NULL
+   * y su valor por defecto (ALTER COLUMN falla si la columna tiene una restriccion DEFAULT).
+   */
+  private static function ampliarNvarcharSqlServer(PDO $pdo, string $tabla, string $columna, int $minimo): void
+  {
+    $objeto = 'dbo.' . $tabla;
+    $stmt = $pdo->prepare(
+      'SELECT t.name AS tipo, c.max_length AS bytes, c.is_nullable AS acepta_nulo
+       FROM sys.columns c
+       JOIN sys.types t ON t.user_type_id = c.user_type_id
+       WHERE c.object_id = OBJECT_ID(:o) AND c.name = :c'
+    );
+    $stmt->execute(['o' => $objeto, 'c' => $columna]);
+    $col = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($col === false) {
+      return;
+    }
+    $tipo = strtolower((string) ($col['tipo'] ?? ''));
+    $bytes = (int) ($col['bytes'] ?? 0);
+    if (!in_array($tipo, ['varchar', 'char', 'nvarchar', 'nchar'], true) || $bytes < 0) {
+      return;
+    }
+    $largo = in_array($tipo, ['nvarchar', 'nchar'], true) ? intdiv($bytes, 2) : $bytes;
+    if ($largo >= $minimo) {
+      return;
+    }
+    $nulo = (int) ($col['acepta_nulo'] ?? 1) === 0 ? 'NOT NULL' : 'NULL';
+
+    $def = $pdo->prepare(
+      'SELECT dc.name AS nombre, dc.definition AS definicion
+       FROM sys.default_constraints dc
+       WHERE dc.parent_object_id = OBJECT_ID(:o)
+         AND dc.parent_column_id = COLUMNPROPERTY(OBJECT_ID(:o2), :c, \'ColumnId\')'
+    );
+    $def->execute(['o' => $objeto, 'o2' => $objeto, 'c' => $columna]);
+    $restriccion = $def->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    if ($restriccion !== null) {
+      $pdo->exec('ALTER TABLE [' . $tabla . '] DROP CONSTRAINT [' . $restriccion['nombre'] . ']');
+    }
+    try {
+      $pdo->exec(
+        'ALTER TABLE [' . $tabla . '] ALTER COLUMN [' . $columna . '] NVARCHAR(' . $minimo . ') ' . $nulo
+      );
+    } finally {
+      if ($restriccion !== null) {
+        $pdo->exec(
+          'ALTER TABLE [' . $tabla . '] ADD CONSTRAINT [' . $restriccion['nombre'] . '] DEFAULT '
+          . $restriccion['definicion'] . ' FOR [' . $columna . ']'
+        );
+      }
+    }
   }
 
   /**
@@ -81,7 +174,7 @@ final class MejorasGestionSchema
   private static function asegurarEsquemaMysqlCompleto(PDO $pdo): void
   {
     $columnas = [
-      ['Clientes', 'EmailAlbaranes', 'VARCHAR(200) NULL'],
+      ['Clientes', 'EmailAlbaranes', 'VARCHAR(1000) NULL'],
       ['Clientes', 'Idioma', 'TINYINT NULL'],
       ['Clientes', 'CodigoPaisCliente', 'VARCHAR(4) NULL'],
       ['Clientes', 'CodigoPaisDireccion', 'VARCHAR(4) NULL'],
@@ -155,10 +248,35 @@ final class MejorasGestionSchema
       ) {
         self::ampliarVarchar($pdo, $tabla, $columna, 6);
       }
+      // Columnas que el esquema MySQL traia mas cortas que SQL Server (al migrar fallaban los datos).
+      foreach (self::COLUMNAS_MAS_CORTAS_QUE_SQLSERVER as [$tabla, $columna, $largo]) {
+        try {
+          self::ampliarVarchar($pdo, $tabla, $columna, $largo);
+        } catch (\Throwable $e) {
+          error_log('Ampliar ' . $tabla . '.' . $columna . ': ' . $e->getMessage());
+        }
+      }
     } catch (\Throwable $e) {
       error_log('Esquema MySQL completo: ' . $e->getMessage());
     }
   }
+
+  /**
+   * Columnas de texto cuyo largo en el esquema MySQL era menor que en SQL Server (comparado con
+   * una base real de Descartes 1.0). Se amplian al largo de SQL Server; nunca se recorta.
+   *
+   * @var list<array{0: string, 1: string, 2: int}>
+   */
+  private const COLUMNAS_MAS_CORTAS_QUE_SQLSERVER = [
+    ['ProvCompras', 'Codigo', 6],
+    ['Plantilla', 'Campo', 30],
+    ['Siglas', 'Codigo', 6],
+    ['Articulos', 'Siglas', 6],
+    ['Empresas', 'Direccion', 50],
+    ['Empresas', 'Poblacion', 50],
+    ['Empresas', 'Provincia', 50],
+    ['Empresas', 'Pais', 30],
+  ];
 
   /**
    * Amplia un varchar de MySQL a la longitud indicada conservando NULL/NOT NULL y el valor

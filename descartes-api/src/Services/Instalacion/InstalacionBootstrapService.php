@@ -112,8 +112,9 @@ final class InstalacionBootstrapService
   }
 
   /**
-   * En una base vacía no hay rol ni permisos: los crea aquí.
-   * Si el rol ADMIN ya existe, no toca sus permisos.
+   * Crea el rol ADMIN si falta y añade los módulos que le falten en RolPermisos.
+   * No modifica las filas que ya existen (no cambia permisos que el usuario haya tocado),
+   * pero sí completa los módulos nuevos que aparezcan en el programa.
    */
   private function asegurarRolAdministrador(PDO $pdo): void
   {
@@ -123,19 +124,33 @@ final class InstalacionBootstrapService
       if (!$existe) {
         $pdo->exec("INSERT INTO [Roles] ([Codigo], [Nombre], [Baja]) VALUES ('ADMIN', 'Administrador', 0)");
       }
-      $cuenta = $pdo->query("SELECT COUNT(*) FROM [RolPermisos] WHERE RTRIM([Rol]) = 'ADMIN'");
-      if ($cuenta === false || (int) $cuenta->fetchColumn() > 0) {
+
+      $existentes = [];
+      $consulta = $pdo->query("SELECT RTRIM([Modulo]) AS modulo FROM [RolPermisos] WHERE RTRIM([Rol]) = 'ADMIN'");
+      if ($consulta !== false) {
+        foreach ($consulta->fetchAll(PDO::FETCH_COLUMN) as $modulo) {
+          $existentes[(string) $modulo] = true;
+        }
+      }
+
+      $faltan = array_values(array_filter(
+        RolService::modulos(),
+        static fn (string $modulo): bool => !isset($existentes[$modulo])
+      ));
+      if ($faltan === []) {
         return;
       }
+
       $insert = $pdo->prepare(
         'INSERT INTO [RolPermisos] ([Rol], [Modulo], [Ver], [Crear], [Editar], [Eliminar])
          VALUES (:rol, :modulo, 1, 1, 1, 1)'
       );
-      foreach (RolService::modulos() as $modulo) {
+      foreach ($faltan as $modulo) {
         $insert->execute(['rol' => 'ADMIN', 'modulo' => $modulo]);
       }
     } catch (PDOException $e) {
-      // La tabla Roles llega con las migraciones. Antes de eso no hay nada que sembrar.
+      // No se oculta: si el rol no se puede preparar, la instalación debe verlo en el log.
+      error_log('[InstalacionBootstrap] No se pudo preparar el rol ADMIN: ' . $e->getMessage());
     }
   }
 

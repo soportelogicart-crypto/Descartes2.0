@@ -11,6 +11,8 @@ const props = defineProps<{
   titulo: string
   plantilla: DocumentoPlantilla | null
   datos: DocumentoPreviewDatos | null
+  /** Segundo folio con la misma plantilla (ambas versiones: tarifa del cliente y PVP). */
+  datosSegundos?: DocumentoPreviewDatos | null
   impresoraNombre: string
   imprimiendo?: boolean
   /** Render fuera de pantalla: la previsualización vive en una ventana aparte. */
@@ -36,16 +38,14 @@ watch(
   }
 )
 
-/** HTML del folio para impresión (Electron o ventana). */
-async function capturarHtmlFolio(): Promise<string> {
-  await nextTick()
-  const folio = previewHost.value?.querySelector('.folio') as HTMLElement | null
-  if (!folio) return ''
+/** Copia de un folio lista para imprimir (Electron o ventana). */
+function clonarFolio(folio: HTMLElement, saltoDePagina: boolean): string {
   const clone = folio.cloneNode(true) as HTMLElement
   clone.removeAttribute('style')
   clone.setAttribute(
     'style',
-    'position:relative;width:210mm;height:297mm;overflow:hidden;box-sizing:border-box;background:#fff;margin:0;'
+    'position:relative;width:210mm;height:297mm;overflow:hidden;box-sizing:border-box;background:#fff;margin:0;' +
+      (saltoDePagina ? 'break-after:page;page-break-after:always;' : '')
   )
   // Asegurar posiciones absolutas de bloques (por si el scoped CSS no viaja).
   clone.querySelectorAll('.block').forEach((el) => {
@@ -64,6 +64,16 @@ async function capturarHtmlFolio(): Promise<string> {
       }
     }
   })
+  return clone.outerHTML
+}
+
+/** HTML de todos los folios visibles (uno, o dos si se imprimen ambas versiones). */
+async function capturarHtmlFolio(): Promise<string> {
+  await nextTick()
+  const folios = Array.from(previewHost.value?.querySelectorAll('.folio') ?? []) as HTMLElement[]
+  if (!folios.length) return ''
+  const varios = folios.length > 1
+  const cuerpo = folios.map((f, i) => clonarFolio(f, varios && i < folios.length - 1)).join('')
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${props.titulo}</title>
 <style>
   @page { size: A4 portrait; margin: 0; }
@@ -71,7 +81,7 @@ async function capturarHtmlFolio(): Promise<string> {
     margin: 0;
     padding: 0;
     width: 210mm;
-    height: 297mm;
+    ${varios ? '' : 'height: 297mm;'}
     background: #fff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -84,7 +94,7 @@ async function capturarHtmlFolio(): Promise<string> {
   table { border-collapse: collapse; width: 100%; }
   img { max-width: 100%; }
 ${documentoA4Css}
-</style></head><body>${clone.outerHTML}</body></html>`
+</style></head><body>${cuerpo}</body></html>`
 }
 
 defineExpose({ capturarHtmlFolio })
@@ -98,6 +108,12 @@ defineExpose({ capturarHtmlFolio })
           v-if="plantilla"
           :plantilla="plantilla"
           :datos="datos"
+          escala-impresion
+        />
+        <DocumentoPlantillaPreview
+          v-if="plantilla && datosSegundos"
+          :plantilla="plantilla"
+          :datos="datosSegundos"
           escala-impresion
         />
       </div>
@@ -119,6 +135,11 @@ defineExpose({ capturarHtmlFolio })
             :datos="datos"
           />
           <p v-else class="warn">No hay plantilla configurada para este documento en el puesto.</p>
+          <DocumentoPlantillaPreview
+            v-if="plantilla && datosSegundos"
+            :plantilla="plantilla"
+            :datos="datosSegundos"
+          />
         </div>
         <footer>
           <button type="button" @click="emit('cerrar')">Cerrar</button>

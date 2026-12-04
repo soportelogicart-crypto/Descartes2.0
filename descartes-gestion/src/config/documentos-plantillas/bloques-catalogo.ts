@@ -91,6 +91,7 @@ export const CAMPOS_BIND_SUGERIDOS = [
   'documento.transportista',
   'documento.portes',
   'documento.observaciones',
+  'documento.direccionEntrega',
   'documento.codigoBarras',
   'documento.pagina',
   'articulo.codigo',

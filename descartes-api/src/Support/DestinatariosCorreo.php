@@ -24,6 +24,34 @@ final class DestinatariosCorreo
     return array_values($out);
   }
 
+  /**
+   * Recorta una lista de direcciones a $max caracteres sin cortar ninguna a la mitad.
+   * Si cabe entera se devuelve tal cual; si no, se conservan las primeras direcciones completas.
+   * Solo para copias en columnas mas cortas (p. ej. la contabilidad); no afecta al envio.
+   */
+  public static function recortar(string $texto, int $max): string
+  {
+    $texto = trim($texto);
+    if (mb_strlen($texto) <= $max) {
+      return $texto;
+    }
+    $partes = preg_split('/[;,]+/', $texto) ?: [];
+    $out = '';
+    foreach ($partes as $parte) {
+      $email = trim((string) $parte);
+      if ($email === '') {
+        continue;
+      }
+      $candidato = $out === '' ? $email : $out . ', ' . $email;
+      if (mb_strlen($candidato) > $max) {
+        break;
+      }
+      $out = $candidato;
+    }
+
+    return $out !== '' ? $out : mb_substr($texto, 0, $max);
+  }
+
   public static function anadir(PHPMailer $mail, string $texto, string $nombre = ''): string
   {
     $lista = self::lista($texto);

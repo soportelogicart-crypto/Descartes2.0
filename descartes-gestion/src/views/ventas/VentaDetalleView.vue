@@ -50,10 +50,15 @@ import {
   prepararOImprimirVenta,
   type PrepImpresionA4,
 } from '@/composables/useImpresionVentaDocumento'
+import {
+  preciosAfectadosPorTarifa,
+  type ModoImpresionPrecios,
+} from '@/composables/impresionDocumentoA4Shared'
 import { etiquetaA4ImpresionRecuperado } from '@/composables/ventaDocumentoPreview'
 import { useVentanaPreviewDocumento } from '@/composables/previewDocumentoVentana'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ElegirFormatoImpresionModal from '@/components/common/ElegirFormatoImpresionModal.vue'
+import OpcionesImpresionModal from '@/components/common/OpcionesImpresionModal.vue'
 import EntidadBuscarModal from '@/components/common/EntidadBuscarModal.vue'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import VentaToolbar from '@/components/ventas/VentaToolbar.vue'
@@ -163,6 +168,10 @@ const tipoFinal = ref('A')
 const a4Open = ref(false)
 const a4Prep = ref<PrepImpresionA4 | null>(null)
 const formatoImpresionOpen = ref(false)
+const opcionesImpresionOpen = ref(false)
+const opcionesImpresionSinValorar = ref(false)
+const opcionesImpresionConTarifa = ref(true)
+let resolverModoImpresion: ((modo: ModoImpresionPrecios | null) => void) | null = null
 const etiquetaA4Impresion = computed(() =>
   ficha.value ? etiquetaA4ImpresionRecuperado(ficha.value) : 'Albarán'
 )
@@ -1784,10 +1793,19 @@ function onKeyEnter(e: KeyboardEvent) {
 }
 
 function precioSegunTarifa(art: Record<string, unknown>, tarifa: number | null | undefined): number {
-  const n = tarifa && tarifa >= 1 && tarifa <= 9 ? tarifa : 1
-  const key = `precioVen${n}`
-  const raw = art[key] ?? art.precioVenta ?? art.precioVen1 ?? 0
-  return Number(raw) || 0
+  const inicio = tarifa && tarifa >= 1 && tarifa <= 9 ? tarifa : 1
+  // Si la tarifa del cliente está a 0, usar la siguiente inferior (3 -> 2 -> 1).
+  let resultado = 0
+  let tarifaUsada = 0
+  for (let n = inicio; n >= 1; n--) {
+    const valor = Number(art[`precioVen${n}`]) || 0
+    if (valor > 0) {
+      resultado = valor
+      tarifaUsada = n
+      break
+    }
+  }
+  return resultado
 }
 
 async function resolverFormaPagoContado(codigoFpago: string): Promise<boolean> {
@@ -2768,15 +2786,33 @@ function onImprimir() {
   formatoImpresionOpen.value = true
 }
 
+function resolverOpcionesImpresion(modo: ModoImpresionPrecios | null) {
+  opcionesImpresionOpen.value = false
+  const resolver = resolverModoImpresion
+  resolverModoImpresion = null
+  resolver?.(modo)
+}
+
 /**
- * Albarán de crédito y factura de contado: pregunta la copia solo con PVP.
- * Lo guardado no cambia.
+ * Albarán de crédito y factura de contado: pregunta con qué precios imprimir
+ * (tarifa del cliente, PVP, ambas o, en albaranes, sin valorar). Lo guardado no cambia.
+ * Devuelve null si el usuario cancela.
  */
-function preguntarCopiaPvpSiAplica(formato?: 'ticket' | 'a4' | 'albaran' | 'auto'): boolean {
-  if (formato === 'ticket') return false
-  const aplica = docKind.value === 'albaran' || formato === 'albaran' || esFacturaContado.value
-  if (!aplica) return false
-  return window.confirm('¿Quiere una copia solo con los PVP? Los importes guardados no cambian.')
+async function elegirModoImpresion(
+  formato?: 'ticket' | 'a4' | 'albaran' | 'auto'
+): Promise<ModoImpresionPrecios | null> {
+  if (formato === 'ticket') return 'cliente'
+  const esAlbaran = docKind.value === 'albaran' || formato === 'albaran'
+  if (!esAlbaran && !esFacturaContado.value) return 'cliente'
+  // Sin precios de tarifa las versiones con/sin tarifa serían iguales: solo se pregunta en albaranes (sin valorar).
+  const conTarifa = preciosAfectadosPorTarifa(ficha.value?.lineas)
+  if (!conTarifa && !esAlbaran) return 'cliente'
+  opcionesImpresionConTarifa.value = conTarifa
+  opcionesImpresionSinValorar.value = esAlbaran
+  opcionesImpresionOpen.value = true
+  return new Promise((resolve) => {
+    resolverModoImpresion = resolve
+  })
 }
 
 async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
@@ -2784,7 +2820,11 @@ async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
   if (!puedeImprimir.value || !ficha.value) return
   error.value = null
   mensaje.value = null
+  let modoPrecios: ModoImpresionPrecios = 'cliente'
   if (formato === 'a4' || formato === 'albaran') {
+    const elegido = await elegirModoImpresion(formato)
+    if (!elegido) return
+    modoPrecios = elegido
     const titulo =
       formato === 'albaran'
         ? `Albarán · Alb. ${ficha.value.albaran}`
@@ -2796,11 +2836,10 @@ async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
   }
   loading.value = true
   try {
-    const preciosVenta = preguntarCopiaPvpSiAplica(formato)
     const res = await prepararOImprimirVenta(ficha.value, {
       puestoCodigo: String(puesto.puestoCodigo || ficha.value.puesto || ''),
       formato,
-      preciosVenta,
+      modoPrecios,
     })
     if (res.kind === 'ticket') {
       const updated = await obtenerVenta(ficha.value.empresa, ficha.value.tipo, ficha.value.albaran)
@@ -2911,8 +2950,9 @@ async function imprimirTrasFinalizar() {
   postVentaOpen.value = false
   const pue = String(puesto.puestoCodigo || venta.puesto || '').trim()
   try {
-    const preciosVenta = preguntarCopiaPvpSiAplica()
-    const res = await prepararOImprimirVenta(venta, { puestoCodigo: pue, preciosVenta })
+    const modoPrecios = await elegirModoImpresion()
+    if (!modoPrecios) return
+    const res = await prepararOImprimirVenta(venta, { puestoCodigo: pue, modoPrecios })
     if (res.kind === 'ticket') {
       mensaje.value = `${mensaje.value ? mensaje.value + ' · ' : ''}${res.message}`
     } else {
@@ -4153,12 +4193,21 @@ onActivated(() => {
       @cancelar="formatoImpresionOpen = false"
     />
 
+    <OpcionesImpresionModal
+      :open="opcionesImpresionOpen"
+      :permitir-sin-valorar="opcionesImpresionSinValorar"
+      :con-tarifa="opcionesImpresionConTarifa"
+      @elegir="resolverOpcionesImpresion"
+      @cancelar="resolverOpcionesImpresion(null)"
+    />
+
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
       :titulo="a4Prep?.titulo || 'Documento'"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
+      :datos-segundos="a4Prep?.datosSegundos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"
       :imprimiendo="a4Imprimiendo"
       oculto

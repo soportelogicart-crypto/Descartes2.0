@@ -960,7 +960,7 @@ onMounted(async () => {
         </p>
         <label>
           <span>{{ emailFacturas.length === 1 ? 'Dirección de email' : 'Email (opcional, el mismo para todas)' }}</span>
-          <input v-model="emailDestino" type="email" placeholder="cliente@ejemplo.com" />
+          <input v-model="emailDestino" type="text" placeholder="cliente@ejemplo.com (varias, separadas por coma)" />
         </label>
         <p v-if="error" class="error">{{ error }}</p>
         <div class="modal-actions">

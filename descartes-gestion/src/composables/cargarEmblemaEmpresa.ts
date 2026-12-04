@@ -13,6 +13,10 @@ export function cargarEmblemaEmpresa(empresaCodigo: string): Promise<string> {
   if (hit) return hit
   const pending = resolver(codigo)
   cache.set(codigo, pending)
+  // Sin logo no se recuerda: si se añade el fichero después, se encuentra sin reiniciar.
+  void pending.then((url) => {
+    if (!url && cache.get(codigo) === pending) cache.delete(codigo)
+  })
   return pending
 }
 

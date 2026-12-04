@@ -171,7 +171,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
       nif: cli?.nif ?? '',
       telefono: cli?.telefono ?? '',
       email: cli?.email ?? '',
-      tarifa: c.tarifa > 0 ? c.tarifa : 1,
+      tarifa: tarifaAplicable(),
       vendedor: r.vendedor || c.vendedor,
       vendedorApertura: r.vendedor || c.vendedor,
       almacen: r.almacen,
@@ -450,6 +450,14 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     }
   }
 
+  /** Tarifa de las líneas nuevas: la del cliente si la tiene; si no, la de la caja. */
+  function tarifaAplicable(): number {
+    const delCliente = Number(cliente.value?.tarifa ?? 0)
+    if (delCliente > 0) return delCliente
+    const delaCaja = Number(contexto.value?.tarifa ?? 0)
+    return delaCaja > 0 ? delaCaja : 1
+  }
+
   /** Artículo regalo de la oferta: va al precio de tarifa con el 100 % de descuento. */
   async function anadirRegalo(regalo: OfertaLinea['regalo']) {
     if (!regalo || !contexto.value) return
@@ -459,7 +467,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
       return
     }
     try {
-      const tarifa = contexto.value.tarifa > 0 ? contexto.value.tarifa : 1
+      const tarifa = tarifaAplicable()
       const art = await obtenerPrecioArticuloTpv(regalo.articulo, {
         tarifa,
         empresa: contexto.value.empresa,
@@ -509,7 +517,6 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     }
 
     const pjeIva = art.iva ?? 21
-
     // Sin PVP (o botón legacy con H_PRECIO "0") cada pulsación pide el precio y crea otra línea.
     if (art.precio <= 0 || pedirPrecio) {
       pendientePrecio.value = {
@@ -602,7 +609,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     }
     limpiarAvisos()
     guardando.value = true
-    const tarifa = contexto.value.tarifa > 0 ? contexto.value.tarifa : 1
+    const tarifa = tarifaAplicable()
     try {
       const art = await resolverArticuloTpv(q, { tarifa })
       const unidades = (cantidad > 0 ? cantidad : 1) * (art.unidadesPaquete || 1)
@@ -642,7 +649,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     limpiarAvisos()
     guardando.value = true
     try {
-      const tarifa = contexto.value.tarifa > 0 ? contexto.value.tarifa : 1
+      const tarifa = tarifaAplicable()
       const art = await obtenerPrecioArticuloTpv(codigo, {
         tarifa,
         empresa: contexto.value.empresa,
@@ -788,7 +795,7 @@ export const useTpvVentaStore = defineStore('tpvVenta', () => {
     // El precio ya calculado no se recalcula: avisamos si la tarifa no coincide.
     const tarifaPuesto = contexto.value.tarifa > 0 ? contexto.value.tarifa : 1
     if (cli && cli.tarifa > 0 && cli.tarifa !== tarifaPuesto && lineas.value.length > 0) {
-      aviso.value = `El cliente tiene tarifa ${cli.tarifa} y la caja aplica la ${tarifaPuesto}: revise los precios`
+      aviso.value = `El cliente tiene tarifa ${cli.tarifa}: las líneas ya añadidas (tarifa ${tarifaPuesto}) conservan su precio, revíselas`
     }
 
     await aplicarOfertasEnLineas()

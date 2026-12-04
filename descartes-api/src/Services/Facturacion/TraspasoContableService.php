@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Services\Facturacion;
 
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
+use Descartes\Api\Support\DestinatariosCorreo;
 use PDO;
 
 /**
@@ -672,7 +673,8 @@ final class TraspasoContableService
       'iban' => mb_substr(trim((string) ($f['IBAN'] ?? '')), 0, 34),
       'mandato' => mb_substr(trim((string) ($f['ReferenciaMandato'] ?? '')), 0, 35),
       'fechaMandato' => $this->fechaSql($f['FechaFirmaMandato'] ?? null),
-      'email' => mb_substr(trim((string) ($f['EmailFacturacion'] ?? '')), 0, 200),
+      // La columna de la contabilidad es de 200: se copian direcciones completas, sin cortar una a medias.
+      'email' => DestinatariosCorreo::recortar((string) ($f['EmailFacturacion'] ?? ''), 200),
       'tratamiento' => mb_substr(trim((string) ($f['TratamientoFiscal'] ?? '')), 0, 1),
     ];
 

@@ -221,6 +221,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     const puesto = puestoCodigo.value?.trim() ?? ''
     if (!puesto) {
       tiendas.value = []
+      if (empresaCodigo.value) await refrescarNombreTienda()
       return
     }
     try {
@@ -241,10 +242,38 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
         items[0]?.tienda ||
         ''
       const elegida = items.find((item) => item.tienda === codigo)
-      if (elegida) elegirTienda(elegida.tienda, elegida.tiendaNombre || elegida.tienda)
+      if (elegida) {
+        elegirTienda(elegida.tienda, elegida.tiendaNombre || elegida.tienda)
+      } else {
+        await refrescarNombreTienda()
+      }
     } catch {
       // Se queda la tienda recordada en este PC.
     }
+  }
+
+  /**
+   * El puesto de este PC no devuelve tiendas en la base actual (p. ej. se cambió de cliente):
+   * el nombre recordado puede ser de la base anterior. Se toma el de la tienda de esta base
+   * o, si no existe, se olvida para no mostrar uno ajeno.
+   */
+  async function refrescarNombreTienda() {
+    const codigo = empresaCodigo.value?.trim() ?? ''
+    if (codigo) {
+      try {
+        const { data } = await api.get(`/api/mantenimiento/tiendas/${encodeURIComponent(codigo)}`)
+        const nombre = String(data?.nombre ?? data?.nombreFiscal ?? '').trim()
+        if (nombre) {
+          recordarTienda(nombre)
+          return
+        }
+      } catch (e: unknown) {
+        const status = (e as { response?: { status?: number } }).response?.status
+        if (status !== 404) return
+      }
+    }
+    recordarTienda('')
+    localStorage.removeItem(KEY_TIENDA_ACTIVA)
   }
 
   function elegirTienda(codigo: string, nombre: string) {

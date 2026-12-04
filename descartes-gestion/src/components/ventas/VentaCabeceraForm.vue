@@ -764,8 +764,7 @@ onUnmounted(() => {
             <span class="label">Email</span>
             <input
               :value="ficha.email ?? ''"
-              maxlength="200"
-              type="email"
+              maxlength="1000"
               :readonly="readonly"
               @input="patch('email', ($event.target as HTMLInputElement).value)"
             />

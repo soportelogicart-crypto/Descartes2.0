@@ -35,7 +35,6 @@ final class ClienteDbMiddleware implements MiddlewareInterface
     $explicita = $pedido !== '' && $pedido !== CatalogoInstalaciones::DEFECTO;
     $clientId = $explicita ? $pedido : CatalogoInstalaciones::DEFECTO;
     $esLogin = $request->getMethod() === 'POST' && preg_match('#/api/auth/login/?$#', $path) === 1;
-
     // Alta de una instalación nueva: no depende de la base ni de la sesión de este PC.
     $esAlta = $request->getMethod() === 'POST' && preg_match('#/api/instalacion/clientes$#', $path) === 1;
     if ($esAlta) {

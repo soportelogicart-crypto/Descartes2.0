@@ -231,6 +231,8 @@ function buildLogoEscPos(dataUrl, nativeImage) {
       for (let y = 0; y < nh; y++) {
         for (let x = 0; x < nw; x++) {
           const i = (y * nw + x) * 4
+          // Los píxeles transparentes del PNG no se imprimen (si no, salen como fondo negro).
+          if (bmp[i + 3] < 128) continue
           const lum = (bmp[i + 2] + bmp[i + 1] + bmp[i]) / 3
           if (lum < 210) {
             raster[y * bytesPerRow + Math.floor(x / 8)] |= 0x80 >> (x % 8)

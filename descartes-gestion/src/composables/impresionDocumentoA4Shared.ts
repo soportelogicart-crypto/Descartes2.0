@@ -8,9 +8,31 @@ import {
 import { CATALOGO_BLOQUES_TICKET } from '@/config/documentos-plantillas/bloques-catalogo'
 import type { DocumentoPreviewDatos } from '@/config/documentos-plantillas/preview-datos'
 
+/** Cómo se valora el documento al imprimirlo. Lo guardado en BD no cambia en ningún caso. */
+export type ModoImpresionPrecios = 'cliente' | 'pvp' | 'ambas' | 'sin-valorar'
+
+/**
+ * ¿Algún precio del documento se aparta del PVP (precio con tarifa, precio cambiado o
+ * descuento de línea)? Si no, imprimir «con tarifa» y «sin tarifa» daría lo mismo y no se pregunta.
+ */
+export function preciosAfectadosPorTarifa(lineas: ReadonlyArray<object> | null | undefined): boolean {
+  for (const item of lineas ?? []) {
+    const l = item as Record<string, unknown>
+    const articulo = String(l.articulo ?? '').trim()
+    if (!articulo || articulo.toUpperCase() === 'NO') continue
+    if ((Number(l.pjeDto) || 0) > 0) return true
+    const pvp = Number(l.precioTarifa) || Number(l.pvpVigente) || 0
+    const precio = Number(l.precio) || 0
+    if (pvp > 0 && Math.abs(precio - pvp) > 0.0001) return true
+  }
+  return false
+}
+
 export type PrepImpresionA4 = {
   plantilla: DocumentoPlantilla
   datos: DocumentoPreviewDatos
+  /** «Ambas versiones»: segunda página con la misma plantilla (PVP tras la de la tarifa del cliente). */
+  datosSegundos?: DocumentoPreviewDatos
   impresoraNombre: string
   impresoraId: number | null
   titulo: string
@@ -185,6 +207,81 @@ function asegurarZonaPrimeraColumna(plantilla: DocumentoPlantilla): DocumentoPla
 }
 
 /**
+ * El albarán imprime la dirección de entrega en un recuadro propio, junto a las
+ * observaciones. Solo se añade a las plantillas guardadas con el diseño estándar
+ * (observaciones a ancho completo); un diseño personalizado se respeta tal cual.
+ */
+function asegurarBloqueEntrega(plantilla: DocumentoPlantilla): DocumentoPlantilla {
+  if (plantilla.tipo !== 'albaran') return plantilla
+  if (plantilla.blocks.some((b) => (b.bind ?? []).includes('documento.direccionEntrega'))) {
+    return plantilla
+  }
+  const obs = plantilla.blocks.find(
+    (b) => b.type === 'campo' && (b.bind ?? []).includes('documento.observaciones')
+  )
+  if (!obs || obs.w < 150) return plantilla
+  const hueco = 2
+  const anchoEntrega = Math.floor((obs.w - hueco) / 2)
+  const anchoObs = obs.w - hueco - anchoEntrega
+  const blocks = plantilla.blocks.map((b) => (b === obs ? { ...b, w: anchoObs } : b))
+  blocks.push({
+    id: 'entrega',
+    type: 'campo',
+    x: obs.x + anchoObs + hueco,
+    y: obs.y,
+    w: anchoEntrega,
+    h: Math.max(obs.h, 18),
+    label: 'ENTREGAR EN',
+    bind: ['documento.direccionEntrega'],
+    props: { entregaDestacada: true, fontSizeMm: 3.2 },
+  })
+  return { ...plantilla, blocks }
+}
+
+/** Columnas de la tabla de líneas que no llevan ningún importe. */
+const COLUMNAS_SIN_IMPORTES = new Set(['zona', 'articulo', 'descripcion', 'unidades', 'lote', 'loteVenta', 'loteFito'])
+
+/** Bloques o datos de la plantilla que enseñan dinero, IVA, cobros o vencimientos. */
+function bindEconomico(path: string): boolean {
+  return /^(totales\.|vencimientos|verifactu|fidelizacion|clubSaldo|documento\.(formaPago|pagos))/.test(path)
+}
+
+/**
+ * Albarán «sin valorar» (transportista): solo artículos y unidades.
+ * Trabaja sobre una copia de la plantilla; la guardada en BD no cambia.
+ */
+export function plantillaSinValorar(plantilla: DocumentoPlantilla): DocumentoPlantilla {
+  const blocks = plantilla.blocks
+    .filter((b) => {
+      if (['totales-iva', 'vencimientos', 'qr-verifactu', 'datos-bancarios'].includes(b.type)) return false
+      return !(b.bind ?? []).some((p) => bindEconomico(p))
+    })
+    .map((b) => {
+      let bloque = b
+      if (b.type === 'tabla-lineas' && b.columns?.length) {
+        const total = b.columns.reduce((s, c) => s + (Number(c.width) || 0), 0)
+        const conservadas = b.columns.filter((c) => COLUMNAS_SIN_IMPORTES.has(c.key))
+        const suma = conservadas.reduce((s, c) => s + (Number(c.width) || 0), 0)
+        if (conservadas.length && suma > 0) {
+          const factor = total / suma
+          bloque = {
+            ...b,
+            columns: conservadas.map((c) => ({
+              ...c,
+              width: Math.round((Number(c.width) || 0) * factor * 10) / 10,
+            })),
+          }
+        }
+      }
+      if ((b.type === 'campo' || b.type === 'titulo-documento') && /^albar/i.test(String(b.label ?? ''))) {
+        bloque = { ...bloque, label: `${String(b.label).trim()} SIN VALORAR` }
+      }
+      return bloque
+    })
+  return { ...plantilla, blocks }
+}
+
+/**
  * Plantilla a imprimir a partir de la guardada en BD.
  * Tickets: puede completar bloques nuevos del esqueleto.
  * A4 (albarán, factura…): no sustituir por el esqueleto del código al imprimir;
@@ -198,7 +295,7 @@ function plantillaVigente(
   const skeleton = esqueletoPorTipo(tipo, guardada.id) ?? esqueletoPorTipo(tipo)
   if (!skeleton) return guardada
   if (tipo === 'albaran') {
-    return complementarPlantillaAlbaran(guardada, skeleton)
+    return asegurarBloqueEntrega(complementarPlantillaAlbaran(guardada, skeleton))
   }
   if (tipo === 'pedido-cliente') {
     return asegurarZonaPrimeraColumna(guardada)

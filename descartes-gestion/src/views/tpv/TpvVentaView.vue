@@ -41,6 +41,11 @@ import TpvTicketPanel from '@/components/tpv/TpvTicketPanel.vue'
 import TpvTicketVisorModal from '@/components/tpv/TpvTicketVisorModal.vue'
 import VentaImpresionA4Modal from '@/components/ventas/VentaImpresionA4Modal.vue'
 import VentaPostFinalizacionModal from '@/components/ventas/VentaPostFinalizacionModal.vue'
+import OpcionesImpresionModal from '@/components/common/OpcionesImpresionModal.vue'
+import {
+  preciosAfectadosPorTarifa,
+  type ModoImpresionPrecios,
+} from '@/composables/impresionDocumentoA4Shared'
 import {
   crearOperacionCobroDatafono,
   type DevolucionDatafonoContexto,
@@ -1119,9 +1124,11 @@ const permiteFactura = computed(() => {
   return Boolean(c?.codigo && c.razonSocial.trim() && c.nif.trim().length >= 7)
 })
 
-/** Crédito = cliente real cuya forma de pago no está entre las de caja (CobroDeArqueo). */
+/**
+ * Crédito = cliente real cuya forma de pago no está entre las de caja (CobroDeArqueo).
+ * Se ofrece el albarán con o sin conexión.
+ */
 const permiteAlbaran = computed(() => {
-  if (!enModoLocal.value) return false
   const codigo = String(tpv.cliente?.codigo ?? '').trim().toUpperCase()
   if (!codigo || codigo === 'ZZZZZZZZZ') return false
   const forma = String(tpv.cliente?.formaPago ?? '').trim().toUpperCase()
@@ -1648,13 +1655,43 @@ async function enviarTrasCobro(email: string) {
   }
 }
 
+const opcionesImpresionOpen = ref(false)
+const opcionesImpresionConTarifa = ref(true)
+let resolverModoImpresion: ((modo: ModoImpresionPrecios | null) => void) | null = null
+
+function resolverOpcionesImpresion(modo: ModoImpresionPrecios | null) {
+  opcionesImpresionOpen.value = false
+  const resolver = resolverModoImpresion
+  resolverModoImpresion = null
+  resolver?.(modo)
+}
+
+/** Pregunta con qué precios imprimir el albarán. Devuelve null si se cancela. */
+function elegirModoImpresion(venta: VentaDetalle): Promise<ModoImpresionPrecios | null> {
+  opcionesImpresionConTarifa.value = preciosAfectadosPorTarifa(venta.lineas)
+  opcionesImpresionOpen.value = true
+  return new Promise((resolve) => {
+    resolverModoImpresion = resolve
+  })
+}
+
 /** Albarán, presupuesto y factura usan la misma previsualización A4 de Gestión. */
 async function prepararDocumentoA4(venta: VentaDetalle) {
+  const esAlbaran =
+    String(venta.facturaTipo ?? '').trim().toUpperCase() === 'A' ||
+    ultimoTipoDocumento.value === 'A'
+  let modoPrecios: ModoImpresionPrecios = 'cliente'
+  if (esAlbaran) {
+    const elegido = await elegirModoImpresion(venta)
+    if (!elegido) return
+    modoPrecios = elegido
+  }
   imprimiendo.value = true
   errorImpresion.value = null
   try {
     const res = await prepararOImprimirVenta(venta, {
       puestoCodigo: puestoStore.puestoCodigo ?? '',
+      modoPrecios,
     })
     if (res.kind === 'a4') {
       await mostrarPreviewA4(res.prep)
@@ -2472,11 +2509,20 @@ onMounted(() => {
       :titulo="a4Prep?.titulo || 'Documento'"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
+      :datos-segundos="a4Prep?.datosSegundos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"
       :imprimiendo="imprimiendo"
       oculto
       @cerrar="a4Open = false"
       @imprimir="imprimirDocumentoA4"
+    />
+
+    <OpcionesImpresionModal
+      :open="opcionesImpresionOpen"
+      :permitir-sin-valorar="true"
+      :con-tarifa="opcionesImpresionConTarifa"
+      @elegir="resolverOpcionesImpresion"
+      @cancelar="resolverOpcionesImpresion(null)"
     />
 
     <VentaPostFinalizacionModal

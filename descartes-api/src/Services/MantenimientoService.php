@@ -2304,7 +2304,19 @@ final class MantenimientoService
           'El cliente envia facturas por email, pero no tiene email de facturacion ni email general'
         );
       }
-      if (filter_var($destinatario, FILTER_VALIDATE_EMAIL) === false) {
+      // El destino puede ser una lista (separadores , o ;): cada direccion debe ser valida.
+      $direcciones = array_values(array_filter(
+        array_map('trim', preg_split('/[;,]+/', $destinatario) ?: []),
+        static fn (string $d): bool => $d !== ''
+      ));
+      $invalida = $direcciones === [];
+      foreach ($direcciones as $direccion) {
+        if (filter_var($direccion, FILTER_VALIDATE_EMAIL) === false) {
+          $invalida = true;
+          break;
+        }
+      }
+      if ($invalida) {
         throw new \InvalidArgumentException(
           'El email usado para enviar las facturas no es valido'
         );

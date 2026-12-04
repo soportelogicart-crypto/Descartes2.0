@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services;
 
+use Descartes\Api\Support\DestinatariosCorreo;
 use InvalidArgumentException;
 use PDO;
 use RuntimeException;
@@ -213,7 +214,11 @@ final class ClienteCuentaContableService
       'iban' => $this->textoCorto($cliente['IBAN'] ?? '', 34),
       'referenciaMandato' => $this->textoCorto($cliente['ReferenciaMandato'] ?? '', 35),
       'fechaFirmaMandato' => $this->fecha($cliente['FechaFirmaMandato'] ?? null),
-      'emailFacturacion' => $this->textoCorto($cliente['EmailFacturacion'] ?? '', 200),
+      // La columna de la contabilidad es de 200: se copian direcciones completas, sin cortar una a medias.
+      'emailFacturacion' => $this->textoCorto(
+        DestinatariosCorreo::recortar((string) ($cliente['EmailFacturacion'] ?? ''), 200),
+        200
+      ),
     ]);
   }
 

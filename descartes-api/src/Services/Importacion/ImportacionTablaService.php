@@ -303,7 +303,8 @@ final class ImportacionTablaService
         return [$t, null];
 
       case 'binario':
-        if (!preg_match('/^0x([0-9a-fA-F]{2})*$/', $texto)) {
+        // Grupo sin captura y posesivo: con el grupo capturante PCRE falla con valores de mas de ~16.000 caracteres (firmas).
+        if (!preg_match('/^0x(?:[0-9a-fA-F]{2})*+$/', $texto)) {
           return [null, "{$nombre} debe ser un valor binario en hexadecimal (0x...)"];
         }
         $bin = hex2bin(substr($texto, 2));
