@@ -20,6 +20,9 @@ return [
     'proveedorHabitual' => 'UltProveedor',
     'impuestoCodigo' => 'Impuesto',
     'impuestoAgrario' => 'CodIvaAgrario',
+    // Restaurante: cocina del artículo (comandas). Mismos campos que usa la configuración del restaurante.
+    'cocina' => 'Cocina',
+    'cocina2' => 'Cocina2',
     'precioVenta' => 'PrecioVen1',
     'precioVen1' => 'PrecioVen1',
     'precioVen2' => 'PrecioVen2',

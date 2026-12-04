@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -70,19 +71,19 @@ function confirmar() {
 
       <div class="cuerpo">
         <dl class="datos">
-          <dt>Articulo</dt>
+          <dt>{{ traducir('Articulo') }}</dt>
           <dd>{{ articulo }}</dd>
-          <dt>Descripcion</dt>
+          <dt>{{ traducir('Descripcion') }}</dt>
           <dd>{{ descripcion || '—' }}</dd>
-          <dt>Cantidad</dt>
+          <dt>{{ traducir('Cantidad') }}</dt>
           <dd>{{ cantidad }}</dd>
         </dl>
 
         <div class="visor">
-          <span class="visor-lbl">PRECIO €</span>
+          <span class="visor-lbl">{{ traducir('PRECIO €') }}</span>
           <span class="visor-val">{{ visor }}</span>
         </div>
-        <p class="importe">Importe linea: <strong>{{ importe }} €</strong></p>
+        <p class="importe">{{ traducir('Importe linea:') }} <strong>{{ importe }} €</strong></p>
 
         <div class="pad">
           <button
@@ -102,9 +103,9 @@ function confirmar() {
 
       <footer class="pie">
         <button type="button" class="btn-legacy aceptar" :disabled="!valido" @click="confirmar">
-          ACEPTAR
+          {{ traducir('ACEPTAR') }}
         </button>
-        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">CANCELAR</button>
+        <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
       </footer>
     </div>
   </div>

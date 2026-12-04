@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { listarVentasTpv } from '@/api/tpv'
@@ -201,7 +202,7 @@ function estadoTexto(v: VentaResumen) {
   <Teleport to="body">
     <div v-if="open" class="overlay">
       <section class="ventana" role="dialog" aria-modal="true" aria-label="Consulta de tickets">
-        <header class="barra">CONSULTA TICKETS</header>
+        <header class="barra">{{ traducir('CONSULTA TICKETS') }}</header>
         <div class="cuerpo">
           <form class="filtros" @submit.prevent="buscar">
             <label>
@@ -214,44 +215,44 @@ function estadoTexto(v: VentaResumen) {
               />
             </label>
             <label>
-              Tienda
+              {{ traducir('Tienda') }}
               <select v-model="filtros.empresa">
-                <option value="">Todas</option>
+                <option value="">{{ traducir('Todas') }}</option>
                 <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
               </select>
             </label>
             <div class="fechas">
               <label>
-                Desde
+                {{ traducir('Desde') }}
                 <input v-model="filtros.fechaDesde" type="date" />
               </label>
               <label>
-                Hasta
+                {{ traducir('Hasta') }}
                 <input v-model="filtros.fechaHasta" type="date" />
               </label>
             </div>
             <FiltroLupaField
               v-model="filtros.puesto"
               label="Puesto (caja/TPV)"
-              placeholder="Código"
+              :placeholder="traducir('Código')"
               maxlength="2"
               @buscar="abrirBuscar('puesto')"
             />
             <FiltroLupaField
               v-model="filtros.vendedor"
               label="Vendedor"
-              placeholder="Código"
+              :placeholder="traducir('Código')"
               maxlength="4"
               @buscar="abrirBuscar('vendedor')"
             />
             <FiltroLupaField
               v-model="filtros.cliente"
               label="Cliente"
-              placeholder="Código / nombre"
+              :placeholder="traducir('Código / nombre')"
               @buscar="abrirBuscar('cliente')"
             />
             <label>
-              Tipo documento
+              {{ traducir('Tipo documento') }}
               <select v-model="filtros.claseDocumento">
                 <option v-for="c in CLASES" :key="c.value || 'todos'" :value="c.value">
                   {{ c.label }}
@@ -259,7 +260,7 @@ function estadoTexto(v: VentaResumen) {
               </select>
             </label>
             <label>
-              Estado
+              {{ traducir('Estado') }}
               <select v-model="filtros.estado">
                 <option v-for="e in ESTADOS" :key="e.value || 'todos'" :value="e.value">
                   {{ e.label }}
@@ -282,13 +283,13 @@ function estadoTexto(v: VentaResumen) {
               <table>
                 <thead>
                   <tr>
-                    <th>Fecha</th>
-                    <th>Albarán</th>
-                    <th>Cliente</th>
-                    <th>Estado</th>
-                    <th class="num">Importe</th>
-                    <th>Factura</th>
-                    <th>Sin conexión</th>
+                    <th>{{ traducir('Fecha') }}</th>
+                    <th>{{ traducir('Albarán') }}</th>
+                    <th>{{ traducir('Cliente') }}</th>
+                    <th>{{ traducir('Estado') }}</th>
+                    <th class="num">{{ traducir('Importe') }}</th>
+                    <th>{{ traducir('Factura') }}</th>
+                    <th>{{ traducir('Sin conexión') }}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -305,7 +306,7 @@ function estadoTexto(v: VentaResumen) {
                     <td>{{ fmtFactura(v) }}</td>
                     <td>{{ referenciaOffline(v) || '—' }}</td>
                     <td>
-                      <button type="button" class="ver" @click="emit('ver', v)">VER</button>
+                      <button type="button" class="ver" @click="emit('ver', v)">{{ traducir('VER') }}</button>
                     </td>
                   </tr>
                   <tr v-if="!loading && items.length === 0">
@@ -317,7 +318,7 @@ function estadoTexto(v: VentaResumen) {
           </div>
         </div>
         <footer class="pie">
-          <button type="button" class="cerrar" @click="emit('cerrar')">CERRAR</button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('CERRAR') }}</button>
         </footer>
       </section>
     </div>

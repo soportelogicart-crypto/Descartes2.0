@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -242,14 +243,14 @@ function volver() {
             <span>{{ encargo.origenNombre }} → {{ encargo.destinoNombre }}</span>
             <span v-if="llevaEtiquetas">{{ encargo.etiquetasPedidas }} sobre(s)</span>
             <label v-if="encargo.estado !== 'entregado'" class="modalidad">
-              Entrega
+              {{ traducir('Entrega') }}
               <select
                 :value="encargo.modalidad"
                 :disabled="ocupado"
                 @change="cambiarModalidad(($event.target as HTMLSelectElement).value)"
               >
-                <option value="recogida">Recogida en tienda</option>
-                <option value="envio">Mensajero</option>
+                <option value="recogida">{{ traducir('Recogida en tienda') }}</option>
+                <option value="envio">{{ traducir('Mensajero') }}</option>
               </select>
             </label>
             <span v-else>{{ encargo.modalidad === 'envio' ? 'Mensajero' : 'Recogida en tienda' }}</span>
@@ -286,9 +287,9 @@ function volver() {
             :disabled="ocupado"
             @click="entregar"
           >
-            Marcar entregado
+            {{ traducir('Marcar entregado') }}
           </button>
-          <button type="button" class="btn btn-secundario" @click="volver">Volver a encargos</button>
+          <button type="button" class="btn btn-secundario" @click="volver">{{ traducir('Volver a encargos') }}</button>
         </div>
       </div>
     </template>

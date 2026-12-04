@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -193,25 +194,25 @@ async function onEliminar() {
     <div class="modal">
       <header class="modal-header">
         <h3>Contactos — {{ clienteCodigo }}</h3>
-        <button type="button" class="btn" @click="emit('cerrar')">Salir</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
       </header>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ traducir('Cargando...') }}</p>
 
       <div v-else class="body">
         <section class="lista">
           <div class="lista-header">
-            <h4>Existentes</h4>
-            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">Nuevo</button>
+            <h4>{{ traducir('Existentes') }}</h4>
+            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">{{ traducir('Nuevo') }}</button>
           </div>
           <table class="grid">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Departamento</th>
-                <th>Telefono</th>
-                <th>E-mail</th>
+                <th>{{ traducir('Nombre') }}</th>
+                <th>{{ traducir('Departamento') }}</th>
+                <th>{{ traducir('Telefono') }}</th>
+                <th>{{ traducir('E-mail') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -227,7 +228,7 @@ async function onEliminar() {
                 <td>{{ item.email }}</td>
               </tr>
               <tr v-if="items.length === 0">
-                <td colspan="4">Sin contactos</td>
+                <td colspan="4">{{ traducir('Sin contactos') }}</td>
               </tr>
             </tbody>
           </table>
@@ -237,38 +238,38 @@ async function onEliminar() {
           <h4>{{ esNueva || !seleccion ? 'Nuevo contacto' : 'Editar contacto' }}</h4>
           <div class="fields">
             <label>
-              Departamento
+              {{ traducir('Departamento') }}
               <input v-model="form.departamento" maxlength="30" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Nombre
+              {{ traducir('Nombre') }}
               <input v-model="form.nombre" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label class="span-2">
-              E-mail
+              {{ traducir('E-mail') }}
               <input v-model="form.email" type="email" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Telefono
+              {{ traducir('Telefono') }}
               <input v-model="form.telefono" maxlength="15" :disabled="!puedeEscribir" />
             </label>
             <label class="span-2">
-              Observaciones
+              {{ traducir('Observaciones') }}
               <input v-model="form.observaciones" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label class="check">
               <input v-model="form.facturas" type="checkbox" :disabled="!puedeEscribir" />
-              <span>Facturas</span>
+              <span>{{ traducir('Facturas') }}</span>
             </label>
             <label class="check">
               <input v-model="form.comercial" type="checkbox" :disabled="!puedeEscribir" />
-              <span>Comercial</span>
+              <span>{{ traducir('Comercial') }}</span>
             </label>
           </div>
 
           <div v-if="puedeEscribir" class="acciones">
             <button type="button" class="btn btn-primary" :disabled="!puedeGuardar" @click="onGuardar">
-              Guardar
+              {{ traducir('Guardar') }}
             </button>
             <button
               type="button"
@@ -276,7 +277,7 @@ async function onEliminar() {
               :disabled="!seleccion || esNueva || saving"
               @click="onEliminar"
             >
-              Eliminar
+              {{ traducir('Eliminar') }}
             </button>
           </div>
         </section>

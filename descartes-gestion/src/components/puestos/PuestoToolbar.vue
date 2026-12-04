@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 defineProps<{
@@ -29,27 +30,27 @@ defineEmits<{
 <template>
   <div class="toolbar">
     <div class="toolbar-group">
-      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" title="Nuevo" @click="$emit('nuevo')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeCrear" :title="traducir('Nuevo')" @click="$emit('nuevo')">
         <ToolIcon name="nuevo" />
-        <span>Nuevo</span>
+        <span>{{ traducir('Nuevo') }}</span>
       </button>
       <button
         type="button"
         class="tool-btn"
         :disabled="loading || !puedeEditar || modoEdicion"
-        title="Modificar"
+        :title="traducir('Modificar')"
         @click="$emit('modificar')"
       >
         <ToolIcon name="modificar" />
-        <span>Modificar</span>
+        <span>{{ traducir('Modificar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" title="Borrar" @click="$emit('borrar')">
+      <button type="button" class="tool-btn" :disabled="loading || !puedeEliminar" :title="traducir('Borrar')" @click="$emit('borrar')">
         <ToolIcon name="borrar" />
-        <span>Borrar</span>
+        <span>{{ traducir('Borrar') }}</span>
       </button>
-      <button type="button" class="tool-btn" :disabled="loading" title="Buscar" @click="$emit('buscar')">
+      <button type="button" class="tool-btn" :disabled="loading" :title="traducir('Buscar')" @click="$emit('buscar')">
         <ToolIcon name="buscar" />
-        <span>Buscar</span>
+        <span>{{ traducir('Buscar') }}</span>
       </button>
     </div>
 
@@ -84,10 +85,10 @@ defineEmits<{
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>Guardar</span>
+        <span>{{ traducir('Guardar') }}</span>
       </button>
       <button v-if="modoEdicion" type="button" class="tool-btn" :disabled="loading" @click="$emit('cancelar')">
-        Cancelar
+        {{ traducir('Cancelar') }}
       </button>
     </div>
   </div>

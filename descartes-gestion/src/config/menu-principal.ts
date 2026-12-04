@@ -60,4 +60,18 @@ export const menuPrincipalSecciones: MenuPrincipalSeccion[] = [
     icono: 'novedades',
   },
   { id: 'tpv', titulo: 'TPV', modulo: 'tpv', ruta: '/tpv', icono: 'tpv' },
+  {
+    id: 'restaurante',
+    titulo: 'Restaurante',
+    modulo: 'restaurante',
+    ruta: '/restaurante',
+    icono: 'restaurante',
+  },
+  {
+    id: 'utilidades',
+    titulo: 'Utilidades',
+    modulo: 'articulos',
+    ruta: '/utilidades',
+    icono: 'utilidades',
+  },
 ]

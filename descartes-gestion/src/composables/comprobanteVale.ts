@@ -1,5 +1,5 @@
 import { cargarEmblemaEmpresa } from '@/composables/cargarEmblemaEmpresa'
-import { imprimirTicketTermica } from '@/composables/impresionTicketTermica'
+import { anchoTicketParaPuesto, imprimirTicketTermica } from '@/composables/impresionTicketTermica'
 import { TICKET_MARCA_BARRAS, TICKET_MARCA_GRANDE } from '@/config/documentos-plantillas/ticket-texto'
 
 export type ValePapel = {
@@ -41,6 +41,7 @@ export async function imprimirComprobanteVale(
     texto: textoComprobanteVale(vale),
     tipo: 'vale',
     emblemaDataUrl: opts?.emblemaDataUrl || undefined,
+    ancho: await anchoTicketParaPuesto(puestoCodigo),
   })
 }
 

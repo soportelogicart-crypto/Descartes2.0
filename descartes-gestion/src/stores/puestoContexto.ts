@@ -22,6 +22,23 @@ function normalizarEquipoId(valor: string): string {
   return valor.trim().toUpperCase()
 }
 
+/**
+ * Identificador del equipo en la dirección (`?equipo=MOVIL1`). Lo usa el icono de la pantalla de inicio
+ * del móvil: iOS guarda aparte los datos de esa app, así que el identificador viaja en la propia dirección
+ * y la configuración se vuelve a leer del servidor. Si el identificador cambia, se olvidan la empresa y el
+ * puesto guardados en este navegador (eran de otro equipo). No actúa en Electron.
+ */
+export function recordarEquipoDeUrl(): void {
+  if (typeof window === 'undefined' || isElectronShell()) return
+  const limpio = normalizarEquipoId(new URLSearchParams(window.location.search).get('equipo') ?? '')
+  if (!limpio || leer(KEY_EQUIPO) === limpio) return
+  localStorage.setItem(KEY_EQUIPO, limpio)
+  localStorage.removeItem(KEY_EMPRESA)
+  localStorage.removeItem(KEY_PUESTO)
+  localStorage.removeItem(KEY_TIENDA_NOMBRE)
+  localStorage.removeItem(KEY_TIENDA_ACTIVA)
+}
+
 export const usePuestoContextoStore = defineStore('puestoContexto', () => {
   const equipoId = ref<string | null>(leer(KEY_EQUIPO))
   const puestoCodigo = ref<string | null>(leer(KEY_PUESTO))
@@ -32,6 +49,8 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
   const vendedorNombre = ref<string | null>(null)
   const puestoExiste = ref<boolean | null>(null)
   const puestoAviso = ref<string | null>(null)
+  /** Parámetro del puesto: en el TPV y el restaurante se oculta el menú lateral. */
+  const ocultarMenuTpv = ref(false)
   const hydrating = ref(false)
   const hydrateError = ref<string | null>(null)
   const enElectron = computed(() => isElectronShell())
@@ -67,6 +86,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
       vendedorCodigo.value = null
       vendedorNombre.value = null
       puestoExiste.value = null
+      ocultarMenuTpv.value = false
       puestoAviso.value = 'No hay puesto configurado en este equipo.'
       return
     }
@@ -74,6 +94,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
       const data = await obtenerVendedorPuesto(codigo)
       vendedorCodigo.value = data.vendedor?.trim() || null
       vendedorNombre.value = data.vendedorNombre?.trim() || null
+      ocultarMenuTpv.value = data.ocultarMenuTpv === true
       const existe = data.existe !== false
       puestoExiste.value = existe
       puestoAviso.value = existe
@@ -83,6 +104,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
       vendedorCodigo.value = null
       vendedorNombre.value = null
       puestoExiste.value = null
+      ocultarMenuTpv.value = false
       puestoAviso.value = `No se pudo comprobar el puesto ${codigo}.`
     }
   }
@@ -293,6 +315,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     vendedorNombre.value = null
     puestoExiste.value = null
     puestoAviso.value = null
+    ocultarMenuTpv.value = false
     tiendaNombre.value = null
     localStorage.removeItem(KEY_EQUIPO)
     localStorage.removeItem(KEY_EMPRESA)
@@ -316,6 +339,7 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     vendedorNombre,
     puestoExiste,
     puestoAviso,
+    ocultarMenuTpv,
     configurado,
     hydrating,
     hydrateError,

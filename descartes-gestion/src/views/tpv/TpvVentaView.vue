@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -189,6 +190,8 @@ type CobroPendienteTrasDevolucion = {
     valeCodigo?: number
     valeImporte?: number
     formaPago2?: string
+    importePrimera?: number
+    cambio?: number
   }
   importeDatafono: number
   aplicarValeFidelizacion: boolean
@@ -311,6 +314,8 @@ const postVentaError = ref<string | null>(null)
 const ultimoDocumento = ref('')
 /** Cobro cuya forma de pago pide abrir el cajón al imprimir su ticket. */
 const cajonCobro = ref<{ tipo: string; albaran: number; abrir: boolean } | null>(null)
+/** Importe entregado y cambio del último cobro: el ticket los imprime (también en reimpresiones). */
+const cambioCobro = ref<{ tipo: string; albaran: number; entregado: number; cambio: number } | null>(null)
 
 function formaAbreCajon(codigo: string | null | undefined): boolean {
   const c = String(codigo ?? '').trim()
@@ -453,7 +458,9 @@ async function abrirGrupo(g: TpvBoton) {
 async function volverTrasVender() {
   const i = stackNiveles.value.findIndex((p) => p.nivel === nivelVuelta.value)
   if (i < 0 || i === stackNiveles.value.length - 1) {
-    if (nivelData.value?.nivel !== nivelVuelta.value) await cargarNivel(nivelVuelta.value)
+    // En una familia con varias páginas se queda en la página donde se vendió («F:código@2»).
+    const abierto = (nivelData.value?.nivel ?? '').replace(/@\d+$/, '')
+    if (abierto !== nivelVuelta.value) await cargarNivel(nivelVuelta.value)
     return
   }
   stackNiveles.value = stackNiveles.value.slice(0, i + 1)
@@ -496,6 +503,11 @@ async function editarBoton(boton: TpvBoton, zona: TpvZonaTeclado) {
   }
   if (!tpv.contexto || !nivelData.value) {
     tpv.error = `No hay teclado ${tecladoActivo.value || 'asignado al puesto'} en esta instalación; no se pueden configurar sus botones`
+    return
+  }
+  // Los botones de una familia o subfamilia salen del catálogo: se cambia la tecla que los abre.
+  if (nivelData.value.automatico && zona === 'boton') {
+    tpv.aviso = 'Estos botones salen solos de la familia o subfamilia. Para cambiarlos, edite la tecla que abre este nivel.'
     return
   }
   const mover = moviendoBoton.value
@@ -910,7 +922,11 @@ async function onArticuloBuscado(art: TpvArticuloPrecio) {
   buscarArticuloAbierto.value = false
   codigoManual.value = ''
   cantidadTecleada.value = ''
-  await tpv.anadirArticulo(art.codigo, buscarArticuloCantidad.value)
+  const anadido = await tpv.anadirArticulo(art.codigo, buscarArticuloCantidad.value)
+  if (!anadido) {
+    await foco()
+    return
+  }
   const i = tpv.lineas.length - 1
   if (i >= 0 && !tpv.pendientePrecio) seleccion.value = i
   await foco()
@@ -942,6 +958,11 @@ async function onBoton(b: TpvBoton, zona: TpvZonaTeclado) {
     await abrirGrupo(b)
     return
   }
+  // Anterior / siguiente de una familia o subfamilia con muchos productos: cambia de página sin apilar niveles.
+  if (b.tipo === 'pagina' && b.nivelDestino) {
+    await cargarNivel(b.nivelDestino)
+    return
+  }
   if ((b.tipo === 'grupo' || b.tipo === 'grupoVuelta') && b.nivelDestino) {
     await abrirNivel(b.nivelDestino, etiquetaBoton(b, 'Grupo'), b.tipo === 'grupoVuelta')
     return
@@ -959,7 +980,11 @@ async function onBoton(b: TpvBoton, zona: TpvZonaTeclado) {
   } else if (b.articulo) {
     const cantidad = Number(cantidadTecleada.value) || 1
     cantidadTecleada.value = ''
-    await tpv.anadirArticulo(b.articulo, cantidad, b.pedirPrecio === true)
+    const anadido = await tpv.anadirArticulo(b.articulo, cantidad, b.pedirPrecio === true)
+    if (!anadido) {
+      await foco()
+      return
+    }
     const i = tpv.lineas.findIndex((l) => l.articulo === b.articulo)
     if (i >= 0) seleccion.value = i
   }
@@ -1184,6 +1209,7 @@ async function finalizarVentaTrasCobro(
     valeImporte?: number
     formaPago2?: string
     importePrimera?: number
+    cambio?: number
   },
   importeDatafono: number,
   fidelizacion: {
@@ -1268,7 +1294,17 @@ async function finalizarVentaTrasCobro(
   const cobradoEnCaja = datos.valeCodigo
     ? Math.max(0, Number(cerrada.importe ?? tpv.total) - Number(datos.valeImporte ?? 0))
     : Number(cerrada.importe ?? tpv.total)
-  const cambio = datos.entregado > 0 ? datos.entregado - cobradoEnCaja : 0
+  // El modal ya calcula el cambio (con dos formas de pago solo cuenta la segunda).
+  const cambio = datos.cambio ?? (datos.entregado > 0 ? datos.entregado - cobradoEnCaja : 0)
+  cambioCobro.value =
+    cambio > 0.005
+      ? {
+          tipo: cerrada.tipo,
+          albaran: cerrada.albaran,
+          entregado: datos.entregado,
+          cambio: Math.round(cambio * 100) / 100,
+        }
+      : null
   const etiquetas: Record<string, string> = {
     T: 'Ticket',
     A: 'Albaran',
@@ -1395,6 +1431,7 @@ async function onCobroConfirmado(datos: {
   valeImporte?: number
   formaPago2?: string
   importePrimera?: number
+  cambio?: number
 }) {
   const contexto = tpv.contexto
   const forma1 = contexto?.formasPago.find((item) => item.codigo === datos.formaPago)
@@ -1759,10 +1796,13 @@ async function imprimirTicket() {
     const abrirCajon = Boolean(
       marca && marca.tipo === venta.tipo && marca.albaran === venta.albaran && marca.abrir
     )
+    const cc = cambioCobro.value
+    const conCambio = cc && cc.tipo === venta.tipo && cc.albaran === venta.albaran ? cc : null
     const res = await prepararOImprimirVenta(venta, {
       puestoCodigo: puestoStore.puestoCodigo ?? '',
       receiptDatafono: ultimoReceiptDatafono.value,
       abrirCajon,
+      ...(conCambio ? { entregado: conCambio.entregado, cambio: conCambio.cambio } : {}),
     })
     if (res.kind !== 'ticket') {
       errorImpresion.value = 'El documento no salió como ticket térmico; revise la plantilla'
@@ -2109,7 +2149,7 @@ onMounted(() => {
 
           <div class="numerico">
             <div class="visor">
-              <span class="visor-lbl">CANTIDAD</span>
+              <span class="visor-lbl">{{ traducir('CANTIDAD') }}</span>
               <span class="visor-val">{{ cantidadTecleada || '1' }}</span>
             </div>
 
@@ -2166,7 +2206,7 @@ onMounted(() => {
             :disabled="tpv.enConsulta || !tpv.ticketListo || tpv.loading || tpv.guardando"
             @click="pedirAnularVenta"
           >
-            ANULAR VENTA
+            {{ traducir('ANULAR VENTA') }}
           </button>
           <div class="fila-cant">
             <button
@@ -2175,7 +2215,7 @@ onMounted(() => {
               :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
               @click="cambiarCantidad(1)"
             >
-              CANT +
+              {{ traducir('CANT +') }}
             </button>
             <button
               type="button"
@@ -2183,7 +2223,7 @@ onMounted(() => {
               :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
               @click="cambiarCantidad(-1)"
             >
-              CANT −
+              {{ traducir('CANT −') }}
             </button>
           </div>
           <button
@@ -2192,7 +2232,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="abrirPrecioLinea"
           >
-            PRECIO
+            {{ traducir('PRECIO') }}
           </button>
           <button
             type="button"
@@ -2211,17 +2251,17 @@ onMounted(() => {
             :title="etiquetaCliente"
             @click="clienteAbierto = true"
           >
-            CLIENTE
+            {{ traducir('CLIENTE') }}
           </button>
           <button
             v-if="carpetaCliente.disponible.value && carpetaCliente.tieneCarpeta(tpv.cliente?.codigo)"
             type="button"
             class="btn-tpv"
             :disabled="tpv.guardando"
-            title="Carpeta del cliente"
+            :title="traducir('Carpeta del cliente')"
             @click="abrirCarpetaCliente"
           >
-            CARPETA
+            {{ traducir('CARPETA') }}
           </button>
           <button
             type="button"
@@ -2229,7 +2269,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="abrirDescripcionLinea"
           >
-            DESCRIPCIÓN
+            {{ traducir('DESCRIPCIÓN') }}
           </button>
           <button
             type="button"
@@ -2237,7 +2277,7 @@ onMounted(() => {
             :disabled="!tpv.ticketListo || tpv.guardando || tpv.enConsulta"
             @click="anadirNota"
           >
-            NOTA
+            {{ traducir('NOTA') }}
           </button>
           <button
             type="button"
@@ -2245,7 +2285,7 @@ onMounted(() => {
             :disabled="!lineaSeleccionada || tpv.guardando || tpv.enConsulta"
             @click="borrarLinea"
           >
-            BORRAR LÍNEA
+            {{ traducir('BORRAR LÍNEA') }}
           </button>
           <button
             type="button"
@@ -2254,7 +2294,7 @@ onMounted(() => {
             :disabled="tpv.enConsulta"
             @click="otrasFuncionesAbierto = true"
           >
-            OTRAS FUNCIONES
+            {{ traducir('OTRAS FUNCIONES') }}
           </button>
           <button
             type="button"
@@ -2262,7 +2302,7 @@ onMounted(() => {
             :title="tpv.enConsulta ? 'Quitar el documento de la pantalla' : 'Salir del TPV'"
             @click="tpv.enConsulta ? cerrarConsultaPantalla() : salir()"
           >
-            SALIR
+            {{ traducir('SALIR') }}
           </button>
           <button
             type="button"
@@ -2277,7 +2317,7 @@ onMounted(() => {
 
         <div class="col-articulos">
           <div class="barra-codigo">
-            <label for="tpv-codigo">CODIGO / DESCRIPCION</label>
+            <label for="tpv-codigo">{{ traducir('CODIGO / DESCRIPCION') }}</label>
             <input
               id="tpv-codigo"
               ref="inputCodigo"
@@ -2303,7 +2343,7 @@ onMounted(() => {
               title="Buscar por descripción"
               @click="abrirBuscarArticulo"
             >
-              BUSCAR
+              {{ traducir('BUSCAR') }}
             </button>
             <button
               type="button"
@@ -2312,7 +2352,7 @@ onMounted(() => {
               title="Teclear el código sin teclado físico"
               @click="codigoTecladoAbierto = true"
             >
-              TECLADO
+              {{ traducir('TECLADO') }}
             </button>
           </div>
 
@@ -2367,10 +2407,10 @@ onMounted(() => {
               {{ complementoActual.obligatorio ? 'Elija un complemento' : 'Complementos opcionales' }}
             </span>
             <button type="button" class="btn-tpv atras-teclado" @click="salirComplementos">
-              SALIDA
+              {{ traducir('SALIDA') }}
             </button>
             <button type="button" class="btn-tpv configurar" @click="siguienteComplemento">
-              SIGUIENTE ►
+              {{ traducir('SIGUIENTE ►') }}
             </button>
           </div>
           <div v-else class="acciones-teclado">
@@ -2382,11 +2422,11 @@ onMounted(() => {
               class="btn-tpv configurar activo"
               @click="configurandoBotones = false"
             >
-              TERMINAR CONFIGURACIÓN
+              {{ traducir('TERMINAR CONFIGURACIÓN') }}
             </button>
             <template v-if="configurandoBotones">
               <label class="sel-teclado-config">
-                Teclado
+                {{ traducir('Teclado') }}
                 <select
                   v-model="tecladoConfiguracion"
                   class="select-teclado-config"
@@ -2419,7 +2459,7 @@ onMounted(() => {
             </span>
             <span v-if="moviendoBoton" class="pista-teclado">
               Toque la casilla de destino
-              <button type="button" class="btn-tpv" @click="moviendoBoton = null">CANCELAR</button>
+              <button type="button" class="btn-tpv" @click="moviendoBoton = null">{{ traducir('CANCELAR') }}</button>
             </span>
             <button
               type="button"
@@ -2427,7 +2467,7 @@ onMounted(() => {
               :disabled="!puedeVolver"
               @click="volverNivel"
             >
-              ◄ ATRÁS
+              {{ traducir('◄ ATRÁS') }}
             </button>
           </div>
         </div>
@@ -2440,9 +2480,9 @@ onMounted(() => {
       <p>{{ tpv.error || 'No se pudo abrir la caja de este puesto.' }}</p>
       <div class="sin-ticket-acciones">
         <button type="button" class="btn-tpv nueva" :disabled="tpv.loading" @click="abrirCaja">
-          REINTENTAR
+          {{ traducir('REINTENTAR') }}
         </button>
-        <button type="button" class="btn-tpv salir" @click="salir">SALIR</button>
+        <button type="button" class="btn-tpv salir" @click="salir">{{ traducir('SALIR') }}</button>
       </div>
     </div>
 

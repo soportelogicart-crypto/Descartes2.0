@@ -148,7 +148,7 @@ final class ClientesEstadisticaRepository
       : '';
 
     // Excluye rectificativas/anulaciones y la linea de comentario legacy ('NO').
-    $sql = "SELECT YEAR(c.[Fecha]) AS Anio, MONTH(c.[Fecha]) AS Mes,
+    $sql = "SELECT YEAR(COALESCE(c.[FechaFactura], c.[Fecha])) AS Anio, MONTH(COALESCE(c.[FechaFactura], c.[Fecha])) AS Mes,
                    LTRIM(RTRIM({$expr})) AS Codigo, {$valor} AS Valor
             FROM [AlbaranesVentasLin] l
             INNER JOIN [AlbaranesVentasCab] c
@@ -156,11 +156,11 @@ final class ClientesEstadisticaRepository
             INNER JOIN [Articulos] a ON a.[Codigo] = l.[Articulo]
             {$joinFamilias}
             WHERE c.[Cliente] = :codigo
-              AND c.[Fecha] >= CONVERT(datetime, :desde, 120)
-              AND c.[Fecha] < CONVERT(datetime, :hasta, 120)
+              AND COALESCE(c.[FechaFactura], c.[Fecha]) >= CONVERT(datetime, :desde, 120)
+              AND COALESCE(c.[FechaFactura], c.[Fecha]) < CONVERT(datetime, :hasta, 120)
               AND (c.[FacturaTipo] IS NULL OR c.[FacturaTipo] NOT IN ('R', 'M', 'Z'))
               AND l.[Articulo] <> 'NO'
-            GROUP BY YEAR(c.[Fecha]), MONTH(c.[Fecha]), LTRIM(RTRIM({$expr}))";
+            GROUP BY YEAR(COALESCE(c.[FechaFactura], c.[Fecha])), MONTH(COALESCE(c.[FechaFactura], c.[Fecha])), LTRIM(RTRIM({$expr}))";
 
     $stmt = $this->pdo->prepare($sql);
     $stmt->execute([

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Descartes\Api\Controllers\CodigoPostalController;
+use Descartes\Api\Controllers\ColaImpresionController;
 use Descartes\Api\Controllers\VentasController;
 use Descartes\Api\Middleware\AuthMiddleware;
 use Descartes\Api\Middleware\PermissionMiddleware;
@@ -116,6 +117,15 @@ return function (App $app): void {
       ->add($setPermiso('ventas-arqueo', 'crear'));
     $group->post('/puestos/{puesto}/dispositivo/imprimir', [VentasController::class, 'imprimirDispositivo'])
       ->add($setPermiso('ventas-arqueo', 'ver'));
+    // Cola de impresión por puesto: el móvil/la nube deja el ticket y el Electron del puesto lo imprime.
+    $group->post('/puestos/{puesto}/cola-impresion', [ColaImpresionController::class, 'encolar'])
+      ->add($setPermiso('ventas', 'ver'));
+    $group->get('/puestos/{puesto}/cola-impresion', [ColaImpresionController::class, 'pendientes'])
+      ->add($setPermiso('ventas', 'ver'));
+    $group->get('/puestos/{puesto}/cola-impresion/{id}', [ColaImpresionController::class, 'estado'])
+      ->add($setPermiso('ventas', 'ver'));
+    $group->post('/puestos/{puesto}/cola-impresion/{id}/resultado', [ColaImpresionController::class, 'resultado'])
+      ->add($setPermiso('ventas', 'ver'));
     $group->post('/puestos/{puesto}/dispositivo/datafono/estado', [VentasController::class, 'estadoDatafonoDispositivo'])
       ->add($setPermiso('ventas', 'ver'));
     $group->post('/puestos/{puesto}/dispositivo/datafono/cobrar', [VentasController::class, 'cobrarDatafonoDispositivo'])

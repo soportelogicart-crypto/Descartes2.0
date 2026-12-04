@@ -12,7 +12,7 @@ export type TiendaField = {
   required?: boolean
   maxLength?: number
   lookup?: boolean
-  optionsSource?: 'almacenes' | 'impuestos' | 'formas-pago' | 'tipos-calculo-fidelizacion'
+  optionsSource?: 'almacenes' | 'impuestos' | 'formas-pago' | 'tipos-calculo-fidelizacion' | 'skins-restaurante'
 }
 
 export type TiendaSection = {
@@ -178,6 +178,13 @@ export const tiendaTabs: TiendaTab[] = [
             maxLength: 20,
           }),
           cb('bloqueoFidelizacion', 'No hace puntos de fidelización'),
+          cb('restaurante', 'Restaurante (mesas, cocinas y pedidos de sala)'),
+          cb('restPedirComensal', 'Restaurante: pedir comensal en cada producto'),
+          inline('restSkin', 'Aspecto del TPV y las salas (skin)', {
+            type: 'select',
+            optionsSource: 'skins-restaurante',
+            span: 2,
+          }),
           inline('pjeRetIrpf', '% Ret. IRPF', { type: 'number' }),
           inline('ctbRetIrpf', 'Cta. retencion IRPF', { type: 'number' }),
           inline('centroCoste', 'Centro de coste', { span: 2 }),
@@ -463,6 +470,9 @@ export function tiendaVacia(): Record<string, unknown> {
     swIva: false,
     recargo: false,
     sumarDescuento: false,
+    restaurante: false,
+    restPedirComensal: false,
+    restSkin: 'clasico',
     impTicketInc: false,
     almacenCodigo: 1,
     divisa: 'EU',

@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
-import { ejecutarTraspasoContable, listarTraspasoContable } from '@/api/facturacion'
+import {
+  ejecutarTraspasoContable,
+  listarTraspasoContable,
+  traspasarTicketsPendientes,
+  type TicketsPendientesResultado,
+} from '@/api/facturacion'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
 import { useOrdenLista } from '@/composables/useOrdenCabeceraGrid'
@@ -32,6 +38,37 @@ const filtros = ref({
 })
 const tiendas = ref<Array<{ value: string; label: string }>>([])
 const buscarEmpresaOpen = ref(false)
+
+// Tickets de sesiones cerradas que el cierre no pudo traspasar (contabilidad no activa).
+const pendientes = ref<TicketsPendientesResultado | null>(null)
+const pendientesBusy = ref(false)
+
+async function tratarTicketsPendientes(simular: boolean) {
+  const empresa = filtros.value.empresa.trim()
+  if (!empresa) {
+    error.value = 'Indique la tienda (campo Empresa)'
+    return
+  }
+  pendientesBusy.value = true
+  error.value = null
+  mensaje.value = null
+  try {
+    const r = await traspasarTicketsPendientes({
+      empresa,
+      desde: filtros.value.fechaDesde,
+      hasta: filtros.value.fechaHasta,
+      simular,
+    })
+    pendientes.value = r
+    if (!simular) {
+      mensaje.value = `Traspasados ${r.traspasadas} de ${r.sesiones.length} sesiones (${r.tickets} tickets).`
+    }
+  } catch (e) {
+    error.value = extractApiError(e, 'No se pudieron traspasar los tickets pendientes')
+  } finally {
+    pendientesBusy.value = false
+  }
+}
 
 const empresaEtiqueta = computed(() => {
   const codigo = filtros.value.empresa.trim()
@@ -249,8 +286,8 @@ onMounted(async () => {
   <section class="page">
     <div class="toolbar">
       <div class="toolbar-title">
-        <h2>Traspaso contable</h2>
-        <p class="hint">Genera libro de facturas emitidas, asiento contable y efectos de cobro.</p>
+        <h2>{{ traducir('Traspaso contable') }}</h2>
+        <p class="hint">{{ traducir('Genera libro de facturas emitidas, asiento contable y efectos de cobro.') }}</p>
       </div>
       <div class="toolbar-actions">
         <button type="button" class="btn" :disabled="loading" @click="cargar">
@@ -267,13 +304,47 @@ onMounted(async () => {
       </div>
     </div>
 
+    <div class="panel pendientes-tickets">
+      <strong>Tickets de cajas cerradas sin traspasar</strong>
+      <p class="hint">
+        Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas.
+        Los tickets se traspasan al cerrar la caja cuando la tienda tiene contabilidad activa.
+      </p>
+      <div class="toolbar-actions">
+        <button type="button" class="btn" :disabled="pendientesBusy" @click="tratarTicketsPendientes(true)">
+          {{ pendientesBusy ? 'Buscando…' : 'Simular' }}
+        </button>
+        <button
+          type="button"
+          class="btn primary"
+          :disabled="pendientesBusy || !pendientes || pendientes.sesiones.length === 0 || !pendientes.contabilidadActiva"
+          @click="tratarTicketsPendientes(false)"
+        >
+          Traspasar tickets
+        </button>
+      </div>
+      <template v-if="pendientes">
+        <p>
+          Sesiones: {{ pendientes.sesiones.length }} · Tickets: {{ pendientes.tickets }}
+          <span v-if="!pendientes.contabilidadActiva" class="error">
+            · La tienda {{ pendientes.empresa }} no tiene contabilidad propia activada
+          </span>
+        </p>
+        <ul v-if="pendientes.errores.length" class="error">
+          <li v-for="e in pendientes.errores" :key="`${e.puesto}-${e.sesion}`">
+            Caja {{ e.puesto }}, sesión {{ e.sesion }}: {{ e.motivo }}
+          </li>
+        </ul>
+      </template>
+    </div>
+
     <div class="layout">
       <aside class="sidebar">
         <form class="panel" @submit.prevent="cargar">
           <fieldset class="opciones">
-            <legend>Opciones</legend>
+            <legend>{{ traducir('Opciones') }}</legend>
             <label>
-              <span>Empresa</span>
+              <span>{{ traducir('Empresa') }}</span>
               <div class="con-lupa">
                 <input
                   v-model.trim="filtros.empresa"
@@ -284,7 +355,7 @@ onMounted(async () => {
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar empresa"
+                  :title="traducir('Buscar empresa')"
                   @click="abrirBuscarEmpresa"
                 >
                   <ToolIcon name="buscar" />
@@ -293,38 +364,38 @@ onMounted(async () => {
             </label>
             <p v-if="empresaEtiqueta" class="empresa-nombre">{{ empresaEtiqueta }}</p>
             <label>
-              <span>Tipo</span>
+              <span>{{ traducir('Tipo') }}</span>
               <select v-model="filtros.facturaTipo">
-                <option value="">Todos</option>
-                <option value="F">Facturas</option>
-                <option value="A">Abonos</option>
+                <option value="">{{ traducir('Todos') }}</option>
+                <option value="F">{{ traducir('Facturas') }}</option>
+                <option value="A">{{ traducir('Abonos') }}</option>
               </select>
             </label>
           </fieldset>
 
           <fieldset class="rangos">
-            <legend>Intervalos</legend>
+            <legend>{{ traducir('Intervalos') }}</legend>
             <label>
-              <span>Desde</span>
+              <span>{{ traducir('Desde') }}</span>
               <input v-model="filtros.fechaDesde" type="date" />
             </label>
             <label>
-              <span>Hasta</span>
+              <span>{{ traducir('Hasta') }}</span>
               <input v-model="filtros.fechaHasta" type="date" />
             </label>
           </fieldset>
 
           <div class="resumen">
             <div>
-              <span>Sel.</span>
+              <span>{{ traducir('Sel.') }}</span>
               <strong :class="{ sel: seleccionadas.length > 0 }">{{ seleccionadas.length }}</strong>
             </div>
             <div>
-              <span>Listadas</span>
+              <span>{{ traducir('Listadas') }}</span>
               <strong>{{ itemsFiltrados.length }}</strong>
             </div>
             <div class="importe">
-              <span>Importe seleccionado</span>
+              <span>{{ traducir('Importe seleccionado') }}</span>
               <strong>{{ dinero(importeSeleccionado) }} €</strong>
             </div>
           </div>
@@ -334,7 +405,7 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando…</p>
+        <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
 
         <div v-if="items.length" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
           <table>
@@ -387,7 +458,7 @@ onMounted(async () => {
               </tr>
               <tr v-if="!itemsFiltrados.length">
                 <td :colspan="COLUMNAS.length + 1" class="vacio">
-                  Ninguna factura con esos filtros
+                  {{ traducir('Ninguna factura con esos filtros') }}
                 </td>
               </tr>
             </tbody>
@@ -399,7 +470,7 @@ onMounted(async () => {
 
         <div v-if="hayFiltroColumna" class="pie-grid">
           <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
-          <button type="button" class="btn" @click="limpiarFiltrosColumna">Limpiar filtros</button>
+          <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </div>
     </div>

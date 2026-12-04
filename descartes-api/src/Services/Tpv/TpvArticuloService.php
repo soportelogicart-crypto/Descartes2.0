@@ -67,11 +67,16 @@ final class TpvArticuloService
 
     $tarifa = min(9, max(1, $tarifa > 0 ? $tarifa : 1));
     $col = 'PrecioVen' . $tarifa;
+    // Si la tarifa pedida está a cero, la búsqueda enseña el precio de la tarifa 1.
+    $colBase = $tarifa === 1 ? '' : ', a.PrecioVen1 AS PrecioBase';
     $limite = min(100, max(1, $limite));
     $ambito = strtolower(trim($ambito));
     if (!in_array($ambito, ['todos', 'articulo', 'macrofamilia', 'familia', 'subfamilia', 'agrupacion'], true)) {
       throw new \InvalidArgumentException('Ámbito de búsqueda no válido');
     }
+
+    // Un texto de 4 a 18 dígitos también puede ser un EAN de ArtBarras (igual que en la entrada directa).
+    $ean = preg_match('/^\d{4,18}$/', $q) === 1 ? $q : null;
 
     $campos = [
       'articulo' => [
@@ -97,6 +102,11 @@ final class TpvArticuloService
       ],
     ];
     $seleccion = $ambito === 'todos' ? array_keys($campos) : [$ambito];
+    if ($ean !== null && in_array('articulo', $seleccion, true)) {
+      $campos['articulo'][] = "EXISTS (SELECT 1 FROM ArtBarras b
+        WHERE LTRIM(RTRIM(b.Codigo)) = LTRIM(RTRIM(a.Codigo))
+          AND LTRIM(RTRIM(STR(b.Ean, 18, 0))) = :artEan)";
+    }
     $condiciones = [];
     foreach ($seleccion as $tipo) {
       array_push($condiciones, ...$campos[$tipo]);
@@ -104,7 +114,7 @@ final class TpvArticuloService
 
     // ODBC no permite reutilizar un parámetro con nombre en varias posiciones.
     $st = $this->pdo->prepare(
-      "SELECT TOP {$limite} a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa, a.FechaBaja,
+      "SELECT TOP {$limite} a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa{$colBase}, a.FechaBaja,
               i.PjeIVA AS PjeIva,
               f.Codigo AS FamiliaCodigo, f.Descripcion AS FamiliaDescripcion,
               sf.Subfamilia AS SubfamiliaCodigo, sf.[Descripción] AS SubfamiliaDescripcion,
@@ -131,6 +141,9 @@ final class TpvArticuloService
         'artCodigo' => $q . '%',
         'artDescripcion' => '%' . $q . '%',
       ];
+      if ($ean !== null) {
+        $params['artEan'] = $ean;
+      }
     }
     foreach ([
       'macro' => 'macrofamilia',
@@ -151,7 +164,11 @@ final class TpvArticuloService
       $items[] = [
         'codigo' => trim((string) ($row['Codigo'] ?? '')),
         'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
-        'precio' => (float) ($row['PrecioTarifa'] ?? 0),
+        ...$this->describirPrecio(
+          (float) ($row['PrecioTarifa'] ?? 0),
+          isset($row['PrecioBase']) ? (float) $row['PrecioBase'] : null,
+          $tarifa
+        ),
         'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
         'bloqueado' => false,
         'familiaCodigo' => trim((string) ($row['FamiliaCodigo'] ?? '')),
@@ -179,11 +196,10 @@ final class TpvArticuloService
 
     $tarifa = min(9, max(1, $tarifa > 0 ? $tarifa : 1));
     $col = 'PrecioVen' . $tarifa;
+    $colBase = $tarifa === 1 ? '' : ', a.PrecioVen1 AS PrecioBase';
 
     $st = $this->pdo->prepare(
-      "SELECT a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa, a.FechaBaja,
-              a.PrecioVen1, a.PrecioVen2, a.PrecioVen3, a.PrecioVen4, a.PrecioVen5,
-              a.PrecioVen6, a.PrecioVen7, a.PrecioVen8, a.PrecioVen9,
+      "SELECT a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa{$colBase}, a.FechaBaja,
               i.PjeIVA AS PjeIva
        FROM Articulos a
        LEFT JOIN Impuestos i ON a.Impuesto = i.Codigo
@@ -198,24 +214,85 @@ final class TpvArticuloService
     $fechaBaja = $row['FechaBaja'] ?? null;
     $bloqueado = $fechaBaja !== null && trim((string) $fechaBaja) !== '';
 
-    // Si el precio de la tarifa pedida es 0, usar la siguiente inferior (3 -> 2 -> 1).
-    $precio = 0.0;
-    $tarifaUsada = 0;
-    for ($n = $tarifa; $n >= 1; $n--) {
-      $valor = (float) ($row['PrecioVen' . $n] ?? 0);
-      if ($valor > 0) {
-        $precio = $valor;
-        $tarifaUsada = $n;
-        break;
-      }
-    }
-
     return [
       'codigo' => trim((string) ($row['Codigo'] ?? $codigo)),
       'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
-      'precio' => $precio,
+      ...$this->describirPrecio(
+        (float) ($row['PrecioTarifa'] ?? 0),
+        isset($row['PrecioBase']) ? (float) $row['PrecioBase'] : null,
+        $tarifa
+      ),
       'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
       'bloqueado' => $bloqueado,
     ];
+  }
+
+  /**
+   * Guarda el precio de venta de una tarifa (1 a 9) en el artículo.
+   *
+   * @return array<string, mixed> el artículo con su precio ya actualizado
+   */
+  public function guardarPrecioTarifa(string $codigo, int $tarifa, float $precio): array
+  {
+    $codigo = trim($codigo);
+    if ($codigo === '') {
+      throw new \InvalidArgumentException('Código de artículo obligatorio');
+    }
+    if ($tarifa < 1 || $tarifa > 9) {
+      throw new \InvalidArgumentException('La tarifa debe estar entre 1 y 9');
+    }
+    $precio = round($precio, 2);
+    if (!($precio > 0)) {
+      throw new \InvalidArgumentException('El precio debe ser mayor que cero');
+    }
+    if ($this->obtenerPrecio($codigo, $tarifa) === null) {
+      throw new \InvalidArgumentException('Artículo no encontrado');
+    }
+
+    $col = 'PrecioVen' . $tarifa;
+    $st = $this->pdo->prepare("UPDATE Articulos SET {$col} = :p, LUpdate = :f WHERE Codigo = :c");
+    $st->execute(['p' => $precio, 'f' => date('Y-m-d H:i:s'), 'c' => $codigo]);
+
+    return $this->obtenerPrecio($codigo, $tarifa) ?? [];
+  }
+
+  /**
+   * Precio que se aplica y de dónde sale, para que la caja pueda preguntar al cajero.
+   *
+   * origenPrecio: «tarifa» (la tarifa pedida tiene precio), «tarifa1» (la pedida está a cero y se
+   * ofrece la 1) o «ninguno» (las dos están a cero).
+   *
+   * @return array{precio: float, tarifa: int, precioTarifa: float, precioBase: float, origenPrecio: string}
+   */
+  private function describirPrecio(float $deTarifa, ?float $deTarifa1, int $tarifa): array
+  {
+    $base = $tarifa === 1 ? $deTarifa : $deTarifa1;
+    if ($deTarifa > 0) {
+      $origen = 'tarifa';
+    } elseif ($tarifa !== 1 && $base !== null && $base > 0) {
+      $origen = 'tarifa1';
+    } else {
+      $origen = 'ninguno';
+    }
+
+    return [
+      'precio' => $this->precioEfectivo($deTarifa, $deTarifa1, $tarifa),
+      'tarifa' => $tarifa,
+      'precioTarifa' => $deTarifa,
+      'precioBase' => $base ?? 0.0,
+      'origenPrecio' => $origen,
+    ];
+  }
+
+  /**
+   * La tarifa pedida manda. Si está a cero y no es la 1, se usa el PVP de la tarifa 1.
+   * Si las dos están a cero, el precio queda a cero para que la caja avise.
+   */
+  private function precioEfectivo(float $deTarifa, ?float $deTarifa1, int $tarifa): float
+  {
+    if ($deTarifa > 0 || $tarifa === 1) {
+      return $deTarifa;
+    }
+    return $deTarifa1 !== null && $deTarifa1 > 0 ? $deTarifa1 : 0.0;
   }
 }

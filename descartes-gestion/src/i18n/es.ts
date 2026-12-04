@@ -1,5 +1,8 @@
 /** Textos en castellano. Las otras lenguas replican estas claves. */
+import { textosEs } from './textos-es'
+
 export const es = {
+  textos: textosEs,
   app: { nombre: 'Descartes Gestión' },
   comun: { aceptar: 'Aceptar' },
   login: {
@@ -83,6 +86,8 @@ export const es = {
     stock: 'Listado de stock',
     'tpv-venta': 'Venta táctil',
     'consulta-tpv': 'Consulta de clientes y artículos',
+    'restaurante-mesas': 'Mesas',
+    'restaurante-salas': 'Salas y mesas',
     'catalogo-informes': 'Catálogo de informes',
     configuracion: 'Configuración',
     salir: 'Salir',
@@ -154,6 +159,8 @@ export const es = {
     stock: 'Existencias por artículo, almacén o familia.',
     'tpv-venta': 'Pantalla de cobro para la caja.',
     'consulta-tpv': 'Buscar un cliente o un artículo sin hacer una venta.',
+    'restaurante-mesas': 'Mapa de mesas y cuentas del restaurante.',
+    'restaurante-salas': 'Crear salas y mesas, cocinas y mensajes del restaurante.',
     'catalogo-informes': 'Todos los informes que tiene el programa.',
     configuracion: 'Base de datos, correo, fidelización y plantillas de documentos.',
     salir: 'Cierra la sesión de este usuario.',
@@ -166,6 +173,9 @@ export const es = {
     tienda: 'Tienda activa',
     carpeta: 'Carpeta compartida',
     baseDatos: 'Base de datos {nombre}',
+    salirConfirmar: '¿Salir y volver a pedir usuario y contraseña?',
+    menu: 'Menú',
+    volverMenu: 'Salir del TPV y volver al menú principal',
   },
   tabs: {
     aria: 'Pestañas abiertas',

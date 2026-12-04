@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,7 +28,7 @@ function cerrarAviso() {
 </script>
 
 <template>
-  <section class="home" aria-label="Inicio">
+  <section class="home" :aria-label="traducir('Inicio')">
     <p v-if="avisoPermiso" class="aviso-permiso" role="alert">
       {{ avisoPermiso }}
       <button type="button" class="aviso-cerrar" @click="cerrarAviso">{{ t('home.entendido') }}</button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import {
   buscarAutorizacionTarjetaPorAut,
@@ -192,13 +193,13 @@ function confirmar() {
   <Teleport to="body">
     <div v-if="open" class="overlay" role="dialog" aria-modal="true" @mousedown.self.prevent>
       <section class="ventana">
-        <header class="barra">DEVOLUCIÓN EN DATÁFONO</header>
+        <header class="barra">{{ traducir('DEVOLUCIÓN EN DATÁFONO') }}</header>
 
         <div v-if="verificado" class="cuerpo">
           <div class="resumen">
-            <span>Importe a devolver</span>
+            <span>{{ traducir('Importe a devolver') }}</span>
             <strong>{{ importeTexto }} €</strong>
-            <span>Tarjeta terminada en <strong>{{ verificado.clr }}</strong></span>
+            <span>{{ traducir('Tarjeta terminada en') }} <strong>{{ verificado.clr }}</strong></span>
             <span v-if="albaranOrigen">Ticket origen: albarán {{ albaranOrigen }}</span>
           </div>
           <p class="aviso">
@@ -214,17 +215,17 @@ function confirmar() {
         <div v-else class="cuerpo">
           <p class="hint">
             Teclee el <strong>AUT</strong> del ticket del cliente (no el OPE) y los
-            <strong>4 últimos dígitos</strong> de su tarjeta. Deben coincidir con el cobro original.
+            <strong>{{ traducir('4 últimos dígitos') }}</strong> de su tarjeta. Deben coincidir con el cobro original.
           </p>
           <p v-if="albaranOrigen" class="hint">
-            Ticket origen: albarán interno <strong>{{ albaranOrigen }}</strong>
+            {{ traducir('Ticket origen: albarán interno') }} <strong>{{ albaranOrigen }}</strong>
           </p>
           <p v-if="loading" class="estado">Cargando cobro original…</p>
           <p v-if="error" class="error">{{ error }}</p>
           <p v-if="procesando" class="estado strong">Comprobando…</p>
 
           <label :class="{ activo: campo === 'aut' }" @pointerdown="campo = 'aut'">
-            Código autorización (AUT)
+            {{ traducir('Código autorización (AUT)') }}
             <input
               v-model="autorizacion"
               type="text"
@@ -235,7 +236,7 @@ function confirmar() {
             />
           </label>
           <label :class="{ activo: campo === 'clr' }" @pointerdown="campo = 'clr'">
-            CLR (4 últimos dígitos tarjeta)
+            {{ traducir('CLR (4 últimos dígitos tarjeta)') }}
             <input
               v-model="clr"
               type="text"
@@ -263,12 +264,12 @@ function confirmar() {
               <input v-model="pedidoRedsys" type="text" inputmode="numeric" autocomplete="off" />
             </label>
             <label>
-              Identificador RTS (opcional)
+              {{ traducir('Identificador RTS (opcional)') }}
               <input v-model="rts" type="text" autocomplete="off" />
             </label>
             <label class="check">
               <input v-model="devolucionPinpad" type="checkbox" />
-              Pedir la tarjeta en el datáfono
+              {{ traducir('Pedir la tarjeta en el datáfono') }}
             </label>
             <label class="check">
               <input v-model="sinOriginal" type="checkbox" />
@@ -279,18 +280,18 @@ function confirmar() {
 
         <footer class="pie">
           <template v-if="verificado">
-            <button type="button" @click="volver">VOLVER</button>
-            <button type="button" class="aceptar" @click="confirmar">CONFIRMAR DEVOLUCIÓN</button>
+            <button type="button" @click="volver">{{ traducir('VOLVER') }}</button>
+            <button type="button" class="aceptar" @click="confirmar">{{ traducir('CONFIRMAR DEVOLUCIÓN') }}</button>
           </template>
           <template v-else>
-            <button type="button" @click="emit('cancelar')">CANCELAR</button>
+            <button type="button" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
             <button
               type="button"
               class="aceptar"
               :disabled="loading || procesando || !puedeContinuar"
               @click="continuar"
             >
-              CONTINUAR
+              {{ traducir('CONTINUAR') }}
             </button>
           </template>
         </footer>

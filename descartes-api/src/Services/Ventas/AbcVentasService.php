@@ -593,11 +593,11 @@ final class AbcVentasService
     $fechaDesdeDia = $this->fechaDia($query['fechaDesde'] ?? null);
     $fechaHastaDia = $this->fechaDia($query['fechaHasta'] ?? null);
     if ($fechaDesdeDia !== null) {
-      $where[] = 'CONVERT(date, c.[Fecha]) >= CONVERT(date, :fechaDesde, 23)';
+      $where[] = 'CONVERT(date, COALESCE(c.[FechaFactura], c.[Fecha])) >= CONVERT(date, :fechaDesde, 23)';
       $params['fechaDesde'] = $fechaDesdeDia;
     }
     if ($fechaHastaDia !== null) {
-      $where[] = 'CONVERT(date, c.[Fecha]) <= CONVERT(date, :fechaHasta, 23)';
+      $where[] = 'CONVERT(date, COALESCE(c.[FechaFactura], c.[Fecha])) <= CONVERT(date, :fechaHasta, 23)';
       $params['fechaHasta'] = $fechaHastaDia;
     }
 
@@ -642,7 +642,7 @@ final class AbcVentasService
     ListadosFiltrosSql::filtroRangoEntero(
       $where,
       $params,
-      'DATEPART(iso_week, c.[Fecha])',
+      'DATEPART(iso_week, COALESCE(c.[FechaFactura], c.[Fecha]))',
       $query,
       'semanaDesde',
       'semanaHasta',
@@ -1191,19 +1191,19 @@ final class AbcVentasService
   {
     return match ($dimension) {
       'dias-semana' => [
-        'selectCodigo' => 'CAST(DATEPART(weekday, c.[Fecha]) AS nvarchar(10))',
-        'selectNombre' => 'MAX(DATENAME(weekday, c.[Fecha]))',
-        'groupBy' => ['DATEPART(weekday, c.[Fecha])'],
+        'selectCodigo' => 'CAST(DATEPART(weekday, COALESCE(c.[FechaFactura], c.[Fecha])) AS nvarchar(10))',
+        'selectNombre' => 'MAX(DATENAME(weekday, COALESCE(c.[FechaFactura], c.[Fecha])))',
+        'groupBy' => ['DATEPART(weekday, COALESCE(c.[FechaFactura], c.[Fecha]))'],
       ],
       'semanal' => [
-        'selectCodigo' => "CONVERT(varchar(10), CAST(c.[Fecha] AS date), 23)",
-        'selectNombre' => "MAX(CONVERT(varchar(10), CAST(c.[Fecha] AS date), 103))",
-        'groupBy' => ['CAST(c.[Fecha] AS date)'],
+        'selectCodigo' => "CONVERT(varchar(10), CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date), 23)",
+        'selectNombre' => "MAX(CONVERT(varchar(10), CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date), 103))",
+        'groupBy' => ['CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date)'],
       ],
       'horas' => [
-        'selectCodigo' => 'CAST(DATEPART(hour, c.[Fecha]) AS nvarchar(2))',
-        'selectNombre' => "MAX(CONCAT(RIGHT(CONCAT(N'0', CAST(DATEPART(hour, c.[Fecha]) AS nvarchar(2))), 2), N':00'))",
-        'groupBy' => ['DATEPART(hour, c.[Fecha])'],
+        'selectCodigo' => 'CAST(DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha])) AS nvarchar(2))',
+        'selectNombre' => "MAX(CONCAT(RIGHT(CONCAT(N'0', CAST(DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha])) AS nvarchar(2))), 2), N':00'))",
+        'groupBy' => ['DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha]))'],
       ],
       'macrofamilias' => [
         'selectCodigo' => "RTRIM(ISNULL(f.[MacroFamilia], ''))",
@@ -1362,7 +1362,7 @@ final class AbcVentasService
       $where = implode(' AND ', $where);
     }
 
-    $diaSql = "(DATEDIFF(day, '19000101', c.[Fecha]) % 7)";
+    $diaSql = "(DATEDIFF(day, '19000101', COALESCE(c.[FechaFactura], c.[Fecha])) % 7)";
     $diaFiltro = $this->normalizarDiaSemanaAbc($query['diaSemanaAbc'] ?? 'todos');
     if ($diaFiltro !== null) {
       $where .= " AND {$diaSql} = :diaSemIdx";
@@ -1914,16 +1914,16 @@ final class AbcVentasService
   private function sqlFranjaHoraria(string $intervalo): array
   {
     if ($intervalo === 'hora') {
-      $bucket = 'DATEPART(hour, c.[Fecha]) * 60';
+      $bucket = 'DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha])) * 60';
       return [
         'bucketExpr' => $bucket,
-        'selectCodigo' => "RIGHT(CONCAT(N'0', CAST(DATEPART(hour, c.[Fecha]) AS nvarchar(2))), 2)",
-        'selectNombre' => "MAX(CONCAT(RIGHT(CONCAT(N'0', CAST(DATEPART(hour, c.[Fecha]) AS nvarchar(2))), 2), N':00'))",
-        'groupBy' => ['DATEPART(hour, c.[Fecha])'],
+        'selectCodigo' => "RIGHT(CONCAT(N'0', CAST(DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha])) AS nvarchar(2))), 2)",
+        'selectNombre' => "MAX(CONCAT(RIGHT(CONCAT(N'0', CAST(DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha])) AS nvarchar(2))), 2), N':00'))",
+        'groupBy' => ['DATEPART(hour, COALESCE(c.[FechaFactura], c.[Fecha]))'],
       ];
     }
 
-    $mins = 'DATEDIFF(minute, CAST(CAST(c.[Fecha] AS date) AS datetime), c.[Fecha])';
+    $mins = 'DATEDIFF(minute, CAST(CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date) AS datetime), COALESCE(c.[FechaFactura], c.[Fecha]))';
     $step = match ($intervalo) {
       'mediaHora' => 30,
       'cuartoHora' => 15,
@@ -2040,7 +2040,7 @@ final class AbcVentasService
 
     $diaFiltro = $this->normalizarDiaSemanaAbc($query['diaSemanaAbc'] ?? 'todos');
     $desglose = $this->normalizarDesgloseSemanal($query['desgloseSemanal'] ?? 'importe');
-    $diaSql = "(DATEDIFF(day, '19000101', c.[Fecha]) % 7)";
+    $diaSql = "(DATEDIFF(day, '19000101', COALESCE(c.[FechaFactura], c.[Fecha])) % 7)";
 
     if ($diaFiltro !== null) {
       $where .= " AND {$diaSql} = :diaSemIdx";
@@ -2054,7 +2054,7 @@ final class AbcVentasService
     };
 
     $sql = "SELECT
-              CAST(c.[Fecha] AS date) AS diaVenta,
+              CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date) AS diaVenta,
               {$diaSql} AS diaIdx,
               {$valorExpr} AS valor
             FROM [AlbaranesVentasCab] c
@@ -2070,8 +2070,8 @@ final class AbcVentasService
             LEFT JOIN [Proveedores] p ON RTRIM(p.[Codigo]) = RTRIM(a.[UltProveedor])
             LEFT JOIN [Vendedores] v ON RTRIM(v.[Codigo]) = RTRIM(c.[Vendedor])
             WHERE {$where}
-            GROUP BY CAST(c.[Fecha] AS date), {$diaSql}
-            ORDER BY CAST(c.[Fecha] AS date)";
+            GROUP BY CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date), {$diaSql}
+            ORDER BY CAST(COALESCE(c.[FechaFactura], c.[Fecha]) AS date)";
 
     $stmt = $this->pdo->prepare($sql);
     $stmt->execute($params);

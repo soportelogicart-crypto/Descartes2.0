@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 defineProps<{
   open: boolean
   url: string | null
@@ -17,8 +18,8 @@ const emit = defineEmits<{
         <header class="pdf-head">
           <h3>{{ titulo || 'Previsualización PDF' }}</h3>
           <div class="pdf-actions">
-            <a class="btn" :href="url" target="_blank" rel="noopener">Abrir en pestaña</a>
-            <button type="button" class="btn primary" @click="emit('cerrar')">Cerrar</button>
+            <a class="btn" :href="url" target="_blank" rel="noopener">{{ traducir('Abrir en pestaña') }}</a>
+            <button type="button" class="btn primary" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
           </div>
         </header>
         <iframe class="pdf-frame" :src="url" title="Previsualización PDF" />

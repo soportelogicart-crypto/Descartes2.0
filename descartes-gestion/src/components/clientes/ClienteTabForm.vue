@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { api } from '@/api/client'
 import {
@@ -254,7 +255,7 @@ function colsClass(section: ClienteSection) {
       :class="{ paired: fila.sections.length > 1 }"
     >
       <section v-for="section in fila.sections" :key="section.title" class="section">
-        <h3>{{ section.title }}</h3>
+        <h3>{{ traducir(section.title) }}</h3>
         <p v-if="section.title === 'Fidelizacion'" class="fidelizacion-motor">
           {{ etiquetaMotorFidelizacion() }}
         </p>
@@ -277,12 +278,12 @@ function colsClass(section: ClienteSection) {
                 :disabled="isReadOnly(field)"
                 @change="setValue(field, ($event.target as HTMLInputElement).checked)"
               />
-              <span>{{ field.label }}</span>
+              <span>{{ traducir(field.label) }}</span>
             </template>
 
             <template v-else>
               <span class="label">
-                {{ field.label }}
+                {{ traducir(field.label) }}
                 <span v-if="field.required || centroFacturaeObligatorio(field)" class="req">*</span>
               </span>
 

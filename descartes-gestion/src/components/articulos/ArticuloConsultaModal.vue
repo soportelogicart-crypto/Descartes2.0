@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -68,7 +69,7 @@ onMounted(() => {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Consulta de articulos</h3>
+        <h3>{{ traducir('Consulta de articulos') }}</h3>
         <button type="button" class="close" @click="emit('cerrar')">×</button>
       </header>
 
@@ -80,7 +81,7 @@ onMounted(() => {
           autofocus
           @keydown.enter.prevent="buscar"
         />
-        <button type="button" class="btn" :disabled="loading" @click="buscar">Buscar</button>
+        <button type="button" class="btn" :disabled="loading" @click="buscar">{{ traducir('Buscar') }}</button>
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
@@ -90,17 +91,17 @@ onMounted(() => {
         <table>
           <thead>
             <tr>
-              <th>Codigo</th>
-              <th>Descripcion</th>
-              <th>Familia</th>
+              <th>{{ traducir('Codigo') }}</th>
+              <th>{{ traducir('Descripcion') }}</th>
+              <th>{{ traducir('Familia') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td colspan="3">Cargando...</td>
+              <td colspan="3">{{ traducir('Cargando...') }}</td>
             </tr>
             <tr v-else-if="!items.length">
-              <td colspan="3">Sin resultados</td>
+              <td colspan="3">{{ traducir('Sin resultados') }}</td>
             </tr>
             <tr
               v-for="item in items"
@@ -120,7 +121,7 @@ onMounted(() => {
       </div>
 
       <footer class="modal-footer">
-        <button type="button" class="btn" @click="emit('cerrar')">Cerrar</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </footer>
     </div>
   </div>

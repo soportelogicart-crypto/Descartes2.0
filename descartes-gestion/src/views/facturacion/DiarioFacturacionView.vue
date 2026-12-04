@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { listarDiarioFacturacion } from '@/api/facturacion'
 import { api } from '@/api/client'
@@ -238,7 +239,7 @@ function celdasImpuesto(fila: FilaImpuesto): string {
 }
 
 function construirHtmlDiario(): string {
-  const thead = `<thead><tr><th>Fecha</th><th>Tie.</th><th>Factura</th><th>Cliente</th><th>Razón social</th><th class="col-nif">NIF</th><th class="col-num">Base</th><th class="col-num">% Iva</th><th class="col-num">Iva</th><th class="col-num">% Rec</th><th class="col-num">Recargo</th><th class="col-num">% IRPF</th><th class="col-num">IRPF</th><th class="col-num">Importe</th><th>Cobro</th><th>F.P.</th></tr></thead>`
+  const thead = `<thead><tr><th>${traducir('Fecha')}</th><th>${traducir('Tie.')}</th><th>${traducir('Factura')}</th><th>${traducir('Cliente')}</th><th>${traducir('Razón social')}</th><th class="col-nif">${traducir('NIF')}</th><th class="col-num">${traducir('Base')}</th><th class="col-num">${traducir('% Iva')}</th><th class="col-num">${traducir('Iva')}</th><th class="col-num">${traducir('% Rec')}</th><th class="col-num">${traducir('Recargo')}</th><th class="col-num">${traducir('% IRPF')}</th><th class="col-num">${traducir('IRPF')}</th><th class="col-num">${traducir('Importe')}</th><th>${traducir('Cobro')}</th><th>${traducir('F.P.')}</th></tr></thead>`
   const filas = filasImpuesto.value
     .map((fila) => {
       const r = fila.factura
@@ -380,8 +381,8 @@ onMounted(async () => {
   <section class="page">
     <div class="toolbar">
       <div>
-        <h2>Diario de facturación</h2>
-        <p class="hint">Listado de facturas emitidas (auditoría). La previsualización es el diario tabular, no reimpresión.</p>
+        <h2>{{ traducir('Diario de facturación') }}</h2>
+        <p class="hint">{{ traducir('Listado de facturas emitidas (auditoría). La previsualización es el diario tabular, no reimpresión.') }}</p>
       </div>
       <div class="actions">
         <button
@@ -398,7 +399,7 @@ onMounted(async () => {
           :disabled="loading || !items.length"
           @click="exportarExcel"
         >
-          Exportar Excel
+          {{ traducir('Exportar Excel') }}
         </button>
       </div>
     </div>
@@ -406,14 +407,14 @@ onMounted(async () => {
     <div class="layout">
       <form class="panel" @submit.prevent="buscar">
         <fieldset class="intervalos">
-          <legend>Intervalos</legend>
+          <legend>{{ traducir('Intervalos') }}</legend>
           <div class="rango-head">
             <span></span>
-            <span>Desde</span>
-            <span>Hasta</span>
+            <span>{{ traducir('Desde') }}</span>
+            <span>{{ traducir('Hasta') }}</span>
           </div>
           <div class="rango-row">
-            <span class="rango-label">Tienda</span>
+            <span class="rango-label">{{ traducir('Tienda') }}</span>
             <select v-model="form.empresaDesde" :disabled="loadingOpts">
               <option value="">—</option>
               <option v-for="t in tiendas" :key="`d-${t.value}`" :value="t.value">{{ t.value }}</option>
@@ -424,18 +425,18 @@ onMounted(async () => {
             </select>
           </div>
           <div class="rango-row">
-            <span class="rango-label">Fecha</span>
+            <span class="rango-label">{{ traducir('Fecha') }}</span>
             <input v-model="form.fechaDesde" type="date" />
             <input v-model="form.fechaHasta" type="date" />
           </div>
           <div class="rango-row">
-            <span class="rango-label">Cliente</span>
+            <span class="rango-label">{{ traducir('Cliente') }}</span>
             <div class="con-lupa">
               <input v-model="form.clienteDesde" maxlength="12" />
               <button
                 type="button"
                 class="btn-lupa"
-                title="Buscar cliente desde"
+                :title="traducir('Buscar cliente desde')"
                 @click="abrirBuscarCliente('desde')"
               >
                 <ToolIcon name="buscar" />
@@ -446,7 +447,7 @@ onMounted(async () => {
               <button
                 type="button"
                 class="btn-lupa"
-                title="Buscar cliente hasta"
+                :title="traducir('Buscar cliente hasta')"
                 @click="abrirBuscarCliente('hasta')"
               >
                 <ToolIcon name="buscar" />
@@ -454,7 +455,7 @@ onMounted(async () => {
             </div>
           </div>
           <div class="rango-row">
-            <span class="rango-label">Factura</span>
+            <span class="rango-label">{{ traducir('Factura') }}</span>
             <DecimalInput
               :model-value="form.facturaDesde === '' || form.facturaDesde == null ? null : Number(form.facturaDesde)"
               :empty-as-null="true"
@@ -471,21 +472,21 @@ onMounted(async () => {
         </fieldset>
 
         <fieldset class="opciones">
-          <legend>Opciones</legend>
+          <legend>{{ traducir('Opciones') }}</legend>
           <label>
-            <span>Tipo</span>
+            <span>{{ traducir('Tipo') }}</span>
             <select v-model="form.facturaTipo">
-              <option value="">Todas</option>
-              <option value="F">Facturas (F)</option>
-              <option value="A">Abonos (A)</option>
+              <option value="">{{ traducir('Todas') }}</option>
+              <option value="F">{{ traducir('Facturas (F)') }}</option>
+              <option value="A">{{ traducir('Abonos (A)') }}</option>
             </select>
           </label>
           <label>
-            <span>Estado</span>
+            <span>{{ traducir('Estado') }}</span>
             <select v-model="form.estado">
-              <option value="">Todos</option>
-              <option value="G">G — Diferida (crédito)</option>
-              <option value="F">F — Contado</option>
+              <option value="">{{ traducir('Todos') }}</option>
+              <option value="G">{{ traducir('G — Diferida (crédito)') }}</option>
+              <option value="F">{{ traducir('F — Contado') }}</option>
             </select>
           </label>
         </fieldset>
@@ -497,17 +498,17 @@ onMounted(async () => {
       <div class="resultado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando…</p>
+        <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
         <div v-if="items.length" ref="gridEl" class="informe-wrap" @scroll.passive="onScrollGrid">
           <div class="informe abc-legacy-informe">
             <header class="informe-cab legacy-cab">
               <div class="legacy-top">
                 <div>
-                  <h1 class="legacy-tit">DIARIO DE FACTURACIÓN</h1>
+                  <h1 class="legacy-tit">{{ traducir('DIARIO DE FACTURACIÓN') }}</h1>
                   <hr class="legacy-tit-line" />
                 </div>
                 <div class="legacy-fecha">
-                  <span class="legacy-fecha-lab">Fecha</span>
+                  <span class="legacy-fecha-lab">{{ traducir('Fecha') }}</span>
                   <span class="legacy-fecha-val">{{ fmtFechaCab(form.fechaDesde) }} 00:00</span>
                   <span class="legacy-fecha-val">{{ fmtFechaCab(form.fechaHasta) }} 23:59</span>
                 </div>
@@ -519,22 +520,22 @@ onMounted(async () => {
               <table class="abc-table abc-legacy">
                 <thead>
                   <tr>
-                    <th>Fecha</th>
-                    <th>Tie.</th>
-                    <th>Factura</th>
-                    <th>Cliente</th>
-                    <th class="col-articulo">Razón social</th>
-                    <th class="col-nif">NIF</th>
-                    <th class="col-num">Base</th>
-                    <th class="col-num">% Iva</th>
-                    <th class="col-num">Iva</th>
-                    <th class="col-num">% Rec</th>
-                    <th class="col-num">Recargo</th>
-                    <th class="col-num">% IRPF</th>
-                    <th class="col-num">IRPF</th>
-                    <th class="col-num">Importe</th>
-                    <th>Cobro</th>
-                    <th>F.P.</th>
+                    <th>{{ traducir('Fecha') }}</th>
+                    <th>{{ traducir('Tie.') }}</th>
+                    <th>{{ traducir('Factura') }}</th>
+                    <th>{{ traducir('Cliente') }}</th>
+                    <th class="col-articulo">{{ traducir('Razón social') }}</th>
+                    <th class="col-nif">{{ traducir('NIF') }}</th>
+                    <th class="col-num">{{ traducir('Base') }}</th>
+                    <th class="col-num">{{ traducir('% Iva') }}</th>
+                    <th class="col-num">{{ traducir('Iva') }}</th>
+                    <th class="col-num">{{ traducir('% Rec') }}</th>
+                    <th class="col-num">{{ traducir('Recargo') }}</th>
+                    <th class="col-num">{{ traducir('% IRPF') }}</th>
+                    <th class="col-num">{{ traducir('IRPF') }}</th>
+                    <th class="col-num">{{ traducir('Importe') }}</th>
+                    <th>{{ traducir('Cobro') }}</th>
+                    <th>{{ traducir('F.P.') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -559,7 +560,7 @@ onMounted(async () => {
                     <td>{{ fila.primera ? fila.factura.fpago || '—' : '' }}</td>
                   </tr>
                   <tr class="total-row total-general">
-                    <td colspan="6" class="lab-tot"><strong>TOTAL GENERAL</strong></td>
+                    <td colspan="6" class="lab-tot"><strong>{{ traducir('TOTAL GENERAL') }}</strong></td>
                     <td class="col-num">{{ fmtImporte(sumaLineas('base')) }}</td>
                     <td></td>
                     <td class="col-num">{{ fmtImporte(sumaLineas('iva')) }}</td>
@@ -576,7 +577,7 @@ onMounted(async () => {
           </div>
         </div>
         <p v-else-if="!loading && !error" class="empty">
-          No hay facturas con estas opciones e intervalos.
+          {{ traducir('No hay facturas con estas opciones e intervalos.') }}
         </p>
       </div>
     </div>

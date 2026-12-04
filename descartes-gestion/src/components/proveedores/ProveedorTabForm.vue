@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import {
@@ -383,7 +384,7 @@ function colsClass(section: ProveedorSection) {
       :class="{ paired: fila.sections.length > 1 }"
     >
       <fieldset v-for="section in fila.sections" :key="section.title" class="form-section">
-        <legend>{{ section.title }}</legend>
+        <legend>{{ traducir(section.title) }}</legend>
         <div class="section-grid" :class="colsClass(section)">
           <div
             v-for="field in section.fields"
@@ -404,13 +405,13 @@ function colsClass(section: ProveedorSection) {
                   :data-field-key="field.key"
                   @change="setValue(field, ($event.target as HTMLInputElement).checked)"
                 />
-                <span>{{ field.label }}</span>
+                <span>{{ traducir(field.label) }}</span>
               </label>
             </template>
 
             <template v-else>
               <span class="field-label">
-                {{ field.label.trim() || '\u00a0'
+                {{ traducir(field.label.trim()) || '\u00a0'
                 }}<em v-if="field.required"> *</em>
               </span>
 
@@ -456,7 +457,7 @@ function colsClass(section: ProveedorSection) {
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar forma de pago"
+                  :title="traducir('Buscar forma de pago')"
                   :disabled="isReadOnly(field)"
                   @click="abrirBuscarFormaPago"
                 >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -403,7 +404,7 @@ function numModel(key: keyof typeof form): number {
 
 <template>
   <section class="ofertas-view">
-    <h2>Ofertas proveedores</h2>
+    <h2>{{ traducir('Ofertas proveedores') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver ofertas de proveedores.</p>
 
@@ -421,10 +422,10 @@ function numModel(key: keyof typeof form): number {
             @aviso="mensaje = $event"
           />
             <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-              Nuevo
+              {{ traducir('Nuevo') }}
             </button>
             <button type="button" class="tool-btn" :disabled="!puedeAbrirFicha" @click="abrirFicha()">
-              Ficha
+              {{ traducir('Ficha') }}
             </button>
             <div class="toolbar-spacer"></div>
             <button
@@ -434,7 +435,7 @@ function numModel(key: keyof typeof form): number {
               :disabled="!puedeMostrarEliminar || loading"
               @click="solicitarEliminar"
             >
-              Borrar
+              {{ traducir('Borrar') }}
             </button>
           </div>
 
@@ -455,7 +456,7 @@ function numModel(key: keyof typeof form): number {
           />
 
           <p class="hint">
-            Doble clic o <strong>Ficha</strong> abre el detalle. La fila
+            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila
             <strong>*</strong> crea con Nuevo.
           </p>
         </div>
@@ -464,9 +465,9 @@ function numModel(key: keyof typeof form): number {
       <template v-else>
         <div class="ficha-panel">
           <div class="sticky-chrome">
-            <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+            <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
             <div class="toolbar">
-              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">Nuevo</button>
+              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">{{ traducir('Nuevo') }}</button>
               <button
                 v-if="puedeEditar"
                 type="button"
@@ -474,7 +475,7 @@ function numModel(key: keyof typeof form): number {
                 :disabled="esNuevo || modoEdicion"
                 @click="onModificar"
               >
-                Modificar
+                {{ traducir('Modificar') }}
               </button>
               <button
                 v-if="puedeEliminar"
@@ -483,7 +484,7 @@ function numModel(key: keyof typeof form): number {
                 :disabled="esNuevo"
                 @click="solicitarEliminar"
               >
-                Borrar
+                {{ traducir('Borrar') }}
               </button>
               <div class="toolbar-spacer"></div>
               <button
@@ -493,10 +494,10 @@ function numModel(key: keyof typeof form): number {
                 :disabled="saving"
                 @click="onGuardar"
               >
-                Guardar
+                {{ traducir('Guardar') }}
               </button>
               <button v-if="modoEdicion || esNuevo" type="button" class="tool-btn" @click="onCancelar">
-                Cancelar
+                {{ traducir('Cancelar') }}
               </button>
             </div>
           </div>
@@ -504,7 +505,7 @@ function numModel(key: keyof typeof form): number {
           <div class="ficha">
             <div class="cabecera">
               <label>
-                Articulo
+                {{ traducir('Articulo') }}
                 <div class="con-desc">
                   <div class="codigo-buscar">
                     <input
@@ -527,7 +528,7 @@ function numModel(key: keyof typeof form): number {
                 </div>
               </label>
               <label>
-                Proveedor
+                {{ traducir('Proveedor') }}
                 <div class="con-desc">
                   <div class="codigo-buscar">
                     <input
@@ -540,7 +541,7 @@ function numModel(key: keyof typeof form): number {
                       v-if="esNuevo"
                       type="button"
                       class="btn-lupa"
-                      title="Buscar proveedor"
+                      :title="traducir('Buscar proveedor')"
                       @click="buscarProveedorOpen = true"
                     >
                       <ToolIcon name="buscar" />
@@ -554,9 +555,9 @@ function numModel(key: keyof typeof form): number {
             <div class="bloques">
               <div class="col-izquierda">
                 <fieldset class="bloque bloque-compacto">
-                  <legend>Periodo oferta</legend>
+                  <legend>{{ traducir('Periodo oferta') }}</legend>
                   <div class="fila-campo">
-                    <span>Fecha inicio</span>
+                    <span>{{ traducir('Fecha inicio') }}</span>
                     <input
                       class="input-fecha"
                       :value="form.fechaInicio ?? ''"
@@ -566,7 +567,7 @@ function numModel(key: keyof typeof form): number {
                     />
                   </div>
                   <div class="fila-campo">
-                    <span>Fecha final</span>
+                    <span>{{ traducir('Fecha final') }}</span>
                     <input
                       class="input-fecha"
                       :value="form.fechaFin ?? ''"
@@ -578,9 +579,9 @@ function numModel(key: keyof typeof form): number {
                 </fieldset>
 
                 <fieldset class="bloque bloque-compacto">
-                  <legend>Descuento</legend>
+                  <legend>{{ traducir('Descuento') }}</legend>
                   <div class="fila-campo">
-                    <span>Descuento</span>
+                    <span>{{ traducir('Descuento') }}</span>
                     <DecimalInput
                       class="input-dto"
                       v-model="form.pjeDto"
@@ -589,7 +590,7 @@ function numModel(key: keyof typeof form): number {
                     />
                   </div>
                   <div class="fila-campo">
-                    <span>Dto 2</span>
+                    <span>{{ traducir('Dto 2') }}</span>
                     <DecimalInput
                       class="input-dto"
                       v-model="form.pjeDto2"
@@ -598,7 +599,7 @@ function numModel(key: keyof typeof form): number {
                     />
                   </div>
                   <div class="fila-campo">
-                    <span>Dto 3</span>
+                    <span>{{ traducir('Dto 3') }}</span>
                     <DecimalInput
                       class="input-dto"
                       v-model="form.pjeDto3"
@@ -610,12 +611,12 @@ function numModel(key: keyof typeof form): number {
               </div>
 
               <fieldset class="bloque escalados-box">
-                <legend>Escalados</legend>
+                <legend>{{ traducir('Escalados') }}</legend>
                 <table class="escalados">
                   <thead>
                     <tr>
-                      <th>Unidades</th>
-                      <th>Precio</th>
+                      <th>{{ traducir('Unidades') }}</th>
+                      <th>{{ traducir('Precio') }}</th>
                     </tr>
                   </thead>
                   <tbody>

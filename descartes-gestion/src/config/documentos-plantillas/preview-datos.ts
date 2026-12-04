@@ -20,6 +20,8 @@ export type DocumentoPreviewLinea = {
 }
 
 export type DocumentoPreviewDatos = {
+  /** Columnas de la impresora de tickets del puesto (letra pequeña). Sin valor: 64. */
+  anchoTicket?: number
   empresa: {
     nombre: string
     razonSocial: string
@@ -71,6 +73,10 @@ export type DocumentoPreviewDatos = {
     facturaOrigen?: string
     /** Cobros del ticket. Si hay más de uno, cada línea lleva su importe. */
     pagos?: { codigo: string; importe: number }[]
+    /** Importe que dio el cliente en el cobro (solo si superó lo que se cobra en caja). */
+    entregado?: number
+    /** Cambio devuelto al cliente. El ticket lo imprime si es mayor que cero. */
+    cambio?: number
     codigoBarras: string
     pagina: string
     /** Pie albarán: artículos con control fitosanitario (asterisco en línea). */

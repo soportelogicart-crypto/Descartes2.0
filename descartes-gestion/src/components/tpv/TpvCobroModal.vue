@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import { consultarValeCobro } from '@/api/ventas'
 import { extractApiError } from '@/composables/extractApiError'
@@ -16,6 +17,8 @@ const props = defineProps<{
   empresa?: string
   /** Cliente de crédito (no cobra en caja): se puede cerrar como albarán. */
   permiteAlbaran?: boolean
+  /** Restringe los tipos ofrecidos (p. ej. restaurante: solo T y F). Sin valor: todos. */
+  tiposPermitidos?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +31,8 @@ const emit = defineEmits<{
       valeImporte?: number
       formaPago2?: string
       importePrimera?: number
+      /** Cambio a devolver (siempre en efectivo): con dos formas de pago solo afecta a la segunda. */
+      cambio?: number
     },
   ]
   cancelar: []
@@ -37,6 +42,10 @@ const tipoDocumento = ref('T')
 const formaPago = ref('')
 const formaPago2 = ref('')
 const entrada = ref('')
+/** Importe entregado para la segunda forma de pago (solo en pago partido). */
+const entrada2 = ref('')
+/** Con dos formas de pago, a qué importe escribe el teclado. */
+const objetivo = ref<'primera' | 'segunda'>('primera')
 const valeNumero = ref('')
 const valeSaldo = ref(0)
 const valeCodigo = ref(0)
@@ -52,7 +61,8 @@ const tiposDocumento = computed(() => {
   ]
   if (props.permiteAlbaran) tipos.push({ codigo: 'A', etiqueta: 'ALBARÁN' })
   tipos.push({ codigo: 'F', etiqueta: 'FACTURA' })
-  return tipos
+  const permitidos = props.tiposPermitidos
+  return permitidos?.length ? tipos.filter((t) => permitidos.includes(t.codigo)) : tipos
 })
 
 /** Igual que Gestión: Ticket y Factura requieren forma de pago de contado. */
@@ -117,6 +127,33 @@ const resto = computed(() => {
 
 const pagoPartido = computed(() => resto.value > 0.005)
 
+const formaSegunda = computed(() => props.formasPago.find((f) => f.codigo === formaPago2.value))
+
+/** Pago partido con la segunda forma ya elegida: el teclado puede escribir su importe. */
+const segundaActiva = computed(() => pagoPartido.value && Boolean(formaPago2.value))
+
+/** Solo se da cambio con formas que no son datáfono: con tarjeta se cobra el importe justo. */
+const segundaPermiteCambio = computed(() => segundaActiva.value && !formaSegunda.value?.datafono)
+
+const campoActivo = computed<'primera' | 'segunda'>(() =>
+  segundaPermiteCambio.value && objetivo.value === 'segunda' ? 'segunda' : 'primera'
+)
+
+const entregado2 = computed(() => {
+  const n = Number(entrada2.value.replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+})
+
+/** Entregado en la segunda forma menos lo que queda pendiente: positivo es cambio, negativo es lo que falta. */
+const cambio2 = computed(() => {
+  if (!segundaPermiteCambio.value || entregado2.value <= 0.005) return 0
+  return Math.round((entregado2.value - resto.value) * 100) / 100
+})
+
+const falta2 = computed(
+  () => segundaPermiteCambio.value && entregado2.value > 0.005 && cambio2.value < -0.005
+)
+
 const formaDiferencia = computed(() =>
   formasDiferencia.value.find((f) => f.codigo === formaPago2.value)
 )
@@ -143,13 +180,25 @@ const falta = computed(
   () => !pagoPartido.value && mostrarEntregado.value && entregado.value > 0 && cambio.value < 0
 )
 
+/** Efectivo recibido y cambio que se devuelve; con dos formas de pago, lo de la segunda. */
+const cambioFinal = computed(() => {
+  const c = pagoPartido.value ? cambio2.value : cambio.value
+  return c > 0.005 ? c : 0
+})
+
+const entregadoFinal = computed(() => {
+  if (pagoPartido.value) return cambioFinal.value > 0 ? entregado2.value : 0
+  return mostrarEntregado.value ? entregado.value : 0
+})
+
 const valido = computed(
   () =>
     (!requierePago.value || Boolean(formaPago.value)) &&
     (!pedirNumeroVale.value || valeCodigo.value > 0) &&
     (!pedirDiferencia.value || Boolean(formaPago2.value)) &&
     (!pagoPartido.value || Boolean(formaPago2.value)) &&
-    !falta.value
+    !falta.value &&
+    !falta2.value
 )
 
 function textoForma(f: TpvFormaPago): string {
@@ -167,6 +216,8 @@ watch(
     if (!abierto) return
     tipoDocumento.value = 'T'
     entrada.value = ''
+    entrada2.value = ''
+    objetivo.value = 'primera'
     formaPago2.value = ''
     valeNumero.value = ''
     valeSaldo.value = 0
@@ -189,11 +240,23 @@ watch(
 
 watch(pagoPartido, (activo) => {
   if (!activo && !pedirDiferencia.value) formaPago2.value = ''
+  if (!activo) {
+    entrada2.value = ''
+    objetivo.value = 'primera'
+  }
+})
+
+/** Elegida la segunda forma, el teclado pasa a su importe; sin ella, vuelve al primero. */
+watch(formaPago2, (codigo) => {
+  entrada2.value = ''
+  objetivo.value = codigo && pagoPartido.value ? 'segunda' : 'primera'
 })
 
 watch([formaPago, tipoDocumento], async () => {
   formaPago2.value = ''
   entrada.value = ''
+  entrada2.value = ''
+  objetivo.value = 'primera'
   if (!pedirNumeroVale.value) {
     valeNumero.value = ''
     valeSaldo.value = 0
@@ -205,22 +268,33 @@ watch([formaPago, tipoDocumento], async () => {
   valeInputRef.value?.focus()
 })
 
+/** Importe que está escribiendo el teclado: el de la primera forma o, en pago partido, el de la segunda. */
+function campoTeclado() {
+  return campoActivo.value === 'segunda' ? entrada2 : entrada
+}
+
 function pulsar(tecla: string) {
+  const campo = campoTeclado()
   if (tecla === ',') {
-    if (!entrada.value.includes(',')) entrada.value = (entrada.value || '0') + ','
+    if (!campo.value.includes(',')) campo.value = (campo.value || '0') + ','
     return
   }
-  const [, decimales] = entrada.value.split(',')
+  const [, decimales] = campo.value.split(',')
   if (decimales !== undefined && decimales.length >= 2) return
-  if (entrada.value.replace(',', '').length >= 8) return
-  entrada.value = (entrada.value + tecla).replace(/^0+(?=\d)/, '')
+  if (campo.value.replace(',', '').length >= 8) return
+  campo.value = (campo.value + tecla).replace(/^0+(?=\d)/, '')
 }
 
 function borrarUno() {
-  entrada.value = entrada.value.slice(0, -1)
+  const campo = campoTeclado()
+  campo.value = campo.value.slice(0, -1)
 }
 
 function exacto() {
+  if (campoActivo.value === 'segunda') {
+    entrada2.value = resto.value.toFixed(2).replace('.', ',')
+    return
+  }
   formaPago2.value = ''
   entrada.value = baseEntregado.value.toFixed(2).replace('.', ',')
 }
@@ -230,7 +304,8 @@ function confirmar() {
   emit('confirmar', {
     tipoDocumento: tipoDocumento.value,
     formaPago: requierePago.value ? formaPago.value : '',
-    entregado: mostrarEntregado.value ? entregado.value : 0,
+    entregado: entregadoFinal.value,
+    cambio: cambioFinal.value,
     ...(valeCodigo.value > 0
       ? { valeCodigo: valeCodigo.value, valeImporte: valeAplicadoPrevisto.value }
       : {}),
@@ -283,11 +358,11 @@ async function buscarVale() {
 
       <div class="cuerpo">
         <div class="visor total">
-          <span class="visor-lbl">TOTAL</span>
+          <span class="visor-lbl">{{ traducir('TOTAL') }}</span>
           <span class="visor-val">{{ euros(total) }}</span>
         </div>
 
-        <p class="rotulo">TIPO DE DOCUMENTO</p>
+        <p class="rotulo">{{ traducir('TIPO DE DOCUMENTO') }}</p>
         <div class="tipos">
           <button
             v-for="t in tiposDocumento"
@@ -319,7 +394,7 @@ async function buscarVale() {
         </p>
 
         <template v-if="requierePago">
-          <p class="rotulo">FORMA DE PAGO (SELECCIONE UNA)</p>
+          <p class="rotulo">{{ traducir('FORMA DE PAGO (SELECCIONE UNA)') }}</p>
           <div v-if="formasPago.length" class="formas">
           <button
             v-for="f in formasPago"
@@ -349,21 +424,21 @@ async function buscarVale() {
           </p>
 
           <template v-if="pedirNumeroVale">
-            <p class="rotulo">Nº VALE</p>
+            <p class="rotulo">{{ traducir('Nº VALE') }}</p>
             <div class="vale-linea">
               <input
                 ref="valeInputRef"
                 v-model="valeNumero"
                 class="vale-input"
                 inputmode="numeric"
-                placeholder="Número o código de barras"
+                :placeholder="traducir('Número o código de barras')"
                 :disabled="valeBuscando"
                 @mousedown.stop
                 @input="valeCodigo = 0; valeSaldo = 0; formaPago2 = ''"
                 @keydown.enter.prevent="buscarVale"
               />
               <button type="button" class="btn-legacy" :disabled="valeBuscando" @click="buscarVale">
-                Comprobar
+                {{ traducir('Comprobar') }}
               </button>
             </div>
             <p v-if="valeAviso" class="nota">{{ valeAviso }}</p>
@@ -372,13 +447,13 @@ async function buscarVale() {
           <template v-if="pedirDiferencia">
             <div class="bloque-diferencia">
               <div class="dif-cab">
-                <span class="dif-titulo">FALTA POR COBRAR</span>
+                <span class="dif-titulo">{{ traducir('FALTA POR COBRAR') }}</span>
                 <strong class="dif-importe">{{ euros(diferencia) }}</strong>
               </div>
               <p class="dif-detalle">
                 Vale {{ valeCodigo }}: {{ euros(valeAplicadoPrevisto) }} · Total {{ euros(total) }}
               </p>
-              <p class="rotulo">FORMA DE PAGO DE LA DIFERENCIA</p>
+              <p class="rotulo">{{ traducir('FORMA DE PAGO DE LA DIFERENCIA') }}</p>
               <div v-if="formasDiferencia.length" class="formas">
                 <button
                   v-for="f in formasDiferencia"
@@ -398,16 +473,20 @@ async function buscarVale() {
 
           <template v-if="pagoPartido">
             <p class="rotulo">IMPORTE EN {{ textoForma(formaSeleccionada!) }}</p>
-            <div class="visor">
+            <div
+              class="visor visor--campo"
+              :class="{ 'visor--activo': campoActivo === 'primera' }"
+              @click="objetivo = 'primera'"
+            >
               <span class="visor-lbl">€</span>
               <span class="visor-val">{{ entrada || '0' }}</span>
             </div>
             <div class="bloque-diferencia">
               <div class="dif-cab">
-                <span class="dif-titulo">RESTO</span>
+                <span class="dif-titulo">{{ traducir('PENDIENTE') }}</span>
                 <strong class="dif-importe">{{ euros(resto) }}</strong>
               </div>
-              <p class="rotulo">SEGUNDA FORMA DE PAGO</p>
+              <p class="rotulo">{{ traducir('SEGUNDA FORMA DE PAGO') }}</p>
               <div v-if="formasSegunda.length" class="formas">
                 <button
                   v-for="f in formasSegunda"
@@ -421,18 +500,44 @@ async function buscarVale() {
                 </button>
               </div>
               <p v-else class="sin-formas">No hay otra forma de pago de contado.</p>
+
+              <template v-if="segundaActiva && formaSegunda">
+                <template v-if="segundaPermiteCambio">
+                  <p class="rotulo">ENTREGADO EN {{ textoForma(formaSegunda) }} (opcional)</p>
+                  <div
+                    class="visor visor--campo"
+                    :class="{ 'visor--activo': campoActivo === 'segunda' }"
+                    @click="objetivo = 'segunda'"
+                  >
+                    <span class="visor-lbl">€</span>
+                    <span class="visor-val">{{ entrada2 || '0' }}</span>
+                  </div>
+                  <p class="cambio" :class="{ falta: falta2 }">
+                    <template v-if="falta2">Faltan {{ euros(-cambio2) }}</template>
+                    <template v-else-if="cambio2 > 0.005">
+                      {{ traducir('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
+                    </template>
+                    <template v-else>
+                      Se cobran {{ euros(resto) }} en {{ textoForma(formaSegunda) }}. Si entrega más, se calcula el cambio.
+                    </template>
+                  </p>
+                </template>
+                <p v-else class="nota">
+                  Se cobran {{ euros(resto) }} en {{ textoForma(formaSegunda) }}.
+                </p>
+              </template>
             </div>
           </template>
 
           <template v-if="mostrarEntregado || pagoPartido">
-          <p v-if="mostrarEntregado" class="rotulo">ENTREGADO (opcional)</p>
+          <p v-if="mostrarEntregado" class="rotulo">{{ traducir('ENTREGADO (opcional)') }}</p>
           <div v-if="mostrarEntregado" class="visor">
             <span class="visor-lbl">€</span>
             <span class="visor-val">{{ entrada || '0' }}</span>
           </div>
           <p v-if="mostrarEntregado" class="cambio" :class="{ falta }">
             <template v-if="falta">Faltan {{ euros(-cambio) }}</template>
-            <template v-else-if="entregado > 0">Cambio: <strong>{{ euros(cambio) }}</strong></template>
+            <template v-else-if="entregado > 0">{{ traducir('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
             <template v-else-if="formaPago && !pedirNumeroVale && !esDevolucion">
               Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.
             </template>
@@ -451,7 +556,7 @@ async function buscarVale() {
             </button>
             <button type="button" class="btn-legacy num" @click="pulsar(',')">,</button>
             <button type="button" class="btn-legacy num aux" @click="borrarUno">←</button>
-            <button type="button" class="btn-legacy aux exacto" @click="exacto">EXACTO</button>
+            <button type="button" class="btn-legacy aux exacto" @click="exacto">{{ traducir('EXACTO') }}</button>
           </div>
           </template>
           <p v-if="cobrandoDatafono" class="datafono-espera">
@@ -484,7 +589,7 @@ async function buscarVale() {
           :disabled="guardando && !cobrandoDatafono"
           @click="emit('cancelar')"
         >
-          CANCELAR
+          {{ traducir('CANCELAR') }}
         </button>
       </footer>
     </div>
@@ -549,6 +654,16 @@ async function buscarVale() {
 
 .visor.total .visor-val {
   font-size: 2rem;
+}
+
+/* Con dos formas de pago hay dos importes; el que recibe el teclado lleva borde verde. */
+.visor--campo {
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.visor--activo {
+  border-color: #34d399;
 }
 
 .visor-lbl {
@@ -672,6 +787,11 @@ async function buscarVale() {
   font-size: 0.85rem;
   text-align: right;
   color: #475569;
+}
+
+.cambio strong {
+  font-size: 1.15rem;
+  color: #047857;
 }
 
 .cambio.falta {

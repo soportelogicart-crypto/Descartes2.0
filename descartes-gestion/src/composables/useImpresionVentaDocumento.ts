@@ -7,7 +7,7 @@ import {
   TICKET_MARCA_GRANDE,
   textoTicketDesdePlantilla,
 } from '@/config/documentos-plantillas/ticket-texto'
-import { imprimirTicketTermica } from '@/composables/impresionTicketTermica'
+import { anchoTicketParaPuesto, imprimirTicketTermica } from '@/composables/impresionTicketTermica'
 import {
   tipoPlantillaDesdeVenta,
   ventaAPreviewDatos,
@@ -24,6 +24,7 @@ import {
   resolverPlantilla,
   type ModoImpresionPrecios,
   type PrepImpresionA4,
+  type PuestoDoc,
 } from '@/composables/impresionDocumentoA4Shared'
 import {
   comprobanteDesdeXmlRedsys,
@@ -114,6 +115,9 @@ export async function prepararOImprimirVenta(
      * o sin valorar (transportista). Prevalece sobre `preciosVenta`.
      */
     modoPrecios?: ModoImpresionPrecios
+    /** Importe dado por el cliente y cambio devuelto al cobrar (el ticket los imprime si hay cambio). */
+    entregado?: number
+    cambio?: number
   }
 ): Promise<PrepImpresionResult> {
   const modoPrecios: ModoImpresionPrecios =
@@ -153,6 +157,10 @@ export async function prepararOImprimirVenta(
     preciosVenta: modoPrecios === 'pvp',
     sinValorar: modoPrecios === 'sin-valorar',
   })
+  if ((opciones.cambio ?? 0) > 0.004) {
+    datos.documento.entregado = Number(opciones.entregado) || 0
+    datos.documento.cambio = Number(opciones.cambio)
+  }
   const receipt = String(opciones.receiptDatafono ?? '').trim()
   let comprobanteTarjeta: ComprobanteTarjetaDatos | null = null
   if (receipt) {
@@ -165,6 +173,8 @@ export async function prepararOImprimirVenta(
   }
 
   if (comoTicket) {
+    const ancho = await anchoTicketParaPuesto(puestoCodigo, puesto)
+    datos.anchoTicket = ancho
     const plantilla = resolverPlantilla(plantillas, '', 'ticket')
     const texto = textoTicketDesdePlantilla(plantilla, datos)
     const res = await imprimirTicketTermica({
@@ -176,6 +186,7 @@ export async function prepararOImprimirVenta(
       empresa: String(venta.empresa || ''),
       sesion: Number(venta.sesion) || undefined,
       abrirCajon: Boolean(opciones.abrirCajon),
+      ancho,
     })
     let errorCopiaEstablecimiento = ''
     if (comprobanteTarjeta?.aprobada) {
@@ -183,10 +194,11 @@ export async function prepararOImprimirVenta(
         await imprimirTicketTermica({
           puestoCodigo,
           puesto,
-          texto: textoComprobanteEstablecimiento(comprobanteTarjeta),
+          texto: textoComprobanteEstablecimiento(comprobanteTarjeta, ancho),
           tipo: 'comprobante-tarjeta-establecimiento',
           empresa: String(venta.empresa || ''),
           sesion: Number(venta.sesion) || undefined,
+          ancho,
         })
       } catch (error) {
         const motivo = error instanceof Error ? error.message : String(error)

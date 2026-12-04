@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { ref } from 'vue'
 import type { ActividadFila } from '@/config/actividades-columns'
 import type { ColumnFilter } from '@/composables/useGridColumnFilters'
@@ -50,39 +51,39 @@ function onRowDblClick(fila: ActividadFila) {
 
 <template>
   <div class="grid-wrap" :class="{ 'filter-menu-open': filterMenuOpen }">
-    <p v-if="loading" class="loading-banner">Cargando...</p>
+    <p v-if="loading" class="loading-banner">{{ traducir('Cargando...') }}</p>
     <table class="actividades-grid">
       <thead>
         <tr>
           <th class="col-ind"></th>
-          <th class="col-codigo ordenable" title="Ordenar por codigo" @click="clicar('codigo')">
-            Codigo
+          <th class="col-codigo ordenable" :title="traducir('Ordenar por codigo')" @click="clicar('codigo')">
+            {{ traducir('Codigo') }}
             <span v-if="orden?.key === 'codigo'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>
           </th>
-          <th class="col-descripcion ordenable" title="Ordenar por descripcion" @click="clicar('descripcion')">
-            Descripcion
+          <th class="col-descripcion ordenable" :title="traducir('Ordenar por descripcion')" @click="clicar('descripcion')">
+            {{ traducir('Descripcion') }}
             <span v-if="orden?.key === 'descripcion'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>
           </th>
           <th
             class="col-centro ordenable"
-            title="Ordenar por centro de coste"
+            :title="traducir('Ordenar por centro de coste')"
             @click="clicar('codigoCentroCoste')"
           >
-            Centro coste
+            {{ traducir('Centro coste') }}
             <span v-if="orden?.key === 'codigoCentroCoste'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>
           </th>
           <th
             class="col-centro-desc ordenable"
-            title="Ordenar por descripcion centro"
+            :title="traducir('Ordenar por descripcion centro')"
             @click="clicar('descripcionCentroCoste')"
           >
-            Descripcion centro
+            {{ traducir('Descripcion centro') }}
             <span v-if="orden?.key === 'descripcionCentroCoste'" class="marca-orden">{{
               orden.dir === 'asc' ? '▲' : '▼'
             }}</span>

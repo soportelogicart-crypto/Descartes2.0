@@ -12,6 +12,8 @@ const props = withDefaults(
     danger?: boolean
     /** Solo boton Aceptar (aviso informativo). */
     hideCancel?: boolean
+    /** Al abrir, el foco queda en el botón de cancelar: Intro dice «no» y para confirmar hay que elegirlo expresamente. */
+    focusCancel?: boolean
   }>(),
   {
     title: 'Confirmar',
@@ -19,8 +21,11 @@ const props = withDefaults(
     cancelLabel: 'Cancelar',
     danger: true,
     hideCancel: false,
+    focusCancel: false,
   }
 )
+
+const botonCancelar = ref<HTMLButtonElement | null>(null)
 
 const emit = defineEmits<{
   confirm: []
@@ -39,6 +44,7 @@ watch(
     }
     ignoreOverlayClick.value = true
     await nextTick()
+    if (props.focusCancel) botonCancelar.value?.focus()
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         ignoreOverlayClick.value = false
@@ -61,6 +67,7 @@ function onOverlayClick() {
       role="dialog"
       aria-modal="true"
       @click.self="onOverlayClick"
+      @keydown.esc.stop="emit('cancel')"
     >
       <div class="modal">
         <header class="modal-header">
@@ -71,7 +78,7 @@ function onOverlayClick() {
         </header>
         <p class="message">{{ message }}</p>
         <footer class="modal-footer">
-          <button v-if="!hideCancel" type="button" class="btn-cancel" @click="emit('cancel')">
+          <button v-if="!hideCancel" ref="botonCancelar" type="button" class="btn-cancel" @click="emit('cancel')">
             {{ cancelLabel }}
           </button>
           <button type="button" class="btn-confirm" :class="{ danger }" @click="emit('confirm')">
@@ -144,6 +151,11 @@ function onOverlayClick() {
   background: #fff;
   cursor: pointer;
   font-size: 0.85rem;
+}
+
+.btn-cancel:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .btn-confirm:not(.danger) {

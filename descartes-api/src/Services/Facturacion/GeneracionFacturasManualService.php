@@ -860,6 +860,7 @@ final class GeneracionFacturasManualService
             FacturaTipo = :facturaTipo,
             Factura = :factura,
             EmpresaFacturacion = :empresaFacturacion,
+            FechaFactura = CONVERT(datetime, :fechaFactura, 120),
             Seleccion = 0
          WHERE Empresa = :e AND Tipo = :t AND Albaran = :a
            AND ISNULL(Factura, 0) = 0'
@@ -867,14 +868,19 @@ final class GeneracionFacturasManualService
     }
 
     foreach ($refs as $ref) {
-      $upd->execute([
+      $params = [
         'facturaTipo' => $facturaTipo,
         'factura' => $factura,
         'empresaFacturacion' => $empresaFacturacion,
         'e' => $ref['empresa'],
         't' => $ref['tipo'],
         'a' => $ref['albaran'],
-      ]);
+      ];
+      if (!$esPrefactura) {
+        // Misma fecha que la factura (Facturas.Fecha): la elige el usuario en la facturación manual.
+        $params['fechaFactura'] = $fecha . ' 00:00:00';
+      }
+      $upd->execute($params);
       if ($upd->rowCount() < 1) {
         throw new \RuntimeException(
           "Albarán {$ref['empresa']}/{$ref['tipo']}/{$ref['albaran']} ya no está pendiente",

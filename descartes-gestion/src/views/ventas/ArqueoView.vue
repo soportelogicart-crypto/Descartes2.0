@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
   cerrarSesionArqueo,
@@ -16,8 +17,8 @@ import {
   imprimirComprobanteValeRegalo,
   textoComprobanteValeRegalo,
 } from '@/composables/comprobanteValeRegalo'
-import { ANCHO_TICKET, centrarTicket } from '@/composables/comprobanteTarjeta'
-import { imprimirTicketTermica } from '@/composables/impresionTicketTermica'
+import { ANCHO_TICKET, anchoGrandeTicket, centrarTicket } from '@/composables/comprobanteTarjeta'
+import { anchoTicketParaPuesto, imprimirTicketTermica } from '@/composables/impresionTicketTermica'
 import { abrirCajonPuesto } from '@/composables/abrirCajonPuesto'
 import { TICKET_MARCA_GRANDE } from '@/config/documentos-plantillas/ticket-texto'
 import { usePdfPreview } from '@/composables/usePdfPreview'
@@ -519,69 +520,69 @@ function etiquetaCajeroActual(): string {
   return String(auth.usuario?.nombre || auth.usuario?.codigo || '').trim() || '-'
 }
 
-function cabeceraComprobanteMovimiento(res: ArqueoResponse): string[] {
-  return cabeceraComprobanteMovimientoCaja(res, etiquetaCajeroActual())
+function cabeceraComprobanteMovimiento(res: ArqueoResponse, ancho: number): string[] {
+  return cabeceraComprobanteMovimientoCaja(res, etiquetaCajeroActual(), ancho)
 }
 
-function textoComprobanteEntrada(res: ArqueoResponse): string {
+function textoComprobanteEntrada(res: ArqueoResponse, ancho: number): string {
   const mov = res.ultimoMovimiento
   const subtipo = String(mov?.subtipo ?? 'I').toUpperCase()
   const forma = String(mov?.formaPago ?? '').trim()
   const linea = res.lineas.find((l) => l.formaPago === forma)
   const desc = String(linea?.descripcion ?? '').trim()
-  const sep = ''.padEnd(ANCHO_TICKET, '-')
+  const sep = ''.padEnd(ancho, '-')
   const importe = Number(mov?.importe) || 0
   const codVale = mov?.valeCodigo != null ? Number(mov.valeCodigo) : 0
 
   if (subtipo === 'R') {
-    return textoComprobanteValeRegalo(res, etiquetaCajeroActual())
+    return textoComprobanteValeRegalo(res, etiquetaCajeroActual(), ancho)
   }
 
   const lines = [
-    TICKET_MARCA_GRANDE + centrarTicket('ENTRADA DE CAJA', 42),
+    TICKET_MARCA_GRANDE + centrarTicket('ENTRADA DE CAJA', anchoGrandeTicket(ancho)),
     '',
-    ...cabeceraComprobanteMovimiento(res),
+    ...cabeceraComprobanteMovimiento(res, ancho),
     sep,
-    lineaTicket('Tipo', 'Entrada efectivo'),
-    lineaTicket('Forma', desc ? `${forma} ${desc}` : forma),
+    lineaTicket('Tipo', 'Entrada efectivo', ancho),
+    lineaTicket('Forma', desc ? `${forma} ${desc}` : forma, ancho),
   ]
   const concepto = String(mov?.concepto ?? '').trim()
-  if (concepto) lines.push(lineaTicket('Concepto', concepto))
-  if (codVale > 0) lines.push(lineaTicket('Vale', String(codVale)))
+  if (concepto) lines.push(lineaTicket('Concepto', concepto, ancho))
+  if (codVale > 0) lines.push(lineaTicket('Vale', String(codVale), ancho))
   lines.push(sep)
-  lines.push(lineaTicket('IMPORTE', `+${eurosTicket(importe)}`))
+  lines.push(lineaTicket('IMPORTE', `+${eurosTicket(importe)}`, ancho))
   if (mov?.acumuladoDespues != null) {
-    lines.push(lineaTicket('Acumulado', eurosTicket(Number(mov.acumuladoDespues))))
+    lines.push(lineaTicket('Acumulado', eurosTicket(Number(mov.acumuladoDespues)), ancho))
   }
   lines.push(sep)
   return lines.join('\n')
 }
 
-function textoComprobanteSalida(res: ArqueoResponse): string {
+function textoComprobanteSalida(res: ArqueoResponse, ancho: number): string {
   const mov = res.ultimoMovimiento
   const forma = String(mov?.formaPago ?? '').trim()
   const linea = res.lineas.find((l) => l.formaPago === forma)
   const desc = String(linea?.descripcion ?? '').trim()
-  const sep = ''.padEnd(ANCHO_TICKET, '-')
+  const sep = ''.padEnd(ancho, '-')
   const subtipo = String(mov?.subtipo ?? 'S').toUpperCase()
   const tituloSalida = subtipo === 'P' ? 'PAGOS' : 'SALIDA DE CAJA'
   const lines = [
-    TICKET_MARCA_GRANDE + centrarTicket(tituloSalida, 42),
+    TICKET_MARCA_GRANDE + centrarTicket(tituloSalida, anchoGrandeTicket(ancho)),
     '',
-    ...cabeceraComprobanteMovimiento(res),
+    ...cabeceraComprobanteMovimiento(res, ancho),
     sep,
-    lineaTicket('Forma', desc ? `${forma} ${desc}` : forma),
+    lineaTicket('Forma', desc ? `${forma} ${desc}` : forma, ancho),
   ]
   const concepto = String(mov?.concepto ?? '').trim()
-  if (concepto) lines.push(lineaTicket('Concepto', concepto))
+  if (concepto) lines.push(lineaTicket('Concepto', concepto, ancho))
   const codVale = mov?.valeCodigo != null ? Number(mov.valeCodigo) : 0
-  if (codVale > 0) lines.push(lineaTicket('Vale', String(codVale)))
+  if (codVale > 0) lines.push(lineaTicket('Vale', String(codVale), ancho))
   lines.push(sep)
-  lines.push(lineaTicket('IMPORTE', `-${eurosTicket(Number(mov?.importe) || 0)}`))
+  lines.push(lineaTicket('IMPORTE', `-${eurosTicket(Number(mov?.importe) || 0)}`, ancho))
   if (mov?.acumuladoDespues != null) {
-    lines.push(lineaTicket('Acumulado', eurosTicket(Number(mov.acumuladoDespues))))
+    lines.push(lineaTicket('Acumulado', eurosTicket(Number(mov.acumuladoDespues)), ancho))
   }
-  if (mov?.valeCodigo) lines.push(lineaTicket('Vale', String(mov.valeCodigo)))
+  if (mov?.valeCodigo) lines.push(lineaTicket('Vale', String(mov.valeCodigo), ancho))
   lines.push(sep)
   return lines.join('\n')
 }
@@ -596,13 +597,14 @@ async function imprimirComprobanteMovimiento(
   const linea = res.lineas.find((l) => l.formaPago === forma)
   const subtipo = String(mov?.subtipo ?? '').toUpperCase()
   const esValeRegalo = sentido === 'entrada' && subtipo === 'R'
-  const texto =
-    sentido === 'entrada' ? textoComprobanteEntrada(res) : textoComprobanteSalida(res)
   const falloMsg =
     sentido === 'entrada'
       ? 'La entrada quedó registrada, pero no se pudo imprimir el comprobante'
       : 'La salida quedó registrada, pero no se pudo imprimir el comprobante'
   try {
+    const ancho = await anchoTicketParaPuesto(form.value.puesto.trim())
+    const texto =
+      sentido === 'entrada' ? textoComprobanteEntrada(res, ancho) : textoComprobanteSalida(res, ancho)
     const print = esValeRegalo
       ? await imprimirComprobanteValeRegalo({
           puestoCodigo: form.value.puesto.trim(),
@@ -617,6 +619,7 @@ async function imprimirComprobanteMovimiento(
           empresa: res.empresa,
           sesion: res.sesion,
           abrirCajon: Boolean(linea?.abrirCajon),
+          ancho,
         })
     return print.stub
       ? `Comprobante (prueba): ${print.message}`
@@ -774,7 +777,7 @@ async function abrirCajonManual() {
   }
 }
 
-function textoTermicoArqueo(): string {
+function textoTermicoArqueo(ancho: number): string {
   const d = data.value
   if (!d) return ''
   const lines: string[] = [
@@ -782,7 +785,7 @@ function textoTermicoArqueo(): string {
     `Empresa ${d.empresa}  Puesto ${d.puesto}  Sesion ${d.sesion}`,
     `Estado: ${estadoLabel.value}`,
     `Cajero: ${d.cajeroArqueo || '-'}`,
-    ''.padEnd(42, '-'),
+    ''.padEnd(ancho, '-'),
     'FORMA'.padEnd(14) + 'ENTR'.padStart(9) + 'ACUM'.padStart(9) + 'DIF'.padStart(9),
   ]
   for (const l of d.lineas) {
@@ -796,7 +799,7 @@ function textoTermicoArqueo(): string {
         dif.toFixed(2).padStart(9)
     )
   }
-  lines.push(''.padEnd(42, '-'))
+  lines.push(''.padEnd(ancho, '-'))
   lines.push(
     'TOTALES'.padEnd(14) +
       (d.totalEntrado ?? 0).toFixed(2).padStart(9) +
@@ -809,17 +812,18 @@ function textoTermicoArqueo(): string {
 async function imprimirTermica() {
   if (!data.value) return
   const pue = form.value.puesto.trim()
-  const texto = textoTermicoArqueo()
   saving.value = true
   error.value = null
   mensaje.value = null
   try {
+    const ancho = await anchoTicketParaPuesto(pue)
     const res = await imprimirTicketTermica({
       puestoCodigo: pue,
-      texto,
+      texto: textoTermicoArqueo(ancho),
       tipo: 'arqueo',
       empresa: data.value.empresa,
       sesion: data.value.sesion,
+      ancho,
     })
     mensaje.value = res.stub ? `Térmica (stub): ${res.message}` : res.message
   } catch (e: unknown) {
@@ -881,9 +885,9 @@ onMounted(async () => {
 
 <template>
   <section class="arqueo-view">
-    <h2>Arqueo de caja</h2>
+    <h2>{{ traducir('Arqueo de caja') }}</h2>
     <p class="hint">
-      Puesto de este equipo
+      {{ traducir('Puesto de este equipo') }}
       <template v-if="puestoContexto.puestoCodigo">
         (<code>{{ puestoContexto.puestoCodigo }}</code>)</template
       >. La tienda es la empresa de arqueo configurada en el puesto.
@@ -894,18 +898,18 @@ onMounted(async () => {
     <div class="listado-panel">
     <form class="ficha-header" @submit.prevent="cargar">
       <label class="campo-puesto">
-        Puesto
+        {{ traducir('Puesto') }}
         <select v-model="form.puesto" required :disabled="loadingOpts || !puestosAll.length || editando">
           <option value="" disabled>— seleccionar —</option>
           <option v-for="p in puestosAll" :key="p.value" :value="p.value">{{ p.label }}</option>
         </select>
       </label>
       <label class="campo-tienda">
-        Tienda arqueo
+        {{ traducir('Tienda arqueo') }}
         <input :value="tiendaLabel" type="text" readonly tabindex="-1" />
       </label>
       <label class="campo-sesion">
-        Sesión
+        {{ traducir('Sesión') }}
         <DecimalInput v-model="form.sesion" :empty-as-null="false" :integer="true" :required="true" :disabled="editando" />
       </label>
       <button type="submit" class="tool-btn primary" :disabled="loading || loadingOpts || editando">
@@ -915,14 +919,14 @@ onMounted(async () => {
 
     <template v-if="data">
       <div class="cab-sesion">
-        <div><span class="k">Estado</span> {{ estadoLabel }}</div>
-        <div><span class="k">Inicio</span> {{ data.fechaInicio || '—' }}</div>
-        <div><span class="k">Fin</span> {{ data.fechaFin || '—' }}</div>
-        <div><span class="k">Cajero arqueo</span> {{ data.cajeroArqueo || '—' }}</div>
-        <div><span class="k">Tickets</span> {{ data.contadores?.tickets ?? 0 }}</div>
-        <div><span class="k">Facturas</span> {{ data.contadores?.facturas ?? 0 }}</div>
-        <div><span class="k">Entradas caja</span> {{ data.contadores?.entradaEfectivo ?? 0 }}</div>
-        <div><span class="k">Salidas caja</span> {{ data.contadores?.salidaEfectivo ?? 0 }}</div>
+        <div><span class="k">{{ traducir('Estado') }}</span> {{ estadoLabel }}</div>
+        <div><span class="k">{{ traducir('Inicio') }}</span> {{ data.fechaInicio || '—' }}</div>
+        <div><span class="k">{{ traducir('Fin') }}</span> {{ data.fechaFin || '—' }}</div>
+        <div><span class="k">{{ traducir('Cajero arqueo') }}</span> {{ data.cajeroArqueo || '—' }}</div>
+        <div><span class="k">{{ traducir('Tickets') }}</span> {{ data.contadores?.tickets ?? 0 }}</div>
+        <div><span class="k">{{ traducir('Facturas') }}</span> {{ data.contadores?.facturas ?? 0 }}</div>
+        <div><span class="k">{{ traducir('Entradas caja') }}</span> {{ data.contadores?.entradaEfectivo ?? 0 }}</div>
+        <div><span class="k">{{ traducir('Salidas caja') }}</span> {{ data.contadores?.salidaEfectivo ?? 0 }}</div>
       </div>
 
       <div class="toolbar" v-if="puedeVer">
@@ -933,7 +937,7 @@ onMounted(async () => {
           :disabled="loading || saving"
           @click="empezarIntroducir(false)"
         >
-          Introducir arqueo
+          {{ traducir('Introducir arqueo') }}
         </button>
         <button
           v-if="puedeAbrirRepetir && !editando"
@@ -942,12 +946,12 @@ onMounted(async () => {
           :disabled="loading || saving"
           @click="empezarIntroducir(true)"
         >
-          Repetir arqueo
+          {{ traducir('Repetir arqueo') }}
         </button>
         <button v-if="editando" type="button" class="tool-btn primary" :disabled="saving" @click="confirmarIntroducir">
           {{ saving ? 'Guardando…' : 'Confirmar Entrado' }}
         </button>
-        <button v-if="editando" type="button" class="tool-btn" :disabled="saving" @click="cancelarEdicion">Cancelar</button>
+        <button v-if="editando" type="button" class="tool-btn" :disabled="saving" @click="cancelarEdicion">{{ traducir('Cancelar') }}</button>
         <button
           v-if="puedeAbrirEntrada"
           type="button"
@@ -955,17 +959,17 @@ onMounted(async () => {
           :disabled="loading || saving"
           @click="abrirMovimiento('entrada')"
         >
-          Entrada de caja
+          {{ traducir('Entrada de caja') }}
         </button>
         <button
           v-if="puedeAbrirSalida"
           type="button"
           class="tool-btn"
           :disabled="loading || saving"
-          title="Registra la salida e imprime un comprobante en la impresora de tickets"
+          :title="traducir('Registra la salida e imprime un comprobante en la impresora de tickets')"
           @click="abrirMovimiento('salida')"
         >
-          Salida de caja
+          {{ traducir('Salida de caja') }}
         </button>
         <button
           v-if="puedeAbrirCerrar"
@@ -974,52 +978,52 @@ onMounted(async () => {
           :disabled="loading || saving"
           @click="abrirCerrar"
         >
-          Cerrar sesión
+          {{ traducir('Cerrar sesión') }}
         </button>
         <button
           v-if="puedeLeerCajon"
           type="button"
           class="tool-btn"
           :disabled="loading || saving"
-          title="Solo con cajón electrónico (Cashlogy/PayDesk/OPOS). Para contar a mano use Introducir arqueo."
+          :title="traducir('Solo con cajón electrónico (Cashlogy/PayDesk/OPOS). Para contar a mano use Introducir arqueo.')"
           @click="leerCajon"
         >
-          Leer cajón
+          {{ traducir('Leer cajón') }}
         </button>
         <button
           v-if="puedeMovimiento && !editando"
           type="button"
           class="tool-btn"
           :disabled="loading || saving"
-          title="Abrir el cajón físico conectado a la impresora de tickets"
+          :title="traducir('Abrir el cajón físico conectado a la impresora de tickets')"
           @click="abrirCajonManual"
         >
-          Abrir cajón
+          {{ traducir('Abrir cajón') }}
         </button>
         <span class="toolbar-sep" aria-hidden="true"></span>
         <button type="button" class="tool-btn" :disabled="loading || !data.lineas.length" @click="imprimirPantalla">
-          Imprimir pantalla
+          {{ traducir('Imprimir pantalla') }}
         </button>
         <button type="button" class="tool-btn" :disabled="loading || saving || !data.lineas.length" @click="abrirInformePdf">
-          Informe PDF
+          {{ traducir('Informe PDF') }}
         </button>
         <button type="button" class="tool-btn" :disabled="loading || !data.lineas.length" @click="exportarExcel">
-          Excel
+          {{ traducir('Excel') }}
         </button>
         <button
           v-if="puedeImprimirTermica"
           type="button"
           class="tool-btn"
           :disabled="loading || saving || !data.lineas.length"
-          title="Envía el arqueo a la impresora térmica del puesto"
+          :title="traducir('Envía el arqueo a la impresora térmica del puesto')"
           @click="imprimirTermica"
         >
-          Imprimir térmica
+          {{ traducir('Imprimir térmica') }}
         </button>
       </div>
 
       <p class="total">
-        Acumulado: <strong>{{ (data.totalAcumulado ?? data.totalArqueo).toFixed(2) }}</strong>
+        {{ traducir('Acumulado:') }} <strong>{{ (data.totalAcumulado ?? data.totalArqueo).toFixed(2) }}</strong>
         · Entrado:
         <strong>{{ editando ? totalesEdit.entrado.toFixed(2) : (data.totalEntrado ?? 0).toFixed(2) }}</strong>
         · Diferencia:
@@ -1041,11 +1045,11 @@ onMounted(async () => {
         <table>
           <thead>
             <tr>
-              <th class="c-forma">Forma</th>
-              <th class="c-desc">Descripción</th>
-              <th class="num">Acumulado</th>
-              <th class="num">Entrado</th>
-              <th class="num">Diferencia</th>
+              <th class="c-forma">{{ traducir('Forma') }}</th>
+              <th class="c-desc">{{ traducir('Descripción') }}</th>
+              <th class="num">{{ traducir('Acumulado') }}</th>
+              <th class="num">{{ traducir('Entrado') }}</th>
+              <th class="num">{{ traducir('Diferencia') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1074,18 +1078,18 @@ onMounted(async () => {
       </div>
 
       <div ref="printArea" class="print-only" aria-hidden="true">
-        <h1>Arqueo de caja</h1>
+        <h1>{{ traducir('Arqueo de caja') }}</h1>
         <p class="meta">Empresa {{ data.empresa }} · Puesto {{ data.puesto }} · Sesion {{ data.sesion }}</p>
         <p class="meta">Estado: {{ estadoLabel }} · Cajero: {{ data.cajeroArqueo || '—' }}</p>
         <p class="meta">Inicio: {{ data.fechaInicio || '—' }} · Fin: {{ data.fechaFin || '—' }}</p>
         <table>
           <thead>
             <tr>
-              <th>Forma</th>
-              <th>Descripcion</th>
-              <th class="num">Acumulado</th>
-              <th class="num">Entrado</th>
-              <th class="num">Diferencia</th>
+              <th>{{ traducir('Forma') }}</th>
+              <th>{{ traducir('Descripcion') }}</th>
+              <th class="num">{{ traducir('Acumulado') }}</th>
+              <th class="num">{{ traducir('Entrado') }}</th>
+              <th class="num">{{ traducir('Diferencia') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1111,8 +1115,8 @@ onMounted(async () => {
     <div v-if="modalCerrar" class="modal-backdrop" @click.self="modalCerrar = false">
       <div class="modal" role="dialog" aria-labelledby="cerrar-title">
         <header class="modal-head">
-          <h3 id="cerrar-title">Cerrar sesión de caja</h3>
-          <button type="button" class="btn-close" title="Cerrar" @click="modalCerrar = false">×</button>
+          <h3 id="cerrar-title">{{ traducir('Cerrar sesión de caja') }}</h3>
+          <button type="button" class="btn-close" :title="traducir('Cerrar')" @click="modalCerrar = false">×</button>
         </header>
         <form class="ficha-campos" @submit.prevent="confirmarCerrar">
         <p class="hint">
@@ -1124,7 +1128,7 @@ onMounted(async () => {
           La salida a siguiente sesión se registra como entrada en la sesión nueva.
         </p>
         <label>
-          Forma de pago efectivo
+          {{ traducir('Forma de pago efectivo') }}
           <select v-model="cierreForm.formaPagoEfectivo" required>
             <option v-for="f in formasEfectivoCierre" :key="f.formaPago" :value="f.formaPago">
               {{ f.formaPago }} — {{ f.descripcion || '' }}
@@ -1133,7 +1137,7 @@ onMounted(async () => {
           </select>
         </label>
         <label>
-          Salida a banco
+          {{ traducir('Salida a banco') }}
           <DecimalInput v-model="cierreForm.salidaBanco" :empty-as-null="false" />
         </label>
         <label>
@@ -1146,10 +1150,10 @@ onMounted(async () => {
         </label>
         <label v-if="cierreForm.forzar" class="check">
           <input v-model="cierreForm.forzar" type="checkbox" />
-          Forzar cierre (sesión sin movimientos)
+          {{ traducir('Forzar cierre (sesión sin movimientos)') }}
         </label>
         <div class="modal-actions">
-          <button type="button" class="tool-btn" :disabled="saving" @click="modalCerrar = false">Cancelar</button>
+          <button type="button" class="tool-btn" :disabled="saving" @click="modalCerrar = false">{{ traducir('Cancelar') }}</button>
           <button type="submit" class="tool-btn primary" :disabled="saving">
             {{ saving ? 'Cerrando…' : 'Confirmar cierre' }}
           </button>
@@ -1163,22 +1167,22 @@ onMounted(async () => {
       <div class="modal" role="dialog" aria-labelledby="mov-title">
         <header class="modal-head">
           <h3 id="mov-title">{{ movTipo === 'entrada' ? 'Entrada de caja' : 'Salida de caja' }}</h3>
-          <button type="button" class="btn-close" title="Cerrar" @click="modalMov = false">×</button>
+          <button type="button" class="btn-close" :title="traducir('Cerrar')" @click="modalMov = false">×</button>
         </header>
         <form class="ficha-campos" @submit.prevent="confirmarMovimiento">
         <p class="hint">
           <template v-if="movTipo === 'entrada'">
-            Suma el importe al <strong>Acumulado</strong> (teórico). La columna Diferencia puede
+            Suma el importe al <strong>{{ traducir('Acumulado') }}</strong> (teórico). La columna Diferencia puede
             ponerse en negativo hasta que cuente el dinero en Entrado. Al registrar se imprime un
             comprobante en la impresora de tickets (vale regalo: con logo de tienda si existe).
           </template>
           <template v-else>
-            Resta el importe del <strong>Acumulado</strong>. No puede dejarlo por debajo de cero.
+            Resta el importe del <strong>{{ traducir('Acumulado') }}</strong>. No puede dejarlo por debajo de cero.
             Al registrar se imprime un comprobante en la impresora de tickets.
           </template>
         </p>
         <label>
-          Tipo
+          {{ traducir('Tipo') }}
           <select v-if="movTipo === 'entrada'" v-model="movForm.subtipo" required>
             <option v-for="o in OPCIONES_ENTRADA" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
@@ -1187,11 +1191,11 @@ onMounted(async () => {
           </select>
         </label>
         <label v-if="movTipo === 'entrada' && movForm.subtipo === 'R'">
-          Caducidad vale
+          {{ traducir('Caducidad vale') }}
           <input v-model="movForm.fechaCaducidad" type="date" />
         </label>
         <label>
-          Forma de pago
+          {{ traducir('Forma de pago') }}
           <select v-model="movForm.formaPago" required>
             <option v-for="f in formasMovimiento" :key="f.formaPago" :value="f.formaPago">
               {{ f.formaPago }} — {{ f.descripcion || '' }}
@@ -1200,15 +1204,15 @@ onMounted(async () => {
           </select>
         </label>
         <label>
-          Importe
+          {{ traducir('Importe') }}
           <DecimalInput v-model="movForm.importe" :empty-as-null="false" :required="true" />
         </label>
         <label>
-          Concepto
-          <input v-model="movForm.concepto" type="text" maxlength="50" placeholder="Opcional" />
+          {{ traducir('Concepto') }}
+          <input v-model="movForm.concepto" type="text" maxlength="50" :placeholder="traducir('Opcional')" />
         </label>
         <div class="modal-actions">
-          <button type="button" class="tool-btn" :disabled="saving" @click="modalMov = false">Cancelar</button>
+          <button type="button" class="tool-btn" :disabled="saving" @click="modalMov = false">{{ traducir('Cancelar') }}</button>
           <button type="submit" class="tool-btn primary" :disabled="saving">
             {{ saving ? 'Guardando…' : 'Registrar' }}
           </button>

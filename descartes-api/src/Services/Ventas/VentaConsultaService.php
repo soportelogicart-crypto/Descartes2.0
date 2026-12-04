@@ -187,6 +187,30 @@ final class VentaConsultaService
     return $this->obtenerFicha($empresa, $tipo, $albaran);
   }
 
+  /**
+   * Huella del contenido de la cuenta (líneas, estado de cocina y cliente). Cambia cuando otro
+   * terminal modifica la cuenta o envía comandas, y permite rechazar un guardado hecho sobre una
+   * copia antigua en lugar de pisar los cambios ajenos.
+   *
+   * @param list<array<string, mixed>> $lineas
+   */
+  private function huellaLineas(array $lineas, string $cliente): string
+  {
+    $filas = array_map(
+      static fn (array $l): array => [
+        (int) $l['nroLin'],
+        trim((string) $l['articulo']),
+        round((float) $l['cantidad'], 4),
+        round((float) $l['precio'], 4),
+        round((float) $l['pjeDto'], 4),
+        !empty($l['impresaCocina']) ? 1 : 0,
+        trim((string) ($l['anotacion'] ?? '')),
+      ],
+      $lineas
+    );
+    return md5(json_encode([trim($cliente), $filas], JSON_UNESCAPED_UNICODE) ?: '');
+  }
+
   /** Detalle completo para ficha de Gestion (cabecera + lineas). */
   public function obtenerFicha(string $empresa, string $tipo, int $albaran): ?array
   {
@@ -195,7 +219,7 @@ final class VentaConsultaService
               Representante, Transporte, DireccionEnvio, PoblacionEnvio, CodigoPostalEnvio,
               ProvinciaEnvio, PaisEnvio, Telefono, Telefono2, Fax, Email, Almacen, Pedido,
               Referencia1, Referencia2, NumeroDeSerie, Observaciones, SujetoPasivo, Portes, Estado, Impreso,
-              Importe, Factura, FacturaTipo, Sesion, Mesa, Tarifa, FechaEntrega,
+              Importe, Factura, FacturaTipo, Sesion, Mesa, Cubiertos, Tarifa, FechaEntrega,
               PagoaCuenta, Idioma, SuPedido,
               ImporteDtos, ImporteDtoFidelizacion, PjeDto,
               PuntosFidelizacionCompra, PuntosFidelizacionAcumulados,
@@ -216,7 +240,7 @@ final class VentaConsultaService
     try {
       $linStmt = $this->pdo->prepare(
         'SELECT NroLin, Articulo, Descripcion, LoteVenta, LoteFito, Cantidad, Precio, PrecioTarifa,
-                PjeDto, Importe, PjeIva, Anotacion
+                PjeDto, Importe, PjeIva, Anotacion, ImpresaCocina, Comensal
          FROM AlbaranesVentasLin
          WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran
          ORDER BY NroLin'
@@ -247,13 +271,18 @@ final class VentaConsultaService
         'pjeDto' => (float) ($lin['PjeDto'] ?? 0),
         'importe' => (float) ($lin['Importe'] ?? 0),
         'pjeIva' => (float) ($lin['PjeIva'] ?? 0),
+        'impresaCocina' => (int) ($lin['ImpresaCocina'] ?? 0) === 1,
+        'comensal' => isset($lin['Comensal']) && (int) $lin['Comensal'] > 0 ? (int) $lin['Comensal'] : null,
       ];
     }
     $this->enriquecerLineasFitosanitario($lineas);
     $this->anexarPvpVigente($lineas);
 
     $detalle = $this->mapResumen($cab);
+    $detalle['huellaLineas'] = $this->huellaLineas($lineas, (string) ($cab['Cliente'] ?? ''));
     $detalle['razonSocial2'] = $cab['RazonSocial2'] ?? null;
+    // Restaurante: comensales de la mesa (cabecera). Limita el selector de comensal de la cuenta.
+    $detalle['cubiertos'] = (int) ($cab['Cubiertos'] ?? 0);
     $detalle['nif'] = $cab['NIF'] ?? null;
     $detalle['representante'] = $cab['Representante'] ?? null;
     $detalle['transporte'] = $cab['Transporte'] ?? null;

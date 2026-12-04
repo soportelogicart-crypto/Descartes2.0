@@ -116,6 +116,10 @@ function lineaLocal(l) {
     importe: importeLinea(cantidad, precio, pjeDto),
     pjeIva: Number(l.pjeIva) || 0,
     ...(l.regalo ? { regalo: true } : {}),
+    // Restaurante: nota para cocina, comensal y si la línea ya se envió a cocina.
+    ...(String(l.anotacion ?? '').trim() ? { anotacion: String(l.anotacion).trim().slice(0, 80) } : {}),
+    ...(Number(l.comensal) > 0 ? { comensal: Number(l.comensal) } : {}),
+    ...(l.impresaCocina ? { impresaCocina: true } : {}),
   }
 }
 
@@ -127,6 +131,14 @@ function aplicarPayload(b, payload) {
   if (payload.almacen !== undefined && payload.almacen !== null) b.almacen = payload.almacen
   if (Array.isArray(payload.lineas)) b.lineas = payload.lineas.map(lineaLocal)
   return b
+}
+
+/** Huella de líneas y cliente: la cuenta de mesa la compara para saber si hay que recargarla. */
+function huella(b) {
+  return crypto
+    .createHash('sha1')
+    .update(JSON.stringify([b.cliente || '', b.lineas || []]))
+    .digest('hex')
 }
 
 function detalle(b, extra = {}) {
@@ -152,6 +164,9 @@ function detalle(b, extra = {}) {
     vendedor: b.vendedor || null,
     almacen: b.almacen ?? empresa?.almacen ?? null,
     tarifa: b.tarifa ?? ctx?.tarifa ?? 1,
+    mesa: Number(b.mesa) > 0 ? Number(b.mesa) : null,
+    cubiertos: Number(b.cubiertos) || 0,
+    huellaLineas: huella(b),
     estado: 'B',
     importe: tot.importe,
     bruto: tot.bruto,
@@ -211,8 +226,56 @@ function crear(payload) {
   return detalle(b)
 }
 
-/** Busca el borrador; si la venta empezó en el servidor antes del corte, la pasa a local. */
-function resolver(empresa, tipo, albaran, payload = null) {
+/**
+ * Cuenta de mesa del servidor vista antes del corte (el TPV la guarda al abrirla con conexión,
+ * y la foto trae las abiertas). Sin ella no hay forma de saber qué lleva.
+ */
+function docServidor(empresa, tipo, albaran) {
+  const ruta = `/api/ventas/albaranes/${encodeURIComponent(String(empresa).trim())}/${encodeURIComponent(String(tipo))}/${Number(albaran)}`
+  const r = db.fila('SELECT datos FROM cache WHERE clave = ?', [claveCache(ruta, {})])
+  if (!r) return null
+  const datos = leerJson(r.datos)
+  return datos && typeof datos === 'object' ? datos : null
+}
+
+/**
+ * Cuentas del servidor que ya se han cobrado o anulado en este equipo y cuya baja todavía no ha
+ * llegado al servidor: el plano de mesas no debe seguir enseñándolas ocupadas.
+ */
+function marcarCerradaServidor(s) {
+  if (!s) return
+  let lista = []
+  try {
+    lista = JSON.parse(db.meta('cerradasServidor') || '[]')
+  } catch {
+    lista = []
+  }
+  lista.push({ empresa: String(s.empresa).trim(), tipo: String(s.tipo), albaran: Number(s.albaran) })
+  db.meta('cerradasServidor', JSON.stringify(lista.slice(-300)))
+}
+
+function cerradasServidor(empresa) {
+  try {
+    return JSON.parse(db.meta('cerradasServidor') || '[]').filter((c) => c.empresa === String(empresa).trim())
+  } catch {
+    return []
+  }
+}
+
+/** Borradores locales con mesa asignada (cuentas abiertas sin cobrar). */
+function borradoresDeMesa(empresa) {
+  return db
+    .filas('SELECT datos FROM borradores WHERE clave LIKE ?', [`${String(empresa).trim()}|L|%`])
+    .map((f) => JSON.parse(f.datos))
+    .filter((b) => Number(b.mesa) > 0)
+}
+
+/**
+ * Busca el borrador; si la venta empezó en el servidor antes del corte, la pasa a local.
+ * `adoptar`: para operaciones sin líneas nuevas (enviar a cocina, cobrar) que parten del
+ * documento del servidor guardado.
+ */
+function resolver(empresa, tipo, albaran, payload = null, { adoptar = false } = {}) {
   const e = String(empresa).trim()
   const n = Number(albaran)
   if (String(tipo).toUpperCase() === 'L') {
@@ -225,17 +288,28 @@ function resolver(empresa, tipo, albaran, payload = null) {
     const b = leerBorrador(e, Number(adoptado))
     if (b) return b
   }
-  if (!payload) {
+  const srv = docServidor(e, tipo, n)
+  if (!payload && !(adoptar && srv)) {
     throw new ErrorLocal(503, 'Este documento está en el servidor y no hay conexión')
   }
   const id = siguienteBorrador()
   const b = {
     id,
     empresa: e,
-    puesto: String(payload.puesto || '').trim(),
+    puesto: String(payload?.puesto || srv?.puesto || '').trim(),
     fecha: ahoraLocal(),
     lineas: [],
     anularServidor: { empresa: e, tipo: String(tipo), albaran: n },
+  }
+  if (srv) {
+    // Conserva la mesa y lo ya enviado a cocina del documento original.
+    b.mesa = Number(srv.mesa) > 0 ? Number(srv.mesa) : 0
+    b.cubiertos = Number(srv.cubiertos) || 0
+    if (!payload) {
+      aplicarPayload(b, { ...srv, lineas: srv.lineas || [] })
+      b.fecha = srv.fecha ? String(srv.fecha).slice(0, 19).replace('T', ' ') : b.fecha
+      guardarBorrador(b)
+    }
   }
   db.meta(`adoptado:${e}|${tipo}|${n}`, String(id))
   return b
@@ -254,6 +328,9 @@ function obtener(empresa, tipo, albaran) {
       `%"albaran":${Number(albaran)},%`,
     ])
     if (enviada) return JSON.parse(enviada.venta)
+  } else if (!db.meta(`adoptado:${String(empresa).trim()}|${tipo}|${Number(albaran)}`)) {
+    const srv = docServidor(empresa, tipo, albaran)
+    if (srv) return srv
   }
   return detalle(resolver(empresa, tipo, albaran))
 }
@@ -295,7 +372,7 @@ function formaPermitida(ctx, codigo) {
 
 function finalizar(empresa, tipo, albaran, body) {
   comprobarLimites()
-  const b = resolver(empresa, tipo, albaran)
+  const b = resolver(empresa, tipo, albaran, null, { adoptar: true })
   const opcion = String(body?.tipo || '').trim().toUpperCase()
   if (opcion !== 'T' && opcion !== 'A') {
     throw new ErrorLocal(409, 'Sin conexión solo se puede cobrar como ticket o, si el cliente es de crédito, como albarán.')
@@ -370,6 +447,7 @@ function finalizar(empresa, tipo, albaran, body) {
     importe: r2(vista.importe),
     lineas: b.lineas,
     anularServidor: b.anularServidor || null,
+    ...(Number(b.mesa) > 0 ? { mesa: Number(b.mesa), cubiertos: Number(b.cubiertos) || 0 } : {}),
   }
   const payloadJson = JSON.stringify(payload)
   db.transaccion(() => {
@@ -381,6 +459,7 @@ function finalizar(empresa, tipo, albaran, body) {
       [uuid, contador, numero, b.empresa, b.puesto, new Date().toISOString(), payloadJson, hmac(clave, payloadJson), payload.importe, JSON.stringify(vista)]
     )
     db.ejecutar('DELETE FROM borradores WHERE clave = ?', [claveBorrador(b.empresa, b.id)])
+    marcarCerradaServidor(b.anularServidor)
   })
   // Una venta cobrada no se puede perder: se escribe ya en disco.
   db.guardar({ inmediato: true })
@@ -413,12 +492,14 @@ function anular(empresa, tipo, albaran) {
     if (String(tipo).toUpperCase() === 'L') throw err
     // Venta del servidor que no se llegó a tocar sin conexión.
     encolarAnulacion({ empresa: e, tipo: String(tipo), albaran: n })
+    marcarCerradaServidor({ empresa: e, tipo: String(tipo), albaran: n })
     db.guardar({ inmediato: true })
     return
   }
   db.transaccion(() => {
     if (b.anularServidor) encolarAnulacion(b.anularServidor)
     db.ejecutar('DELETE FROM borradores WHERE clave = ?', [claveBorrador(b.empresa, b.id)])
+    marcarCerradaServidor(b.anularServidor)
   })
   db.guardar({ inmediato: true })
 }
@@ -432,4 +513,14 @@ module.exports = {
   finalizar,
   anular,
   contextoCache,
+  // Cuentas de mesa (restaurante-local.js)
+  comprobarLimites,
+  resolver,
+  detalle,
+  leerBorrador,
+  guardarBorrador,
+  borradoresDeMesa,
+  cerradasServidor,
+  docServidor,
+  ahoraLocal,
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -250,25 +251,25 @@ async function onEliminar() {
     <div class="modal">
       <header class="modal-header">
         <h3>Direcciones — {{ clienteCodigo }}</h3>
-        <button type="button" class="btn" @click="emit('cerrar')">Salir</button>
+        <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
       </header>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-if="loading" class="loading">Cargando...</p>
+      <p v-if="loading" class="loading">{{ traducir('Cargando...') }}</p>
 
       <div v-else class="body">
         <section class="lista">
           <div class="lista-header">
-            <h4>Existentes</h4>
-            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">Nueva</button>
+            <h4>{{ traducir('Existentes') }}</h4>
+            <button v-if="puedeEscribir" type="button" class="btn btn-primary" @click="onNueva">{{ traducir('Nueva') }}</button>
           </div>
           <table class="grid">
             <thead>
               <tr>
-                <th>Tipo</th>
-                <th>Direccion</th>
-                <th>Poblacion</th>
-                <th>CP</th>
+                <th>{{ traducir('Tipo') }}</th>
+                <th>{{ traducir('Direccion') }}</th>
+                <th>{{ traducir('Poblacion') }}</th>
+                <th>{{ traducir('CP') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -284,7 +285,7 @@ async function onEliminar() {
                 <td>{{ item.codigoPostal }}</td>
               </tr>
               <tr v-if="items.length === 0">
-                <td colspan="4">Sin direcciones</td>
+                <td colspan="4">{{ traducir('Sin direcciones') }}</td>
               </tr>
             </tbody>
           </table>
@@ -294,7 +295,7 @@ async function onEliminar() {
           <h4>{{ esNueva || !seleccion ? 'Nueva direccion' : 'Editar direccion' }}</h4>
           <div class="fields">
             <label>
-              Tipo
+              {{ traducir('Tipo') }}
               <select v-model="form.tipo" :disabled="!puedeEscribir">
                 <option v-for="opt in TIPO_OPCIONES" :key="opt.value" :value="opt.value">
                   {{ opt.label }}
@@ -302,15 +303,15 @@ async function onEliminar() {
               </select>
             </label>
             <label>
-              Departamento
+              {{ traducir('Departamento') }}
               <input v-model="form.departamento" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label class="span-2">
-              Direccion
+              {{ traducir('Direccion') }}
               <input v-model="form.direccion" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Codigo Postal
+              {{ traducir('Codigo Postal') }}
               <input
                 v-model="form.codigoPostal"
                 maxlength="8"
@@ -320,7 +321,7 @@ async function onEliminar() {
               />
             </label>
             <label>
-              Poblacion
+              {{ traducir('Poblacion') }}
               <input
                 v-model="form.poblacion"
                 maxlength="50"
@@ -332,31 +333,31 @@ async function onEliminar() {
               </datalist>
             </label>
             <label>
-              Provincia
+              {{ traducir('Provincia') }}
               <input v-model="form.provincia" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Pais
+              {{ traducir('Pais') }}
               <input v-model="form.pais" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Telefono1
+              {{ traducir('Telefono1') }}
               <input v-model="form.telefono1" maxlength="15" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Telefono2
+              {{ traducir('Telefono2') }}
               <input v-model="form.telefono2" maxlength="15" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Email
+              {{ traducir('Email') }}
               <input v-model="form.email" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Contacto
+              {{ traducir('Contacto') }}
               <input v-model="form.contacto" maxlength="50" :disabled="!puedeEscribir" />
             </label>
             <label>
-              Portes
+              {{ traducir('Portes') }}
               <select v-model="form.portes" :disabled="!puedeEscribir">
                 <option v-for="opt in PORTES_OPCIONES" :key="opt.value" :value="opt.value">
                   {{ opt.label }}
@@ -367,7 +368,7 @@ async function onEliminar() {
 
           <div v-if="puedeEscribir" class="acciones">
             <button type="button" class="btn btn-primary" :disabled="!puedeGuardar" @click="onGuardar">
-              Guardar
+              {{ traducir('Guardar') }}
             </button>
             <button
               type="button"
@@ -375,7 +376,7 @@ async function onEliminar() {
               :disabled="!seleccion || esNueva || saving"
               @click="onEliminar"
             >
-              Eliminar
+              {{ traducir('Eliminar') }}
             </button>
           </div>
         </section>

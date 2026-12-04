@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 /**
  * Impresión rápida desde ficha Artículo (005 / T026 / US1).
  * EAN + copias + preview + imprimir. No usa la cola.
@@ -248,10 +249,10 @@ watch([eanSel, plantillaId], () => {
 <template>
   <Teleport to="body">
     <div v-if="open" class="overlay" @click.self="emit('cerrar')">
-      <div class="modal" role="dialog" aria-modal="true" aria-label="Imprimir etiquetas">
+      <div class="modal" role="dialog" aria-modal="true" :aria-label="traducir('Imprimir etiquetas')">
         <header class="head">
           <div>
-            <h3>Imprimir etiquetas</h3>
+            <h3>{{ traducir('Imprimir etiquetas') }}</h3>
             <p class="meta">
               {{ codigo }}
               <template v-if="descripcion"> · {{ descripcion }}</template>
@@ -263,7 +264,7 @@ watch([eanSel, plantillaId], () => {
         </header>
 
         <div class="body">
-          <p v-if="loading" class="msg">Cargando…</p>
+          <p v-if="loading" class="msg">{{ traducir('Cargando…') }}</p>
           <template v-else>
             <div class="form-row">
               <label>
@@ -273,13 +274,13 @@ watch([eanSel, plantillaId], () => {
                     {{ eans.length ? '— Sin EAN (código artículo) —' : 'Sin EAN en ficha' }}
                   </option>
                   <option v-if="exigeEan && eans.length === 0" value="" disabled>
-                    Sin EAN — no se puede imprimir
+                    {{ traducir('Sin EAN — no se puede imprimir') }}
                   </option>
                   <option v-for="e in eans" :key="e" :value="e">{{ e }}</option>
                 </select>
               </label>
               <label class="copias">
-                Copias
+                {{ traducir('Copias') }}
                 <input
                   v-model.number="copias"
                   type="number"
@@ -290,9 +291,9 @@ watch([eanSel, plantillaId], () => {
                 />
               </label>
               <label class="formato">
-                Formato
+                {{ traducir('Formato') }}
                 <select v-model="plantillaId" :disabled="imprimiendo || formatoOpciones.length === 0">
-                  <option v-if="formatoOpciones.length === 0" :value="null">Esqueleto</option>
+                  <option v-if="formatoOpciones.length === 0" :value="null">{{ traducir('Esqueleto') }}</option>
                   <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ o.label }}</option>
                 </select>
               </label>
@@ -305,14 +306,14 @@ watch([eanSel, plantillaId], () => {
               <div v-if="html" class="stage" :style="stageSize">
                 <iframe class="folio" :srcdoc="html" :style="iframeStyle" title="Preview etiqueta" />
               </div>
-              <p v-else class="msg">Sin preview</p>
+              <p v-else class="msg">{{ traducir('Sin preview') }}</p>
             </div>
           </template>
         </div>
 
         <footer class="foot">
           <button type="button" class="btn" :disabled="imprimiendo" @click="emit('cerrar')">
-            Cerrar
+            {{ traducir('Cerrar') }}
           </button>
           <button
             type="button"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import {
   clonarFilaGrid,
   esFilaActiva,
@@ -228,6 +229,11 @@ const {
 onMounted(async () => {
   if (!puedeVer.value) return
   await cargar()
+})
+
+// El diálogo se teletransporta al documento: si la pestaña de tiendas queda detrás, no debe seguir encima.
+onDeactivated(() => {
+  confirmBajaFichaOpen.value = false
 })
 
 async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
@@ -560,7 +566,7 @@ function tabTieneErrores(tabId: string): boolean {
 
 <template>
   <section class="tiendas-view">
-    <h2>Tiendas</h2>
+    <h2>{{ traducir('Tiendas') }}</h2>
 
     <p v-if="!puedeVer" class="flash flash-error">No tiene permiso para ver tiendas.</p>
 
@@ -578,7 +584,7 @@ function tabTieneErrores(tabId: string): boolean {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-            Nuevo
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -586,14 +592,14 @@ function tabTieneErrores(tabId: string): boolean {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            Ficha
+            {{ traducir('Ficha') }}
           </button>
           <label class="filtro-activo">
-            Estado
+            {{ traducir('Estado') }}
             <select v-model="filtroActivo" @change="onCambioFiltroActivo">
-              <option value="activos">Activos</option>
-              <option value="todos">Todos</option>
-              <option value="inactivos">Inactivos</option>
+              <option value="activos">{{ traducir('Activos') }}</option>
+              <option value="todos">{{ traducir('Todos') }}</option>
+              <option value="inactivos">{{ traducir('Inactivos') }}</option>
             </select>
           </label>
 
@@ -606,7 +612,7 @@ function tabTieneErrores(tabId: string): boolean {
             :disabled="loading || !puedeGuardarGrid"
             @click="onGuardarGrid"
           >
-            Guardar
+            {{ traducir('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -615,7 +621,7 @@ function tabTieneErrores(tabId: string): boolean {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            Dar de baja
+            {{ traducir('Dar de baja') }}
           </button>
         </div>
 
@@ -636,16 +642,16 @@ function tabTieneErrores(tabId: string): boolean {
         />
 
         <p class="hint">
-          Filtra por <strong>Codigo</strong>, <strong>Nombre</strong>, <strong>NIF</strong>,
-          <strong>Poblacion</strong> y <strong>Telefono</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>Ficha</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Nombre') }}</strong>, <strong>{{ traducir('NIF') }}</strong>,
+          <strong>{{ traducir('Poblacion') }}</strong> y <strong>{{ traducir('Telefono') }}</strong> escribiendo bajo cada columna. Doble clic o
+          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
 
       <template v-else>
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
 
           <TiendaToolbar
             :puede-crear="puedeCrear"
@@ -671,7 +677,7 @@ function tabTieneErrores(tabId: string): boolean {
 
           <div class="ficha-header">
             <label :class="{ 'campo-invalido': camposInvalidosSet.has('codigo') }">
-              Codigo *
+              {{ traducir('Codigo *') }}
               <input
                 ref="codigoInput"
                 v-model="ficha.codigo"
@@ -682,10 +688,10 @@ function tabTieneErrores(tabId: string): boolean {
               />
             </label>
             <label class="nombre-input">
-              Nombre
+              {{ traducir('Nombre') }}
               <input v-model="ficha.nombre" :readonly="soloLecturaFicha" />
             </label>
-            <p v-if="ficha.esCentral" class="badge-central">Tienda central</p>
+            <p v-if="ficha.esCentral" class="badge-central">{{ traducir('Tienda central') }}</p>
           </div>
 
           <div class="tabs">
@@ -700,7 +706,7 @@ function tabTieneErrores(tabId: string): boolean {
               }"
               @click="tabActiva = tab.id"
             >
-              {{ tab.label }}
+              {{ traducir(tab.label) }}
             </button>
           </div>
         </div>

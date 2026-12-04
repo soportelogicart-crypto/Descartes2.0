@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import {
   filasDesdeCsv,
@@ -116,17 +117,17 @@ function onConfirmar() {
   <div v-if="open" class="modal-backdrop" @click.self="emit('close')">
     <div class="modal" role="dialog" aria-labelledby="import-title">
       <header class="modal-head">
-        <h2 id="import-title">Importar líneas del proveedor</h2>
+        <h2 id="import-title">{{ traducir('Importar líneas del proveedor') }}</h2>
         <button type="button" class="close" @click="emit('close')">×</button>
       </header>
 
       <p class="hint">
-        Proveedor <strong>{{ proveedor }}</strong> · revise antes de volcar al albarán (no se guarda hasta
+        {{ traducir('Proveedor') }} <strong>{{ proveedor }}</strong> · revise antes de volcar al albarán (no se guarda hasta
         pulsar Guardar en la ficha).
       </p>
 
       <section v-if="parsed && parsed.headers.length" class="map-section">
-        <h3>Columnas del CSV</h3>
+        <h3>{{ traducir('Columnas del CSV') }}</h3>
         <div class="map-grid">
           <label v-for="col in columnKeys" :key="col.key">
             <span>{{ col.label }}</span>
@@ -168,12 +169,12 @@ function onConfirmar() {
         <table>
           <thead>
             <tr>
-              <th>Leído</th>
-              <th>Artículo</th>
-              <th>Descripción</th>
-              <th class="num">Cant.</th>
-              <th class="num">Precio</th>
-              <th>Estado</th>
+              <th>{{ traducir('Leído') }}</th>
+              <th>{{ traducir('Artículo') }}</th>
+              <th>{{ traducir('Descripción') }}</th>
+              <th class="num">{{ traducir('Cant.') }}</th>
+              <th class="num">{{ traducir('Precio') }}</th>
+              <th>{{ traducir('Estado') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -190,14 +191,14 @@ function onConfirmar() {
       </div>
 
       <footer class="modal-foot">
-        <button type="button" class="btn sec" @click="emit('close')">Cancelar</button>
+        <button type="button" class="btn sec" @click="emit('close')">{{ traducir('Cancelar') }}</button>
         <button
           type="button"
           class="btn pri"
           :disabled="!previewLineas.some((l) => l.estado === 'ok')"
           @click="onConfirmar"
         >
-          Volcar líneas al albarán
+          {{ traducir('Volcar líneas al albarán') }}
         </button>
       </footer>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import type { ImpuestoField, ImpuestoSection } from '@/config/impuestos-tabs'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -52,7 +53,7 @@ function cuentaModelValue(key: string): number | null {
 <template>
   <div class="tab-form">
     <fieldset v-for="section in seccionesVisibles" :key="section.title" class="form-section">
-      <legend>{{ section.title }}</legend>
+      <legend>{{ traducir(section.title) }}</legend>
       <div class="section-grid" :class="sectionClass(section)">
         <div
           v-for="field in section.fields"
@@ -66,7 +67,7 @@ function cuentaModelValue(key: string): number | null {
             camposInvalidos?.includes(field.key) ? 'campo-invalido' : '',
           ]"
         >
-          <span class="field-label">{{ field.label }}<em v-if="field.required"> *</em></span>
+          <span class="field-label">{{ traducir(field.label) }}<em v-if="field.required"> *</em></span>
 
           <input
             v-if="field.type === 'checkbox'"

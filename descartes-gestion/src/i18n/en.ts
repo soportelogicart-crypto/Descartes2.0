@@ -1,6 +1,8 @@
 import type { es } from './es'
+import { textosEn } from './textos-en'
 
 export const en: typeof es = {
+  textos: textosEn,
   app: { nombre: 'Descartes Gestion' },
   comun: { aceptar: 'OK' },
   login: {
@@ -84,6 +86,8 @@ export const en: typeof es = {
     stock: 'Stock report',
     'tpv-venta': 'Touch sale',
     'consulta-tpv': 'Look up customers and items',
+    'restaurante-mesas': 'Tables',
+    'restaurante-salas': 'Rooms and tables',
     'catalogo-informes': 'Report catalogue',
     configuracion: 'Settings',
     salir: 'Sign out',
@@ -155,6 +159,8 @@ export const en: typeof es = {
     stock: 'Stock by item, warehouse or family.',
     'tpv-venta': 'Checkout screen for the till.',
     'consulta-tpv': 'Look up a customer or an item without making a sale.',
+    'restaurante-mesas': 'Table map and restaurant bills.',
+    'restaurante-salas': 'Set up rooms and tables, kitchens and restaurant messages.',
     'catalogo-informes': 'Every report the program has.',
     configuracion: 'Database, email, loyalty and document templates.',
     salir: 'Signs this user out.',
@@ -167,6 +173,9 @@ export const en: typeof es = {
     tienda: 'Active store',
     carpeta: 'Shared folder',
     baseDatos: 'Database {nombre}',
+    salirConfirmar: 'Sign out and ask for username and password again?',
+    menu: 'Menu',
+    volverMenu: 'Leave the till and go back to the main menu',
   },
   tabs: {
     aria: 'Open tabs',

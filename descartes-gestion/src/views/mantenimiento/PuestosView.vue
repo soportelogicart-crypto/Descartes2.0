@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
@@ -305,7 +306,7 @@ async function onUltimo() {
 
 <template>
   <section class="puestos-view">
-    <h2>Puestos de trabajo</h2>
+    <h2>{{ traducir('Puestos de trabajo') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver puestos.</p>
 
@@ -323,7 +324,7 @@ async function onUltimo() {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-            Nuevo
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -331,7 +332,7 @@ async function onUltimo() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFicha()"
           >
-            Ficha
+            {{ traducir('Ficha') }}
           </button>
           <div class="toolbar-spacer"></div>
           <button
@@ -341,7 +342,7 @@ async function onUltimo() {
             :disabled="loading || !puedeGuardarGrid"
             @click="onGuardarGrid"
           >
-            Guardar
+            {{ traducir('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -350,7 +351,7 @@ async function onUltimo() {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </div>
 
@@ -372,8 +373,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Filtra por <strong>Codigo</strong> y <strong>Descripcion</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>Ficha</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Descripcion') }}</strong> escribiendo bajo cada columna. Doble clic o
+          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
         </p>
         </div>
       </template>
@@ -381,7 +382,7 @@ async function onUltimo() {
       <template v-else>
         <div class="ficha-shell">
         <div class="sticky-chrome">
-          <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+          <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
 
           <PuestoToolbar
             :puede-crear="puedeCrear"
@@ -407,7 +408,7 @@ async function onUltimo() {
 
         <div class="ficha-header">
           <label>
-            Codigo *
+            {{ traducir('Codigo *') }}
             <input
               v-model="ficha.codigo"
               :readonly="!esNuevo"
@@ -417,7 +418,7 @@ async function onUltimo() {
             />
           </label>
           <label class="descripcion-input">
-            Descripcion *
+            {{ traducir('Descripcion *') }}
             <input v-model="ficha.descripcion" :readonly="soloLecturaFicha" maxlength="50" required />
           </label>
         </div>
@@ -431,7 +432,7 @@ async function onUltimo() {
             :class="{ active: tabActiva === tab.id }"
             @click="tabActiva = tab.id"
           >
-            {{ tab.label }}
+            {{ traducir(tab.label) }}
           </button>
         </div>
 

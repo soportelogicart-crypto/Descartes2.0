@@ -29,6 +29,8 @@ export type ToolIconName =
   | 'inventario'
   | 'tpv'
   | 'novedades'
+  | 'restaurante'
+  | 'utilidades'
 
 defineProps<{
   name: ToolIconName
@@ -258,6 +260,19 @@ defineProps<{
       <path
         fill="currentColor"
         d="M5 2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 3v2h4V5H7zm6 0v2h4V5h-4zM7 9v2h4V9H7zm6 0v2h4V9h-4zM2 18h20v2H2v-2zm4 3h12v1H6v-1z"
+      />
+    </g>
+    <g v-else-if="name === 'restaurante'">
+      <path
+        fill="currentColor"
+        d="M7 2v7a2 2 0 0 0 1.5 1.9V22h2V10.9A2 2 0 0 0 12 9V2h-1.5v5.5h-1V2h-1.5v5.5h-1V2H7zm9.5 0C14.6 3.4 13.5 6 13.5 9c0 1.7.9 2.8 2 3.2V22h2V2h-1z"
+      />
+    </g>
+    <!-- Utilidades (llave inglesa) -->
+    <g v-else-if="name === 'utilidades'">
+      <path
+        fill="currentColor"
+        d="M21.7 6.3a5 5 0 0 1-6.6 6.1L7.4 20.1a2 2 0 0 1-2.8-2.8l7.7-7.7a5 5 0 0 1 6.1-6.6l-3 3 .9 2.6 2.6.9 3-3zM6 17a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"
       />
     </g>
   </svg>

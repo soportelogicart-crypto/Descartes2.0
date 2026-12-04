@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { EntidadConfig } from '@/config/entidades'
@@ -323,7 +324,7 @@ function cancelarFormulario() {
             :class="{ active: mostrarBuscar }"
             @click="mostrarBuscar = !mostrarBuscar"
           >
-            Buscar
+            {{ traducir('Buscar') }}
           </button>
           <MantenimientoListadoButton
             :titulo="config.titulo"
@@ -333,7 +334,7 @@ function cancelarFormulario() {
             @aviso="mensaje = $event"
           />
           <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-            Nuevo
+            {{ traducir('Nuevo') }}
           </button>
           <button
             type="button"
@@ -341,7 +342,7 @@ function cancelarFormulario() {
             :disabled="!filaSeleccionada || filaSeleccionada._nuevo"
             @click="abrirFormulario()"
           >
-            Ficha
+            {{ traducir('Ficha') }}
           </button>
 
           <div class="toolbar-spacer"></div>
@@ -352,9 +353,9 @@ function cancelarFormulario() {
             class="filtro-activo-select"
             @change="aplicarFiltroActivo"
           >
-            <option value="activos">Activos</option>
-            <option value="todos">Todos</option>
-            <option value="inactivos">Inactivos</option>
+            <option value="activos">{{ traducir('Activos') }}</option>
+            <option value="todos">{{ traducir('Todos') }}</option>
+            <option value="inactivos">{{ traducir('Inactivos') }}</option>
           </select>
 
           <button
@@ -364,7 +365,7 @@ function cancelarFormulario() {
             :disabled="loading || !puedeGuardar"
             @click="onGuardarGrid"
           >
-            Guardar
+            {{ traducir('Guardar') }}
           </button>
           <button
             v-if="puedeMostrarEliminar"
@@ -373,18 +374,18 @@ function cancelarFormulario() {
             :disabled="loading"
             @click="solicitarEliminar"
           >
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </div>
 
         <div v-if="!tieneFiltrosColumnas && mostrarBuscar" class="buscar-panel">
           <input v-model="busqueda" placeholder="Buscar..." @keyup.enter="aplicarBusqueda" />
           <select v-if="tieneColumnaActivo" v-model="filtroActivo" @change="aplicarBusqueda">
-            <option value="activos">Activos</option>
-            <option value="todos">Todos</option>
-            <option value="inactivos">Inactivos</option>
+            <option value="activos">{{ traducir('Activos') }}</option>
+            <option value="todos">{{ traducir('Todos') }}</option>
+            <option value="inactivos">{{ traducir('Inactivos') }}</option>
           </select>
-          <button type="button" @click="aplicarBusqueda">Buscar</button>
+          <button type="button" @click="aplicarBusqueda">{{ traducir('Buscar') }}</button>
         </div>
 
         <EntidadGrid
@@ -409,16 +410,16 @@ function cancelarFormulario() {
 
         <p v-if="tieneFiltrosColumnas" class="hint">
           Escriba bajo cada columna para filtrar. La fila <strong>*</strong> no se edita aqui: use
-          <strong>Nuevo</strong> o doble clic para crear en ficha.
+          <strong>{{ traducir('Nuevo') }}</strong> o doble clic para crear en ficha.
         </p>
         <p v-else class="hint">
-          La fila <strong>*</strong> no se edita aqui: use <strong>Nuevo</strong> o doble clic para crear en ficha.
+          La fila <strong>*</strong> no se edita aqui: use <strong>{{ traducir('Nuevo') }}</strong> o doble clic para crear en ficha.
         </p>
         </div>
       </template>
 
       <template v-else>
-        <button type="button" class="btn-volver" @click="cancelarFormulario">← Volver a la rejilla</button>
+        <button type="button" class="btn-volver" @click="cancelarFormulario">{{ traducir('← Volver a la rejilla') }}</button>
         <MantenimientoForm
           v-model="seleccionado"
           :campos="config.campos"

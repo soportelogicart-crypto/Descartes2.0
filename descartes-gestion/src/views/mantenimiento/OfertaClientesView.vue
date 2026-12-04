@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
@@ -530,7 +531,7 @@ function fmtNum(n: number): string {
 
 <template>
   <section class="ofertas-view">
-    <h2>Oferta de clientes</h2>
+    <h2>{{ traducir('Oferta de clientes') }}</h2>
 
     <p v-if="!puedeVer" class="error">No tiene permiso para ver ofertas de clientes.</p>
 
@@ -548,10 +549,10 @@ function fmtNum(n: number): string {
             @aviso="mensaje = $event"
           />
             <button v-if="puedeCrear" type="button" class="tool-btn" :disabled="loading" @click="onNuevo">
-              Nuevo
+              {{ traducir('Nuevo') }}
             </button>
             <button type="button" class="tool-btn" :disabled="!puedeAbrirFicha" @click="abrirFicha()">
-              Ficha
+              {{ traducir('Ficha') }}
             </button>
             <div class="toolbar-spacer"></div>
             <button
@@ -561,7 +562,7 @@ function fmtNum(n: number): string {
               :disabled="!puedeMostrarEliminar || loading"
               @click="solicitarEliminar"
             >
-              Borrar
+              {{ traducir('Borrar') }}
             </button>
           </div>
 
@@ -581,7 +582,7 @@ function fmtNum(n: number): string {
           />
 
           <p class="hint">
-            Doble clic o <strong>Ficha</strong> abre el detalle. La fila
+            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila
             <strong>*</strong> crea con Nuevo.
           </p>
         </div>
@@ -590,9 +591,9 @@ function fmtNum(n: number): string {
       <template v-else>
         <div class="ficha-panel">
           <div class="sticky-chrome">
-            <button type="button" class="btn-volver" @click="volverAlGrid">← Volver a la rejilla</button>
+            <button type="button" class="btn-volver" @click="volverAlGrid">{{ traducir('← Volver a la rejilla') }}</button>
             <div class="toolbar">
-              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">Nuevo</button>
+              <button v-if="puedeCrear" type="button" class="tool-btn" @click="onNuevo">{{ traducir('Nuevo') }}</button>
               <button
                 v-if="puedeEditar"
                 type="button"
@@ -600,7 +601,7 @@ function fmtNum(n: number): string {
                 :disabled="esNuevo || modoEdicion"
                 @click="onModificar"
               >
-                Modificar
+                {{ traducir('Modificar') }}
               </button>
               <button
                 v-if="puedeEliminar"
@@ -609,7 +610,7 @@ function fmtNum(n: number): string {
                 :disabled="esNuevo"
                 @click="solicitarEliminar"
               >
-                Borrar
+                {{ traducir('Borrar') }}
               </button>
               <div class="toolbar-spacer"></div>
               <button
@@ -619,10 +620,10 @@ function fmtNum(n: number): string {
                 :disabled="saving"
                 @click="onGuardar"
               >
-                Guardar
+                {{ traducir('Guardar') }}
               </button>
               <button v-if="modoEdicion || esNuevo" type="button" class="tool-btn" @click="onCancelar">
-                Cancelar
+                {{ traducir('Cancelar') }}
               </button>
             </div>
           </div>
@@ -630,7 +631,7 @@ function fmtNum(n: number): string {
           <div class="ficha">
           <div class="cabecera">
             <label>
-              Articulo
+              {{ traducir('Articulo') }}
               <div class="con-desc">
                 <div class="codigo-buscar">
                   <input
@@ -654,7 +655,7 @@ function fmtNum(n: number): string {
               </div>
             </label>
             <label>
-              Cliente
+              {{ traducir('Cliente') }}
               <div class="con-desc">
                 <div class="codigo-buscar">
                   <input
@@ -668,7 +669,7 @@ function fmtNum(n: number): string {
                     v-if="esNuevo"
                     type="button"
                     class="btn-lupa"
-                    title="Buscar cliente"
+                    :title="traducir('Buscar cliente')"
                     @click="buscarClienteOpen = true"
                   >
                     <ToolIcon name="buscar" />
@@ -678,7 +679,7 @@ function fmtNum(n: number): string {
               </div>
             </label>
             <label class="precio-base">
-              Precio
+              {{ traducir('Precio') }}
               <DecimalInput
                 v-model="form.precio"
                 :empty-as-null="true"
@@ -689,7 +690,7 @@ function fmtNum(n: number): string {
 
           <div class="bloques">
             <fieldset class="bloque escalados-box">
-              <legend>Escalados</legend>
+              <legend>{{ traducir('Escalados') }}</legend>
               <label class="check">
                 <input v-model="form.rappelPorDto" type="checkbox" :disabled="soloLectura" />
                 por descuento
@@ -697,8 +698,8 @@ function fmtNum(n: number): string {
               <table class="escalados">
                 <thead>
                   <tr>
-                    <th>Unidades</th>
-                    <th>Precio</th>
+                    <th>{{ traducir('Unidades') }}</th>
+                    <th>{{ traducir('Precio') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -725,13 +726,13 @@ function fmtNum(n: number): string {
             </fieldset>
 
             <fieldset class="bloque precios-ref">
-              <legend>Precios articulo</legend>
+              <legend>{{ traducir('Precios articulo') }}</legend>
               <table class="ref-table">
                 <thead>
                   <tr>
                     <th>T</th>
-                    <th>Precio</th>
-                    <th>Sin Iva</th>
+                    <th>{{ traducir('Precio') }}</th>
+                    <th>{{ traducir('Sin Iva') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -760,7 +761,7 @@ function fmtNum(n: number): string {
                 <button
                   type="button"
                   class="btn-lupa"
-                  title="Buscar empresa"
+                  :title="traducir('Buscar empresa')"
                   :disabled="soloLectura && !puedeEditar"
                   @click="abrirBuscarEmpresa(emp.i)"
                 >

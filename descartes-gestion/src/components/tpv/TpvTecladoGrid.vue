@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { imagenTeclado } from '@/composables/imagenesTeclado'
 import type { TpvBoton, TpvNivel, TpvZonaTeclado } from '@/types/tpv'
@@ -43,6 +44,8 @@ function rellenar(lista: TpvBoton[], total: number): TpvBoton[] {
 const grupos = computed(() => rellenar(props.nivel?.grupos ?? [], TPV_POSICIONES_GRUPO))
 const botones = computed(() => rellenar(props.nivel?.botones ?? [], TPV_POSICIONES_BOTON))
 
+const automatico = computed(() => props.nivel?.automatico === true)
+
 /** Legacy oculta la columna de grupos si ninguno tiene texto ni imagen. */
 const conGrupos = computed(() => props.configurando || grupos.value.some((g) => g.visible))
 
@@ -53,11 +56,9 @@ const grupoActivo = computed(() => {
 })
 
 function estilo(b: TpvBoton) {
-  const img = imagenTeclado(b.icono)
   return {
     backgroundColor: b.colorFondo ?? undefined,
     color: b.colorTexto ?? undefined,
-    backgroundImage: img ? `url("${img}")` : undefined,
   }
 }
 
@@ -77,6 +78,17 @@ function esGrupoNavegable(b: TpvBoton, zona: TpvZonaTeclado): boolean {
 
 function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
   if (props.configurando) {
+    // Cambiar de página en una familia o subfamilia funciona igual que al vender.
+    if (b.tipo === 'pagina') {
+      emit('boton', b, zona)
+      return
+    }
+    // Los botones de un nivel automático salen del catálogo: solo se puede entrar en sus subfamilias.
+    if (automatico.value && zona === 'boton') {
+      if (b.tipo === 'grupo') emit('entrar', b, zona)
+      else if (b.tipo !== 'vacio') emit('editar', b, zona)
+      return
+    }
     if (esGrupoNavegable(b, zona)) emit('entrar', b, zona)
     else emit('editar', b, zona)
     return
@@ -87,7 +99,7 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
 
 <template>
   <div class="teclado" :class="{ configurando }">
-    <p v-if="cargando && !nivel" class="teclado-msg">Cargando teclado…</p>
+    <p v-if="cargando && !nivel" class="teclado-msg">{{ traducir('Cargando teclado…') }}</p>
     <div v-else class="teclado-cuerpo" :class="{ 'sin-grupos': !conGrupos }">
       <div v-if="conGrupos" class="col-grupos">
         <button
@@ -107,7 +119,12 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
           @click="pulsar(g, 'grupo')"
         >
           <template v-if="g.visible">
-            <span v-for="(l, i) in lineas(g)" :key="i" class="linea">{{ l }}</span>
+            <span v-if="imagenTeclado(g.icono)" class="tecla-icono">
+              <img :src="imagenTeclado(g.icono)" alt="" draggable="false" />
+            </span>
+            <span class="tecla-textos">
+              <span v-for="(l, i) in lineas(g)" :key="i" class="linea">{{ l }}</span>
+            </span>
             <span
               v-if="configurando"
               class="lapiz"
@@ -129,26 +146,32 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
             vacio: b.tipo === 'vacio',
             grupo: b.tipo === 'grupo' || b.tipo === 'grupoVuelta',
             texto: b.tipo === 'texto',
+            pagina: b.tipo === 'pagina',
             marcado: marcado('boton', b),
             'con-imagen': !!imagenTeclado(b.icono),
           }"
           :style="b.tipo !== 'vacio' ? estilo(b) : undefined"
-          :disabled="b.tipo === 'vacio' && !configurando"
+          :disabled="b.tipo === 'vacio' && (!configurando || automatico)"
           @click="pulsar(b, 'boton')"
         >
           <template v-if="b.tipo !== 'vacio'">
-            <span v-for="(l, i) in lineas(b)" :key="i" class="linea">{{ l }}</span>
-            <span v-if="!lineas(b).length && !b.icono" class="linea sin">
-              {{ b.articulo || b.texto || '' }}
+            <span v-if="imagenTeclado(b.icono)" class="tecla-icono">
+              <img :src="imagenTeclado(b.icono)" alt="" draggable="false" />
+            </span>
+            <span class="tecla-textos">
+              <span v-for="(l, i) in lineas(b)" :key="i" class="linea">{{ l }}</span>
+              <span v-if="!lineas(b).length && !b.icono" class="linea sin">
+                {{ b.articulo || b.texto || '' }}
+              </span>
             </span>
             <span
-              v-if="configurando && (b.tipo === 'grupo' || b.tipo === 'grupoVuelta')"
+              v-if="configurando && !automatico && (b.tipo === 'grupo' || b.tipo === 'grupoVuelta')"
               class="lapiz"
               title="Editar o eliminar este grupo"
               @click.stop="emit('editar', b, 'boton')"
             >✎</span>
           </template>
-          <span v-else-if="configurando" class="mas">+</span>
+          <span v-else-if="configurando && !automatico" class="mas">+</span>
         </button>
       </div>
     </div>
@@ -212,9 +235,6 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
   min-width: 0;
   padding: 0.2rem 0.3rem;
   background-color: #f8fafc;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
   color: #1e293b;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -238,6 +258,12 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
   background-color: #eef2ff;
   border-color: #c7d2fe;
   color: #3730a3;
+}
+
+.tecla.pagina:not(.vacio) {
+  background-color: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
 }
 
 .tecla.texto:not(.vacio) {
@@ -271,9 +297,50 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
   visibility: hidden;
 }
 
-/* Legacy pinta el texto encima de la imagen: se le da sombra para que se lea. */
+.tecla-textos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Tecla con imagen: miniatura tipo icono a la izquierda y el texto a continuación. */
+.tecla.con-imagen {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  padding-left: 0.35rem;
+}
+
+.tecla-icono {
+  position: relative;
+  flex: 0 0 2.1rem;
+  align-self: stretch;
+  margin: 0.1rem 0;
+}
+
+/* La imagen se coloca sobre la caja para que su tamaño real no agrande la tecla. */
+.tecla-icono img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.tecla.con-imagen .tecla-textos {
+  flex: 1 1 auto;
+  align-items: flex-start;
+}
+
 .tecla.con-imagen .linea {
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .linea {

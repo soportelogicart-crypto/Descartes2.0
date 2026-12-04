@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -291,34 +292,34 @@ onActivated(() => {
 
     <div class="head">
       <div>
-        <h2>Pedidos</h2>
+        <h2>{{ traducir('Pedidos') }}</h2>
         <p class="hint">
-          Tienda: <strong class="tienda-activa">{{ tiendaLabel }}</strong>
+          {{ traducir('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
           — Doble clic para abrir
         </p>
       </div>
-      <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">Nuevo pedido</button>
+      <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">{{ traducir('Nuevo pedido') }}</button>
     </div>
 
     <div class="layout-busqueda">
       <form class="panel-filtros" @submit.prevent="buscar">
-        <h3>Búsqueda</h3>
+        <h3>{{ traducir('Búsqueda') }}</h3>
 
         <label class="filtro-tienda">
-          Tienda
-          <select v-model="filtros.empresa" title="Tienda">
-            <option value="">Todas</option>
+          {{ traducir('Tienda') }}
+          <select v-model="filtros.empresa" :title="traducir('Tienda')">
+            <option value="">{{ traducir('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
 
         <div class="fechas-row">
           <label>
-            Desde
+            {{ traducir('Desde') }}
             <input v-model="filtros.fechaDesde" type="date" />
           </label>
           <label>
-            Hasta
+            {{ traducir('Hasta') }}
             <input v-model="filtros.fechaHasta" type="date" />
           </label>
         </div>
@@ -326,75 +327,75 @@ onActivated(() => {
         <FiltroLupaField
           v-model="filtros.puesto"
           label="Puesto (caja/TPV)"
-          title="Código del puesto de trabajo (caja / TPV)"
-          placeholder="Código"
+          :title="traducir('Código del puesto de trabajo (caja / TPV)')"
+          :placeholder="traducir('Código')"
           maxlength="2"
           @buscar="abrirBuscar('puesto')"
         />
         <FiltroLupaField
           v-model="filtros.vendedor"
           label="Vendedor"
-          placeholder="Código"
+          :placeholder="traducir('Código')"
           maxlength="4"
           @buscar="abrirBuscar('vendedor')"
         />
         <FiltroLupaField
           v-model="filtros.cliente"
           label="Cliente"
-          placeholder="Código / nombre / NIF"
+          :placeholder="traducir('Código / nombre / NIF')"
           @buscar="abrirBuscar('cliente')"
         />
         <label>
-          Referencia
+          {{ traducir('Referencia') }}
           <input
             v-model="filtros.texto"
             type="search"
-            placeholder="Referencia, observaciones o la del cliente"
+            :placeholder="traducir('Referencia, observaciones o la del cliente')"
           />
         </label>
         <label>
-          Código postal
-          <input v-model="filtros.codigoPostal" type="search" maxlength="12" placeholder="C.P." />
+          {{ traducir('Código postal') }}
+          <input v-model="filtros.codigoPostal" type="search" maxlength="12" :placeholder="traducir('C.P.')" />
         </label>
         <label class="check-pendientes">
           <input v-model="filtros.pendientes" type="checkbox" />
-          Pendientes de servir
+          {{ traducir('Pendientes de servir') }}
         </label>
         <label>
-          Situación
-          <select v-model="filtros.situacion" title="Situación del pedido">
+          {{ traducir('Situación') }}
+          <select v-model="filtros.situacion" :title="traducir('Situación del pedido')">
             <option v-for="s in SITUACIONES" :key="s.value || 'todas'" :value="s.value">
               {{ s.label }}
             </option>
           </select>
         </label>
 
-        <button type="submit" class="btn-buscar" :disabled="loading">Buscar</button>
+        <button type="submit" class="btn-buscar" :disabled="loading">{{ traducir('Buscar') }}</button>
         <button type="button" class="btn-buscar" :disabled="loading || !items.length" @click="descargarListado">
-          Listado
+          {{ traducir('Listado') }}
         </button>
         <button type="button" class="btn-buscar" :disabled="loading" @click="descargarComisiones">
-          Comisiones
+          {{ traducir('Comisiones') }}
         </button>
       </form>
 
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
-        <p v-if="loading" class="msg">Cargando...</p>
+        <p v-if="loading" class="msg">{{ traducir('Cargando...') }}</p>
 
         <div class="grid-wrap">
           <table>
             <thead>
               <tr>
-                <th class="col-tienda">Tienda</th>
-                <th class="col-fecha">Fecha</th>
-                <th class="col-pedido">Pedido</th>
-                <th>Cliente</th>
-                <th class="col-corto">Puesto</th>
-                <th class="col-corto">Vendedor</th>
-                <th class="col-sit">Situación</th>
-                <th class="num col-imp">Importe</th>
-                <th class="col-su">Su pedido</th>
+                <th class="col-tienda">{{ traducir('Tienda') }}</th>
+                <th class="col-fecha">{{ traducir('Fecha') }}</th>
+                <th class="col-pedido">{{ traducir('Pedido') }}</th>
+                <th>{{ traducir('Cliente') }}</th>
+                <th class="col-corto">{{ traducir('Puesto') }}</th>
+                <th class="col-corto">{{ traducir('Vendedor') }}</th>
+                <th class="col-sit">{{ traducir('Situación') }}</th>
+                <th class="num col-imp">{{ traducir('Importe') }}</th>
+                <th class="col-su">{{ traducir('Su pedido') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -425,7 +426,7 @@ onActivated(() => {
                 <td class="col-su">{{ p.suPedido || '—' }}</td>
               </tr>
               <tr v-if="!loading && items.length === 0">
-                <td colspan="9">Sin resultados</td>
+                <td colspan="9">{{ traducir('Sin resultados') }}</td>
               </tr>
             </tbody>
           </table>

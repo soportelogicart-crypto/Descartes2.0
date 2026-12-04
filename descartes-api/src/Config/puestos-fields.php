@@ -123,6 +123,8 @@ return [
     'impCorte' => 'ImpCorte',
     'formatoCorte' => 'FormatoCorte',
     'modoTablet' => 'ModoTablet',
+    'ocultarMenuTpv' => 'OcultarMenuTpv',
+    'puestoImpresion' => 'PuestoImpresion',
     'urlQR' => 'UrlQR',
     'activo' => 'Baja',
   ],
@@ -134,7 +136,7 @@ return [
     'raton', 'cambioCentroAutomatico', 'calculoIvaB', 'calculoIvaR',
     'cambioAutomaticoMesasCentro', 'repeticionFacturaLiquidar', 'ticketAperturaInicio',
     'capturaPedidos', 'restauranteCtaDirecta', 'contadorAuxiliar', 'ultimoTrabajoAuxiliar',
-    'modoTablet', 'activo',
+    'modoTablet', 'ocultarMenuTpv', 'activo',
   ],
   /** Indices de impresora por documento (smallint en SQL). */
   'intFields' => [
@@ -188,5 +190,6 @@ return [
     'Seccion' => 20,
     'CajonElectronico' => 20,
     'UrlQR' => 150,
+    'PuestoImpresion' => 10,
   ],
 ];

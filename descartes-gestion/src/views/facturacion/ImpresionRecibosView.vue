@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { listarRecibosImpresion } from '@/api/facturacion'
 import { api } from '@/api/client'
@@ -244,8 +245,8 @@ onMounted(async () => {
   <section class="page">
     <header>
       <div>
-        <h2>Impresión de recibos</h2>
-        <p>Recibos generados por las facturas a crédito.</p>
+        <h2>{{ traducir('Impresión de recibos') }}</h2>
+        <p>{{ traducir('Recibos generados por las facturas a crédito.') }}</p>
       </div>
       <div class="actions">
         <button
@@ -262,37 +263,37 @@ onMounted(async () => {
     <div class="layout">
       <form @submit.prevent="buscar">
         <label>
-          Tienda
+          {{ traducir('Tienda') }}
           <select v-model="form.empresa">
             <option value="">—</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </label>
         <label>
-          Estado
+          {{ traducir('Estado') }}
           <select v-model="form.estado">
-            <option value="pendientes">Pendientes</option>
-            <option value="liquidados">Liquidados</option>
-            <option value="todos">Todos</option>
+            <option value="pendientes">{{ traducir('Pendientes') }}</option>
+            <option value="liquidados">{{ traducir('Liquidados') }}</option>
+            <option value="todos">{{ traducir('Todos') }}</option>
           </select>
         </label>
-        <label>Vencimiento desde <input v-model="form.vencimientoDesde" type="date" /></label>
-        <label>Vencimiento hasta <input v-model="form.vencimientoHasta" type="date" /></label>
+        <label>{{ traducir('Vencimiento desde') }} <input v-model="form.vencimientoDesde" type="date" /></label>
+        <label>{{ traducir('Vencimiento hasta') }} <input v-model="form.vencimientoHasta" type="date" /></label>
         <label>
-          Cliente
+          {{ traducir('Cliente') }}
           <div class="con-lupa">
             <input v-model="form.cliente" type="text" maxlength="12" />
             <button
               type="button"
               class="btn-lupa"
-              title="Buscar cliente"
+              :title="traducir('Buscar cliente')"
               @click="abrirBuscarCliente"
             >
               <ToolIcon name="buscar" />
             </button>
           </div>
         </label>
-        <label>Factura <input v-model="form.factura" type="number" min="1" /></label>
+        <label>{{ traducir('Factura') }} <input v-model="form.factura" type="number" min="1" /></label>
         <button type="submit" class="primary btn-buscar" :disabled="loading">
           {{ loading ? 'Buscando…' : 'Buscar' }}
         </button>
@@ -301,7 +302,7 @@ onMounted(async () => {
       <main>
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-        <p v-if="loading" class="hint">Cargando…</p>
+        <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
         <div v-if="items.length" ref="gridEl" class="grid" @scroll.passive="onScrollGrid">
           <table>
             <thead>
@@ -355,7 +356,7 @@ onMounted(async () => {
                 <td>{{ textoEstado(r) }}</td>
               </tr>
               <tr v-if="!itemsFiltrados.length">
-                <td :colspan="COLUMNAS.length + 1" class="empty">Ningún recibo con esos filtros</td>
+                <td :colspan="COLUMNAS.length + 1" class="empty">{{ traducir('Ningún recibo con esos filtros') }}</td>
               </tr>
             </tbody>
           </table>
@@ -365,7 +366,7 @@ onMounted(async () => {
         </p>
         <div v-if="hayFiltroColumna" class="pie-grid">
           <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
-          <button type="button" @click="limpiarFiltrosColumna">Limpiar filtros</button>
+          <button type="button" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </main>
     </div>

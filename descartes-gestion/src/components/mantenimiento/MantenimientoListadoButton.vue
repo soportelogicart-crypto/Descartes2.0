@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref } from 'vue'
 import type { GridOptionsMap } from '@/components/mantenimiento/EntidadGrid.vue'
 import {
@@ -84,7 +85,7 @@ function cerrar() {
 
 <template>
   <button type="button" class="tool-btn" @click="abrir">
-    <slot>Listado</slot>
+    <slot>{{ traducir('Listado') }}</slot>
   </button>
   <ListadoGridDialog
     :open="open"
