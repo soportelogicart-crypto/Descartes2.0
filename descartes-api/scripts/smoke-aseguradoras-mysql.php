@@ -14,6 +14,10 @@ use Descartes\Api\Database\MysqlCompatPdo;
 use Descartes\Api\Repositories\ArtPreciosRepository;
 use Descartes\Api\Repositories\ArticuloStockRepository;
 use Descartes\Api\Services\ArticuloService;
+use Descartes\Api\Services\AseguradoraService;
+use Descartes\Api\Services\Ventas\PedidoClienteService;
+use Descartes\Api\Services\Ventas\VentaConsultaService;
+use Descartes\Api\Services\Ventas\VentaEscrituraService;
 use Descartes\Api\Services\DependencyCheckService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use Descartes\Api\Services\MantenimientoService;
@@ -124,6 +128,126 @@ try {
   $check('un cliente que ya tenía una aseguradora que luego se desactivó puede seguir guardándose', ($c['aseguradoraCodigo'] ?? null) === 'ZZSMK4');
   $check('un cliente no admite pasar a una aseguradora inactiva distinta', $lanza(fn () => $mant->update('clientes', $clienteCod, ['aseguradoraCodigo' => 'ZZSMK4x'])));
   $pdo->prepare('UPDATE Clientes SET AseguradoraCodigo = :a WHERE RTRIM(Codigo) = :c')->execute(['a' => $antesCliente ?: null, 'c' => $clienteCod]);
+
+  echo "Fase 4: aseguradora y crédito en pedidos y albaranes\n";
+  $ase = new AseguradoraService($pdo);
+  $consulta = new VentaConsultaService($pdo);
+  $ventas = new VentaEscrituraService($pdo, $consulta);
+  $pedidosSvc = new PedidoClienteService($pdo, $ventas);
+
+  $mant->create('aseguradoras', ['codigo' => 'ZZSMK5', 'nombre' => 'Cliente aseg']);
+  $mant->create('aseguradoras', ['codigo' => 'ZZSMK6', 'nombre' => 'Otra aseg']);
+  $clientes = $pdo->query("SELECT Codigo FROM Clientes WHERE RTRIM(Codigo) <> '' ORDER BY Codigo LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+  $cliA = trim((string) $clientes[0]);
+  $cliB = trim((string) $clientes[1]);
+  $emp = $tiendaCod;
+  $articulo = trim((string) $pdo->query('SELECT Codigo FROM Articulos WHERE FechaBaja IS NULL ORDER BY Codigo LIMIT 1')->fetchColumn());
+  $antesCli = [];
+  foreach ([$cliA, $cliB] as $c) {
+    $antesCli[$c] = $pdo->query("SELECT AseguradoraCodigo FROM Clientes WHERE RTRIM(Codigo) = '{$c}'")->fetchColumn() ?: null;
+    $pdo->exec("UPDATE Clientes SET AseguradoraCodigo = NULL WHERE RTRIM(Codigo) = '{$c}'");
+  }
+  $antesTiendaAseg = $pdo->query("SELECT AseguradoraCodigo FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$emp}'")->fetchColumn() ?: null;
+  $setTienda = fn (?string $a) => $pdo->prepare('UPDATE Empresas_Ges SET AseguradoraCodigo = :a WHERE RTRIM(Codigo) = :c')->execute(['a' => $a, 'c' => $emp]);
+  $setCliente = fn (string $c, ?string $a) => $pdo->prepare('UPDATE Clientes SET AseguradoraCodigo = :a WHERE RTRIM(Codigo) = :c')->execute(['a' => $a, 'c' => $c]);
+  $pedidosCreados = [];
+  $albaranesCreados = [];
+  $limiteOriginalA = (float) $pdo->query("SELECT LimiteCredito FROM Clientes WHERE RTRIM(Codigo) = '{$cliA}'")->fetchColumn();
+
+  try {
+    // Propuesta: cliente → tienda → vacío.
+    $setTienda(null);
+    $check('sin aseguradora en cliente ni tienda no se propone ninguna', $ase->propuesta($cliA, $emp)['codigo'] === null);
+    $setTienda('ZZSMK3');
+    $p = $ase->propuesta($cliA, $emp);
+    $check('sin aseguradora en el cliente se propone la de la tienda', $p['codigo'] === 'ZZSMK3' && $p['origen'] === 'tienda');
+    $setCliente($cliA, 'ZZSMK5');
+    $p = $ase->propuesta($cliA, $emp);
+    $check('la del cliente tiene prioridad sobre la de la tienda', $p['codigo'] === 'ZZSMK5' && $p['origen'] === 'cliente');
+    $setCliente($cliB, 'ZZSMK4');
+    $check('una aseguradora inactiva en el cliente no se propone (pasa a la tienda)', $ase->propuesta($cliB, $emp)['codigo'] === 'ZZSMK3');
+
+    // Pedido: asignación automática.
+    $lin = [['articulo' => $articulo, 'cantidadPedida' => 2, 'precio' => 10, 'pjeDto' => 0]];
+    $ped = $pedidosSvc->crear(['empresa' => $emp, 'cliente' => $cliA, 'lineas' => $lin]);
+    $pedidosCreados[] = (int) $ped['pedido'];
+    $check('un pedido nuevo recibe la aseguradora del cliente', ($ped['aseguradoraCodigo'] ?? null) === 'ZZSMK5' && ($ped['aseguradoraNombre'] ?? '') === 'Cliente aseg');
+    $ped2 = $pedidosSvc->crear(['empresa' => $emp, 'cliente' => $cliA, 'aseguradoraCodigo' => 'ZZSMK6', 'lineas' => $lin]);
+    $pedidosCreados[] = (int) $ped2['pedido'];
+    $check('en el alta se puede elegir otra aseguradora manualmente', ($ped2['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+    $ped3 = $pedidosSvc->crear(['empresa' => $emp, 'cliente' => $cliA, 'aseguradoraCodigo' => null, 'lineas' => $lin]);
+    $pedidosCreados[] = (int) $ped3['pedido'];
+    $check('en el alta se puede dejar sin aseguradora', array_key_exists('aseguradoraCodigo', $ped3) && $ped3['aseguradoraCodigo'] === null);
+    $check('no se admite una aseguradora inactiva en un pedido nuevo', $lanza(fn () => $pedidosSvc->crear(['empresa' => $emp, 'cliente' => $cliA, 'aseguradoraCodigo' => 'ZZSMK4', 'lineas' => $lin])));
+    $check('no se admite una aseguradora inexistente en un pedido nuevo', $lanza(fn () => $pedidosSvc->crear(['empresa' => $emp, 'cliente' => $cliA, 'aseguradoraCodigo' => 'ZZSMK_NO', 'lineas' => $lin])));
+
+    // Cambios posteriores no recalculan.
+    $m = $pedidosSvc->actualizar($emp, (int) $ped['pedido'], ['cliente' => $cliB]);
+    $check('cambiar el cliente del pedido no cambia su aseguradora', ($m['aseguradoraCodigo'] ?? null) === 'ZZSMK5');
+    $setCliente($cliA, 'ZZSMK6');
+    $setTienda('ZZSMK6');
+    $m = $pedidosSvc->obtener($emp, (int) $ped['pedido']);
+    $check('cambiar la aseguradora del cliente o de la tienda no toca los pedidos existentes', ($m['aseguradoraCodigo'] ?? null) === 'ZZSMK5');
+    $m = $pedidosSvc->actualizar($emp, (int) $ped['pedido'], ['aseguradoraCodigo' => 'ZZSMK6']);
+    $check('se puede cambiar a mano la aseguradora de un pedido existente', ($m['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+    $check('un pedido no admite pasar a una aseguradora inactiva', $lanza(fn () => $pedidosSvc->actualizar($emp, (int) $ped['pedido'], ['aseguradoraCodigo' => 'ZZSMK4'])));
+    $setCliente($cliA, 'ZZSMK5');
+    $setTienda('ZZSMK3');
+
+    // Histórico: el pedido conserva la aseguradora aunque se desactive y sigue guardándose.
+    $mant->update('aseguradoras', 'ZZSMK6', ['activo' => false]);
+    $m = $pedidosSvc->obtener($emp, (int) $ped['pedido']);
+    $check('un pedido histórico sigue mostrando su aseguradora inactiva', ($m['aseguradoraCodigo'] ?? null) === 'ZZSMK6' && ($m['aseguradoraNombre'] ?? '') === 'Otra aseg');
+    $m = $pedidosSvc->actualizar($emp, (int) $ped['pedido'], ['aseguradoraCodigo' => 'ZZSMK6', 'observaciones' => 'x']);
+    $check('un pedido con aseguradora inactiva se puede seguir guardando sin cambiarla', ($m['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+    $mant->update('aseguradoras', 'ZZSMK6', ['activo' => true]);
+
+    // Albarán de venta.
+    $alb = $ventas->crear(['empresa' => $emp, 'cliente' => $cliA, 'lineas' => []]);
+    $albaranesCreados[] = [$emp, (string) $alb['tipo'], (int) $alb['albaran']];
+    $check('un albarán nuevo recibe la aseguradora del cliente', ($alb['aseguradoraCodigo'] ?? null) === 'ZZSMK5');
+    $alb2 = $ventas->crear(['empresa' => $emp, 'cliente' => $cliA, 'aseguradoraCodigo' => 'ZZSMK6', 'lineas' => []]);
+    $albaranesCreados[] = [$emp, (string) $alb2['tipo'], (int) $alb2['albaran']];
+    $check('en el albarán se puede elegir otra aseguradora manualmente', ($alb2['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+    $a3 = $ventas->actualizar($emp, (string) $alb['tipo'], (int) $alb['albaran'], ['cliente' => $cliB]);
+    $check('cambiar el cliente del albarán no cambia su aseguradora', ($a3['aseguradoraCodigo'] ?? null) === 'ZZSMK5');
+    $a3 = $ventas->actualizar($emp, (string) $alb['tipo'], (int) $alb['albaran'], ['aseguradoraCodigo' => 'ZZSMK6']);
+    $check('se cambia a mano la aseguradora de un albarán', ($a3['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+    $check('un albarán no admite una aseguradora inactiva', $lanza(fn () => $ventas->actualizar($emp, (string) $alb['tipo'], (int) $alb['albaran'], ['aseguradoraCodigo' => 'ZZSMK4'])));
+    $a3 = $ventas->actualizar($emp, (string) $alb['tipo'], (int) $alb['albaran'], ['aseguradoraCodigo' => null]);
+    $check('se puede quitar la aseguradora de un albarán', array_key_exists('aseguradoraCodigo', $a3) && $a3['aseguradoraCodigo'] === null);
+
+    // Pedido → albarán conserva la aseguradora del pedido.
+    $conv = $pedidosSvc->convertirAVenta($emp, (int) $ped2['pedido'], ['servirPendiente' => true]);
+    foreach (($conv['ventas'] ?? []) as $v) {
+      $albaranesCreados[] = [$emp, (string) $v['tipo'], (int) $v['albaran']];
+    }
+    $check('el albarán generado desde un pedido lleva la aseguradora del pedido', ($conv['venta']['aseguradoraCodigo'] ?? null) === 'ZZSMK6');
+
+    // Crédito.
+    $pdo->exec("UPDATE Clientes SET LimiteCredito = 1000 WHERE RTRIM(Codigo) = '{$cliA}'");
+    $ctx = $ase->contextoCliente($cliA, $emp);
+    $cr = $ctx['credito'] ?? null;
+    $check('el contexto devuelve crédito concedido, consumido y disponible', $cr !== null && $cr['concedido'] === 1000.0 && isset($cr['consumido']) && $cr['disponible'] === round(1000.0 - $cr['consumido'], 2));
+    $check('el contexto devuelve la aseguradora propuesta', ($ctx['aseguradora']['codigo'] ?? null) === 'ZZSMK5');
+    $pdo->exec("UPDATE Clientes SET LimiteCredito = 0 WHERE RTRIM(Codigo) = '{$cliA}'");
+    $ctx = $ase->contextoCliente($cliA, $emp);
+    $check('sin límite de crédito no hay disponible calculado', ($ctx['credito']['sinLimite'] ?? false) === true && $ctx['credito']['disponible'] === null);
+  } finally {
+    foreach ($albaranesCreados as [$e, $t, $n]) {
+      $pdo->exec("DELETE FROM AlbaranesVentasLin WHERE Empresa = '{$e}' AND Tipo = '{$t}' AND Albaran = {$n}");
+      $pdo->exec("DELETE FROM AlbaranesVentasCab WHERE Empresa = '{$e}' AND Tipo = '{$t}' AND Albaran = {$n}");
+    }
+    foreach ($pedidosCreados as $n) {
+      $pdo->exec("DELETE FROM PedidosClientesLin WHERE Empresa = '{$emp}' AND Pedido = {$n}");
+      $pdo->exec("DELETE FROM PedidosClientes WHERE Empresa = '{$emp}' AND Pedido = {$n}");
+    }
+    foreach ($antesCli as $c => $a) {
+      $pdo->prepare('UPDATE Clientes SET AseguradoraCodigo = :a WHERE RTRIM(Codigo) = :c')->execute(['a' => $a, 'c' => $c]);
+    }
+    $pdo->prepare('UPDATE Clientes SET LimiteCredito = :l WHERE RTRIM(Codigo) = :c')->execute(['l' => $limiteOriginalA, 'c' => $cliA]);
+    $setTienda($antesTiendaAseg);
+  }
 } finally {
   $limpiar();
   echo "Datos de prueba eliminados.\n";

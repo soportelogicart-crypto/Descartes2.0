@@ -227,7 +227,7 @@ final class VentaConsultaService
               ImporteBase1, ImporteBase2, ImporteBase3, ImporteBase4, ImporteBase5, ImporteBase6,
               PjeIva1, PjeIva2, PjeIva3, PjeIva4, PjeIva5, PjeIva6,
               ImporteIva1, ImporteIva2, ImporteIva3, ImporteIva4, ImporteIva5, ImporteIva6,
-              AlbaranOrigenAbono
+              AlbaranOrigenAbono, AseguradoraCodigo
        FROM AlbaranesVentasCab
        WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran'
     );
@@ -281,6 +281,9 @@ final class VentaConsultaService
     $detalle = $this->mapResumen($cab);
     $detalle['huellaLineas'] = $this->huellaLineas($lineas, (string) ($cab['Cliente'] ?? ''));
     $detalle['razonSocial2'] = $cab['RazonSocial2'] ?? null;
+    $aseguradora = trim((string) ($cab['AseguradoraCodigo'] ?? ''));
+    $detalle['aseguradoraCodigo'] = $aseguradora !== '' ? $aseguradora : null;
+    $detalle['aseguradoraNombre'] = $aseguradora !== '' ? $this->nombreAseguradora($aseguradora) : null;
     // Restaurante: comensales de la mesa (cabecera). Limita el selector de comensal de la cuenta.
     $detalle['cubiertos'] = (int) ($cab['Cubiertos'] ?? 0);
     $detalle['nif'] = $cab['NIF'] ?? null;
@@ -843,6 +846,20 @@ final class VentaConsultaService
       return $fe === 'F';
     }
     return false;
+  }
+
+  /** Nombre de la aseguradora (aunque esté inactiva, para el histórico). */
+  private function nombreAseguradora(string $codigo): ?string
+  {
+    try {
+      $st = $this->pdo->prepare('SELECT Nombre FROM Aseguradoras WHERE RTRIM(Codigo) = :c');
+      $st->execute(['c' => $codigo]);
+      $nombre = $st->fetchColumn();
+
+      return $nombre === false ? null : trim((string) $nombre);
+    } catch (\Throwable $e) {
+      return null;
+    }
   }
 
   /** @param array<string, mixed> $row */

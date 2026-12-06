@@ -143,6 +143,9 @@ export type VentaDetalle = VentaResumen & {
   /** Motivo si la venta se guardó pero el encargo no se pudo crear/actualizar. */
   encargoAviso?: string | null
   idioma?: number
+  /** Aseguradora del documento (guardada en el propio albarán; no se recalcula). */
+  aseguradoraCodigo?: string | null
+  aseguradoraNombre?: string | null
   suPedido?: string | null
   clienteFinal?: string | null
   comisionista?: string | null
@@ -259,6 +262,8 @@ export type VentaPayload = {
   observaciones?: string | null
   pagoACuenta?: number
   idioma?: number
+  /** Ausente = automática al crear (cliente, tienda); null = sin aseguradora. */
+  aseguradoraCodigo?: string | null
   clienteFinal?: string | null
   comisionista?: string | null
   pjeComision?: number
@@ -580,6 +585,9 @@ export type PedidoDetalle = PedidoResumen & {
   pagoACuenta?: number
   pendienteCobro?: number
   ventaAsociada?: { tipo: string; albaran: number } | null
+  /** Aseguradora del pedido (guardada en el propio pedido; no se recalcula). */
+  aseguradoraCodigo?: string | null
+  aseguradoraNombre?: string | null
 }
 
 export type AbcVentasFiltros = {

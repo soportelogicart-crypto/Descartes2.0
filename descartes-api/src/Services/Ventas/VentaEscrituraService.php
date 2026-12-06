@@ -7,6 +7,7 @@ namespace Descartes\Api\Services\Ventas;
 use Descartes\Api\Config\Database;
 use Descartes\Api\Services\Facturacion\FacturacionRetencionIrpfService;
 use Descartes\Api\Services\Facturacion\RecibosFacturaService;
+use Descartes\Api\Services\AseguradoraService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use Descartes\Api\Support\PaisIdioma;
 use PDO;
@@ -272,6 +273,7 @@ final class VentaEscrituraService
         ]);
       }
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
+      $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, true);
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -461,6 +463,7 @@ final class VentaEscrituraService
 
       $this->reemplazarLineas($empresa, $tipo, $albaran, $lineas);
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
+      $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, false);
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -1930,6 +1933,17 @@ final class VentaEscrituraService
       ]);
 
       $this->insertarLineasAbono($empresa, 'A', $nuevoAlbaran, $seleccionadas, $albaran, $observacion);
+      // El abono lleva la aseguradora del albarán que abona (no se vuelve a calcular).
+      $aseguradoraOrigen = trim((string) ($origen['aseguradoraCodigo'] ?? ''));
+      if ($aseguradoraOrigen !== '') {
+        try {
+          $this->pdo->prepare(
+            'UPDATE AlbaranesVentasCab SET AseguradoraCodigo = :a WHERE Empresa = :e AND Tipo = \'A\' AND Albaran = :n'
+          )->execute(['a' => $aseguradoraOrigen, 'e' => $empresa, 'n' => $nuevoAlbaran]);
+        } catch (\PDOException $e) {
+          // Esquema antiguo sin la columna.
+        }
+      }
       $this->devolverPuntosDelAbono($empresa, $origen, $albaran, $dtoAbono);
       $this->devolverClubDelAbono($empresa, $origen, $albaran, $dtoAbono);
 
@@ -3447,6 +3461,54 @@ final class VentaEscrituraService
       ]);
     } catch (\Throwable $e) {
       // No bloquear cierre de venta si falla el maestro.
+    }
+  }
+
+  /**
+   * Aseguradora grabada en el propio albarán.
+   * Alta: la indicada (aunque sea ninguna) o, si no se dice nada, la del cliente y si no la de la
+   * tienda. Modificación: solo cambia si el cuerpo trae `aseguradoraCodigo`; cambiar de cliente no
+   * la recalcula. Solo se asignan aseguradoras activas; la que ya tiene el albarán se respeta.
+   *
+   * @param array<string, mixed> $body
+   */
+  private function aplicarAseguradora(string $empresa, string $tipo, int $albaran, array $body, bool $alta): void
+  {
+    $servicio = new AseguradoraService($this->pdo);
+    $actual = null;
+    if (!$alta) {
+      if (!array_key_exists('aseguradoraCodigo', $body)) {
+        return;
+      }
+      $actual = $this->aseguradoraDelAlbaran($empresa, $tipo, $albaran);
+      $nueva = $servicio->validarAsignable(
+        $body['aseguradoraCodigo'] === null ? null : (string) $body['aseguradoraCodigo'],
+        $actual
+      );
+    } else {
+      $nueva = $servicio->paraAlta($body, isset($body['cliente']) ? (string) $body['cliente'] : null, $empresa);
+    }
+    try {
+      $this->pdo->prepare(
+        'UPDATE AlbaranesVentasCab SET AseguradoraCodigo = :a WHERE Empresa = :e AND Tipo = :t AND Albaran = :n'
+      )->execute(['a' => $nueva, 'e' => $empresa, 't' => $tipo, 'n' => $albaran]);
+    } catch (\PDOException $e) {
+      // Esquema antiguo sin la columna: el albarán se guarda sin aseguradora.
+    }
+  }
+
+  private function aseguradoraDelAlbaran(string $empresa, string $tipo, int $albaran): ?string
+  {
+    try {
+      $st = $this->pdo->prepare(
+        'SELECT AseguradoraCodigo FROM AlbaranesVentasCab WHERE Empresa = :e AND Tipo = :t AND Albaran = :n'
+      );
+      $st->execute(['e' => $empresa, 't' => $tipo, 'n' => $albaran]);
+      $codigo = trim((string) ($st->fetchColumn() ?: ''));
+
+      return $codigo === '' ? null : $codigo;
+    } catch (\PDOException $e) {
+      return null;
     }
   }
 

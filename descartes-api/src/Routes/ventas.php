@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Descartes\Api\Controllers\AseguradoraController;
 use Descartes\Api\Controllers\CodigoPostalController;
 use Descartes\Api\Controllers\ColaImpresionController;
 use Descartes\Api\Controllers\VentasController;
@@ -52,6 +53,9 @@ return function (App $app): void {
     $group->get('/codigos-postales/{codigo}', [CodigoPostalController::class, 'lookup'])
       ->add($setPermiso('ventas', 'ver'));
     $group->get('/descuento-oferta', [VentasController::class, 'descuentoOferta'])
+      ->add($verDescuentoOferta);
+    // Aseguradora propuesta (cliente → tienda) y crédito del cliente al elegirlo en un pedido o albarán.
+    $group->get('/contexto-cliente', [AseguradoraController::class, 'contextoCliente'])
       ->add($verDescuentoOferta);
     $group->get('/albaranes', [VentasController::class, 'listVentas'])
       ->add($setPermiso('ventas', 'ver'));

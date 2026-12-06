@@ -4,6 +4,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { PagosACuentaRespuesta } from '@/api/ventas'
 import PagosACuentaPanel from '@/components/ventas/PagosACuentaPanel.vue'
+import ClienteCreditoPanel from '@/components/ventas/ClienteCreditoPanel.vue'
+import AseguradoraSelect from '@/components/common/AseguradoraSelect.vue'
+import { useClienteContextoDocumento } from '@/composables/useClienteContextoDocumento'
 import type { VentaDetalle } from '@/types/ventas'
 import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -160,6 +163,29 @@ function patch<K extends keyof VentaDetalle>(key: K, value: VentaDetalle[K]) {
 
 function patchMany(partial: Partial<VentaDetalle>) {
   emit('update:modelValue', { ...props.modelValue, ...partial })
+}
+
+/**
+ * Aseguradora: solo en un documento nuevo se propone la del cliente (o la de la tienda) al elegir
+ * cliente. Si el usuario la cambia a mano, deja de proponerse. En un documento ya guardado no se
+ * recalcula nunca; el panel de crédito sí se actualiza al cambiar de cliente.
+ */
+const aseguradoraManual = ref(false)
+const { contexto: contextoCliente, cargando: cargandoContexto } = useClienteContextoDocumento(
+  computed(() => props.modelValue.empresa),
+  computed(() => props.modelValue.cliente),
+  (ctx) => {
+    if (!props.esNuevo || props.readonly || aseguradoraManual.value) return
+    const propuesta = ctx.aseguradora?.codigo ?? null
+    if ((props.modelValue.aseguradoraCodigo ?? null) !== propuesta) {
+      patchMany({ aseguradoraCodigo: propuesta, aseguradoraNombre: ctx.aseguradora?.nombre ?? null })
+    }
+  }
+)
+
+function elegirAseguradora(codigo: string | null) {
+  aseguradoraManual.value = true
+  patchMany({ aseguradoraCodigo: codigo })
 }
 
 let cpLookupSeq = 0
@@ -887,6 +913,18 @@ onUnmounted(() => {
             <option value="3">{{ traducir('Catalán') }}</option>
           </select>
         </label>
+        <label class="field span-2">
+          <span class="label">{{ traducir('Aseguradora') }}</span>
+          <AseguradoraSelect
+            field-key="aseguradoraCodigo"
+            :model-value="ficha.aseguradoraCodigo"
+            :disabled="extraBloqueado"
+            @update:model-value="elegirAseguradora"
+          />
+        </label>
+        <div v-if="contextoCliente?.credito || cargandoContexto" class="field span-4">
+          <ClienteCreditoPanel :contexto="contextoCliente" :cargando="cargandoContexto" />
+        </div>
         <label class="field span-6">
           <span class="label">{{ traducir('Observaciones / notas') }}</span>
           <textarea
@@ -1092,6 +1130,10 @@ onUnmounted(() => {
 
 .span-2 {
   grid-column: span 2;
+}
+
+.span-4 {
+  grid-column: span 4;
 }
 
 .span-6 {

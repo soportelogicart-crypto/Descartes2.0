@@ -6,6 +6,7 @@ namespace Descartes\Api\Services\Ventas;
 
 use Descartes\Api\Database\SqlPagination;
 use Descartes\Api\Config\Database;
+use Descartes\Api\Services\AseguradoraService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use PDO;
 
@@ -218,6 +219,11 @@ final class PedidoClienteService
     $detalle['importeIva1'] = (float) ($cab['ImporteIva1'] ?? 0);
     $detalle['pjeIva1'] = (float) ($cab['PjeIva1'] ?? 0);
     $detalle['importePreparacion'] = (float) ($cab['ImportePreparacion'] ?? 0);
+    $aseguradora = trim((string) ($cab['AseguradoraCodigo'] ?? ''));
+    $detalle['aseguradoraCodigo'] = $aseguradora !== '' ? $aseguradora : null;
+    $detalle['aseguradoraNombre'] = $aseguradora !== ''
+      ? ((new AseguradoraService($this->pdo))->obtener($aseguradora)['nombre'] ?? null)
+      : null;
     $detalle['pedidosWeb'] = !empty($cab['PedidosWeb']);
     $detalle['lineas'] = $lineas;
     $detalle['editable'] = $this->esEditable($cab);
@@ -352,6 +358,10 @@ final class PedidoClienteService
           'situacion' => $body['situacion'] ?? 'A',
         ]);
       }
+
+      // Aseguradora grabada en el propio pedido: la indicada o, si no, la del cliente y luego la de la tienda.
+      $aseguradora = (new AseguradoraService($this->pdo))->paraAlta($body, $cliente, $empresa);
+      $this->grabarAseguradora($empresa, $pedido, $aseguradora);
 
       if (count($lineas) > 0) {
         $this->insertarLineas($empresa, $pedido, $lineas);
@@ -573,6 +583,16 @@ final class PedidoClienteService
         ]);
       }
 
+      // Cambiar de cliente no recalcula la aseguradora: solo cambia si se envía expresamente.
+      if (array_key_exists('aseguradoraCodigo', $body)) {
+        $actualAseg = trim((string) ($actual['AseguradoraCodigo'] ?? ''));
+        $nuevaAseg = (new AseguradoraService($this->pdo))->validarAsignable(
+          $body['aseguradoraCodigo'] === null ? null : (string) $body['aseguradoraCodigo'],
+          $actualAseg
+        );
+        $this->grabarAseguradora($empresa, $pedido, $nuevaAseg);
+      }
+
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -755,6 +775,9 @@ final class PedidoClienteService
         'transporte' => $transportista !== '' ? $transportista : ($detalle['transporte'] ?? null),
         'suPedido' => $detalle['suPedido'] ?? null,
         'referencia1' => $detalle['suPedido'] ?? null,
+        // El albarán conserva la aseguradora del pedido (ninguna incluida): no se recalcula.
+        'aseguradoraCodigo' => $detalle['aseguradoraCodigo'] ?? null,
+        'aseguradoraHeredada' => true,
         'lineas' => $lineasGrupo,
       ]);
       $this->aplicarServido($empresa, $pedido, $servidasGrupo);
@@ -1013,6 +1036,17 @@ final class PedidoClienteService
   }
 
   /** @return array<string, mixed>|null */
+  private function grabarAseguradora(string $empresa, int $pedido, ?string $aseguradora): void
+  {
+    try {
+      $this->pdo->prepare(
+        'UPDATE PedidosClientes SET AseguradoraCodigo = :a WHERE Empresa = :e AND Pedido = :p'
+      )->execute(['a' => $aseguradora, 'e' => $empresa, 'p' => $pedido]);
+    } catch (\PDOException $e) {
+      // Esquema antiguo sin la columna: el pedido se guarda sin aseguradora.
+    }
+  }
+
   private function obtenerCabRaw(string $empresa, int $pedido): ?array
   {
     $stmt = $this->pdo->prepare(

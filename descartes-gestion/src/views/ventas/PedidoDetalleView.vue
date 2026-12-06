@@ -43,6 +43,9 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import OpcionesImpresionModal from '@/components/common/OpcionesImpresionModal.vue'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import PagosACuentaPanel from '@/components/ventas/PagosACuentaPanel.vue'
+import ClienteCreditoPanel from '@/components/ventas/ClienteCreditoPanel.vue'
+import AseguradoraSelect from '@/components/common/AseguradoraSelect.vue'
+import { useClienteContextoDocumento } from '@/composables/useClienteContextoDocumento'
 import { confirmarArticuloSinPrecio } from '@/utils/articuloSinPrecio'
 
 const { t } = useI18n()
@@ -119,6 +122,7 @@ function esEstaInstanciaActiva(): boolean {
 const editForm = ref({
   empresa: '',
   cliente: '',
+  aseguradoraCodigo: null as string | null,
   puesto: '',
   vendedor: '',
   suPedido: '',
@@ -138,6 +142,12 @@ const editForm = ref({
   pjeComision2: null as number | null,
   lineas: [] as PedidoLinea[],
 })
+
+/** Crédito del cliente elegido; se actualiza al cambiar de cliente. La aseguradora ya guardada no se toca. */
+const { contexto: contextoCliente, cargando: cargandoContexto } = useClienteContextoDocumento(
+  computed(() => editForm.value.empresa),
+  computed(() => editForm.value.cliente)
+)
 
 const indice = computed(() => {
   if (!detalle.value || esNuevo.value) return -1
@@ -224,6 +234,7 @@ function cargarEnForm(d: PedidoDetalle) {
   editForm.value = {
     empresa: d.empresa,
     cliente: d.cliente ?? '',
+    aseguradoraCodigo: d.aseguradoraCodigo ?? null,
     puesto: d.puesto ?? '',
     vendedor: d.vendedor ?? '',
     suPedido: d.suPedido ?? '',
@@ -366,6 +377,7 @@ function prepararNuevo() {
   editForm.value = {
     empresa: String(puestoContexto.empresaCodigo || '').trim(),
     cliente: '',
+    aseguradoraCodigo: null,
     puesto: puestoContexto.puestoCodigo || '',
     vendedor: puestoContexto.vendedorCodigo || '',
     suPedido: '',
@@ -1402,6 +1414,8 @@ function payloadLineas() {
 function payloadCab() {
   return {
     cliente: editForm.value.cliente.trim(),
+    // Siempre se envía el valor de pantalla: guardar no recalcula la aseguradora.
+    aseguradoraCodigo: editForm.value.aseguradoraCodigo ?? null,
     puesto: editForm.value.puesto.trim() || undefined,
     vendedor: editForm.value.vendedor.trim() || undefined,
     suPedido: editForm.value.suPedido,
@@ -1954,7 +1968,20 @@ onActivated(() => {
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>
+          <label>
+            {{ traducir('Aseguradora') }}
+            <AseguradoraSelect
+              v-model="editForm.aseguradoraCodigo"
+              :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
+            />
+          </label>
         </div>
+        <ClienteCreditoPanel
+          v-if="pestanaCabecera === 'datos' && (contextoCliente?.credito || cargandoContexto)"
+          :contexto="contextoCliente"
+          :cargando="cargandoContexto"
+          class="credito-cliente"
+        />
 
         <label v-show="pestanaCabecera === 'datos'" class="obs">
           {{ traducir('Observaciones pedido') }}

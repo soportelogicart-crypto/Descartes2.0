@@ -1132,6 +1132,8 @@ function payloadDesdeFicha(): VentaPayload {
     observaciones: f.observaciones,
     idioma: Number(f.idioma) || 0,
     clienteFinal: f.clienteFinal,
+    // Ausente (undefined) = el servidor propone la aseguradora al crear; con valor o null se respeta.
+    ...(f.aseguradoraCodigo !== undefined ? { aseguradoraCodigo: f.aseguradoraCodigo } : {}),
     comisionista: f.comisionista,
     pjeComision: Number(f.pjeComision) || 0,
     sujetoPasivo: !!f.sujetoPasivo,

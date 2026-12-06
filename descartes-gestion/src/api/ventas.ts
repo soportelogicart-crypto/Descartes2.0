@@ -1034,6 +1034,8 @@ export async function obtenerPedido(empresa: string, pedido: number) {
 
 export async function crearPedido(payload: {
   empresa: string
+  /** Ausente = automática (cliente, tienda); null = sin aseguradora. */
+  aseguradoraCodigo?: string | null
   cliente: string
   pedido?: number
   puesto?: string
@@ -1069,6 +1071,7 @@ export async function actualizarPedido(
   empresa: string,
   pedido: number,
   payload: {
+    aseguradoraCodigo?: string | null
     cliente?: string
     puesto?: string
     vendedor?: string
