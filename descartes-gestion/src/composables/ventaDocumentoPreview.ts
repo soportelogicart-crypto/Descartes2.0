@@ -4,6 +4,7 @@ import type {
 } from '@/config/documentos-plantillas/preview-datos'
 import type { VentaDetalle, VentaLinea } from '@/types/ventas'
 import { idiomaDocumento } from '@/utils/paisIdioma'
+import { esAbonoVenta } from '@/utils/abono'
 
 function fmtFecha(iso: string | null | undefined): string {
   if (!iso) return ''
@@ -410,6 +411,7 @@ export function ventaAPreviewDatos(
       anotacionPasaporteFitosanitario,
       direccionEntrega,
       idioma: idiomaDocumento(venta.idioma),
+      esAbono: esAbonoVenta(venta),
     },
     lineas,
     totales: {

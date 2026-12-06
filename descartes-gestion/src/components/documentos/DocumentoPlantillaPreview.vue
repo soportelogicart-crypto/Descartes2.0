@@ -270,6 +270,11 @@ function rotulo(texto: string | null | undefined): string {
   return traducirRotulo(String(texto ?? ''), props.datos?.documento.idioma)
 }
 
+/** «ABONO» bajo el título, solo en la plantilla de albarán cuando el albarán es una devolución o es negativo. */
+function mostrarAbonoBajoTitulo(b: PlantillaBloque): boolean {
+  return props.plantilla.tipo === 'albaran' && props.datos?.documento.esAbono === true && /^albar/i.test(String(b.label ?? ''))
+}
+
 function etiquetaTotal(b: PlantillaBloque): string {
   return rotulo(String(b.props?.etiquetaTotal ?? 'IMPORTE EU'))
 }
@@ -470,6 +475,7 @@ function sepStyle(b: PlantillaBloque): Record<string, string> | undefined {
               :style="textStyle(b)"
             >
               <strong>{{ rotulo(b.label || 'DOCUMENTO') }}</strong>
+              <em v-if="mostrarAbonoBajoTitulo(b)" class="titulo-abono">{{ rotulo('ABONO').toUpperCase() }}</em>
               <span v-if="tieneBind(b, 'documento.numero')">{{ str('documento.numero') }}</span>
               <em v-if="etiquetaModo(b)">{{ etiquetaModo(b) }}</em>
             </div>

@@ -131,6 +131,7 @@ export const clienteTabs: ClienteTab[] = [
               { value: '0', label: 'Español' },
               { value: '1', label: 'Francés' },
               { value: '2', label: 'Inglés' },
+              { value: '3', label: 'Catalán' },
             ],
           }),
         ],

@@ -1,10 +1,11 @@
-/** 0 español, 1 francés, 2 inglés. El país propone el idioma y se puede cambiar. */
-export type CodigoIdioma = 0 | 1 | 2
-export type IdiomaDocumento = 'es' | 'fr' | 'en'
+/** 0 español, 1 francés, 2 inglés, 3 catalán. El país propone el idioma (salvo catalán, que se elige) y se puede cambiar. */
+export type CodigoIdioma = 0 | 1 | 2 | 3
+export type IdiomaDocumento = 'es' | 'fr' | 'en' | 'ca'
 
 export function idiomaDocumento(codigo: number | null | undefined): IdiomaDocumento {
   if (Number(codigo) === 1) return 'fr'
   if (Number(codigo) === 2) return 'en'
+  if (Number(codigo) === 3) return 'ca'
   return 'es'
 }
 
@@ -12,6 +13,7 @@ export function codigoIdioma(idioma: string | null | undefined): CodigoIdioma {
   const t = String(idioma ?? '').trim().toLowerCase()
   if (t === 'fr' || t === '1') return 1
   if (t === 'en' || t === '2') return 2
+  if (t === 'ca' || t === '3') return 3
   return 0
 }
 

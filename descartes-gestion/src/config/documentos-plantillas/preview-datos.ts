@@ -83,8 +83,10 @@ export type DocumentoPreviewDatos = {
     anotacionPasaporteFitosanitario?: string
     /** Albarán: dirección de entrega (varias líneas), distinta de la fiscal del bloque cliente. */
     direccionEntrega?: string
-    /** es, fr o en. Solo se traducen los rótulos. */
+    /** es, fr, en o ca. Solo se traducen los rótulos. */
     idioma?: string
+    /** Albarán de devolución o con importe negativo: la plantilla de albarán imprime «ABONO» bajo el título. */
+    esAbono?: boolean
   }
   lineas: DocumentoPreviewLinea[]
   totales: {

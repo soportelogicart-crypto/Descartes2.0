@@ -14,6 +14,7 @@ import {
   lineasComprobanteTarjeta,
   type ComprobanteTarjetaDatos,
 } from '@/composables/comprobanteTarjeta'
+import { traducirRotulo } from '@/utils/documentoIdioma'
 
 function str(datos: DocumentoPreviewDatos, path: string): string {
   const v = getByPath(datos, path)
@@ -152,7 +153,12 @@ export function lineasTituloTicket(d: DocumentoPreviewDatos, label?: string): st
     return [`TICKET PROVISIONAL ${numero}`.trim()]
   }
   const etiqueta = !label || /^ticket$/i.test(label.trim()) ? 'FACTURA SIMPLIFICADA' : label
-  return [`${etiqueta} ${numero}`.trim()]
+  const lineas = [`${etiqueta} ${numero}`.trim()]
+  // Un albarán impreso como ticket que es abono lleva «ABONO» debajo del título.
+  if (d.documento.esAbono === true && /^albar/i.test(String(label ?? ''))) {
+    lineas.push(traducirRotulo('ABONO', d.documento.idioma).toUpperCase())
+  }
+  return lineas
 }
 
 /** ALBARAN n FECHA dd/mm/aaaa hh:mm en una sola línea, luego cajero y cliente. */

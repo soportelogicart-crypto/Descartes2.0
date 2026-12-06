@@ -41,6 +41,7 @@ const FR: Record<string, string> = {
   'a cuenta': 'Acompte',
   'su pedido': 'Votre commande',
   'cliente final': 'Client final',
+  abono: 'Avoir',
 }
 
 const EN: Record<string, string> = {
@@ -84,15 +85,60 @@ const EN: Record<string, string> = {
   'a cuenta': 'On account',
   'su pedido': 'Your order',
   'cliente final': 'End customer',
+  abono: 'Credit note',
+}
+
+const CA: Record<string, string> = {
+  factura: 'Factura',
+  'factura rectificativa': 'Factura rectificativa',
+  albaran: 'Albarà',
+  'albarán': 'Albarà',
+  presupuesto: 'Pressupost',
+  ticket: 'Tiquet',
+  documento: 'Document',
+  fecha: 'Data',
+  cliente: 'Client',
+  importe: 'Import',
+  'importe eu': 'Import EUR',
+  base: 'Base',
+  iva: 'IVA',
+  cantidad: 'Quantitat',
+  precio: 'Preu',
+  descuento: 'Descompte',
+  descripcion: 'Descripció',
+  'descripción': 'Descripció',
+  articulo: 'Article',
+  'artículo': 'Article',
+  total: 'Total',
+  pagina: 'Pàgina',
+  'página': 'Pàgina',
+  'forma de pago': 'Forma de pagament',
+  observaciones: 'Observacions',
+  vencimiento: 'Venciment',
+  unidades: 'Unitats',
+  dto: 'Dte.',
+  'dto %': 'Dte. %',
+  pvp: 'PVP',
+  'tel.': 'Tel.',
+  tel: 'Tel.',
+  cif: 'NIF',
+  nif: 'NIF',
+  referencia: 'Referència',
+  'ref. cliente': 'Ref. client',
+  transportista: 'Transportista',
+  'a cuenta': 'A compte',
+  'su pedido': 'La seva comanda',
+  'cliente final': 'Client final',
+  abono: 'Abonament',
 }
 
 /** Traduce un rótulo entero. Importes, referencias y números se dejan como están. */
 export function traducirRotulo(texto: string, idioma: IdiomaDocumento | string | null | undefined): string {
   const original = String(texto ?? '')
   const idiomaNorm = String(idioma ?? 'es').toLowerCase()
-  if (idiomaNorm !== 'fr' && idiomaNorm !== 'en') return original
+  if (idiomaNorm !== 'fr' && idiomaNorm !== 'en' && idiomaNorm !== 'ca') return original
   const clave = original.trim().toLowerCase()
   if (!clave) return original
-  const tabla = idiomaNorm === 'fr' ? FR : EN
+  const tabla = idiomaNorm === 'fr' ? FR : idiomaNorm === 'ca' ? CA : EN
   return tabla[clave] ?? original
 }

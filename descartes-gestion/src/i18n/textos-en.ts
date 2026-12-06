@@ -110,6 +110,8 @@ export const textosEn: Record<string, string> = {
   "Alb․ compra": "Purchase note",
   "Alb․ pendientes": "Pending delivery notes",
   "ALBARAN": "DELIVERY NOTE",
+  "ABONO": "CREDIT NOTE",
+  "Catalán": "Catalan",
   "Albarán": "Delivery note",
   "Albarán a copiar": "Delivery note to copy",
   "Albaran Compra": "Purchase delivery note",

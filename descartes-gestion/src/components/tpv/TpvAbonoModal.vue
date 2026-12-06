@@ -9,6 +9,7 @@ import {
 import TpvTecladoNumerico from '@/components/tpv/TpvTecladoNumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
 import type { VentaDetalle, VentaLinea, VentaResumen } from '@/types/ventas'
+import { esAbonoVenta } from '@/utils/abono'
 import {
   coincideCodigoBarrasDocumento,
   normalizarLecturaDocumento,
@@ -85,7 +86,7 @@ function limpiarNumero() {
 
 /** Un abono no puede volver a abonarse: nunca es documento origen válido. */
 function esAbono(v: VentaResumen | VentaDetalle): boolean {
-  return Number(v.albaranOrigenAbono ?? 0) > 0 || Number(v.importe) < 0
+  return esAbonoVenta(v)
 }
 
 function etiqueta(v: VentaResumen | VentaDetalle): string {

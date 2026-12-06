@@ -110,6 +110,8 @@ export const textosCa: Record<string, string> = {
   "Alb․ compra": "Alb. compra",
   "Alb․ pendientes": "Alb. pendents",
   "ALBARAN": "ALBARÀ",
+  "ABONO": "ABONAMENT",
+  "Catalán": "Català",
   "Albarán": "Albarà",
   "Albarán a copiar": "Albarà a copiar",
   "Albaran Compra": "Albarà de compra",

@@ -39,6 +39,7 @@ import type {
 import { imprimirValesDeCierre } from '@/composables/comprobanteVale'
 import { idiomaDePais, paisDesdeCodigoPostal } from '@/utils/paisIdioma'
 import { confirmarArticuloSinPrecio } from '@/utils/articuloSinPrecio'
+import { esAbonoVenta } from '@/utils/abono'
 import { extractApiError } from '@/composables/useMantenimiento'
 import { usePermisos } from '@/composables/usePermisos'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
@@ -856,9 +857,7 @@ const puedeFinalizar = computed(
       puedePasarAFactura.value)
 )
 const esAbono = computed(() => {
-  const f = ficha.value
-  if (!f) return false
-  return (Number(f.albaranOrigenAbono) || 0) > 0 || Number(f.importe) < 0
+  return esAbonoVenta(ficha.value)
 })
 /** Tras Finalizar → Albarán: Sesion asignada, sin tipificar F/T/A. */
 const albaranFinalizado = computed(() => {
@@ -2385,7 +2384,7 @@ function idiomaPropuesto(cli: Record<string, unknown>, actual: string): number {
   const propio = cli.idioma
   if (propio !== null && propio !== undefined && String(propio).trim() !== '') {
     const n = Number(propio)
-    if (n === 0 || n === 1 || n === 2) return n
+    if (n === 0 || n === 1 || n === 2 || n === 3) return n
   }
   const pais = paisPropuesto(cli, actual)
   const porCp = paisDesdeCodigoPostal(String(cli.codigoPostalEnvio ?? cli.codigoPostal ?? ''))

@@ -884,6 +884,7 @@ onUnmounted(() => {
             <option value="0">Español</option>
             <option value="1">{{ traducir('Francés') }}</option>
             <option value="2">{{ traducir('Inglés') }}</option>
+            <option value="3">{{ traducir('Catalán') }}</option>
           </select>
         </label>
         <label class="field span-6">

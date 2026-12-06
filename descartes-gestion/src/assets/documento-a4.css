@@ -137,6 +137,13 @@
   line-height: 1.15;
 }
 
+/* «ABONO» bajo «ALBARÁN»: mismo color del título, algo menor y espaciado. */
+.titulo em.titulo-abono {
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+}
+
 /* Etiquetas azules del formato legacy: FACTURA, Cliente, Observaciones… */
 .campo-label,
 .cli-cod .chip {

@@ -100,7 +100,7 @@ export function facturaAPreviewDatos(
   const idiomaCliente = doc.cliente.idioma
   const idioma: IdiomaDocumento =
     extras.idioma ||
-    (idiomaCliente === 0 || idiomaCliente === 1 || idiomaCliente === 2
+    (idiomaCliente === 0 || idiomaCliente === 1 || idiomaCliente === 2 || idiomaCliente === 3
       ? idiomaDocumento(idiomaCliente)
       : idiomaDocumento(idiomaDePais(doc.cliente.pais || '')))
   const nLit = Math.max(0, Math.min(9, Number(extras.literalTicket ?? 3) || 0))
