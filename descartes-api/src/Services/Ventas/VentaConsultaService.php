@@ -108,7 +108,7 @@ final class VentaConsultaService
 
     $innerSql = "SELECT c.Empresa, c.Tipo, c.Albaran, c.Fecha, c.Cliente, c.RazonSocial, c.Puesto,
                    c.Vendedor, c.Estado, c.Importe, c.Factura, c.FacturaTipo, c.Sesion,
-                   c.AlbaranOrigenAbono, c.Referencia1
+                   c.AlbaranOrigenAbono, c.Referencia1, c.PaisEnvio
             FROM AlbaranesVentasCab c
             WHERE {$sqlWhere}";
     $sql = SqlPagination::wrap($innerSql, 'Albaran DESC, Fecha DESC, Empresa ASC', $offset, $pageSize);
@@ -896,6 +896,8 @@ final class VentaConsultaService
         ? (int) $row['AlbaranOrigenAbono']
         : null,
       'referencia1' => isset($row['Referencia1']) ? trim((string) $row['Referencia1']) : null,
+      // País de entrega del albarán (PaisEnvio).
+      'paisEnvio' => isset($row['PaisEnvio']) ? trim((string) $row['PaisEnvio']) : null,
     ];
   }
 

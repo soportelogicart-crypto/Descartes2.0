@@ -22,6 +22,8 @@ export type VentaResumen = {
   impreso?: boolean
   /** Si > 0, este albarán es abono del albarán indicado. */
   albaranOrigenAbono?: number | null
+  /** País de entrega (PaisEnvio) del albarán. */
+  paisEnvio?: string | null
   /** Ticket provisional sin conexión (OFF-07-000001) guardado al sincronizar. */
   referencia1?: string | null
   /** Estado en tabla Facturas (F=contado, G=crédito/diferida). */

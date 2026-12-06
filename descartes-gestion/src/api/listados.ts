@@ -397,6 +397,8 @@ export type ClienteListadoFila = {
   codigoPostal: string
   poblacion: string
   provincia: string
+  /** País de entrega (PaisEnvio; si está vacío, el país de la ficha). */
+  pais: string
   empresa: string
   vendedor: string
   fechaAlta: string

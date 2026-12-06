@@ -193,7 +193,7 @@ function exportarExcel() {
   const filas = filasListado.value
   if (!filas.length) return
   const cab = [
-    'Código', 'Nombre', 'NIF', 'Teléfono', 'Email', 'Dirección', 'C. postal', 'Población', 'Provincia',
+    'Código', 'Nombre', 'NIF', 'Teléfono', 'Email', 'Dirección', 'C. postal', 'Población', 'Provincia', 'País',
     'Tienda', 'Vendedor', 'Alta', 'Última compra', 'Baja', 'Acepta publicidad',
     'Tarjeta fidelización', 'Alta fidelización', 'Puntos', 'Acumulado fidelización',
   ]
@@ -202,7 +202,7 @@ function exportarExcel() {
     lines.push(
       [
         r.codigo, r.nombre, r.nif, r.telefono, r.email, r.direccion, r.codigoPostal, r.poblacion,
-        r.provincia, r.empresa, r.vendedor, fechaEs(r.fechaAlta), fechaEs(r.ultimaCompra),
+        r.provincia, r.pais, r.empresa, r.vendedor, fechaEs(r.fechaAlta), fechaEs(r.ultimaCompra),
         r.baja ? 'Sí' : 'No', r.propaganda ? 'Sí' : 'No', r.tarjeta, fechaEs(r.fidelAlta),
         numCsv(r.puntos), numCsv(r.acumuladoFidelizacion),
       ]
@@ -222,13 +222,14 @@ async function imprimir() {
     titulo: 'Informe de clientes',
     metaLineas: metaImpresion(),
     orientacion: 'horizontal',
-    thead: ['Código', 'Nombre', 'NIF', 'Teléfono', 'Población', 'Últ. compra', 'Tarjeta', 'Puntos'],
+    thead: ['Código', 'Nombre', 'NIF', 'Teléfono', 'Población', 'País', 'Últ. compra', 'Tarjeta', 'Puntos'],
     columnas: [
       { ancho: '8%', alineacion: 'left' },
-      { ancho: '28%', alineacion: 'left' },
+      { ancho: '24%', alineacion: 'left' },
+      { ancho: '9%', alineacion: 'left' },
       { ancho: '10%', alineacion: 'left' },
-      { ancho: '11%', alineacion: 'left' },
-      { ancho: '18%', alineacion: 'left' },
+      { ancho: '15%', alineacion: 'left' },
+      { ancho: '9%', alineacion: 'left' },
       { ancho: '9%', alineacion: 'left' },
       { ancho: '10%', alineacion: 'left' },
       { ancho: '6%', alineacion: 'right' },
@@ -239,6 +240,7 @@ async function imprimir() {
       r.nif,
       r.telefono,
       r.poblacion,
+      r.pais,
       fechaEs(r.ultimaCompra),
       r.tarjeta,
       r.fidelizacion ? numCsv(r.puntos) : '',
@@ -442,6 +444,7 @@ onMounted(() => {
             <th>Teléfono</th>
             <th>Email</th>
             <th>Población</th>
+            <th>País</th>
             <th>Tienda</th>
             <th>Alta</th>
             <th>Últ. compra</th>
@@ -459,6 +462,7 @@ onMounted(() => {
             <td>{{ r.telefono }}</td>
             <td>{{ r.email }}</td>
             <td>{{ r.poblacion }}</td>
+            <td>{{ r.pais }}</td>
             <td>{{ r.empresa }}</td>
             <td>{{ fechaEs(r.fechaAlta) }}</td>
             <td>{{ fechaEs(r.ultimaCompra) }}</td>

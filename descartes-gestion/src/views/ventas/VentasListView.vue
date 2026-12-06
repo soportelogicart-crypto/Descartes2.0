@@ -196,6 +196,7 @@ type ColumnaKey =
   | 'fecha'
   | 'albaran'
   | 'cliente'
+  | 'pais'
   | 'puesto'
   | 'vendedor'
   | 'estado'
@@ -207,6 +208,7 @@ const COLUMNAS: { key: ColumnaKey; label: string; clase: string }[] = [
   { key: 'fecha', label: 'Fecha', clase: 'col-fecha' },
   { key: 'albaran', label: 'Albarán', clase: 'col-alb' },
   { key: 'cliente', label: 'Cliente', clase: 'col-cli' },
+  { key: 'pais', label: 'País', clase: 'col-pais' },
   { key: 'puesto', label: 'Puesto', clase: 'col-puesto' },
   { key: 'vendedor', label: 'Vendedor', clase: 'col-vend' },
   { key: 'estado', label: 'Estado', clase: 'col-estado' },
@@ -220,7 +222,8 @@ const textoColumna: Record<ColumnaKey, (v: VentaResumen) => string> = {
   fecha: (v) => fmtFecha(v.fecha),
   albaran: (v) => `${v.tipo ?? ''}-${v.albaran} ${v.albaran}`,
   cliente: (v) => `${v.cliente ?? ''} ${v.razonSocial ?? ''}`,
-  puesto: (v) => String(v.puesto ?? ''),
+  pais: (v) => String(v.paisEnvio ?? '').trim(),
+  puesto: (v) => String(v.puesto ?? '').trim(),
   vendedor: (v) => String(v.vendedor ?? ''),
   estado: (v) => `${estadoTexto(v)} ${v.estado ?? ''}`,
   importe: (v) => Number(v.importe ?? 0).toFixed(2),
@@ -233,6 +236,7 @@ function filtrosColumnaVacios(): Record<ColumnaKey, string> {
     fecha: '',
     albaran: '',
     cliente: '',
+    pais: '',
     puesto: '',
     vendedor: '',
     estado: '',
@@ -593,6 +597,7 @@ onActivated(() => {
                   <span class="cli-cod">{{ v.cliente }}</span>
                   <span v-if="v.razonSocial" class="cli-nom">{{ v.razonSocial }}</span>
                 </td>
+                <td class="col-pais">{{ v.paisEnvio || '—' }}</td>
                 <td class="col-puesto">{{ v.puesto || '—' }}</td>
                 <td class="col-vend">{{ v.vendedor || '—' }}</td>
                 <td class="col-estado" :title="`Estado legacy: ${v.estado || '—'}`">
@@ -885,6 +890,9 @@ th {
 .col-cli {
   width: 17rem;
   white-space: nowrap;
+}
+.col-pais {
+  width: 7rem;
 }
 .col-puesto {
   width: 5.5rem;
