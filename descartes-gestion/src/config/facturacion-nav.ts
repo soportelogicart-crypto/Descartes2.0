@@ -34,6 +34,12 @@ export const facturacionMenuItems: FacturacionMenuItem[] = [
     modulo: 'facturacion-contabilidad',
   },
   {
+    id: 'facturacion-sii',
+    titulo: 'SII (XML de facturas)',
+    ruta: '/facturacion/sii',
+    modulo: 'facturacion-sii',
+  },
+  {
     id: 'facturacion-retroceso',
     titulo: 'Retroceso / rectificativa',
     ruta: '/facturacion/retroceso',

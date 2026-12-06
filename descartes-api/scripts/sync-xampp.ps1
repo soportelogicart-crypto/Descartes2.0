@@ -59,6 +59,8 @@ Sync-Tree 'src'
 Sync-Tree 'public'
 Sync-Tree 'config' @('*.json')
 Sync-Tree 'database' @('*.sql')
+# Esquemas oficiales (XSD de la AEAT para el SII): el servicio los lee en tiempo de ejecucion.
+Sync-Tree 'resources' @('*.xsd')
 
 $varDir = Join-Path $xamppRoot 'var'
 if (-not (Test-Path $varDir)) {

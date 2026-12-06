@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Descartes\Api\Controllers\FacturacionController;
+use Descartes\Api\Controllers\SiiController;
 use Descartes\Api\Middleware\AuthMiddleware;
 use Descartes\Api\Middleware\PermissionMiddleware;
 use Psr\Http\Message\ServerRequestInterface;
@@ -101,7 +102,15 @@ return function (App $app): void {
       ->add($setPermiso('facturacion-retroceso', 'ver'));
     $group->post('/retroceso', [FacturacionController::class, 'ejecutarRetroceso'])
       ->add($setPermiso('facturacion-retroceso', 'crear'));
-  })
+
+    $group->get('/sii', [SiiController::class, 'listar'])
+      ->add($setPermiso('facturacion-sii', 'ver'));
+    $group->get('/sii/xml', [SiiController::class, 'descargarLote'])
+      ->add($setPermiso('facturacion-sii', 'ver'));
+    $group->get('/sii/xml/{empresa}/{facturaTipo}/{factura}', [SiiController::class, 'descargarRegistro'])
+      ->add($setPermiso('facturacion-sii', 'ver'));
+    $group->post('/sii/generar', [SiiController::class, 'generar'])
+      ->add($setPermiso('facturacion-sii', 'crear'));  })
     ->add(PermissionMiddleware::class)
     ->add(AuthMiddleware::class);
 };

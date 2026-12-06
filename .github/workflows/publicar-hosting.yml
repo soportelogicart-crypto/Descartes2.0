@@ -159,6 +159,20 @@ jobs:
           dry-run: ${{ inputs.simulacro }}
           dangerous-clean-slate: false
           timeout: 600000
+      # Esquemas oficiales de la AEAT para el SII: la API los lee en tiempo de ejecucion.
+      - name: Subir esquemas del SII
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: descartes-api/resources/
+          server-dir: ${{ steps.destino.outputs.base }}api-descartes/resources/
+          dry-run: ${{ inputs.simulacro }}
+          dangerous-clean-slate: false
+          timeout: 600000
       # Solo el script de copias de seguridad (no todo scripts/, que tiene utilidades de diagnostico).
       # El cron de hPanel lo ejecuta desde api-descartes/scripts/backup-bd.php.
       - name: Preparar el script de copias

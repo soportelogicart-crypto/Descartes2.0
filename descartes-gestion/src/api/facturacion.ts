@@ -387,3 +387,99 @@ export async function generarAlbaranPeriodico(
   )
   return data
 }
+
+// ---- SII: generación y validación de XML de facturas emitidas (no se envía a la AEAT) ----
+
+export interface SiiFacturaResumen {
+  facturaTipo: string
+  factura: number
+  numSerie: string
+  fecha: string | null
+  cliente: string
+  clienteNombre: string
+  importe: number
+}
+
+export interface SiiFacturaPendiente extends SiiFacturaResumen {
+  errores: string[]
+}
+
+export interface SiiRegistro {
+  empresa: string
+  facturaTipo: string
+  factura: number
+  tipoComunicacion: string
+  estado: string
+  ejercicio: number
+  periodo: string
+  numSerie: string
+  fecha: string | null
+  nifContraparte: string
+  importe: number
+  huella: string
+  usuario: string
+  fechaGeneracion: string | null
+}
+
+export interface SiiListado {
+  empresa: string
+  ejercicio: number
+  periodo: string
+  titular: { nif: string; nombre: string; errores: string[] }
+  pendientes: SiiFacturaPendiente[]
+  truncado: boolean
+  registros: SiiRegistro[]
+}
+
+export interface SiiGeneracionResultado {
+  empresa: string
+  ejercicio: number
+  periodo: string
+  generados: number
+  regenerados: number
+  omitidos: number
+  conErrores: number
+  errores: SiiFacturaPendiente[]
+  mensaje: string
+}
+
+export async function listarSii(params: {
+  empresa: string
+  ejercicio: number
+  periodo?: string
+}): Promise<SiiListado> {
+  const { data } = await api.get<SiiListado>('/api/facturacion/sii', { params })
+  return data
+}
+
+export async function generarSii(body: {
+  empresa: string
+  ejercicio: number
+  periodo?: string
+  facturas?: Array<{ facturaTipo: string; factura: number }>
+  regenerar?: boolean
+}): Promise<SiiGeneracionResultado> {
+  const { data } = await api.post<SiiGeneracionResultado>('/api/facturacion/sii/generar', body)
+  return data
+}
+
+export async function descargarSiiLote(params: {
+  empresa: string
+  ejercicio: number
+  periodo: string
+}): Promise<Blob> {
+  const { data } = await api.get('/api/facturacion/sii/xml', { params, responseType: 'blob' })
+  return data as Blob
+}
+
+export async function descargarSiiRegistro(
+  empresa: string,
+  facturaTipo: string,
+  factura: number
+): Promise<Blob> {
+  const { data } = await api.get(
+    `/api/facturacion/sii/xml/${encodeURIComponent(empresa)}/${encodeURIComponent(facturaTipo)}/${factura}`,
+    { responseType: 'blob' }
+  )
+  return data as Blob
+}

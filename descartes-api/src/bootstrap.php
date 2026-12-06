@@ -269,6 +269,11 @@ return function (App $app): void {
     $c->get(\Descartes\Api\Services\Facturacion\RecibosFacturaService::class)
   ));
 
+  $container->set(\Descartes\Api\Services\Facturacion\SiiXmlService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Facturacion\SiiXmlService(
+    $c->get(PDO::class),
+    new \Descartes\Api\Services\EmpresaDocumentoService($c->get(PDO::class))
+  ));
+
   $container->set(\Descartes\Api\Services\Instalacion\MigrationService::class, static fn () => new \Descartes\Api\Services\Instalacion\MigrationService());
   $container->set(\Descartes\Api\Services\Instalacion\InstalacionBootstrapService::class, static fn () => new \Descartes\Api\Services\Instalacion\InstalacionBootstrapService());
   $container->set(\Descartes\Api\Services\Instalacion\SchemaRepairService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Instalacion\SchemaRepairService(

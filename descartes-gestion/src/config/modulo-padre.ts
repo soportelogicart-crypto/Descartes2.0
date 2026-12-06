@@ -61,6 +61,7 @@ export const MODULO_PADRE: Record<string, string> = {
   'facturacion-diario': 'facturacion',
   'facturacion-albaranes-pendientes': 'facturacion',
   'facturacion-retroceso': 'facturacion',
+  'facturacion-sii': 'facturacion',
   ...padreStockSubmodulos,
   ...padreAbcSubmodulos,
   ...padreAbcComprasSubmodulos,

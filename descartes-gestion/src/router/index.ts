@@ -71,6 +71,7 @@ const DiarioFacturacionView = vista(() => import('@/views/facturacion/DiarioFact
 const AlbaranesPendientesView = vista(() => import('@/views/facturacion/AlbaranesPendientesView.vue'))
 const RetrocesoFacturaView = vista(() => import('@/views/facturacion/RetrocesoFacturaView.vue'))
 const TraspasoContableView = vista(() => import('@/views/facturacion/TraspasoContableView.vue'))
+const SiiView = vista(() => import('@/views/facturacion/SiiView.vue'))
 const ConfiguracionHubView = vista(() => import('@/views/configuracion/ConfiguracionHubView.vue'))
 const DatafonoConfiguracionView = vista(() => import('@/views/configuracion/DatafonoConfiguracionView.vue'))
 const CarpetaCompartidaView = vista(() => import('@/views/configuracion/CarpetaCompartidaView.vue'))
@@ -512,6 +513,16 @@ const router = createRouter({
           meta: {
             titulo: 'Traspaso contable',
             modulo: 'facturacion-contabilidad',
+            accion: 'ver',
+          },
+        },
+        {
+          path: 'facturacion/sii',
+          name: 'facturacion-sii',
+          component: SiiView,
+          meta: {
+            titulo: 'SII (XML de facturas emitidas)',
+            modulo: 'facturacion-sii',
             accion: 'ver',
           },
         },
