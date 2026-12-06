@@ -21,6 +21,12 @@ final class MejorasGestionSchema
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $columnas = [
       ['Clientes', 'EmailAlbaranes', 'VARCHAR(1000) NULL', 'NVARCHAR(1000) NULL'],
+      // Aseguradora de crédito (migración 036): por defecto de la tienda, propia del cliente y la
+      // que queda grabada en cada pedido y albarán. Todas opcionales: vacío = sin aseguradora.
+      ['Empresas_Ges', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
+      ['Clientes', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
+      ['PedidosClientes', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
+      ['AlbaranesVentasCab', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
       // Idioma de albaranes y facturas del cliente: 0 español, 1 francés, 2 inglés; NULL = según país.
       ['Clientes', 'Idioma', 'TINYINT NULL', 'TINYINT NULL'],
       ['PedidosClientesLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],

@@ -6,6 +6,7 @@ import type { TiendaField, TiendaSection } from '@/config/tiendas-tabs'
 import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
+import AseguradoraSelect from '@/components/common/AseguradoraSelect.vue'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
 import { SKIN_OPCIONES } from '@/config/restaurante-skins'
 
@@ -316,6 +317,14 @@ function atributosPairs(section: TiendaSection) {
             :checked="Boolean(modelValue[field.key])"
             :disabled="isReadOnly(field)"
             @change="updateField(field.key, ($event.target as HTMLInputElement).checked)"
+          />
+
+          <AseguradoraSelect
+            v-else-if="field.optionsSource === 'aseguradoras'"
+            :model-value="(modelValue[field.key] as string | null) ?? null"
+            :disabled="isReadOnly(field)"
+            :field-key="field.key"
+            @update:model-value="updateField(field.key, $event)"
           />
 
           <EntidadLookupField

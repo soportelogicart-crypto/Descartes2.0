@@ -11,6 +11,7 @@ import {
 import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
+import AseguradoraSelect from '@/components/common/AseguradoraSelect.vue'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
 
 const props = defineProps<{
@@ -311,6 +312,14 @@ function colsClass(section: ClienteSection) {
                   {{ creandoCuentaCtb ? 'Creando…' : 'Crear cuenta' }}
                 </button>
               </div>
+
+              <AseguradoraSelect
+                v-else-if="field.optionsSource === 'aseguradoras'"
+                :model-value="(modelValue[field.key] as string | null) ?? null"
+                :disabled="isReadOnly(field)"
+                :field-key="field.key"
+                @update:model-value="setValue(field, $event)"
+              />
 
               <EntidadLookupField
                 v-else-if="entidadDesdeOptionsSource(field.optionsSource)"

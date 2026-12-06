@@ -12,7 +12,13 @@ export type TiendaField = {
   required?: boolean
   maxLength?: number
   lookup?: boolean
-  optionsSource?: 'almacenes' | 'impuestos' | 'formas-pago' | 'tipos-calculo-fidelizacion' | 'skins-restaurante'
+  optionsSource?:
+    | 'almacenes'
+    | 'impuestos'
+    | 'formas-pago'
+    | 'tipos-calculo-fidelizacion'
+    | 'skins-restaurante'
+    | 'aseguradoras'
 }
 
 export type TiendaSection = {
@@ -55,6 +61,12 @@ export const tiendaTabs: TiendaTab[] = [
           inline('nombreFiscal', 'Nombre fiscal', { span: 4 }),
           inline('codigoExterno', 'Codigo externo'),
           inline('nif', 'N.I.F.'),
+          // Aseguradora que se propone en pedidos y albaranes de clientes sin aseguradora propia.
+          inline('aseguradoraCodigo', 'Aseguradora por defecto', {
+            span: 2,
+            type: 'select',
+            optionsSource: 'aseguradoras',
+          }),
         ],
       },
       {

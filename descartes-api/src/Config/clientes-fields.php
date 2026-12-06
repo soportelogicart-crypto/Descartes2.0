@@ -115,6 +115,8 @@ return [
     'carnetManipulador' => 'CarnetManipulador',
     'fechaCaducidadCarnet' => 'FechaCaducidadCarnet',
     'asegurado' => 'Asegurado',
+    // Aseguradora del cliente (opcional). Prioridad sobre la de la tienda al crear pedidos y albaranes.
+    'aseguradoraCodigo' => 'AseguradoraCodigo',
     'codigoTransaccionSII' => 'CodigoTransaccionSII',
     'organoProponente' => 'OrganoProponente',
     'profesional' => 'Profesional',

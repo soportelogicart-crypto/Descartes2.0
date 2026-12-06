@@ -27,6 +27,7 @@ export type ClienteField = {
     | 'clientes'
     | 'cuentas'
   | 'tipos-descuento'
+    | 'aseguradoras'
   /** Lupa de búsqueda (p. ej. cliente de facturación o cuenta contable). */
   lookup?: boolean
 }
@@ -319,6 +320,12 @@ export const clienteTabs: ClienteTab[] = [
           cb('retIrpf', 'Aplicar % Ret. IRPF'),
           cb('preFacturacion', 'Generar Pre-Factura'),
           cb('asegurado', 'Asegurado'),
+          // Tiene prioridad sobre la aseguradora por defecto de la tienda en pedidos y albaranes nuevos.
+          inline('aseguradoraCodigo', 'Aseguradora', {
+            span: 2,
+            type: 'select',
+            optionsSource: 'aseguradoras',
+          }),
           cb('cobroContraSaldo', 'Contra saldo'),
           cb('proponerFactura', 'Proponer Factura'),
           cb('agrupacionAgencia', 'Agrupar Mensajes'),

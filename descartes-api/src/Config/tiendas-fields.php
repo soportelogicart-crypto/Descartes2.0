@@ -12,6 +12,8 @@ return [
     'nombreFiscal' => 'NombreFiscal',
     'codigoExterno' => 'CodigoExterno',
     'nif' => 'NIF',
+    // Aseguradora por defecto de la tienda (opcional).
+    'aseguradoraCodigo' => 'AseguradoraCodigo',
     'direccion' => 'Direccion',
     'codigoPostal' => 'CodigoPostal',
     'poblacion' => 'Poblacion',

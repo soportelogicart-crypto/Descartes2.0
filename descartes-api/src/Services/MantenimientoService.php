@@ -426,6 +426,7 @@ final class MantenimientoService
     if ($entidad === 'tiendas') {
       $this->rellenarObligatoriosAltaTienda($data);
       $this->validarTienda($data, null);
+      $this->validarAseguradoraEnFicha('Empresas_Ges', 'Codigo', null, $data);
     }
     if ($entidad === 'articulos') {
       $this->ensureArticulosRegistroSanitario();
@@ -446,6 +447,7 @@ final class MantenimientoService
       $this->prepararDatosCliente($data);
       $this->prepararFechaAltaFidelizacion($data);
       $this->validarCliente($data, null);
+      $this->validarAseguradoraEnFicha('Clientes', 'Codigo', null, $data);
     }
     if ($entidad === 'trabajadores') {
       $this->validarTrabajador($data, null);
@@ -585,6 +587,7 @@ final class MantenimientoService
     $config = EntityConfig::assertExists($entidad);
     if ($entidad === 'tiendas') {
       $this->validarTienda($data, $codigo);
+      $this->validarAseguradoraEnFicha('Empresas_Ges', 'Codigo', $codigo, $data);
     }
     if ($entidad === 'articulos') {
       $this->ensureArticulosRegistroSanitario();
@@ -594,6 +597,7 @@ final class MantenimientoService
       $this->prepararDatosCliente($data, $codigo);
       $this->prepararFechaAltaFidelizacion($data);
       $this->validarCliente($data, $codigo);
+      $this->validarAseguradoraEnFicha('Clientes', 'Codigo', $codigo, $data);
     }
     if ($entidad === 'trabajadores') {
       $this->validarTrabajador($data, $codigo);
@@ -1515,6 +1519,40 @@ final class MantenimientoService
     }
 
     $data['codigoCentroCoste'] = $codigoCentro;
+  }
+
+  /**
+   * Aseguradora asignada a una tienda o a un cliente: tiene que existir y estar activa
+   * (salvo que ya fuera la que tenía el registro, para poder seguir guardándolo).
+   *
+   * @param array<string, mixed> $data
+   */
+  private function validarAseguradoraEnFicha(string $tabla, string $pk, ?string $codigoRegistro, array $data): void
+  {
+    if (!array_key_exists('aseguradoraCodigo', $data)) {
+      return;
+    }
+    $nueva = trim((string) ($data['aseguradoraCodigo'] ?? ''));
+    if ($nueva === '') {
+      return;
+    }
+    $stmt = $this->pdo->prepare('SELECT [Baja] FROM [Aseguradoras] WHERE RTRIM([Codigo]) = :c');
+    $stmt->execute(['c' => $nueva]);
+    $fila = $stmt->fetch(\PDO::FETCH_ASSOC);
+    if ($fila === false) {
+      throw new \InvalidArgumentException('La aseguradora indicada no existe');
+    }
+    if ((int) $fila['Baja'] === 0) {
+      return;
+    }
+    if ($codigoRegistro !== null) {
+      $actual = $this->pdo->prepare("SELECT [AseguradoraCodigo] FROM [{$tabla}] WHERE RTRIM([{$pk}]) = :k");
+      $actual->execute(['k' => trim($codigoRegistro)]);
+      if (trim((string) ($actual->fetchColumn() ?: '')) === $nueva) {
+        return;
+      }
+    }
+    throw new \InvalidArgumentException('La aseguradora indicada esta inactiva');
   }
 
   /** Aseguradoras de crédito: código único, nombre obligatorio y correo con formato válido. */
