@@ -205,6 +205,8 @@ const menuMantenimiento = computed(() =>
         slug !== 'clientes' &&
         slug !== 'proveedores' &&
         slug !== 'empresas' &&
+        // Las aseguradoras cuelgan del grupo Clientes.
+        slug !== 'aseguradoras' &&
         // Los planes de fidelización se gestionan solo desde Configuración > Fidelización.
         slug !== 'tipos-calculo-fidelizacion'
     )

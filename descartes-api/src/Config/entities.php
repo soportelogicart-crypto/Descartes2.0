@@ -175,6 +175,42 @@ return [
       'Descripcion' => '',
     ],
   ],
+  // Empresas aseguradoras de crédito. Catálogo propio; se desactivan, no se borran
+  // (los pedidos y albaranes históricos conservan la aseguradora con la que se hicieron).
+  'aseguradoras' => [
+    'table' => 'Aseguradoras',
+    'primaryKey' => 'Codigo',
+    'modulo' => 'aseguradoras',
+    'softDelete' => ['column' => 'Baja', 'inactiveValue' => 1, 'activeValue' => 0],
+    'searchColumns' => ['Codigo', 'Nombre', 'CIF', 'Poblacion'],
+    'fields' => [
+      'codigo' => 'Codigo',
+      'nombre' => 'Nombre',
+      'cif' => 'CIF',
+      'direccion' => 'Direccion',
+      'codigoPostal' => 'CodigoPostal',
+      'poblacion' => 'Poblacion',
+      'provincia' => 'Provincia',
+      'telefono' => 'Telefono',
+      'email' => 'Email',
+      'activo' => 'Baja',
+    ],
+    'stringMaxLengths' => [
+      'Codigo' => 10,
+      'Nombre' => 80,
+      'CIF' => 20,
+      'Direccion' => 100,
+      'CodigoPostal' => 10,
+      'Poblacion' => 60,
+      'Provincia' => 60,
+      'Telefono' => 30,
+      'Email' => 255,
+    ],
+    'createDefaults' => [
+      'Nombre' => '',
+      'Baja' => 0,
+    ],
+  ],
   'tipos-calculo-fidelizacion' => [
     'table' => 'TiposCalculoFidelizacion',
     'primaryKey' => 'Codigo',

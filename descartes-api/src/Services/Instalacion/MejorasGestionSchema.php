@@ -72,6 +72,7 @@ final class MejorasGestionSchema
         error_log('Tipos de calculo de fidelizacion: ' . $e->getMessage());
       }
     }
+    self::asegurarAseguradoras($pdo, $driver);
     self::asegurarPagosACuenta($pdo, $driver);
     self::asegurarPagosACuentaPedido($pdo, $driver);
     self::asegurarConfigInstalacion($pdo, $driver);
@@ -420,6 +421,47 @@ final class MejorasGestionSchema
         [Valor] NVARCHAR(500) NULL,
         [Actualizado] DATETIME NULL,
         CONSTRAINT [PK_ConfigInstalacion] PRIMARY KEY ([Clave])
+      )'
+    );
+  }
+
+  /** Catálogo de aseguradoras de crédito (migración 036). Baja = 1 la desactiva. */
+  private static function asegurarAseguradoras(PDO $pdo, string $driver): void
+  {
+    if (self::existeTabla($pdo, $driver, 'Aseguradoras')) {
+      return;
+    }
+    if ($driver === 'mysql') {
+      $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS `Aseguradoras` (
+          `Codigo` VARCHAR(10) NOT NULL,
+          `Nombre` VARCHAR(80) NOT NULL DEFAULT \'\',
+          `CIF` VARCHAR(20) NULL,
+          `Direccion` VARCHAR(100) NULL,
+          `CodigoPostal` VARCHAR(10) NULL,
+          `Poblacion` VARCHAR(60) NULL,
+          `Provincia` VARCHAR(60) NULL,
+          `Telefono` VARCHAR(30) NULL,
+          `Email` VARCHAR(255) NULL,
+          `Baja` TINYINT NOT NULL DEFAULT 0,
+          PRIMARY KEY (`Codigo`)
+        )'
+      );
+      return;
+    }
+    $pdo->exec(
+      'CREATE TABLE [Aseguradoras] (
+        [Codigo] NVARCHAR(10) NOT NULL,
+        [Nombre] NVARCHAR(80) NOT NULL CONSTRAINT [DF_Aseguradoras_Nombre] DEFAULT \'\',
+        [CIF] NVARCHAR(20) NULL,
+        [Direccion] NVARCHAR(100) NULL,
+        [CodigoPostal] NVARCHAR(10) NULL,
+        [Poblacion] NVARCHAR(60) NULL,
+        [Provincia] NVARCHAR(60) NULL,
+        [Telefono] NVARCHAR(30) NULL,
+        [Email] NVARCHAR(255) NULL,
+        [Baja] BIT NOT NULL CONSTRAINT [DF_Aseguradoras_Baja] DEFAULT 0,
+        CONSTRAINT [PK_Aseguradoras] PRIMARY KEY ([Codigo])
       )'
     );
   }

@@ -471,6 +471,9 @@ final class MantenimientoService
     if ($entidad === 'tipos-calculo-fidelizacion') {
       $this->validarTipoCalculoFidelizacion($data, null);
     }
+    if ($entidad === 'aseguradoras') {
+      $this->validarAseguradora($data, null);
+    }
     if ($entidad === 'agrupaciones') {
       $this->validarAgrupacion($data, null);
     }
@@ -615,6 +618,9 @@ final class MantenimientoService
     }
     if ($entidad === 'tipos-calculo-fidelizacion') {
       $this->validarTipoCalculoFidelizacion($data, $codigo);
+    }
+    if ($entidad === 'aseguradoras') {
+      $this->validarAseguradora($data, $codigo);
     }
     if ($entidad === 'agrupaciones') {
       $this->validarAgrupacion($data, $codigo);
@@ -1509,6 +1515,42 @@ final class MantenimientoService
     }
 
     $data['codigoCentroCoste'] = $codigoCentro;
+  }
+
+  /** Aseguradoras de crédito: código único, nombre obligatorio y correo con formato válido. */
+  private function validarAseguradora(array $data, ?string $codigo): void
+  {
+    $esAlta = $codigo === null;
+
+    if ($esAlta) {
+      $nuevoCodigo = trim((string) ($data['codigo'] ?? ''));
+      if ($nuevoCodigo === '') {
+        throw new \InvalidArgumentException('El codigo es obligatorio');
+      }
+      if (strlen($nuevoCodigo) > 10) {
+        throw new \InvalidArgumentException('El codigo admite como maximo 10 caracteres');
+      }
+      $stmt = $this->pdo->prepare('SELECT 1 FROM [Aseguradoras] WHERE RTRIM([Codigo]) = :codigo');
+      $stmt->execute(['codigo' => $nuevoCodigo]);
+      if ($stmt->fetch()) {
+        throw new \InvalidArgumentException('Ya existe una aseguradora con ese codigo');
+      }
+    }
+
+    if ($esAlta || array_key_exists('nombre', $data)) {
+      $nombre = trim((string) ($data['nombre'] ?? ''));
+      if ($nombre === '') {
+        throw new \InvalidArgumentException('El nombre es obligatorio');
+      }
+      if (strlen($nombre) > 80) {
+        throw new \InvalidArgumentException('El nombre admite como maximo 80 caracteres');
+      }
+    }
+
+    $email = trim((string) ($data['email'] ?? ''));
+    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+      throw new \InvalidArgumentException('El email de la aseguradora no tiene un formato valido');
+    }
   }
 
   private function validarInteresComercial(array $data, ?string $codigo): void

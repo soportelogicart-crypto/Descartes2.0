@@ -33,6 +33,7 @@ const moduloPorSlugArticulos: Record<string, string> = {
 const moduloPorSlugClientes: Record<string, string> = {
   actividades: 'actividades',
   'intereses-comerciales': 'intereses-comerciales',
+  aseguradoras: 'aseguradoras',
   clientes: 'clientes',
   'oferta-clientes': 'oferta-clientes',
   campanas: 'campanas',

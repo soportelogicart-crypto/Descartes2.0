@@ -121,6 +121,23 @@ export const entidades: Record<string, EntidadConfig> = {
       { key: 'activo', label: 'Activo', type: 'checkbox' },
     ],
   },
+  aseguradoras: {
+    titulo: 'Aseguradoras',
+    modulo: 'aseguradoras',
+    listado: true,
+    campos: [
+      { key: 'codigo', label: 'Codigo', required: true, maxLength: 10 },
+      { key: 'nombre', label: 'Nombre', required: true, maxLength: 80 },
+      { key: 'cif', label: 'CIF', maxLength: 20 },
+      { key: 'direccion', label: 'Direccion', maxLength: 100 },
+      { key: 'codigoPostal', label: 'Codigo postal', maxLength: 10 },
+      { key: 'poblacion', label: 'Poblacion', maxLength: 60 },
+      { key: 'provincia', label: 'Provincia', maxLength: 60 },
+      { key: 'telefono', label: 'Telefono', maxLength: 30 },
+      { key: 'email', label: 'Email', type: 'email', maxLength: 255 },
+      { key: 'activo', label: 'Activo', type: 'checkbox' },
+    ],
+  },
   'tipos-calculo-fidelizacion': {
     titulo: 'Tipos calculo fidelizacion',
     modulo: 'clientes',
