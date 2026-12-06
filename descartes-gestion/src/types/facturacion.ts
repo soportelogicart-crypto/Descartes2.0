@@ -140,6 +140,8 @@ export type FacturasGeneracionBody = {
   tipoCliente?: 'normales' | 'manuales' | 'todos'
   seleccion?: 'todos' | 'con_prefactura' | 'sin_prefactura'
   importeMinimo?: number
+  /** Incluye los albaranes de cualquier empresa (la factura la emite la empresa indicada). */
+  todasEmpresas?: boolean
   empresaDesde?: string
   empresaHasta?: string
   fechaDesde?: string

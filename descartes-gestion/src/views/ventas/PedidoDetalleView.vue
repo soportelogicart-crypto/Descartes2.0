@@ -90,6 +90,8 @@ const buscarArticuloOpen = ref(false)
 const buscarVendedorOpen = ref(false)
 const confirmConvertirOpen = ref(false)
 const confirmConvertirPendiente = ref(false)
+/** Empresa que emite el albarán: por defecto la del pedido; puede ser otra. */
+const empresaEmisora = ref('')
 const ventaCreadaOpen = ref(false)
 const ventaCreadaRef = ref<{ empresa: string; tipo: string; albaran: number } | null>(null)
 const pagosACuenta = ref<PagosACuentaRespuesta | null>(null)
@@ -1281,6 +1283,8 @@ function pedirConvertir(servirPendiente: boolean) {
   }
 
   confirmConvertirPendiente.value = servirPendiente
+  empresaEmisora.value = String(detalle.value?.empresa ?? '').trim()
+  if (!tiendas.value.length) void cargarTiendas()
   confirmConvertirOpen.value = true
 }
 
@@ -1309,6 +1313,10 @@ async function ejecutarConvertir(servirPendiente: boolean) {
       puesto: detalle.value.puesto || editForm.value.puesto || undefined,
       vendedor: detalle.value.vendedor || editForm.value.vendedor || undefined,
       servirPendiente,
+      empresaEmisora:
+        empresaEmisora.value && empresaEmisora.value !== String(detalle.value.empresa).trim()
+          ? empresaEmisora.value
+          : undefined,
     })
     detalle.value = res.pedido
     busqueda.upsertResumen(res.pedido)
@@ -1544,7 +1552,7 @@ async function confirmarImpresionPedido() {
 function irVenta() {
   const v = detalle.value?.ventaAsociada
   if (!detalle.value || !v) return
-  router.push(`/ventas/${detalle.value.empresa}/${v.tipo}/${v.albaran}`)
+  router.push(`/ventas/${v.empresa || detalle.value.empresa}/${v.tipo}/${v.albaran}`)
 }
 
 function irListado() {
@@ -1657,6 +1665,9 @@ onActivated(() => {
             <button type="button" class="linkish" @click="irVenta">
               {{ detalle.ventaAsociada.tipo }}-{{ detalle.ventaAsociada.albaran }}
             </button>
+            <span v-if="detalle.ventaAsociada.empresa && detalle.ventaAsociada.empresa !== String(detalle.empresa).trim()">
+              ({{ traducir('empresa') }} {{ detalle.ventaAsociada.empresa }})
+            </span>
           </template>
         </p>
       </div>
@@ -2272,7 +2283,21 @@ onActivated(() => {
       :danger="false"
       @confirm="confirmarConvertir"
       @cancel="confirmConvertirOpen = false"
-    />
+    >
+      <label class="emisora-conv">
+        <span>{{ traducir('Empresa emisora del albarán') }}</span>
+        <select v-model="empresaEmisora">
+          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          <option v-if="!tiendas.some((t) => t.value === empresaEmisora) && empresaEmisora" :value="empresaEmisora">
+            {{ empresaEmisora }}
+          </option>
+        </select>
+        <small v-if="detalle && empresaEmisora !== String(detalle.empresa).trim()">
+          {{ traducir('El pedido sigue siendo de la empresa') }} {{ detalle.empresa }}.
+          {{ traducir('El albarán se numera y se emite con los datos de la empresa elegida.') }}
+        </small>
+      </label>
+    </ConfirmDialog>
 
     <VentaImpresionA4Modal
       ref="a4ModalRef"
@@ -2319,6 +2344,17 @@ onActivated(() => {
 </template>
 
 <style scoped>
+.emisora-conv {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.emisora-conv small {
+  color: #92400e;
+}
+
 .pedido-ficha {
   display: flex;
   flex-direction: column;

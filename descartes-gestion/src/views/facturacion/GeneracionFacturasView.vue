@@ -74,6 +74,8 @@ function fechaCorta(valor?: string | null) {
 
 const form = ref({
   empresa: '',
+  /** Facturar albaranes de cualquier empresa con la empresa elegida (pide confirmación). */
+  todasEmpresas: false,
   fechaFacturacion: hoyIso(),
   agrupacion: 'separar' as 'separar' | 'agrupar',
   tipoFacturacion: 'facturas' as 'facturas' | 'prefacturas',
@@ -232,8 +234,12 @@ function params(): Record<string, string | number | undefined> {
   }
   put('empresa', f.empresa)
   put('fechaFacturacion', f.fechaFacturacion)
-  put('empresaDesde', f.empresaDesde || f.empresa)
-  put('empresaHasta', f.empresaHasta || f.empresaDesde || f.empresa)
+  if (f.todasEmpresas) {
+    out.todasEmpresas = 1
+  } else {
+    put('empresaDesde', f.empresaDesde || f.empresa)
+    put('empresaHasta', f.empresaHasta || f.empresaDesde || f.empresa)
+  }
   put('puestoDesde', f.puestoDesde)
   put('puestoHasta', f.puestoHasta || f.puestoDesde)
   put('fechaDesde', f.fechaDesde)
@@ -334,9 +340,12 @@ async function ejecutar() {
   }
   const t = preview.value.totales
   const docLabel = form.value.tipoFacturacion === 'prefacturas' ? 'pre-factura(s)' : 'factura(s)'
+  const avisoEmpresas = form.value.todasEmpresas
+    ? `\n\nSe incluyen albaranes de todas las empresas: las facturas se emitirán y numerarán con la empresa ${form.value.empresa}, aunque los albaranes los hayan emitido otras empresas.`
+    : ''
   if (
     !window.confirm(
-      `¿Generar ~${t.gruposEstimados} ${docLabel} de ${t.albaranes} albarán(es) por ${t.importe.toFixed(2)} €?`
+      `¿Generar ~${t.gruposEstimados} ${docLabel} de ${t.albaranes} albarán(es) por ${t.importe.toFixed(2)} €?${avisoEmpresas}`
     )
   ) {
     return
@@ -357,6 +366,7 @@ async function ejecutar() {
       tipoCliente: form.value.tipoCliente,
       seleccion: form.value.seleccion,
       importeMinimo: p.importeMinimo !== undefined ? Number(p.importeMinimo) : undefined,
+      todasEmpresas: form.value.todasEmpresas || undefined,
       empresaDesde: p.empresaDesde !== undefined ? String(p.empresaDesde) : undefined,
       empresaHasta: p.empresaHasta !== undefined ? String(p.empresaHasta) : undefined,
       fechaDesde: p.fechaDesde !== undefined ? String(p.fechaDesde) : undefined,
@@ -511,6 +521,10 @@ onMounted(async () => {
                 <option value="">—</option>
                 <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.value }}</option>
               </select>
+            </label>
+            <label class="todas-empresas" :title="traducir('Incluye albaranes emitidos por otras empresas; la factura sale con la empresa elegida')">
+              <span>{{ traducir('Albaranes de todas las empresas') }}</span>
+              <input v-model="form.todasEmpresas" type="checkbox" />
             </label>
             <label>
               <span>{{ traducir('F. factur.') }}</span>

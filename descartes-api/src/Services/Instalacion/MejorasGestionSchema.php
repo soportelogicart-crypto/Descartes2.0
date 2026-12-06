@@ -27,6 +27,8 @@ final class MejorasGestionSchema
       ['Clientes', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
       ['PedidosClientes', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
       ['AlbaranesVentasCab', 'AseguradoraCodigo', 'VARCHAR(10) NULL', 'NVARCHAR(10) NULL'],
+      // Empresa creadora del pedido de origen (migración 038). NULL = la misma empresa del albarán.
+      ['AlbaranesVentasCab', 'EmpresaPedido', 'VARCHAR(3) NULL', 'NVARCHAR(3) NULL'],
       // Idioma de albaranes y facturas del cliente: 0 español, 1 francés, 2 inglés; NULL = según país.
       ['Clientes', 'Idioma', 'TINYINT NULL', 'TINYINT NULL'],
       ['PedidosClientesLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],

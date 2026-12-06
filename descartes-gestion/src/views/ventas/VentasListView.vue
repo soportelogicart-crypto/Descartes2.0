@@ -66,6 +66,8 @@ function normalizarEmpresaCodigo(v: string): string {
 
 const filtros = ref({
   empresa: normalizarEmpresaCodigo(puestoContexto.empresaCodigo || busqueda.filtros?.empresa || ''),
+  /** Empresa creadora del pedido de origen (vacío = cualquiera). */
+  empresaPedido: busqueda.filtros?.empresaPedido || '',
   fechaDesde: busqueda.filtros?.fechaDesde ?? '',
   fechaHasta: busqueda.filtros?.fechaHasta ?? '',
   puesto: busqueda.filtros?.puesto || '',
@@ -111,6 +113,7 @@ async function cargar() {
     const servidor = filtrosServidorColumna.value
     const data = await listarVentas({
       empresa: filtros.value.empresa ? normalizarEmpresaCodigo(filtros.value.empresa) : undefined,
+      empresaPedido: filtros.value.empresaPedido ? normalizarEmpresaCodigo(filtros.value.empresaPedido) : undefined,
       fechaDesde: filtros.value.fechaDesde || undefined,
       fechaHasta: filtros.value.fechaHasta || undefined,
       puesto: filtros.value.puesto || undefined,
@@ -197,6 +200,7 @@ type ColumnaKey =
   | 'albaran'
   | 'cliente'
   | 'pais'
+  | 'pedido'
   | 'puesto'
   | 'vendedor'
   | 'estado'
@@ -209,6 +213,7 @@ const COLUMNAS: { key: ColumnaKey; label: string; clase: string }[] = [
   { key: 'albaran', label: 'Albarán', clase: 'col-alb' },
   { key: 'cliente', label: 'Cliente', clase: 'col-cli' },
   { key: 'pais', label: 'País', clase: 'col-pais' },
+  { key: 'pedido', label: 'Pedido', clase: 'col-pedido' },
   { key: 'puesto', label: 'Puesto', clase: 'col-puesto' },
   { key: 'vendedor', label: 'Vendedor', clase: 'col-vend' },
   { key: 'estado', label: 'Estado', clase: 'col-estado' },
@@ -223,6 +228,7 @@ const textoColumna: Record<ColumnaKey, (v: VentaResumen) => string> = {
   albaran: (v) => `${v.tipo ?? ''}-${v.albaran} ${v.albaran}`,
   cliente: (v) => `${v.cliente ?? ''} ${v.razonSocial ?? ''}`,
   pais: (v) => String(v.paisEnvio ?? '').trim(),
+  pedido: (v) => textoPedido(v),
   puesto: (v) => String(v.puesto ?? '').trim(),
   vendedor: (v) => String(v.vendedor ?? ''),
   estado: (v) => `${estadoTexto(v)} ${v.estado ?? ''}`,
@@ -237,6 +243,7 @@ function filtrosColumnaVacios(): Record<ColumnaKey, string> {
     albaran: '',
     cliente: '',
     pais: '',
+    pedido: '',
     puesto: '',
     vendedor: '',
     estado: '',
@@ -336,6 +343,21 @@ function abrir(v: VentaResumen) {
 
 function nueva() {
   router.push({ name: 'ventas-nuevo' })
+}
+
+/** Pedido de origen: "empresa creadora · nº"; vacío si el albarán no sale de un pedido. */
+function textoPedido(v: VentaResumen): string {
+  if (!v.pedido) return ''
+  return `${v.empresaPedido || v.empresa}-${v.pedido}`
+}
+
+function tituloPedido(v: VentaResumen): string {
+  if (!v.pedido) return ''
+  const creadora = String(v.empresaPedido || v.empresa).trim()
+  const emisora = String(v.empresa ?? '').trim()
+  return creadora === emisora
+    ? `Pedido ${v.pedido} de la empresa ${creadora}`
+    : `Pedido ${v.pedido} creado por la empresa ${creadora}; albarán emitido por la empresa ${emisora}`
 }
 
 function nombreTienda(codigo: string) {
@@ -487,7 +509,15 @@ onActivated(() => {
 
         <label class="filtro-tienda">
           {{ traducir('Tienda') }}
-          <select v-model="filtros.empresa" :title="traducir('Tienda')">
+          <select v-model="filtros.empresa" :title="traducir('Empresa que emite el albarán')">
+            <option value="">{{ traducir('Todas') }}</option>
+            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          </select>
+        </label>
+
+        <label class="filtro-tienda">
+          {{ traducir('Empresa creadora del pedido') }}
+          <select v-model="filtros.empresaPedido" :title="traducir('Empresa que creó el pedido de origen')">
             <option value="">{{ traducir('Todas') }}</option>
             <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
@@ -598,6 +628,7 @@ onActivated(() => {
                   <span v-if="v.razonSocial" class="cli-nom">{{ v.razonSocial }}</span>
                 </td>
                 <td class="col-pais">{{ v.paisEnvio || '—' }}</td>
+                <td class="col-pedido" :title="tituloPedido(v)">{{ textoPedido(v) || '—' }}</td>
                 <td class="col-puesto">{{ v.puesto || '—' }}</td>
                 <td class="col-vend">{{ v.vendedor || '—' }}</td>
                 <td class="col-estado" :title="`Estado legacy: ${v.estado || '—'}`">
@@ -894,6 +925,9 @@ th {
 .col-pais {
   width: 7rem;
 }
+.col-pedido {
+  width: 7.5rem;
+}
 .col-puesto {
   width: 5.5rem;
 }
@@ -929,6 +963,7 @@ th {
 .col-fact {
   width: 8.5rem;
 }
+td.col-pedido,
 td.col-puesto,
 td.col-vend,
 td.col-estado,

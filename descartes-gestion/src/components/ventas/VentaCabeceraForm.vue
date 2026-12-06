@@ -171,6 +171,12 @@ function patchMany(partial: Partial<VentaDetalle>) {
  * recalcula nunca; el panel de crédito sí se actualiza al cambiar de cliente.
  */
 const aseguradoraManual = ref(false)
+
+/** El pedido de origen lo creó otra empresa distinta de la que emite este albarán. */
+const pedidoDeOtraEmpresa = computed(() => {
+  const creadora = String(props.modelValue.empresaPedido ?? '').trim()
+  return Number(props.modelValue.pedido) > 0 && creadora !== '' && creadora !== String(props.modelValue.empresa ?? '').trim()
+})
 const { contexto: contextoCliente, cargando: cargandoContexto } = useClienteContextoDocumento(
   computed(() => props.modelValue.empresa),
   computed(() => props.modelValue.cliente),
@@ -483,6 +489,9 @@ onUnmounted(() => {
               :readonly="docBloqueado"
               @update:model-value="patch('pedido', $event)"
             />
+            <small v-if="pedidoDeOtraEmpresa" class="pedido-otra-empresa">
+              {{ traducir('Pedido de la empresa') }} {{ ficha.empresaPedido }}
+            </small>
           </label>
           <label class="field">
             <span class="label">{{ traducir('Puesto') }}</span>
@@ -1130,6 +1139,11 @@ onUnmounted(() => {
 
 .span-2 {
   grid-column: span 2;
+}
+
+.pedido-otra-empresa {
+  color: #92400e;
+  font-size: 0.72rem;
 }
 
 .span-4 {

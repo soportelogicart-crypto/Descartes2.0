@@ -24,6 +24,9 @@ export type VentaResumen = {
   albaranOrigenAbono?: number | null
   /** País de entrega (PaisEnvio) del albarán. */
   paisEnvio?: string | null
+  /** Pedido de origen y empresa que lo creó (la del albarán si no consta otra). */
+  pedido?: number | null
+  empresaPedido?: string | null
   /** Ticket provisional sin conexión (OFF-07-000001) guardado al sincronizar. */
   referencia1?: string | null
   /** Estado en tabla Facturas (F=contado, G=crédito/diferida). */
@@ -586,7 +589,7 @@ export type PedidoDetalle = PedidoResumen & {
   convertible?: boolean
   pagoACuenta?: number
   pendienteCobro?: number
-  ventaAsociada?: { tipo: string; albaran: number } | null
+  ventaAsociada?: { empresa?: string; tipo: string; albaran: number } | null
   /** Aseguradora del pedido (guardada en el propio pedido; no se recalcula). */
   aseguradoraCodigo?: string | null
   aseguradoraNombre?: string | null

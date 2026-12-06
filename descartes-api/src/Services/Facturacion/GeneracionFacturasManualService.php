@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Descartes\Api\Services\Facturacion;
 
+use Descartes\Api\Services\EmpresaDocumentoService;
 use PDO;
 
 /**
@@ -103,6 +104,8 @@ final class GeneracionFacturasManualService
     if ($empresaFacturacion === '') {
       throw new \InvalidArgumentException('empresa (tienda facturación) obligatoria');
     }
+    // La empresa que factura numera y emite la factura con sus datos; puede ser distinta de la de los albaranes.
+    $empresaFacturacion = (new EmpresaDocumentoService($this->pdo))->validarEmisora($empresaFacturacion, '', null, false);
 
     $agrupacion = strtolower(trim((string) ($body['agrupacion'] ?? 'separar')));
     if (!in_array($agrupacion, ['separar', 'agrupar'], true)) {
@@ -205,7 +208,10 @@ final class GeneracionFacturasManualService
     $empresaFacturacion = trim((string) ($query['empresa'] ?? ''));
     $filtros = $query;
     unset($filtros['empresa']);
-    if ($empresaFacturacion !== '' && trim((string) ($filtros['empresaDesde'] ?? '')) === '') {
+    // Por defecto solo los albaranes de la empresa que factura; con 	odasEmpresas (confirmado en pantalla)
+    // se incluyen los de cualquier empresa.
+    $todasEmpresas = filter_var($query['todasEmpresas'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    if (!$todasEmpresas && $empresaFacturacion !== '' && trim((string) ($filtros['empresaDesde'] ?? '')) === '') {
       $filtros['empresaDesde'] = $empresaFacturacion;
     }
     if (trim((string) ($filtros['empresaHasta'] ?? '')) === ''
@@ -308,6 +314,7 @@ final class GeneracionFacturasManualService
     if ($empresaFacturacion === '') {
       throw new \InvalidArgumentException('empresa (tienda facturación) obligatoria');
     }
+    $empresaFacturacion = (new EmpresaDocumentoService($this->pdo))->validarEmisora($empresaFacturacion, '', null, false);
 
     $agrupacion = strtolower(trim((string) ($body['agrupacion'] ?? 'separar')));
     if (!in_array($agrupacion, ['separar', 'agrupar'], true)) {
@@ -319,7 +326,8 @@ final class GeneracionFacturasManualService
     $filtros = $body;
     // No usar empresa como igualdad exacta de albarán; rangos empresaDesde/Hasta.
     unset($filtros['empresa']);
-    if (trim((string) ($filtros['empresaDesde'] ?? '')) === '') {
+    $todasEmpresas = filter_var($body['todasEmpresas'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    if (!$todasEmpresas && trim((string) ($filtros['empresaDesde'] ?? '')) === '') {
       $filtros['empresaDesde'] = $empresaFacturacion;
     }
     if (trim((string) ($filtros['empresaHasta'] ?? '')) === '') {

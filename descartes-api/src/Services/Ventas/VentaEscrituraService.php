@@ -8,6 +8,7 @@ use Descartes\Api\Config\Database;
 use Descartes\Api\Services\Facturacion\FacturacionRetencionIrpfService;
 use Descartes\Api\Services\Facturacion\RecibosFacturaService;
 use Descartes\Api\Services\AseguradoraService;
+use Descartes\Api\Services\EmpresaDocumentoService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use Descartes\Api\Support\PaisIdioma;
 use PDO;
@@ -146,6 +147,9 @@ final class VentaEscrituraService
         ->execute(['n' => $albaran, 'e' => $empresa]);
     }
 
+    // Pedido servido por otra empresa: se valida antes de gastar el número de albarán.
+    $empresaPedido = $this->resolverEmpresaPedido($body, $empresa, $puesto);
+
     $this->pdo->beginTransaction();
     try {
       $sql = 'INSERT INTO AlbaranesVentasCab (
@@ -274,6 +278,7 @@ final class VentaEscrituraService
       }
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
       $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, true);
+      $this->grabarEmpresaPedido($empresa, $tipo, $albaran, $empresaPedido);
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -464,6 +469,15 @@ final class VentaEscrituraService
       $this->reemplazarLineas($empresa, $tipo, $albaran, $lineas);
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
       $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, false);
+      if (array_key_exists('pedido', $body)) {
+        $pedidoNuevo = $body['pedido'] === '' || $body['pedido'] === null ? 0 : (int) $body['pedido'];
+        if ($pedidoNuevo <= 0) {
+          $this->grabarEmpresaPedido($empresa, $tipo, $albaran, null);
+        } elseif (array_key_exists('empresaPedido', $body) || $pedidoNuevo !== (int) ($actual['pedido'] ?? 0)) {
+          // Otro pedido sin indicar su empresa: se entiende que es de la empresa del albarán.
+          $this->grabarEmpresaPedido($empresa, $tipo, $albaran, $this->resolverEmpresaPedido($body, $empresa, (string) ($body['puesto'] ?? '')));
+        }
+      }
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -3494,6 +3508,43 @@ final class VentaEscrituraService
       )->execute(['a' => $nueva, 'e' => $empresa, 't' => $tipo, 'n' => $albaran]);
     } catch (\PDOException $e) {
       // Esquema antiguo sin la columna: el albarán se guarda sin aseguradora.
+    }
+  }
+
+  /**
+   * Empresa creadora del pedido del que sale el albarán. Sin pedido, ninguna. Con pedido y sin indicarla,
+   * la del propio albarán (comportamiento de siempre). Si es otra empresa, el pedido tiene que existir y la
+   * emisora (esta empresa) tiene que ser válida para el usuario.
+   *
+   * @param array<string, mixed> $body
+   */
+  private function resolverEmpresaPedido(array $body, string $empresa, ?string $puesto): ?string
+  {
+    $pedido = isset($body['pedido']) && $body['pedido'] !== '' && $body['pedido'] !== null ? (int) $body['pedido'] : 0;
+    if ($pedido <= 0) {
+      return null;
+    }
+    $creadora = trim((string) ($body['empresaPedido'] ?? ''));
+    if ($creadora === '' || strcasecmp($creadora, $empresa) === 0) {
+      return $empresa;
+    }
+    $servicio = new EmpresaDocumentoService($this->pdo);
+    if ($servicio->obtener($creadora) === null || !$servicio->existePedido($creadora, $pedido)) {
+      throw new \InvalidArgumentException("El pedido {$pedido} no existe en la empresa {$creadora}");
+    }
+    $servicio->validarEmisora($empresa, $creadora, $puesto);
+
+    return $creadora;
+  }
+
+  private function grabarEmpresaPedido(string $empresa, string $tipo, int $albaran, ?string $empresaPedido): void
+  {
+    try {
+      $this->pdo->prepare(
+        'UPDATE AlbaranesVentasCab SET EmpresaPedido = :ep WHERE Empresa = :e AND Tipo = :t AND Albaran = :n'
+      )->execute(['ep' => $empresaPedido, 'e' => $empresa, 't' => $tipo, 'n' => $albaran]);
+    } catch (\PDOException $e) {
+      // Esquema antiguo sin la columna: el albarán se guarda igualmente.
     }
   }
 

@@ -248,6 +248,108 @@ try {
     $pdo->prepare('UPDATE Clientes SET LimiteCredito = :l WHERE RTRIM(Codigo) = :c')->execute(['l' => $limiteOriginalA, 'c' => $cliA]);
     $setTienda($antesTiendaAseg);
   }
+
+  echo "Fase 5: país de entrega en los listados\n";
+  $listadoClientes = (new \Descartes\Api\Services\Listados\ClientesListadoService($pdo))->generar(['estado' => 'todos']);
+  $check('el listado de clientes trae la columna país', array_key_exists('pais', $listadoClientes['items'][0] ?? []));
+  $listaAlbaranes = $consulta->listar(['pageSize' => 3]);
+  $check('el listado de albaranes trae el país de entrega', array_key_exists('paisEnvio', $listaAlbaranes['items'][0] ?? ['paisEnvio' => null]));
+
+  echo "Fase 6: pedido de una empresa servido por otra\n";
+  $empA = '1';
+  $empB = '2';
+  $existeB = (int) $pdo->query("SELECT COUNT(*) FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$empB}'")->fetchColumn() === 1;
+  if (!$existeB) {
+    echo "  (se omite: la base no tiene una segunda empresa)\n";
+  } else {
+    $contAnt = [];
+    foreach ([$empA, $empB] as $e) {
+      $contAnt[$e] = $pdo->query("SELECT UltAlbaranVen, UltFactura FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$e}'")->fetch(PDO::FETCH_ASSOC);
+    }
+    $pedidos6 = [];
+    $albaranes6 = [];
+    $facturas6 = [];
+    try {
+      $articulo6 = trim((string) $pdo->query('SELECT Codigo FROM Articulos WHERE FechaBaja IS NULL ORDER BY Codigo LIMIT 1')->fetchColumn());
+      $cli6 = trim((string) $pdo->query("SELECT Codigo FROM Clientes WHERE RTRIM(Codigo) <> '' ORDER BY Codigo LIMIT 1")->fetchColumn());
+      $lin6 = [['articulo' => $articulo6, 'cantidadPedida' => 3, 'precio' => 10, 'pjeDto' => 0]];
+      $p6 = $pedidosSvc->crear(['empresa' => $empA, 'cliente' => $cli6, 'lineas' => $lin6]);
+      $pedidos6[] = (int) $p6['pedido'];
+      $ultB = (int) $contAnt[$empB]['UltAlbaranVen'];
+
+      $check('la empresa emisora debe existir', $lanza(fn () => $pedidosSvc->convertirAVenta($empA, (int) $p6['pedido'], ['servirPendiente' => true, 'empresaEmisora' => 'ZZ9'])));
+      $conv6 = $pedidosSvc->convertirAVenta($empA, (int) $p6['pedido'], ['servirPendiente' => true, 'empresaEmisora' => $empB]);
+      foreach (($conv6['ventas'] ?? []) as $v) {
+        $albaranes6[] = [trim((string) $v['empresa']), (string) $v['tipo'], (int) $v['albaran']];
+      }
+      $v6 = $conv6['venta'];
+      $check('el albarán se emite con la empresa B', trim((string) $v6['empresa']) === $empB);
+      $check('el albarán guarda la empresa A como creadora del pedido', ($v6['empresaPedido'] ?? null) === $empA && (int) ($v6['pedido'] ?? 0) === (int) $p6['pedido']);
+      $check('el albarán usa la numeración de la empresa B', (int) $v6['albaran'] > $ultB
+        && (int) $pdo->query("SELECT UltAlbaranVen FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$empB}'")->fetchColumn() === (int) $v6['albaran']);
+      $check('la numeración de la empresa A no cambia', (int) $pdo->query("SELECT UltAlbaranVen FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$empA}'")->fetchColumn() === (int) $contAnt[$empA]['UltAlbaranVen']);
+      $check('el pedido sigue siendo de la empresa A y queda servido', trim((string) ($conv6['pedido']['empresa'] ?? '')) === $empA && !empty($conv6['pedido']['lineas']) && (float) $conv6['pedido']['lineas'][0]['cantidadServida'] === 3.0);
+      $check('el pedido enlaza con el albarán de la empresa B', ($conv6['pedido']['ventaAsociada']['empresa'] ?? null) === $empB && (int) ($conv6['pedido']['ventaAsociada']['albaran'] ?? 0) === (int) $v6['albaran']);
+
+      $lista = $consulta->listar(['empresaPedido' => $empA, 'empresa' => $empB, 'pageSize' => 50]);
+      $enLista = array_values(array_filter($lista['items'], fn ($i) => (int) $i['albaran'] === (int) $v6['albaran']));
+      $check('el listado filtra por empresa creadora del pedido y muestra la emisora', count($enLista) === 1 && trim((string) $enLista[0]['empresa']) === $empB && $enLista[0]['empresaPedido'] === $empA);
+      $listaOtra = $consulta->listar(['empresaPedido' => $empB, 'empresa' => $empB, 'pageSize' => 50]);
+      $check('el filtro por empresa creadora excluye los que no vienen de ella', count(array_filter($listaOtra['items'], fn ($i) => (int) $i['albaran'] === (int) $v6['albaran'])) === 0);
+      $check('un albarán con pedido de otra empresa inexistente se rechaza', $lanza(fn () => $ventas->crear(['empresa' => $empB, 'empresaPedido' => $empA, 'pedido' => 99999999, 'cliente' => $cli6, 'lineas' => []])));
+
+      // Un pedido sin conversión entre empresas sigue funcionando igual (empresa emisora = creadora).
+      $p6b = $pedidosSvc->crear(['empresa' => $empA, 'cliente' => $cli6, 'lineas' => $lin6]);
+      $pedidos6[] = (int) $p6b['pedido'];
+      $conv6b = $pedidosSvc->convertirAVenta($empA, (int) $p6b['pedido'], ['servirPendiente' => true]);
+      foreach (($conv6b['ventas'] ?? []) as $v) {
+        $albaranes6[] = [trim((string) $v['empresa']), (string) $v['tipo'], (int) $v['albaran']];
+      }
+      $check('sin indicar emisora el albarán sale con la empresa del pedido (como siempre)', trim((string) $conv6b['venta']['empresa']) === $empA && ($conv6b['venta']['empresaPedido'] ?? null) === $empA);
+
+      // Factura emitida por otra empresa: la A factura el albarán que emitió la B.
+      // El albarán queda cerrado a crédito (pendiente de facturar), como al finalizarlo en pantalla.
+      $pdo->exec("UPDATE AlbaranesVentasCab SET Estado = NULL, FacturaTipo = NULL WHERE Empresa = '{$empB}' AND Tipo = '" . $v6['tipo'] . "' AND Albaran = " . (int) $v6['albaran']);
+      $gen = new \Descartes\Api\Services\Facturacion\GeneracionFacturasManualService($pdo, new \Descartes\Api\Services\Facturacion\RecibosFacturaService($pdo));
+      $ultFactA = (int) $contAnt[$empA]['UltFactura'];
+      $fac = $gen->generar([
+        'fechaFacturacion' => date('Y-m-d'),
+        'empresa' => $empA,
+        'albaranes' => [['empresa' => $empB, 'tipo' => (string) $v6['tipo'], 'albaran' => (int) $v6['albaran']]],
+      ]);
+      $f = $fac['facturas'][0] ?? [];
+      $facturas6[] = [trim((string) ($f['empresa'] ?? '')), (string) ($f['facturaTipo'] ?? ''), (int) ($f['factura'] ?? 0)];
+      $check('la factura la emite la empresa A con su propia numeración', trim((string) ($f['empresa'] ?? '')) === $empA && (int) ($f['factura'] ?? 0) > $ultFactA
+        && (int) $pdo->query("SELECT UltFactura FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$empA}'")->fetchColumn() === (int) $f['factura']);
+      $enAlb = $pdo->query("SELECT EmpresaFacturacion, Factura FROM AlbaranesVentasCab WHERE Empresa = '{$empB}' AND Tipo = '" . $v6['tipo'] . "' AND Albaran = " . (int) $v6['albaran'])->fetch(PDO::FETCH_ASSOC);
+      $check('el albarán conserva su empresa y apunta a la factura de la empresa A', trim((string) $enAlb['EmpresaFacturacion']) === $empA && (int) $enAlb['Factura'] === (int) ($f['factura'] ?? -1));
+      $check('la empresa que factura debe existir', $lanza(fn () => $gen->generar(['fechaFacturacion' => date('Y-m-d'), 'empresa' => 'ZZ9', 'albaranes' => [['empresa' => $empB, 'tipo' => 'A', 'albaran' => 1]]])));
+    } finally {
+      foreach ($facturas6 as [$e, $ft, $n]) {
+        foreach (['Recibos', 'FacturasRecibos'] as $t) {
+          try {
+            $pdo->exec("DELETE FROM {$t} WHERE Empresa = '{$e}' AND FacturaTipo = '{$ft}' AND Factura = {$n}");
+          } catch (\Throwable) {
+          }
+        }
+        $pdo->exec("DELETE FROM Facturas WHERE Empresa = '{$e}' AND FacturaTipo = '{$ft}' AND Factura = {$n}");
+      }
+      foreach ($albaranes6 as [$e, $t, $n]) {
+        $pdo->exec("DELETE FROM PagosACuentaAlbaran WHERE Empresa = '{$e}' AND Tipo = '{$t}' AND Albaran = {$n}");
+        $pdo->exec("DELETE FROM AlbaranesVentasLin WHERE Empresa = '{$e}' AND Tipo = '{$t}' AND Albaran = {$n}");
+        $pdo->exec("DELETE FROM AlbaranesVentasCab WHERE Empresa = '{$e}' AND Tipo = '{$t}' AND Albaran = {$n}");
+      }
+      foreach ($pedidos6 as $n) {
+        $pdo->exec("DELETE FROM PagosACuentaPedido WHERE Empresa = '{$empA}' AND Pedido = {$n}");
+        $pdo->exec("DELETE FROM PedidosClientesLin WHERE Empresa = '{$empA}' AND Pedido = {$n}");
+        $pdo->exec("DELETE FROM PedidosClientes WHERE Empresa = '{$empA}' AND Pedido = {$n}");
+      }
+      foreach ($contAnt as $e => $c) {
+        $pdo->prepare('UPDATE Empresas_Ges SET UltAlbaranVen = :a, UltFactura = :f WHERE RTRIM(Codigo) = :e')
+          ->execute(['a' => $c['UltAlbaranVen'], 'f' => $c['UltFactura'], 'e' => $e]);
+      }
+    }
+  }
 } finally {
   $limpiar();
   echo "Datos de prueba eliminados.\n";

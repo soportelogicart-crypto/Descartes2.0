@@ -77,6 +77,7 @@ function onOverlayClick() {
           <h3>{{ title }}</h3>
         </header>
         <p class="message">{{ message }}</p>
+        <div v-if=$slots.default class="extra"><slot /></div>
         <footer class="modal-footer">
           <button v-if="!hideCancel" ref="botonCancelar" type="button" class="btn-cancel" @click="emit('cancel')">
             {{ cancelLabel }}
@@ -134,6 +135,10 @@ function onOverlayClick() {
   color: #334155;
   line-height: 1.45;
   white-space: pre-line;
+}
+
+.extra {
+  margin: -0.4rem 1rem 1rem;
 }
 
 .modal-footer {

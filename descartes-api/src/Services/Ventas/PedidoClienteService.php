@@ -7,6 +7,7 @@ namespace Descartes\Api\Services\Ventas;
 use Descartes\Api\Database\SqlPagination;
 use Descartes\Api\Config\Database;
 use Descartes\Api\Services\AseguradoraService;
+use Descartes\Api\Services\EmpresaDocumentoService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use PDO;
 
@@ -230,13 +231,24 @@ final class PedidoClienteService
     $detalle['convertible'] = $this->esEditable($cab) && $this->hayCantidadAServir($lineas);
 
     $ventaStmt = $this->pdo->prepare(
-      'SELECT TOP 1 Tipo, Albaran FROM AlbaranesVentasCab
-       WHERE Empresa = :empresa AND Pedido = :pedido ORDER BY Fecha DESC'
+      'SELECT TOP 1 Empresa, Tipo, Albaran FROM AlbaranesVentasCab
+       WHERE Pedido = :pedido
+         AND (RTRIM(EmpresaPedido) = :empresa OR (ISNULL(RTRIM(EmpresaPedido), \'\') = \'\' AND RTRIM(Empresa) = :empresa2))
+       ORDER BY Fecha DESC'
     );
-    $ventaStmt->execute(['empresa' => $empresa, 'pedido' => $pedido]);
+    try {
+      $ventaStmt->execute(['empresa' => $empresa, 'empresa2' => $empresa, 'pedido' => $pedido]);
+    } catch (\Throwable) {
+      // Esquema antiguo sin EmpresaPedido: solo albaranes de la misma empresa.
+      $ventaStmt = $this->pdo->prepare(
+        'SELECT TOP 1 Empresa, Tipo, Albaran FROM AlbaranesVentasCab
+         WHERE Empresa = :empresa AND Pedido = :pedido ORDER BY Fecha DESC'
+      );
+      $ventaStmt->execute(['empresa' => $empresa, 'pedido' => $pedido]);
+    }
     $venta = $ventaStmt->fetch(PDO::FETCH_ASSOC);
     $detalle['ventaAsociada'] = $venta
-      ? ['tipo' => (string) $venta['Tipo'], 'albaran' => (int) $venta['Albaran']]
+      ? ['empresa' => trim((string) $venta['Empresa']), 'tipo' => (string) $venta['Tipo'], 'albaran' => (int) $venta['Albaran']]
       : null;
     $pagoACuenta = $this->totalPagosACuenta($empresa, $pedido);
     $detalle['pagoACuenta'] = $pagoACuenta;
@@ -609,7 +621,10 @@ final class PedidoClienteService
   /**
    * Convierte cantidades a servir en albaran de venta (Tipo A) y actualiza servido del pedido.
    *
-   * @param array{puesto?: string, vendedor?: string, servirPendiente?: bool} $body
+   * La empresa emisora del albarán (empresaEmisora) puede ser otra que la creadora del pedido; el
+   * albarán se numera y se emite con los datos de la emisora y guarda la empresa del pedido.
+   *
+   * @param array{puesto?: string, vendedor?: string, servirPendiente?: bool, empresaEmisora?: string} $body
    * @return array{pedido: array<string,mixed>, venta: array<string,mixed>}
    */
   public function convertirAVenta(string $empresa, int $pedido, array $body = []): array
@@ -628,6 +643,10 @@ final class PedidoClienteService
     }
 
     $servirPendiente = !empty($body['servirPendiente']);
+    $emisora = trim((string) ($body['empresaEmisora'] ?? ''));
+    $emisora = $emisora === ''
+      ? $empresa
+      : (new EmpresaDocumentoService($this->pdo))->validarEmisora($emisora, $empresa, (string) ($body['puesto'] ?? $detalle['puesto'] ?? ''));
     /** @var list<array<string,mixed>> $lineasPedido */
     $lineasPedido = $detalle['lineas'] ?? [];
     $lineasVenta = [];
@@ -755,7 +774,8 @@ final class PedidoClienteService
         }
       }
       $ventas[] = $this->ventas->crear([
-        'empresa' => $empresa,
+        'empresa' => $emisora,
+        'empresaPedido' => $empresa,
         'cliente' => $detalle['cliente'],
         'razonSocial' => $detalle['razonSocial'] ?? $fiscal['razonSocial'],
         'nif' => $detalle['nif'] ?? $fiscal['nif'],
@@ -811,6 +831,7 @@ final class PedidoClienteService
         'tipo' => trim((string) ($venta['tipo'] ?? '')),
         'albaran' => (int) ($venta['albaran'] ?? 0),
         'importe' => round((float) ($venta['importe'] ?? 0), 2),
+        'empresa' => trim((string) ($venta['empresa'] ?? '')),
       ];
     }
     $totales = $this->pagos->traspasarAAlbaranes($empresa, $pedido, $destinos);

@@ -1107,7 +1107,7 @@ export async function actualizarPedido(
 export async function convertirPedidoAVenta(
   empresa: string,
   pedido: number,
-  payload: { puesto?: string; vendedor?: string; servirPendiente?: boolean } = {}
+  payload: { puesto?: string; vendedor?: string; servirPendiente?: boolean; empresaEmisora?: string } = {}
 ) {
   const { data } = await api.post<{
     pedido: PedidoDetalle

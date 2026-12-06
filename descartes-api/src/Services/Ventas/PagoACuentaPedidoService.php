@@ -89,7 +89,9 @@ final class PagoACuentaPedidoService
    * Mueve pagos del pedido a los albaranes, en orden, hasta cubrir el importe de cada uno.
    * No vuelve a sumar en el arqueo: el dinero ya entró al anotarlo en el pedido.
    *
-   * @param list<array{tipo: string, albaran: int, importe: float}> $albaranes
+   * Cada albarán puede ser de otra empresa que el pedido (empresa); si falta, es la del pedido.
+   *
+   * @param list<array{tipo: string, albaran: int, importe: float, empresa?: string}> $albaranes
    * @return array<string, float> totales a cuenta por "tipo|albaran"
    */
   public function traspasarAAlbaranes(string $empresa, int $pedido, array $albaranes): array
@@ -110,12 +112,13 @@ final class PagoACuentaPedidoService
         if ($tipo === '' || $albaran <= 0) {
           continue;
         }
-        $this->aplicarAsignacion($empresa, $pedido, $asig['nro'], (float) $asig['importe'], (bool) $asig['completo'], $tipo, $albaran);
-        $tocados[$tipo . '|' . $albaran] = ['tipo' => $tipo, 'albaran' => $albaran];
+        $empAlb = trim((string) ($destino['empresa'] ?? '')) !== '' ? trim((string) $destino['empresa']) : $empresa;
+        $this->aplicarAsignacion($empresa, $pedido, $asig['nro'], (float) $asig['importe'], (bool) $asig['completo'], $tipo, $albaran, $empAlb);
+        $tocados[$empAlb . '|' . $tipo . '|' . $albaran] = ['empresa' => $empAlb, 'tipo' => $tipo, 'albaran' => $albaran];
       }
       $totales = [];
       foreach ($tocados as $clave => $dest) {
-        $totales[$clave] = $this->recalcularCabeceraAlbaran($empresa, $dest['tipo'], $dest['albaran']);
+        $totales[$dest['tipo'] . '|' . $dest['albaran']] = $this->recalcularCabeceraAlbaran($dest['empresa'], $dest['tipo'], $dest['albaran']);
       }
       return $totales;
     });
@@ -407,19 +410,21 @@ final class PagoACuentaPedidoService
     float $importe,
     bool $completo,
     string $tipo,
-    int $albaran
+    int $albaran,
+    string $empresaAlbaran = ''
   ): void {
+    $empAlb = trim($empresaAlbaran) !== '' ? trim($empresaAlbaran) : $empresa;
     $movs = $this->movimientos($empresa, $pedido, $nro);
     if ($movs === []) {
       throw new \RuntimeException('El pago a cuenta del pedido ya no está', 409);
     }
     $importe = round($importe, 2);
     if ($completo) {
-      $nroAlb = $this->siguienteNroAlbaran($empresa, $tipo, $albaran);
+      $nroAlb = $this->siguienteNroAlbaran($empAlb, $tipo, $albaran);
       $nroMov = 0;
       foreach ($movs as $mov) {
         $nroMov++;
-        $this->insertarMovimientoAlbaran($empresa, $tipo, $albaran, $nroAlb, $nroMov, $mov);
+        $this->insertarMovimientoAlbaran($empAlb, $tipo, $albaran, $nroAlb, $nroMov, $mov);
       }
       $this->borrarMovimientos($empresa, $pedido, $nro);
       return;
@@ -433,8 +438,8 @@ final class PagoACuentaPedidoService
       'puesto' => (string) $primero['Puesto'],
       'sesion' => (int) $primero['Sesion'],
     ];
-    $nroAlb = $this->siguienteNroAlbaran($empresa, $tipo, $albaran);
-    $this->insertarMovimientoAlbaran($empresa, $tipo, $albaran, $nroAlb, 1, [
+    $nroAlb = $this->siguienteNroAlbaran($empAlb, $tipo, $albaran);
+    $this->insertarMovimientoAlbaran($empAlb, $tipo, $albaran, $nroAlb, 1, [
       'Fecha' => $fecha,
       'Importe' => $importe,
       'FormaPago' => $forma,

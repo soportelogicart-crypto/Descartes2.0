@@ -63,6 +63,11 @@ final class VentaConsultaService
       $where[] = 'RTRIM(c.Empresa) = :empresa';
       $params['empresa'] = $empresa;
     }
+    // Empresa creadora del pedido de origen (la del propio albarán cuando no consta otra).
+    if (!empty($query['empresaPedido'])) {
+      $where[] = 'RTRIM(ISNULL(NULLIF(RTRIM(c.EmpresaPedido), \'\'), c.Empresa)) = :empresaPedido AND c.Pedido > 0';
+      $params['empresaPedido'] = $this->normalizarEmpresaCodigo((string) $query['empresaPedido']);
+    }
     if (isset($query['documento']) && trim((string) $query['documento']) !== '') {
       // El lector con teclado español entrega el guion del código como apóstrofo.
       $texto = str_replace(["'", '´', '`', '’', '‘'], '-', trim((string) $query['documento']));
@@ -108,7 +113,7 @@ final class VentaConsultaService
 
     $innerSql = "SELECT c.Empresa, c.Tipo, c.Albaran, c.Fecha, c.Cliente, c.RazonSocial, c.Puesto,
                    c.Vendedor, c.Estado, c.Importe, c.Factura, c.FacturaTipo, c.Sesion,
-                   c.AlbaranOrigenAbono, c.Referencia1, c.PaisEnvio
+                   c.AlbaranOrigenAbono, c.Referencia1, c.PaisEnvio, c.Pedido, c.EmpresaPedido
             FROM AlbaranesVentasCab c
             WHERE {$sqlWhere}";
     $sql = SqlPagination::wrap($innerSql, 'Albaran DESC, Fecha DESC, Empresa ASC', $offset, $pageSize);
@@ -227,7 +232,7 @@ final class VentaConsultaService
               ImporteBase1, ImporteBase2, ImporteBase3, ImporteBase4, ImporteBase5, ImporteBase6,
               PjeIva1, PjeIva2, PjeIva3, PjeIva4, PjeIva5, PjeIva6,
               ImporteIva1, ImporteIva2, ImporteIva3, ImporteIva4, ImporteIva5, ImporteIva6,
-              AlbaranOrigenAbono, AseguradoraCodigo
+              AlbaranOrigenAbono, AseguradoraCodigo, EmpresaPedido
        FROM AlbaranesVentasCab
        WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran'
     );
@@ -898,6 +903,11 @@ final class VentaConsultaService
       'referencia1' => isset($row['Referencia1']) ? trim((string) $row['Referencia1']) : null,
       // País de entrega del albarán (PaisEnvio).
       'paisEnvio' => isset($row['PaisEnvio']) ? trim((string) $row['PaisEnvio']) : null,
+      'pedido' => isset($row['Pedido']) && (int) $row['Pedido'] > 0 ? (int) $row['Pedido'] : null,
+      // Empresa creadora del pedido: la del albarán cuando no consta otra; null si no viene de un pedido.
+      'empresaPedido' => isset($row['Pedido']) && (int) $row['Pedido'] > 0
+        ? (trim((string) ($row['EmpresaPedido'] ?? '')) !== '' ? trim((string) $row['EmpresaPedido']) : trim((string) $row['Empresa']))
+        : null,
     ];
   }
 
