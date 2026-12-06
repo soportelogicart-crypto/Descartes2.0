@@ -51,6 +51,33 @@ final class InstalacionBootstrapService
     ];
   }
 
+  /**
+   * Al entrar ADM deja completo el rol ADMIN y se lo asigna si no tiene ninguno.
+   * Cubre las bases que no pasaron por el asistente de instalación (importadas o migradas),
+   * donde nadie creó los permisos. No cambia el rol de ADM si ya tiene uno.
+   *
+   * @return string|null Rol con el que debe entrar ADM, o null si no se pudo preparar.
+   */
+  public function asegurarPermisosAlEntrar(PDO $pdo): ?string
+  {
+    try {
+      $this->asegurarRolAdministrador($pdo);
+      $pdo->prepare(
+        "UPDATE [Usuarios_Ges] SET [Rol] = 'ADMIN'
+         WHERE RTRIM([Codigo]) = :codigo AND RTRIM(ISNULL([Rol], '')) = ''"
+      )->execute(['codigo' => self::USUARIO_ADMIN]);
+
+      $stmt = $pdo->prepare('SELECT RTRIM([Rol]) FROM [Usuarios_Ges] WHERE RTRIM([Codigo]) = :codigo');
+      $stmt->execute(['codigo' => self::USUARIO_ADMIN]);
+      $rol = trim((string) $stmt->fetchColumn());
+
+      return $rol !== '' ? $rol : null;
+    } catch (\Throwable $e) {
+      error_log('[InstalacionBootstrap] No se pudieron preparar los permisos de ADM al entrar: ' . $e->getMessage());
+      return null;
+    }
+  }
+
   public function existeAdministrador(PDO $pdo): bool
   {
     $stmt = $pdo->prepare(

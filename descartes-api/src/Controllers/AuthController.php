@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
+use Descartes\Api\Services\Instalacion\InstalacionBootstrapService;
 use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use Descartes\Api\Services\PermissionService;
 use Descartes\Api\Services\UsuarioCorreoService;
@@ -54,13 +55,20 @@ final class AuthController
       return ErrorResponse::json($response, 401, 'Credenciales invalidas', 'NO_AUTENTICADO');
     }
 
-    $usuarioData = $this->usuarioConRol($row['Codigo'], $row['Nombre'], $row['Rol'] ?? null);
+    $rol = $row['Rol'] ?? null;
+    // El administrador integrado siempre entra con el rol ADMIN completo, aunque la base
+    // se haya preparado sin el asistente (importada o migrada) y no tenga permisos creados.
+    if (strcasecmp((string) $row['Codigo'], InstalacionBootstrapService::USUARIO_ADMIN) === 0) {
+      $rol = (new InstalacionBootstrapService())->asegurarPermisosAlEntrar($this->pdo) ?? $rol;
+    }
+
+    $usuarioData = $this->usuarioConRol($row['Codigo'], $row['Nombre'], $rol);
 
     $_SESSION['usuario'] = $usuarioData;
 
     return $this->json($response, 200, [
       'usuario' => $usuarioData,
-      'permisos' => $this->permissionService->permisosPorRol((string) ($row['Rol'] ?? '')),
+      'permisos' => $this->permissionService->permisosPorRol((string) ($rol ?? '')),
     ]);
   }
 
