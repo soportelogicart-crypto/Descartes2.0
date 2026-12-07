@@ -319,6 +319,8 @@ export const es = {
       'detalle-ventas': { titulo: 'Detalle de ventas', descripcion: 'Ventas de los artículos elegidos, por cliente: albaranes y tickets con precio, unidades e importe.' },
       'comisiones-proveedor': { titulo: 'Comisiones de proveedor', descripcion: 'Un pedido por línea: proveedor, importe del pedido e importe de la comisión.' },
       'comisiones-trabajadores': { titulo: 'Comisiones de trabajadores', descripcion: 'Pedidos con comisión de trabajador: porcentaje, importe del pedido e importe de la comisión.' },
+      'comisiones-albaranes': { titulo: 'Comisiones por albarán', descripcion: 'Comisiones de proveedor y de comisionistas por albarán: importe del albarán, condición y comisión, listas para liquidar.' },
+      'pedidos-pendientes-entrega': { titulo: 'Pedidos pendientes de entrega', descripcion: 'Pedidos con mercancía por entregar (parcial o sin albarán): cantidades, importe pendiente y detalle por producto.' },
       clientes: { titulo: 'Informe de clientes', descripcion: 'Busque clientes por datos, zona, vendedor, compras y fidelización (con o sin tarjeta, puntos).' },
       'extracto-clientes': { titulo: 'Extracto de clientes', descripcion: 'Movimientos y saldo de clientes en un periodo.' },
       'ventas-situacion': { titulo: 'Situación de ventas', descripcion: 'Totales de tickets, facturas y albaranes por sesión o por fechas.' },

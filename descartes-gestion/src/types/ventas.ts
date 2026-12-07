@@ -94,6 +94,8 @@ export type VentaLinea = {
   /** PVP actual del artículo, solo si la línea no guardó PrecioTarifa (albaranes antiguos). */
   pvpVigente?: number
   anotacion?: string | null
+  /** Zona de la línea (copiada de la del pedido o de la ubicación del artículo); solo sirve para ordenar. */
+  zona?: string | null
   /** Restaurante: comensal que pidió la línea (null si la tienda no pide comensal). */
   comensal?: number | null
   pjeDto: number
@@ -155,6 +157,13 @@ export type VentaDetalle = VentaResumen & {
   clienteFinal?: string | null
   comisionista?: string | null
   pjeComision?: number
+  /** Comisiones del documento (copiadas del pedido; editables sin afectar a pedido ni a otros documentos). */
+  proveedorComision?: string | null
+  importeComisionProveedor?: number
+  trabajadorComision1?: string | null
+  pjeComision1?: number
+  trabajadorComision2?: string | null
+  pjeComision2?: number
   sujetoPasivo?: boolean
   portes?: string | null
   fechaEntrega?: string | null
@@ -234,6 +243,13 @@ export type VentaDetalle = VentaResumen & {
 }
 
 export type VentaPayload = {
+  /** Comisiones del documento: solo se envían si el usuario las ha tocado. */
+  proveedorComision?: string
+  importeComisionProveedor?: number
+  trabajadorComision1?: string
+  pjeComision1?: number
+  trabajadorComision2?: string
+  pjeComision2?: number
   empresa: string
   tipo?: string
   albaran?: number
@@ -572,6 +588,8 @@ export type PedidoDetalle = PedidoResumen & {
   paisEnvio?: string | null
   email?: string | null
   observaciones?: string | null
+  /** Marca que se pone en la etiqueta del pedido (no es la marca comercial del producto). */
+  marcaEtiqueta?: string | null
   proveedorComision?: string | null
   importeComisionProveedor?: number
   trabajadorComision1?: string | null

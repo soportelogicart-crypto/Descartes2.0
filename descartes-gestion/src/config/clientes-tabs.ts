@@ -163,6 +163,18 @@ export const clienteTabs: ClienteTab[] = [
         ],
       },
       {
+        title: 'Comisionistas',
+        columns: 2,
+        row: 'mkt2',
+        fields: [
+          // Se copian como valor inicial a los pedidos nuevos; después cada pedido los puede cambiar.
+          inline('trabajadorComision1', 'Comisionista 1', { lookup: true, optionsSource: 'trabajadores', maxLength: 4 }),
+          inline('pjeComision1', '% Comisión 1', { type: 'number' }),
+          inline('trabajadorComision2', 'Comisionista 2', { lookup: true, optionsSource: 'trabajadores', maxLength: 4 }),
+          inline('pjeComision2', '% Comisión 2', { type: 'number' }),
+        ],
+      },
+      {
         title: 'Logistica',
         columns: 2,
         row: 'mkt1',

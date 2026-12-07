@@ -6,7 +6,9 @@ namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
 use Descartes\Api\Services\Listados\ClientesListadoService;
+use Descartes\Api\Services\Listados\ComisionesAlbaranListadoService;
 use Descartes\Api\Services\Listados\ComisionesPedidoListadoService;
+use Descartes\Api\Services\Listados\PedidosPendientesEntregaService;
 use Descartes\Api\Services\Listados\DetalleVentasListadoService;
 use Descartes\Api\Services\Listados\ExtractoClientesListadoService;
 use Descartes\Api\Services\Listados\InformeIvaListadoService;
@@ -28,6 +30,8 @@ final class ListadosController
   private DetalleVentasListadoService $detalleVentas;
   private ComisionesPedidoListadoService $comisionesPedido;
   private ClientesListadoService $clientesListado;
+  private ComisionesAlbaranListadoService $comisionesAlbaran;
+  private PedidosPendientesEntregaService $pendientesEntrega;
   private LoggerInterface $logger;
 
   public function __construct(
@@ -39,8 +43,12 @@ final class ListadosController
     DetalleVentasListadoService $detalleVentas,
     ComisionesPedidoListadoService $comisionesPedido,
     ClientesListadoService $clientesListado,
+    ComisionesAlbaranListadoService $comisionesAlbaran,
+    PedidosPendientesEntregaService $pendientesEntrega,
     LoggerInterface $logger
   ) {
+    $this->comisionesAlbaran = $comisionesAlbaran;
+    $this->pendientesEntrega = $pendientesEntrega;
     $this->stock = $stock;
     $this->stockMinimos = $stockMinimos;
     $this->informeIva = $informeIva;
@@ -185,6 +193,49 @@ final class ListadosController
       $this->logger->error('listados.comisiones-trabajadores', ['error' => $e->getMessage()]);
 
       return ErrorResponse::json($response, 500, 'No se pudo generar el informe de comisiones de trabajadores', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listComisionesAlbaranes(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->comisionesAlbaran->generar($request->getQueryParams()));
+    } catch (InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.comisiones-albaranes', ['error' => $e->getMessage()]);
+
+      return ErrorResponse::json($response, 500, 'No se pudo generar el informe de comisiones por albarán', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listPedidosPendientesEntrega(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->pendientesEntrega->listar($request->getQueryParams()));
+    } catch (InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.pendientes-entrega', ['error' => $e->getMessage()]);
+
+      return ErrorResponse::json($response, 500, 'No se pudo generar el listado de pedidos pendientes de entrega', 'ERROR_INTERNO');
+    }
+  }
+
+  /** @param array{empresa: string, pedido: string} $args */
+  public function detallePedidoPendienteEntrega(Request $request, Response $response, array $args): Response
+  {
+    try {
+      $detalle = $this->pendientesEntrega->detalle((string) $args['empresa'], (int) $args['pedido']);
+      if ($detalle === null) {
+        return ErrorResponse::json($response, 404, 'Pedido no encontrado', 'NO_ENCONTRADO');
+      }
+
+      return $this->json($response, 200, $detalle);
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.pendientes-entrega.detalle', ['error' => $e->getMessage()]);
+
+      return ErrorResponse::json($response, 500, 'No se pudo obtener el detalle del pedido', 'ERROR_INTERNO');
     }
   }
 

@@ -117,6 +117,11 @@ return [
     'asegurado' => 'Asegurado',
     // Aseguradora del cliente (opcional). Prioridad sobre la de la tienda al crear pedidos y albaranes.
     'aseguradoraCodigo' => 'AseguradoraCodigo',
+    // Hasta dos comisionistas (trabajadores) con su % por defecto. Se copian a los pedidos nuevos.
+    'trabajadorComision1' => 'TrabajadorComision1',
+    'pjeComision1' => 'PjeComision1',
+    'trabajadorComision2' => 'TrabajadorComision2',
+    'pjeComision2' => 'PjeComision2',
     'codigoTransaccionSII' => 'CodigoTransaccionSII',
     'organoProponente' => 'OrganoProponente',
     'profesional' => 'Profesional',

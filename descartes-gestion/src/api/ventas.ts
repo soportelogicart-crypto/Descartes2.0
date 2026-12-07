@@ -1043,6 +1043,7 @@ export async function crearPedido(payload: {
   razonSocial?: string
   nif?: string
   suPedido?: string
+  marcaEtiqueta?: string
   email?: string
   transporte?: string
   direccionEnvio?: string
@@ -1051,6 +1052,12 @@ export async function crearPedido(payload: {
   provinciaEnvio?: string
   paisEnvio?: string
   observaciones?: string
+  proveedorComision?: string
+  importeComisionProveedor?: number
+  trabajadorComision1?: string
+  pjeComision1?: number
+  trabajadorComision2?: string
+  pjeComision2?: number
   lineas?: {
     articulo: string
     cantidadPedida: number
@@ -1076,6 +1083,7 @@ export async function actualizarPedido(
     puesto?: string
     vendedor?: string
     suPedido?: string
+    marcaEtiqueta?: string
     email?: string
     transporte?: string
     direccionEnvio?: string
@@ -1084,6 +1092,12 @@ export async function actualizarPedido(
     provinciaEnvio?: string
     paisEnvio?: string
     observaciones?: string
+    proveedorComision?: string
+    importeComisionProveedor?: number
+    trabajadorComision1?: string
+    pjeComision1?: number
+    trabajadorComision2?: string
+    pjeComision2?: number
     lineas?: {
       articulo: string
       cantidadPedida: number

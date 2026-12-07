@@ -390,7 +390,8 @@ export function ventaAPreviewDatos(
       serie: numeroOffline ? '' : String(venta.tipo ?? ''),
       fecha: fmtFecha(venta.fecha),
       hora: fmtHora(venta.fecha),
-      suPedido: String(venta.pedido ?? ''),
+      // «Su pedido» = referencia del cliente heredada del pedido; sin ella, el número del pedido.
+      suPedido: String(venta.suPedido ?? '').trim() || String(venta.pedido ?? ''),
       albaran: numeroOffline ? '' : String(venta.albaran ?? ''),
       terminalSesion: [venta.puesto, venta.sesion].filter((x) => x != null && String(x).trim()).join('-'),
       atendidoPor: extras.vendedorNombre?.trim() || String(venta.vendedor ?? ''),

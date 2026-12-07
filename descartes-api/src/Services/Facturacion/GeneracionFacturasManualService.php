@@ -846,6 +846,18 @@ final class GeneracionFacturasManualService
       'sujetoPasivo' => $sujetoPasivo,
     ]);
 
+    // La factura lleva las comisiones de los albaranes que agrupa (las pre-facturas no).
+    if (!$esPrefactura) {
+      (new \Descartes\Api\Services\Ventas\ComisionesDocumentoService($this->pdo))->copiarAFactura(
+        $empresaFacturacion,
+        $facturaTipo,
+        $factura,
+        array_map(static fn (array $r): array => [
+          'empresa' => $r['empresa'], 'tipo' => $r['tipo'], 'albaran' => $r['albaran'],
+        ], $refs)
+      );
+    }
+
     $correoCliente = $this->emailCliente($cliente);
 
     $recibos = $esPrefactura

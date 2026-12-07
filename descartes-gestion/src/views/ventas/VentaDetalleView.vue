@@ -64,6 +64,7 @@ import ElegirFormatoImpresionModal from '@/components/common/ElegirFormatoImpres
 import OpcionesImpresionModal from '@/components/common/OpcionesImpresionModal.vue'
 import EntidadBuscarModal from '@/components/common/EntidadBuscarModal.vue'
 import DecimalInput from '@/components/common/DecimalInput.vue'
+import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 import VentaToolbar from '@/components/ventas/VentaToolbar.vue'
 import VentaCabeceraForm from '@/components/ventas/VentaCabeceraForm.vue'
 import DatosFacturaTicketForm, {
@@ -1099,9 +1100,52 @@ function payloadAltaCompleto(): VentaPayload {
   }
 }
 
+/** Las comisiones solo se envían si el usuario las ha tocado: así guardar no revalida las del pedido. */
+const comisionesDocTocadas = ref(false)
+
+type CampoComisionDoc =
+  | 'proveedorComision'
+  | 'importeComisionProveedor'
+  | 'trabajadorComision1'
+  | 'pjeComision1'
+  | 'trabajadorComision2'
+  | 'pjeComision2'
+
+const tieneComisionesDoc = computed(() => {
+  const f = ficha.value
+  if (!f) return false
+  return Boolean(
+    String(f.proveedorComision ?? '').trim() ||
+      Number(f.importeComisionProveedor) > 0 ||
+      String(f.trabajadorComision1 ?? '').trim() ||
+      String(f.trabajadorComision2 ?? '').trim()
+  )
+})
+
+function cambiarComisionDoc(campo: CampoComisionDoc, valor: string | number) {
+  const f = ficha.value
+  if (!f) return
+  if (String(f[campo] ?? '') === String(valor)) return
+  ;(f as Record<string, unknown>)[campo] = valor
+  comisionesDocTocadas.value = true
+}
+
+function payloadComisionesDoc(f: VentaDetalle): Partial<VentaPayload> {
+  if (!comisionesDocTocadas.value) return {}
+  return {
+    proveedorComision: String(f.proveedorComision ?? '').trim(),
+    importeComisionProveedor: Number(f.importeComisionProveedor) || 0,
+    trabajadorComision1: String(f.trabajadorComision1 ?? '').trim(),
+    pjeComision1: Number(f.pjeComision1) || 0,
+    trabajadorComision2: String(f.trabajadorComision2 ?? '').trim(),
+    pjeComision2: Number(f.pjeComision2) || 0,
+  }
+}
+
 function payloadDesdeFicha(): VentaPayload {
   const f = ficha.value!
   return {
+    ...payloadComisionesDoc(f),
     empresa: f.empresa,
     tipo: f.tipo || 'A',
     albaran: f.albaran > 0 ? f.albaran : undefined,
@@ -1413,6 +1457,7 @@ async function borrarPagoACuenta(nro: number) {
 
 function aplicarDetalle(data: VentaDetalle) {
   const prevLineas = lineas.value
+  comisionesDocTocadas.value = false
   ficha.value = data
   // La ficha del servidor no trae llevaSobre. Si se pierde aquí, el adelanto
   // escrito en el diálogo deja de contar y no se anota ni entra en caja.
@@ -1587,6 +1632,7 @@ async function aplicarAltaDesdeCopiaOtraVenta(copiaPendiente: {
 }
 
 function iniciarNuevaVenta() {
+  comisionesDocTocadas.value = false
   const copiaPendiente = copiaOtraVenta.consumir()
   iniciandoAltaVenta.value = true
   error.value = null
@@ -3427,6 +3473,54 @@ function moverLinea(i: number, dir: -1 | 1) {
   if (fila) lineas.value.splice(j, 0, fila)
 }
 
+function esLineaProductoAlbaran(l: VentaLinea): boolean {
+  return String(l.articulo ?? '').trim() !== '' && !esLineaComentario(l)
+}
+
+/**
+ * Agrupa las líneas por zona conservando el orden de entrada dentro de cada zona; las líneas sin zona
+ * quedan al final y los comentarios siguen al producto que los precede. Solo reordena la pantalla:
+ * no cambia precios, descuentos, cantidades ni la zona de ningún artículo, y se conserva al guardar.
+ */
+function ordenarLineasPorZona() {
+  type Bloque = { zona: string; lineas: VentaLinea[]; suelto: boolean }
+  const bloques: Bloque[] = []
+  for (const linea of lineas.value) {
+    if (esLineaComentario(linea)) {
+      let producto: Bloque | undefined
+      for (let i = bloques.length - 1; i >= 0; i--) {
+        const bloque = bloques[i]
+        if (bloque && bloque.lineas.some(esLineaProductoAlbaran)) {
+          producto = bloque
+          break
+        }
+      }
+      if (producto) {
+        producto.lineas.push(linea)
+        continue
+      }
+      const suelto = bloques[bloques.length - 1]
+      if (suelto?.suelto) suelto.lineas.push(linea)
+      else bloques.push({ zona: '', lineas: [linea], suelto: true })
+      continue
+    }
+    bloques.push({
+      zona: esLineaProductoAlbaran(linea) ? String(linea.zona ?? '').trim() : '',
+      lineas: [linea],
+      suelto: false,
+    })
+  }
+  bloques.sort((a, b) => {
+    if (a.suelto !== b.suelto) return a.suelto ? -1 : 1
+    if (a.zona === '' && b.zona === '') return 0
+    if (a.zona === '') return 1
+    if (b.zona === '') return -1
+    return a.zona.localeCompare(b.zona, 'es', { numeric: true, sensitivity: 'base' })
+  })
+  lineas.value = bloques.flatMap((b) => b.lineas)
+  mensaje.value = 'Líneas ordenadas por zona. Pulse Guardar para conservarlo.'
+}
+
 function removeLinea(i: number) {
   lineas.value.splice(i, 1)
   if (!lineas.value.length) lineas.value.push(lineaVacia())
@@ -3629,10 +3723,87 @@ onActivated(() => {
         @abrir-ficha-cliente="abrirFichaCliente"
       />
 
+      <details
+        v-if="(!esNuevo || pasoAlta === 'listo') && !esTicketCerrado && !esPlantillaConsulta"
+        class="comisiones-doc"
+        :open="tieneComisionesDoc"
+      >
+        <summary>{{ traducir('Comisiones del documento') }}</summary>
+        <p class="hint">
+          {{ traducir('Vienen del pedido. Cambiarlas aquí no modifica el pedido ni otros albaranes.') }}
+        </p>
+        <div class="comision-fila">
+          <label>
+            {{ traducir('Proveedor') }}
+            <EntidadLookupField
+              :model-value="ficha.proveedorComision ?? ''"
+              entidad="proveedores"
+              :readonly="soloLectura"
+              @update:model-value="cambiarComisionDoc('proveedorComision', String($event ?? ''))"
+            />
+          </label>
+          <label>
+            {{ traducir('Importe fijo') }}
+            <DecimalInput
+              :model-value="ficha.importeComisionProveedor ?? null"
+              :disabled="soloLectura"
+              @update:model-value="cambiarComisionDoc('importeComisionProveedor', Number($event) || 0)"
+            />
+          </label>
+        </div>
+        <div class="comision-fila">
+          <label>
+            {{ traducir('Comisionista 1') }}
+            <EntidadLookupField
+              :model-value="ficha.trabajadorComision1 ?? ''"
+              entidad="trabajadores"
+              :readonly="soloLectura"
+              @update:model-value="cambiarComisionDoc('trabajadorComision1', String($event ?? ''))"
+            />
+          </label>
+          <label>
+            %
+            <DecimalInput
+              :model-value="ficha.pjeComision1 ?? null"
+              :disabled="soloLectura"
+              @update:model-value="cambiarComisionDoc('pjeComision1', Number($event) || 0)"
+            />
+          </label>
+        </div>
+        <div class="comision-fila">
+          <label>
+            {{ traducir('Comisionista 2') }}
+            <EntidadLookupField
+              :model-value="ficha.trabajadorComision2 ?? ''"
+              entidad="trabajadores"
+              :readonly="soloLectura"
+              @update:model-value="cambiarComisionDoc('trabajadorComision2', String($event ?? ''))"
+            />
+          </label>
+          <label>
+            %
+            <DecimalInput
+              :model-value="ficha.pjeComision2 ?? null"
+              :disabled="soloLectura"
+              @update:model-value="cambiarComisionDoc('pjeComision2', Number($event) || 0)"
+            />
+          </label>
+        </div>
+      </details>
+
       <div v-if="!esNuevo || pasoAlta === 'listo'" class="lineas-panel">
         <div class="lineas-head">
           <h3>{{ traducir('Lineas') }}</h3>
           <button v-if="puedeEditarLineas" type="button" class="btn-add" @click="addLinea">{{ traducir('+ Linea') }}</button>
+          <button
+            v-if="puedeEditarLineas"
+            type="button"
+            class="btn-add"
+            :title="traducir('Agrupa las líneas por zona sin cambiar precios ni cantidades')"
+            @click="ordenarLineasPorZona"
+          >
+            {{ traducir('Ordenar por zona') }}
+          </button>
         </div>
         <p v-if="!tieneCliente && !soloLectura" class="hint">
           Confirme el <strong>{{ traducir('cliente') }}</strong> (Intro vacío = venta rápida, F4 / … para buscar, o Nuevo cliente) antes de añadir artículos.
@@ -3646,6 +3817,7 @@ onActivated(() => {
               <col class="col-art" />
               <col class="col-desc" />
               <col class="col-lote" />
+              <col class="col-zona" />
               <col class="col-cant" />
               <col class="col-precio" />
               <col class="col-dto" />
@@ -3657,6 +3829,7 @@ onActivated(() => {
                 <th>{{ traducir('Articulo') }}</th>
                 <th>{{ traducir('Descripcion') }}</th>
                 <th>{{ traducir('Lote') }}</th>
+                <th>{{ traducir('Zona') }}</th>
                 <th class="num">{{ traducir('Cant.') }}</th>
                 <th class="num">{{ traducir('Precio') }}</th>
                 <th class="num">{{ traducir('%Dto') }}</th>
@@ -3707,6 +3880,13 @@ onActivated(() => {
                   <input
                     v-model="l.loteVenta"
                     maxlength="30"
+                    :readonly="!puedeEditarLineas || esLineaComentario(l)"
+                  />
+                </td>
+                <td data-linea-field="zona">
+                  <input
+                    v-model="l.zona"
+                    maxlength="12"
                     :readonly="!puedeEditarLineas || esLineaComentario(l)"
                   />
                 </td>
@@ -4535,6 +4715,39 @@ onActivated(() => {
 }
 .tabla-lineas .col-lote {
   width: 5.5rem;
+}
+.tabla-lineas .col-zona {
+  width: 4.5rem;
+}
+.comisiones-doc {
+  margin: 0.5rem 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+}
+.comisiones-doc summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.comisiones-doc .comision-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.65rem;
+  margin: 0.4rem 0;
+}
+.comisiones-doc .comision-fila label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  width: 14rem;
+  font-size: 0.72rem;
+  color: #475569;
+}
+.comisiones-doc .comision-fila label:not(:first-child) {
+  width: 7rem;
 }
 .tabla-lineas .col-cant {
   width: 4.2rem;

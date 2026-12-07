@@ -14,6 +14,8 @@ return [
     'nif' => 'NIF',
     // Aseguradora por defecto de la tienda (opcional).
     'aseguradoraCodigo' => 'AseguradoraCodigo',
+    // IBAN de la empresa que se informa en la factura electronica (Facturae).
+    'ibanFacturae' => 'IbanFacturae',
     'direccion' => 'Direccion',
     'codigoPostal' => 'CodigoPostal',
     'poblacion' => 'Poblacion',

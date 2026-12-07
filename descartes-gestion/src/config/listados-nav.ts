@@ -94,6 +94,29 @@ export const LISTADOS_CATALOGO: ListadoCatalogoItem[] = [
     disponible: true,
   },
   {
+    id: 'comisiones-albaranes',
+    titulo: 'Comisiones por albarán',
+    descripcion:
+      'Comisiones de proveedor y de comisionistas por albarán: importe del albarán, condición y comisión, listas para liquidar.',
+    categoria: 'ventas',
+    palabrasClave: ['comision', 'comisión', 'albaran', 'albarán', 'liquidar', 'comisionista', 'proveedor'],
+    kind: 'informe',
+    ruta: '/listados/comisiones-albaranes',
+    modulo: 'listados-comisiones-albaranes',
+    disponible: true,
+  },
+  {
+    id: 'pedidos-pendientes-entrega',
+    titulo: 'Pedidos pendientes de entrega',
+    descripcion: 'Pedidos con mercancía por entregar (parcial o sin albarán): cantidades, importe pendiente y detalle por producto.',
+    categoria: 'ventas',
+    palabrasClave: ['pedido', 'pendiente', 'entrega', 'servir', 'parcial', 'referencia'],
+    kind: 'informe',
+    ruta: '/listados/pedidos-pendientes-entrega',
+    modulo: 'listados-pendientes-entrega',
+    disponible: true,
+  },
+  {
     id: 'clientes',
     titulo: 'Informe de clientes',
     descripcion:

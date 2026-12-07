@@ -279,6 +279,7 @@ final class VentaEscrituraService
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
       $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, true);
       $this->grabarEmpresaPedido($empresa, $tipo, $albaran, $empresaPedido);
+      (new ComisionesDocumentoService($this->pdo))->grabarAlbaran($empresa, $tipo, $albaran, $body, true, $empresaPedido);
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -466,6 +467,7 @@ final class VentaEscrituraService
         'lineasConDescuentos' => !empty($totales['lineasConDescuentos']) ? 1 : 0,
       ]);
 
+      $this->comprobarLineasConAbonos($empresa, $tipo, $albaran, $actual['lineas'] ?? [], $lineas);
       $this->reemplazarLineas($empresa, $tipo, $albaran, $lineas);
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
       $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, false);
@@ -478,6 +480,8 @@ final class VentaEscrituraService
           $this->grabarEmpresaPedido($empresa, $tipo, $albaran, $this->resolverEmpresaPedido($body, $empresa, (string) ($body['puesto'] ?? '')));
         }
       }
+      // Comisiones del propio albarán: solo cambian si el cuerpo las trae.
+      (new ComisionesDocumentoService($this->pdo))->grabarAlbaran($empresa, $tipo, $albaran, $body, false);
       $this->pdo->commit();
     } catch (\Throwable $e) {
       $this->pdo->rollBack();
@@ -2444,11 +2448,11 @@ final class VentaEscrituraService
       'INSERT INTO AlbaranesVentasLin (
          Empresa, Tipo, Albaran, ' . $colsNroLin . 'Articulo, Descripcion, Cantidad, Precio, PjeDto, Importe, PjeIva, PjeRec,
          RebajeStock, PrecioMedio, Plato, Cocina, PrecioMenu, PrecioAlterado, PrecioHabitacion,
-         PrecioTarifa, Ean, UnidadesPaquete, LoteVenta, LoteFito, Anotacion
+         PrecioTarifa, Ean, UnidadesPaquete, LoteVenta, LoteFito, Anotacion, Zona
        ) VALUES (
          :e, :t, :a, ' . $valsNroLin . ':articulo, :descripcion, :cantidad, :precio, :pjeDto, :importe, :pjeIva, 0,
          0, :precioMedio, 0, 0, 0, :precioAlterado, 0,
-         :precioTarifa, :ean, :unidadesPaquete, :loteVenta, :loteFito, :anotacion
+         :precioTarifa, :ean, :unidadesPaquete, :loteVenta, :loteFito, :anotacion, :zona
        )'
     );
 
@@ -2517,6 +2521,8 @@ final class VentaEscrituraService
         ),
         // Nota de la línea (en el restaurante, para cocina: «sin cebolla»). Columna de 80 caracteres.
         'anotacion' => $esComentario ? '' : mb_substr(trim((string) ($lin['anotacion'] ?? '')), 0, 80),
+        // Zona de la línea (viene de la línea del pedido o se escribe a mano); sirve para ordenar.
+        'zona' => $esComentario ? null : $this->zonaLinea($lin['zona'] ?? null),
       ];
       if ($asignarNroLin) {
         $params['nroLin'] = $nroLinSeq;
@@ -2528,6 +2534,61 @@ final class VentaEscrituraService
       }
       $ins->execute($params);
     }
+  }
+
+  /**
+   * Un abono apunta a las líneas del albarán por su número (NroLin). Si el albarán ya tiene abonos,
+   * insertar, borrar o mover líneas cambiaría a qué artículo apunta cada abono: se rechaza.
+   *
+   * @param list<array<string, mixed>> $antes
+   * @param list<array<string, mixed>> $despues
+   */
+  private function comprobarLineasConAbonos(string $empresa, string $tipo, int $albaran, array $antes, array $despues): void
+  {
+    try {
+      $st = $this->pdo->prepare(
+        'SELECT DISTINCT l.NroLinOrigen
+         FROM AlbaranesVentasLin l
+         INNER JOIN AlbaranesVentasCab c ON c.Empresa = l.Empresa AND c.Tipo = l.Tipo AND c.Albaran = l.Albaran
+         WHERE c.AlbaranOrigenAbono = :a AND c.Empresa = :e
+           AND l.NroLinOrigen IS NOT NULL AND l.NroLinOrigen > 0'
+      );
+      $st->execute(['a' => $albaran, 'e' => $empresa]);
+      $referenciadas = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    } catch (\Throwable $e) {
+      return;
+    }
+    if ($referenciadas === []) {
+      return;
+    }
+    $mapa = static function (array $lineas): array {
+      $m = [];
+      $n = 0;
+      foreach ($lineas as $l) {
+        $n++;
+        $nro = (int) ($l['nroLin'] ?? 0);
+        $m[$nro > 0 ? $nro : $n] = strtoupper(trim((string) ($l['articulo'] ?? '')));
+      }
+
+      return $m;
+    };
+    $a = $mapa($antes);
+    $d = $mapa($despues);
+    foreach ($referenciadas as $nro) {
+      if (($a[$nro] ?? null) !== ($d[$nro] ?? null)) {
+        throw new \RuntimeException(
+          'El albarán tiene abonos que dependen de sus líneas: no se pueden insertar, borrar ni mover las líneas abonadas',
+          409
+        );
+      }
+    }
+  }
+
+  private function zonaLinea(mixed $zona): ?string
+  {
+    $texto = mb_substr(trim((string) ($zona ?? '')), 0, 12);
+
+    return $texto !== '' ? $texto : null;
   }
 
   /**
@@ -3092,6 +3153,14 @@ final class VentaEscrituraService
       'trasformacionTicket' => $albaranTicketTransformado > 0 ? 1 : 0,
       'albaranTicket' => $albaranTicketTransformado > 0 ? $albaranTicketTransformado : 0,
     ]);
+
+    // La factura lleva las comisiones del albarán (cada documento guarda su copia).
+    (new ComisionesDocumentoService($this->pdo))->copiarAFactura(
+      $empresa,
+      $facturaTipo,
+      $factura,
+      [['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]]
+    );
 
     $recibos = $this->recibos->generar($empresa, $facturaTipo, $factura);
 

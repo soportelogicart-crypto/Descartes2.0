@@ -52,6 +52,8 @@ export const MODULO_PADRE: Record<string, string> = {
   'listados-detalle-ventas': 'listados',
   'listados-comisiones-proveedor': 'listados',
   'listados-comisiones-trabajadores': 'listados',
+  'listados-comisiones-albaranes': 'listados',
+  'listados-pendientes-entrega': 'listados',
   'listados-stock': 'listados',
   'listados-stock-minimos': 'listados',
   'listados-informe-iva': 'listados',

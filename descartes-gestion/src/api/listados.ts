@@ -537,3 +537,137 @@ export async function generarComisionesTrabajadores(
   )
   return data
 }
+
+export type ComisionAlbaranFiltros = {
+  tienda?: string
+  fechaDesde?: string
+  fechaHasta?: string
+  clienteDesde?: string
+  clienteHasta?: string
+  proveedorDesde?: string
+  proveedorHasta?: string
+  trabajadorDesde?: string
+  trabajadorHasta?: string
+  tipo?: 'proveedor' | 'trabajador'
+}
+
+export type ComisionAlbaranFila = {
+  clave: string
+  empresa: string
+  tipoAlbaran: string
+  albaran: number
+  fecha: string
+  cliente: string
+  clienteNombre: string
+  pedido: number
+  empresaPedido: string
+  importeAlbaran: number
+  tipoComision: 'proveedor' | 'trabajador1' | 'trabajador2'
+  beneficiario: string
+  beneficiarioNombre: string
+  condicion: 'fijo' | 'porcentaje'
+  pje: number
+  comision: number
+}
+
+export type ComisionesAlbaranResult = {
+  items: ComisionAlbaranFila[]
+  totales: {
+    albaranes: number
+    importeAlbaranes: number
+    comisionProveedor: number
+    comisionTrabajador1: number
+    comisionTrabajador2: number
+    comisionTotal: number
+    lineas: number
+  }
+  truncado: boolean
+  limite: number
+}
+
+export async function generarComisionesAlbaranes(
+  params: ComisionAlbaranFiltros
+): Promise<ComisionesAlbaranResult> {
+  const { data } = await api.get<ComisionesAlbaranResult>('/api/listados/comisiones-albaranes', { params })
+  return data
+}
+
+export type PedidoPendienteFiltros = {
+  tienda?: string
+  fechaDesde?: string
+  fechaHasta?: string
+  previstaDesde?: string
+  previstaHasta?: string
+  clienteDesde?: string
+  clienteHasta?: string
+  pedidoDesde?: string
+  pedidoHasta?: string
+  referencia?: string
+  situacion?: 'parcial' | 'sinAlbaran'
+}
+
+export type PedidoPendienteFila = {
+  empresa: string
+  empresaNombre: string
+  pedido: number
+  fecha: string
+  cliente: string
+  clienteNombre: string
+  referencia: string
+  fechaPrevista: string
+  importe: number
+  cantidadPedida: number
+  cantidadEntregada: number
+  cantidadPendiente: number
+  importePendiente: number
+  albaranes: number
+  situacion: 'parcial' | 'sinAlbaran'
+}
+
+export type PedidosPendientesResult = {
+  items: PedidoPendienteFila[]
+  totales: { pedidos: number; importe: number; importePendiente: number; cantidadPendiente: number }
+  truncado: boolean
+  limite: number
+}
+
+export type PedidoPendienteLinea = {
+  nroLin: number
+  articulo: string
+  descripcion: string
+  zona: string
+  cantidadPedida: number
+  cantidadEntregada: number
+  cantidadPendiente: number
+  importePendiente: number
+}
+
+export type PedidoPendienteDetalle = Omit<
+  PedidoPendienteFila,
+  'cantidadPedida' | 'cantidadEntregada' | 'cantidadPendiente' | 'importePendiente' | 'albaranes' | 'situacion'
+> & {
+  lineas: PedidoPendienteLinea[]
+  totales: {
+    cantidadPedida: number
+    cantidadEntregada: number
+    cantidadPendiente: number
+    importePendiente: number
+  }
+}
+
+export async function listarPedidosPendientesEntrega(
+  params: PedidoPendienteFiltros
+): Promise<PedidosPendientesResult> {
+  const { data } = await api.get<PedidosPendientesResult>('/api/listados/pedidos-pendientes-entrega', { params })
+  return data
+}
+
+export async function obtenerPedidoPendienteDetalle(
+  empresa: string,
+  pedido: number
+): Promise<PedidoPendienteDetalle> {
+  const { data } = await api.get<PedidoPendienteDetalle>(
+    `/api/listados/pedidos-pendientes-entrega/${encodeURIComponent(empresa)}/${pedido}`
+  )
+  return data
+}

@@ -245,20 +245,32 @@ final class VentaConsultaService
     try {
       $linStmt = $this->pdo->prepare(
         'SELECT NroLin, Articulo, Descripcion, LoteVenta, LoteFito, Cantidad, Precio, PrecioTarifa,
-                PjeDto, Importe, PjeIva, Anotacion, ImpresaCocina, Comensal
+                PjeDto, Importe, PjeIva, Anotacion, ImpresaCocina, Comensal, Zona
          FROM AlbaranesVentasLin
          WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran
          ORDER BY NroLin'
       );
       $linStmt->execute(['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]);
     } catch (\Throwable $e) {
-      $linStmt = $this->pdo->prepare(
-        'SELECT NroLin, Articulo, Descripcion, LoteVenta, LoteFito, Cantidad, Precio, PjeDto, Importe, PjeIva
-         FROM AlbaranesVentasLin
-         WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran
-         ORDER BY NroLin'
-      );
-      $linStmt->execute(['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]);
+      try {
+        // Sin las columnas del restaurante (ImpresaCocina, Comensal) pero con la zona de la línea.
+        $linStmt = $this->pdo->prepare(
+          'SELECT NroLin, Articulo, Descripcion, LoteVenta, LoteFito, Cantidad, Precio, PrecioTarifa,
+                  PjeDto, Importe, PjeIva, Anotacion, Zona
+           FROM AlbaranesVentasLin
+           WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran
+           ORDER BY NroLin'
+        );
+        $linStmt->execute(['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]);
+      } catch (\Throwable $e2) {
+        $linStmt = $this->pdo->prepare(
+          'SELECT NroLin, Articulo, Descripcion, LoteVenta, LoteFito, Cantidad, Precio, PjeDto, Importe, PjeIva
+           FROM AlbaranesVentasLin
+           WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran
+           ORDER BY NroLin'
+        );
+        $linStmt->execute(['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]);
+      }
     }
 
     $lineas = [];
@@ -278,8 +290,10 @@ final class VentaConsultaService
         'pjeIva' => (float) ($lin['PjeIva'] ?? 0),
         'impresaCocina' => (int) ($lin['ImpresaCocina'] ?? 0) === 1,
         'comensal' => isset($lin['Comensal']) && (int) $lin['Comensal'] > 0 ? (int) $lin['Comensal'] : null,
+        'zona' => isset($lin['Zona']) ? trim((string) $lin['Zona']) : '',
       ];
     }
+    $this->completarZonaDesdeArticulo($lineas);
     $this->enriquecerLineasFitosanitario($lineas);
     $this->anexarPvpVigente($lineas);
 
@@ -331,6 +345,19 @@ final class VentaConsultaService
       }
     } catch (\Throwable $e) {
       // Columnas de comisión todavía no creadas.
+    }
+    // Comisiones del albarán (proveedor = importe fijo; trabajadores = %): copia propia de este documento.
+    try {
+      $comis = $this->pdo->prepare(
+        'SELECT ProveedorComision, ImporteComisionProveedor, TrabajadorComision1, PjeComision1,
+                TrabajadorComision2, PjeComision2
+         FROM AlbaranesVentasCab WHERE Empresa = :empresa AND Tipo = :tipo AND Albaran = :albaran'
+      );
+      $comis->execute(['empresa' => $empresa, 'tipo' => $tipo, 'albaran' => $albaran]);
+      $filaComis = $comis->fetch(PDO::FETCH_ASSOC);
+      $detalle += (new ComisionesDocumentoService($this->pdo))->aDetalle(is_array($filaComis) ? $filaComis : []);
+    } catch (\Throwable $e) {
+      // Esquema antiguo sin las columnas de comisión.
     }
     $detalle['sujetoPasivo'] = !empty($cab['SujetoPasivo']);
     $detalle['portes'] = $cab['Portes'] ?? null;
@@ -1141,6 +1168,49 @@ final class VentaConsultaService
       $lin['pasaporteFitosanitario'] = $meta['pasaporteFitosanitario'];
       $lin['lotePasaporte'] = $meta['lotePasaporte'];
       $lin['registroSanitario'] = $meta['registroSanitario'];
+    }
+    unset($lin);
+  }
+
+  /**
+   * Las líneas sin zona propia usan la ubicación del artículo (Articulos.Ubicacion) como zona, para
+   * poder ordenar el albarán por zona. Solo se lee: no se cambia ningún dato del artículo.
+   *
+   * @param list<array<string, mixed>> $lineas
+   */
+  private function completarZonaDesdeArticulo(array &$lineas): void
+  {
+    $faltan = [];
+    foreach ($lineas as $lin) {
+      $art = trim((string) ($lin['articulo'] ?? ''));
+      if ($art !== '' && strtoupper($art) !== 'NO' && trim((string) ($lin['zona'] ?? '')) === '') {
+        $faltan[$art] = $art;
+      }
+    }
+    if ($faltan === []) {
+      return;
+    }
+    $zonas = [];
+    try {
+      foreach (array_chunk(array_values($faltan), 300) as $chunk) {
+        $marcas = implode(',', array_fill(0, count($chunk), '?'));
+        $st = $this->pdo->prepare('SELECT RTRIM(Codigo) AS Codigo, RTRIM(ISNULL(Ubicacion, \'\')) AS Ubicacion FROM Articulos WHERE RTRIM(Codigo) IN (' . $marcas . ')');
+        $st->execute($chunk);
+        while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+          $u = trim((string) ($r['Ubicacion'] ?? ''));
+          if ($u !== '') {
+            $zonas[trim((string) $r['Codigo'])] = $u;
+          }
+        }
+      }
+    } catch (\Throwable $e) {
+      return;
+    }
+    foreach ($lineas as &$lin) {
+      $art = trim((string) ($lin['articulo'] ?? ''));
+      if (trim((string) ($lin['zona'] ?? '')) === '' && isset($zonas[$art])) {
+        $lin['zona'] = $zonas[$art];
+      }
     }
     unset($lin);
   }

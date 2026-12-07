@@ -128,6 +128,7 @@ const editForm = ref({
   puesto: '',
   vendedor: '',
   suPedido: '',
+  marcaEtiqueta: '',
   email: '',
   transporte: '',
   direccionEnvio: '',
@@ -240,6 +241,7 @@ function cargarEnForm(d: PedidoDetalle) {
     puesto: d.puesto ?? '',
     vendedor: d.vendedor ?? '',
     suPedido: d.suPedido ?? '',
+    marcaEtiqueta: d.marcaEtiqueta ?? '',
     email: d.email ?? '',
     transporte: d.transporte ?? '',
     direccionEnvio: d.direccionEnvio ?? '',
@@ -383,6 +385,7 @@ function prepararNuevo() {
     puesto: puestoContexto.puestoCodigo || '',
     vendedor: puestoContexto.vendedorCodigo || '',
     suPedido: '',
+    marcaEtiqueta: '',
     email: '',
     transporte: '',
     direccionEnvio: '',
@@ -1427,6 +1430,7 @@ function payloadCab() {
     puesto: editForm.value.puesto.trim() || undefined,
     vendedor: editForm.value.vendedor.trim() || undefined,
     suPedido: editForm.value.suPedido,
+    marcaEtiqueta: editForm.value.marcaEtiqueta,
     email: editForm.value.email.trim() || undefined,
     transporte: editForm.value.transporte.trim() || undefined,
     direccionEnvio: editForm.value.direccionEnvio.trim() || undefined,
@@ -1973,9 +1977,18 @@ onActivated(() => {
             <input v-model="editForm.puesto" :disabled="!editando" maxlength="2" />
           </label>
           <label>
-            {{ traducir('Su pedido') }}
+            {{ traducir('Referencia del cliente') }}
             <input
               v-model="editForm.suPedido"
+              maxlength="20"
+              :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
+            />
+          </label>
+          <label>
+            {{ traducir('Marca de etiqueta') }}
+            <input
+              v-model="editForm.marcaEtiqueta"
+              maxlength="40"
               :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
             />
           </label>

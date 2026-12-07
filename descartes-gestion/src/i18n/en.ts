@@ -319,6 +319,8 @@ export const en: typeof es = {
       'detalle-ventas': { titulo: 'Sales detail', descripcion: 'Sales of the chosen items, by customer: delivery notes and tickets with price, quantity and amount.' },
       'comisiones-proveedor': { titulo: 'Supplier commissions', descripcion: 'One order per line: supplier, order amount and commission amount.' },
       'comisiones-trabajadores': { titulo: 'Employee commissions', descripcion: 'Orders with an employee commission: percentage, order amount and commission amount.' },
+      'comisiones-albaranes': { titulo: 'Commissions by delivery note', descripcion: 'Supplier and agent commissions by delivery note: note amount, condition and commission, ready to settle.' },
+      'pedidos-pendientes-entrega': { titulo: 'Orders pending delivery', descripcion: 'Orders with goods still to deliver (partial or without delivery note): quantities, pending amount and detail by product.' },
       clientes: { titulo: 'Customer report', descripcion: 'Search customers by details, area, salesperson, purchases and loyalty (with or without card, points).' },
       'extracto-clientes': { titulo: 'Customer statement', descripcion: 'Customer movements and balance for a period.' },
       'ventas-situacion': { titulo: 'Sales position', descripcion: 'Ticket, invoice and delivery-note totals by session or by date.' },

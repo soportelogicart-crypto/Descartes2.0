@@ -31,6 +31,37 @@ final class MejorasGestionSchema
       ['AlbaranesVentasCab', 'EmpresaPedido', 'VARCHAR(3) NULL', 'NVARCHAR(3) NULL'],
       // Idioma de albaranes y facturas del cliente: 0 español, 1 francés, 2 inglés; NULL = según país.
       ['Clientes', 'Idioma', 'TINYINT NULL', 'TINYINT NULL'],
+      // Comisiones (migraciones 029 y 040). Los mismos seis campos en cliente (valores por defecto),
+      // pedido, albaran y factura: cada documento guarda su copia y se puede cambiar sin tocar los demas.
+      // Proveedor = importe fijo; trabajadores 1 y 2 = porcentaje.
+      ['PedidosClientes', 'ProveedorComision', 'VARCHAR(15) NULL', 'NVARCHAR(15) NULL'],
+      ['PedidosClientes', 'ImporteComisionProveedor', 'DECIMAL(18,2) NULL', 'DECIMAL(18,2) NULL'],
+      ['PedidosClientes', 'TrabajadorComision1', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['PedidosClientes', 'PjeComision1', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['PedidosClientes', 'TrabajadorComision2', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['PedidosClientes', 'PjeComision2', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['Clientes', 'TrabajadorComision1', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['Clientes', 'PjeComision1', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['Clientes', 'TrabajadorComision2', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['Clientes', 'PjeComision2', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['AlbaranesVentasCab', 'ProveedorComision', 'VARCHAR(15) NULL', 'NVARCHAR(15) NULL'],
+      ['AlbaranesVentasCab', 'ImporteComisionProveedor', 'DECIMAL(18,2) NULL', 'DECIMAL(18,2) NULL'],
+      ['AlbaranesVentasCab', 'TrabajadorComision1', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['AlbaranesVentasCab', 'PjeComision1', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['AlbaranesVentasCab', 'TrabajadorComision2', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['AlbaranesVentasCab', 'PjeComision2', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['Facturas', 'ProveedorComision', 'VARCHAR(15) NULL', 'NVARCHAR(15) NULL'],
+      ['Facturas', 'ImporteComisionProveedor', 'DECIMAL(18,2) NULL', 'DECIMAL(18,2) NULL'],
+      ['Facturas', 'TrabajadorComision1', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['Facturas', 'PjeComision1', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      ['Facturas', 'TrabajadorComision2', 'VARCHAR(4) NULL', 'NVARCHAR(4) NULL'],
+      ['Facturas', 'PjeComision2', 'DECIMAL(9,4) NULL', 'DECIMAL(9,4) NULL'],
+      // Marca de etiqueta del pedido (texto libre, distinta de la marca comercial del articulo).
+      ['PedidosClientes', 'MarcaEtiqueta', 'VARCHAR(40) NULL', 'NVARCHAR(40) NULL'],
+      // Zona de cada linea de albaran (se copia de la linea del pedido); sirve para "ordenar por zona".
+      ['AlbaranesVentasLin', 'Zona', 'VARCHAR(12) NULL', 'NVARCHAR(12) NULL'],
+      // Cuenta (IBAN) de la empresa emisora que se informa en la factura electronica (Facturae).
+      ['Empresas_Ges', 'IbanFacturae', 'VARCHAR(34) NULL', 'NVARCHAR(34) NULL'],
       ['PedidosClientesLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],
       ['PedidosClientesLin', 'Transportista', 'VARCHAR(25) NULL', 'NVARCHAR(25) NULL'],
       ['AlbaranesVentasCab', 'ClienteFinal', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],

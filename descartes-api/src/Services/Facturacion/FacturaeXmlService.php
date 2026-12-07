@@ -262,11 +262,15 @@ final class FacturaeXmlService
       }
     }
     $medio = sprintf('%02d', $codigo);
-    $ibanAcreedor = strtoupper((string) preg_replace('/\s+/', '', (string) ($cab['FacteIban'] ?? '')));
+    // La cuenta donde se cobra es la de la EMPRESA emisora de la factura (cada empresa la suya), nunca
+    // la de la forma de pago: si la empresa no la tiene se avisa y no se genera la factura electrónica.
+    $ibanAcreedor = strtoupper((string) preg_replace('/\s+/', '', (string) ($cab['EmpIbanFacturae'] ?? '')));
     $ibanDeudor = strtoupper((string) preg_replace('/\s+/', '', (string) ($cab['IBAN'] ?? '')));
     if ($medio === '04' && $ibanAcreedor === '') {
+      $empresa = trim((string) ($cab['Empresa'] ?? ''));
       throw new \InvalidArgumentException(
-        'La forma de pago es transferencia y no tiene IBAN de Factura-e'
+        'La factura es por transferencia y la empresa emisora' . ($empresa !== '' ? ' (' . $empresa . ')' : '')
+        . ' no tiene IBAN para la factura electrónica. Indíquelo en la ficha de la tienda antes de generarla.'
       );
     }
     $iban = $medio === '02' ? $ibanDeudor : ($medio === '04' ? $ibanAcreedor : '');

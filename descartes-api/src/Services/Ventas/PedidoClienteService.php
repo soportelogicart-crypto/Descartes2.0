@@ -86,6 +86,12 @@ final class PedidoClienteService
       $params['textoObs'] = $like;
       $params['textoRef'] = $like;
     }
+    // Referencia del cliente (SuPedido): búsqueda parcial.
+    $referencia = trim((string) ($query['referencia'] ?? ''));
+    if ($referencia !== '') {
+      $where[] = 'p.SuPedido LIKE :referenciaCliente';
+      $params['referenciaCliente'] = '%' . $referencia . '%';
+    }
     $cp = trim((string) ($query['codigoPostal'] ?? ''));
     if ($cp !== '') {
       $where[] = 'p.CodigoPostalEnvio LIKE :cp';
@@ -213,6 +219,7 @@ final class PedidoClienteService
     $detalle['suPedido'] = isset($cab['SuPedido']) ? trim((string) $cab['SuPedido']) : null;
     $detalle['observaciones'] = isset($cab['Observaciones']) ? (string) $cab['Observaciones'] : null;
     $this->anexarComisiones($detalle, $cab);
+    $detalle['marcaEtiqueta'] = trim((string) ($this->cabCampo($cab, 'MarcaEtiqueta') ?? ''));
     $detalle['fechaPrevista'] = isset($cab['FechaPrevista']) && $cab['FechaPrevista']
       ? date('c', strtotime((string) $cab['FechaPrevista']))
       : null;
@@ -325,7 +332,7 @@ final class PedidoClienteService
         'importe' => $importeTotal,
         'estado' => $body['estado'] ?? 'P',
         'situacion' => $body['situacion'] ?? 'A',
-        'suPedido' => $body['suPedido'] ?? '',
+        'suPedido' => $this->referenciaCliente($body['suPedido'] ?? ''),
         'observaciones' => $body['observaciones'] ?? null,
         'email' => isset($body['email']) ? trim((string) $body['email']) : null,
         'transporte' => isset($body['transporte']) ? trim((string) $body['transporte']) : null,
@@ -335,6 +342,8 @@ final class PedidoClienteService
         'provincia' => isset($body['provinciaEnvio']) ? trim((string) $body['provinciaEnvio']) : null,
         'pais' => isset($body['paisEnvio']) ? trim((string) $body['paisEnvio']) : null,
       ];
+      // Comisiones: lo que no llegue en la petición se propone desde la ficha del cliente.
+      $body = $this->comisionesPorDefectoCliente($body, $cliente);
       $comisiones = $this->normalizarComisiones($body, null);
 
       try {
@@ -374,6 +383,7 @@ final class PedidoClienteService
       // Aseguradora grabada en el propio pedido: la indicada o, si no, la del cliente y luego la de la tienda.
       $aseguradora = (new AseguradoraService($this->pdo))->paraAlta($body, $cliente, $empresa);
       $this->grabarAseguradora($empresa, $pedido, $aseguradora);
+      $this->grabarMarcaEtiqueta($empresa, $pedido, $body['marcaEtiqueta'] ?? null);
 
       if (count($lineas) > 0) {
         $this->insertarLineas($empresa, $pedido, $lineas);
@@ -503,7 +513,7 @@ final class PedidoClienteService
       $puesto = array_key_exists('puesto', $body) ? ($body['puesto'] ?: null) : ($actual['Puesto'] ?? null);
       $vendedor = array_key_exists('vendedor', $body) ? ($body['vendedor'] ?: null) : ($actual['Vendedor'] ?? null);
       $suPedido = array_key_exists('suPedido', $body)
-        ? (string) $body['suPedido']
+        ? $this->referenciaCliente($body['suPedido'])
         : (string) ($actual['SuPedido'] ?? '');
       $observaciones = array_key_exists('observaciones', $body)
         ? (string) $body['observaciones']
@@ -593,6 +603,10 @@ final class PedidoClienteService
           'e' => $empresa,
           'p' => $pedido,
         ]);
+      }
+
+      if (array_key_exists('marcaEtiqueta', $body)) {
+        $this->grabarMarcaEtiqueta($empresa, $pedido, $body['marcaEtiqueta']);
       }
 
       // Cambiar de cliente no recalcula la aseguradora: solo cambia si se envía expresamente.
@@ -706,6 +720,8 @@ final class PedidoClienteService
         'anotacion' => $anotacion,
         'transportista' => $transportista,
         'nroLin' => (int) ($lin['nroLin'] ?? 0),
+        // La zona de la línea del pedido pasa a la línea del albarán.
+        'zona' => $lin['zona'] ?? null,
       ];
       $servidas[] = [
         'nroLin' => (int) ($lin['nroLin'] ?? 0),
@@ -801,6 +817,18 @@ final class PedidoClienteService
         'lineas' => $lineasGrupo,
       ]);
       $this->aplicarServido($empresa, $pedido, $servidasGrupo);
+    }
+    // Si el pedido ha quedado totalmente servido, el último albarán cuadra el importe fijo del proveedor
+    // (la suma de los albaranes es exactamente lo pactado en el pedido).
+    $ultima = end($ventas);
+    if (is_array($ultima) && $this->estaCompletamenteServido($empresa, $pedido)) {
+      (new ComisionesDocumentoService($this->pdo))->cuadrarProveedorPedido(
+        $empresa,
+        $pedido,
+        trim((string) ($ultima['empresa'] ?? $emisora)),
+        (string) ($ultima['tipo'] ?? 'A'),
+        (int) ($ultima['albaran'] ?? 0)
+      );
     }
     $this->traspasarPagosAlGenerar($empresa, $pedido, $ventas);
     $venta = $ventas[0];
@@ -1066,6 +1094,79 @@ final class PedidoClienteService
     } catch (\PDOException $e) {
       // Esquema antiguo sin la columna: el pedido se guarda sin aseguradora.
     }
+  }
+
+  /** Marca de etiqueta del pedido: texto libre (máx. 40), vacío = sin marca. */
+  /** Referencia del cliente (columna SuPedido, 20 caracteres): se rechaza si no cabe en vez de truncarla. */
+  private function referenciaCliente(mixed $valor): string
+  {
+    $texto = trim((string) ($valor ?? ''));
+    if (mb_strlen($texto) > 20) {
+      throw new \InvalidArgumentException('La referencia del cliente admite como máximo 20 caracteres');
+    }
+
+    return $texto;
+  }
+
+  private function grabarMarcaEtiqueta(string $empresa, int $pedido, mixed $marca): void
+  {
+    $texto = mb_substr(trim((string) ($marca ?? '')), 0, 40);
+    try {
+      $this->pdo->prepare(
+        'UPDATE PedidosClientes SET MarcaEtiqueta = :m WHERE Empresa = :e AND Pedido = :p'
+      )->execute(['m' => $texto !== '' ? $texto : null, 'e' => $empresa, 'p' => $pedido]);
+    } catch (\PDOException $e) {
+      // Esquema antiguo sin la columna: el pedido se guarda sin marca de etiqueta.
+    }
+  }
+
+  /**
+   * Completa el cuerpo con los comisionistas de la ficha del cliente cuando la petición no los trae.
+   * Solo se usa al crear el pedido: después el pedido conserva lo suyo aunque cambie el cliente.
+   *
+   * @param array<string, mixed> $body
+   * @return array<string, mixed>
+   */
+  private function comisionesPorDefectoCliente(array $body, string $cliente): array
+  {
+    $claves = ['trabajadorComision1' => 'TrabajadorComision1', 'pjeComision1' => 'PjeComision1',
+      'trabajadorComision2' => 'TrabajadorComision2', 'pjeComision2' => 'PjeComision2'];
+    $faltan = array_filter(array_keys($claves), static fn (string $k): bool => !array_key_exists($k, $body));
+    if ($faltan === [] || $cliente === '') {
+      return $body;
+    }
+    try {
+      $st = $this->pdo->prepare(
+        'SELECT TrabajadorComision1, PjeComision1, TrabajadorComision2, PjeComision2
+         FROM Clientes WHERE RTRIM(Codigo) = :c'
+      );
+      $st->execute(['c' => $cliente]);
+      $fila = $st->fetch(PDO::FETCH_ASSOC);
+    } catch (\Throwable $e) {
+      return $body;
+    }
+    if (!is_array($fila)) {
+      return $body;
+    }
+    foreach ($faltan as $k) {
+      $valor = $fila[$claves[$k]] ?? null;
+      $body[$k] = $valor === null ? '' : (is_string($valor) ? trim($valor) : $valor);
+    }
+    // Un trabajador de baja o inexistente en la ficha no debe impedir crear el pedido: se omite.
+    foreach (['1', '2'] as $n) {
+      $cod = trim((string) ($body['trabajadorComision' . $n] ?? ''));
+      if ($cod !== '' && !$this->existeTrabajadorActivo($cod)) {
+        $body['trabajadorComision' . $n] = '';
+        $body['pjeComision' . $n] = 0;
+      }
+    }
+    if (strcasecmp((string) $body['trabajadorComision1'], (string) $body['trabajadorComision2']) === 0
+      && trim((string) $body['trabajadorComision1']) !== '') {
+      $body['trabajadorComision2'] = '';
+      $body['pjeComision2'] = 0;
+    }
+
+    return $body;
   }
 
   private function obtenerCabRaw(string $empresa, int $pedido): ?array

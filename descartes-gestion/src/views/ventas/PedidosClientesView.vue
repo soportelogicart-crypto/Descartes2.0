@@ -54,6 +54,7 @@ const filtros = ref({
   cliente: busqueda.filtros?.cliente || '',
   situacion: busqueda.filtros?.situacion || '',
   texto: busqueda.filtros?.texto || '',
+  referencia: busqueda.filtros?.referencia || '',
   codigoPostal: busqueda.filtros?.codigoPostal || '',
   pendientes: Boolean(busqueda.filtros?.pendientes),
 })
@@ -109,6 +110,7 @@ async function cargar() {
       cliente: filtros.value.cliente || undefined,
       situacion: filtros.value.situacion || undefined,
       texto: filtros.value.texto || undefined,
+      referencia: filtros.value.referencia.trim() || undefined,
       codigoPostal: filtros.value.codigoPostal || undefined,
       pendientes: filtros.value.pendientes ? 1 : undefined,
       page: page.value,
@@ -354,6 +356,10 @@ onActivated(() => {
           />
         </label>
         <label>
+          {{ traducir('Referencia del cliente') }}
+          <input v-model="filtros.referencia" type="search" maxlength="20" />
+        </label>
+        <label>
           {{ traducir('Código postal') }}
           <input v-model="filtros.codigoPostal" type="search" maxlength="12" :placeholder="traducir('C.P.')" />
         </label>
@@ -395,7 +401,7 @@ onActivated(() => {
                 <th class="col-corto">{{ traducir('Vendedor') }}</th>
                 <th class="col-sit">{{ traducir('Situación') }}</th>
                 <th class="num col-imp">{{ traducir('Importe') }}</th>
-                <th class="col-su">{{ traducir('Su pedido') }}</th>
+                <th class="col-su">{{ traducir('Referencia del cliente') }}</th>
               </tr>
             </thead>
             <tbody>

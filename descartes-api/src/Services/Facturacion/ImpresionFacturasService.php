@@ -671,6 +671,7 @@ final class ImpresionFacturasService
         ISNULL(fp.FACTETransferencia, 0) AS FacteTransferencia,
         ISNULL(fp.FACTEReciboDom, 0) AS FacteReciboDom,
         fp.FACTEIban AS FacteIban,
+        e.IbanFacturae AS EmpIbanFacturae,
         e.Nombre AS EmpNombre, e.NombreFiscal AS EmpNombreFiscal, e.NIF AS EmpNif,
         e.Direccion AS EmpDireccion, e.Poblacion AS EmpPoblacion,
         e.CodigoPostal AS EmpCodigoPostal, e.Provincia AS EmpProvincia, e.Pais AS EmpPais,

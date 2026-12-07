@@ -99,6 +99,8 @@ const ClientesListadoView = vista(() => import('@/views/listados/ClientesListado
 const ExtractoClientesListadoView = vista(() => import('@/views/listados/ExtractoClientesListadoView.vue'))
 const DetalleVentasListadoView = vista(() => import('@/views/listados/DetalleVentasListadoView.vue'))
 const ComisionesPedidoListadoView = vista(() => import('@/views/listados/ComisionesPedidoListadoView.vue'))
+const ComisionesAlbaranListadoView = vista(() => import('@/views/listados/ComisionesAlbaranListadoView.vue'))
+const PedidosPendientesEntregaView = vista(() => import('@/views/listados/PedidosPendientesEntregaView.vue'))
 
 const articulosSeccionesPendientes = [
   { path: 'mantenimiento/secciones', name: 'secciones', titulo: 'Secciones' },
@@ -258,6 +260,18 @@ const router = createRouter({
           name: 'listados-comisiones-trabajadores',
           component: ComisionesPedidoListadoView,
           meta: { titulo: 'Comisiones de trabajadores', modulo: 'listados-comisiones-trabajadores', accion: 'ver' },
+        },
+        {
+          path: 'listados/comisiones-albaranes',
+          name: 'listados-comisiones-albaranes',
+          component: ComisionesAlbaranListadoView,
+          meta: { titulo: 'Comisiones por albarán', modulo: 'listados-comisiones-albaranes', accion: 'ver' },
+        },
+        {
+          path: 'listados/pedidos-pendientes-entrega',
+          name: 'listados-pedidos-pendientes-entrega',
+          component: PedidosPendientesEntregaView,
+          meta: { titulo: 'Pedidos pendientes de entrega', modulo: 'listados-pendientes-entrega', accion: 'ver' },
         },
         {
           path: 'listados/abc-ventas/:dimension?',

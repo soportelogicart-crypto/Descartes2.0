@@ -73,6 +73,8 @@ final class RolService
     'listados-detalle-ventas',
     'listados-comisiones-proveedor',
     'listados-comisiones-trabajadores',
+    'listados-comisiones-albaranes',
+    'listados-pendientes-entrega',
     'tpv',
     'restaurante',
   ];
@@ -125,6 +127,8 @@ final class RolService
     'listados-detalle-ventas' => 'listados',
     'listados-comisiones-proveedor' => 'listados',
     'listados-comisiones-trabajadores' => 'listados',
+    'listados-comisiones-albaranes' => 'listados',
+    'listados-pendientes-entrega' => 'listados',
   ];
 
   /** @return list<string> */

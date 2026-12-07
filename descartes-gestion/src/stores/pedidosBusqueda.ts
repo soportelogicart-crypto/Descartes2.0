@@ -12,6 +12,7 @@ export type PedidosFiltrosBusqueda = {
   situacion: string
   texto?: string
   codigoPostal?: string
+  referencia?: string
   pendientes?: boolean
 }
 

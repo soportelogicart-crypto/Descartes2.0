@@ -1753,6 +1753,13 @@ final class MantenimientoService
 
   private function validarTienda(array $data, ?string $codigo): void
   {
+    if (array_key_exists('ibanFacturae', $data)) {
+      $iban = strtoupper((string) preg_replace('/\s+/', '', (string) ($data['ibanFacturae'] ?? '')));
+      if ($iban !== '' && !$this->ibanValido($iban)) {
+        throw new \InvalidArgumentException('El IBAN de la factura electronica no es valido');
+      }
+    }
+
     if (array_key_exists('tipoCalculoFidelizacion', $data)) {
       $tipo = trim((string) ($data['tipoCalculoFidelizacion'] ?? ''));
       if ($tipo !== '') {
@@ -2299,6 +2306,7 @@ final class MantenimientoService
     $this->validarClienteDatosObligatorios($data, $esAlta);
     $this->validarClienteIbanMandatoEmail($data, $codigoActual, $esAlta);
     $this->validarClienteFacturaE($data, $codigoActual, $esAlta);
+    $this->validarComisionistasCliente($data);
 
     if (array_key_exists('pjeFidelizacion', $data)) {
       $porcentaje = (float) ($data['pjeFidelizacion'] ?? 0);
@@ -2401,6 +2409,46 @@ final class MantenimientoService
           'El email usado para enviar las facturas no es valido'
         );
       }
+    }
+  }
+
+  /**
+   * Comisionistas del cliente: son opcionales y independientes. Si se indica el trabajador hay que
+   * indicar su porcentaje (y al revés); el trabajador debe existir y no estar de baja.
+   *
+   * @param array<string, mixed> $data
+   */
+  private function validarComisionistasCliente(array $data): void
+  {
+    $codigos = [];
+    foreach (['1', '2'] as $n) {
+      if (!array_key_exists('trabajadorComision' . $n, $data) && !array_key_exists('pjeComision' . $n, $data)) {
+        continue;
+      }
+      $trabajador = trim((string) ($data['trabajadorComision' . $n] ?? ''));
+      $pje = (float) ($data['pjeComision' . $n] ?? 0);
+      if ($trabajador === '' && $pje <= 0) {
+        continue;
+      }
+      if ($trabajador === '' || $pje <= 0) {
+        throw new \InvalidArgumentException(
+          "El comisionista {$n} necesita el trabajador y un porcentaje mayor que cero"
+        );
+      }
+      if ($pje > 100) {
+        throw new \InvalidArgumentException("El porcentaje del comisionista {$n} no puede pasar de 100");
+      }
+      $stmt = $this->pdo->prepare(
+        'SELECT 1 FROM [Vendedores] WHERE RTRIM([Codigo]) = :c AND ISNULL([Baja], 0) = 0'
+      );
+      $stmt->execute(['c' => $trabajador]);
+      if (!$stmt->fetch()) {
+        throw new \InvalidArgumentException("El trabajador {$trabajador} no existe o esta de baja");
+      }
+      $codigos[] = strtoupper($trabajador);
+    }
+    if (count($codigos) === 2 && $codigos[0] === $codigos[1]) {
+      throw new \InvalidArgumentException('El mismo trabajador no puede ser comisionista 1 y 2');
     }
   }
 

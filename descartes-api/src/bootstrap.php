@@ -232,6 +232,8 @@ return function (App $app): void {
   $container->set(\Descartes\Api\Services\Listados\ClientesListadoService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Listados\ClientesListadoService($c->get(PDO::class)));
   $container->set(\Descartes\Api\Services\Listados\DetalleVentasListadoService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Listados\DetalleVentasListadoService($c->get(PDO::class)));
   $container->set(\Descartes\Api\Services\Listados\ComisionesPedidoListadoService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Listados\ComisionesPedidoListadoService($c->get(PDO::class)));
+  $container->set(\Descartes\Api\Services\Listados\ComisionesAlbaranListadoService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Listados\ComisionesAlbaranListadoService($c->get(PDO::class)));
+  $container->set(\Descartes\Api\Services\Listados\PedidosPendientesEntregaService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Listados\PedidosPendientesEntregaService($c->get(PDO::class)));
   $container->set(\Descartes\Api\Services\Facturacion\GeneracionFacturasManualService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Facturacion\GeneracionFacturasManualService(
     $c->get(PDO::class),
     $c->get(\Descartes\Api\Services\Facturacion\RecibosFacturaService::class),
