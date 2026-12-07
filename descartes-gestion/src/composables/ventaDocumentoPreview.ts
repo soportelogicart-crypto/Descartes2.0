@@ -214,9 +214,15 @@ export function ventaAPreviewDatos(
     : Number(venta.factura) > 0
       ? String(venta.factura)
       : String(venta.albaran || '')
-  const refs = [venta.referencia1, venta.referencia2, venta.suPedido]
-    .map((x) => String(x ?? '').trim())
-    .filter(Boolean)
+  // El albarán que viene de un pedido guarda la referencia del cliente en referencia1 y en suPedido:
+  // se quitan los repetidos para que no salga dos veces en las observaciones.
+  const refs = [
+    ...new Set(
+      [venta.referencia1, venta.referencia2, venta.suPedido]
+        .map((x) => String(x ?? '').trim())
+        .filter(Boolean)
+    ),
+  ]
   const sinValorar = Boolean(extras.sinValorar)
   const pagoACuenta = sinValorar ? 0 : Number(venta.pagoACuenta) || 0
   const pagosACuenta = sinValorar ? [] : extras.pagosACuenta
