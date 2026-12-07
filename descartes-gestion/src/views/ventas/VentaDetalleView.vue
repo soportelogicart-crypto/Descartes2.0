@@ -2489,9 +2489,30 @@ async function aplicarClienteEnFicha(
     paisEnvio: paisPropuesto(cli, String(ficha.value.paisEnvio ?? '')),
     idioma: idiomaPropuesto(cli, String(ficha.value.paisEnvio ?? '')),
   }
+  // Albarán nuevo: los comisionistas del cliente se proponen en el panel de comisiones. No se tocan
+  // si ya se han escrito a mano antes de elegir el cliente.
+  if (esNuevo.value && !comisionesDocTocadas.value) {
+    proponerComisionesDesdeCliente(cli)
+  }
   await resolverFormaPagoContado(fpagoCli)
   await aplicarOfertasEnLineasVenta()
   await cabeceraForm.value?.cargarDirecciones()
+}
+
+/** Copia los comisionistas de la ficha del cliente al albarán nuevo (solo los que tienen porcentaje). */
+function proponerComisionesDesdeCliente(cli: Record<string, unknown>) {
+  const f = ficha.value
+  if (!f) return
+  const t1 = String(cli.trabajadorComision1 ?? '').trim()
+  const p1 = Number(cli.pjeComision1) || 0
+  const t2 = String(cli.trabajadorComision2 ?? '').trim()
+  const p2 = Number(cli.pjeComision2) || 0
+  if (!((t1 && p1 > 0) || (t2 && p2 > 0))) return
+  f.trabajadorComision1 = t1 && p1 > 0 ? t1 : ''
+  f.pjeComision1 = t1 && p1 > 0 ? p1 : 0
+  f.trabajadorComision2 = t2 && p2 > 0 ? t2 : ''
+  f.pjeComision2 = t2 && p2 > 0 ? p2 : 0
+  comisionesDocTocadas.value = true
 }
 
 async function onClienteSeleccionado(
