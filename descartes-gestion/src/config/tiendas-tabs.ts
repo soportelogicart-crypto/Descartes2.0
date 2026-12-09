@@ -119,6 +119,14 @@ export const tiendaTabs: TiendaTab[] = [
     label: 'Facturacion',
     sections: [
       {
+        title: 'SII (facturas emitidas)',
+        columns: 4,
+        fields: [
+          // Solo las tiendas que declaran el SII ven el menú y pueden generar el XML (apagado por defecto).
+          cb('declaraSii', 'Declara SII (muestra el menu y permite generar el XML)', { span: 4 }),
+        ],
+      },
+      {
         title: 'Impuestos',
         columns: 3,
         fields: [

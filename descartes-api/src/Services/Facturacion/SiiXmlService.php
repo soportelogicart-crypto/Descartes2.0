@@ -372,6 +372,7 @@ final class SiiXmlService
    */
   public function xmlRegistro(string $empresa, string $facturaTipo, int $factura): array
   {
+    $this->exigirDeclaraSii(trim($empresa));
     $st = $this->pdo->prepare(
       "SELECT Xml AS xml FROM SiiRegistros
        WHERE RTRIM(Empresa) = :e AND RTRIM(FacturaTipo) = :t AND Factura = :n AND RTRIM(TipoComunicacion) = 'A0'"
@@ -861,6 +862,24 @@ final class SiiXmlService
   }
 
   /**
+   * Solo las tiendas que declaran el SII (interruptor «Declara SII» de su ficha, Empresas_Ges.DeclaraSii)
+   * pueden preparar o consultar el XML. NULL o 0 = no declara.
+   */
+  private function exigirDeclaraSii(string $empresa): void
+  {
+    $st = $this->pdo->prepare('SELECT DeclaraSii FROM Empresas_Ges WHERE RTRIM(Codigo) = :c');
+    $st->execute(['c' => $empresa]);
+    $valor = $st->fetchColumn();
+    $st->closeCursor();
+    if ((int) $valor !== 1) {
+      throw new RuntimeException(
+        "La tienda {$empresa} no declara SII. Active «Declara SII» en su ficha para usar este módulo.",
+        409
+      );
+    }
+  }
+
+  /**
    * Titular de los libros (la empresa) y problemas de datos que impiden generar.
    *
    * @return array{nif: string, nombre: string, errores: list<string>}
@@ -985,6 +1004,7 @@ final class SiiXmlService
     if ($this->empresas->obtener($empresa) === null) {
       throw new InvalidArgumentException("La empresa {$empresa} no existe");
     }
+    $this->exigirDeclaraSii($empresa);
     $ejercicio = (int) ($q['ejercicio'] ?? 0);
     if ($ejercicio < 2000 || $ejercicio > 2100) {
       throw new InvalidArgumentException('Indique un ejercicio válido (año)');

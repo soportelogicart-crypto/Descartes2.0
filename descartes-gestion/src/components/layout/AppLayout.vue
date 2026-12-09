@@ -25,6 +25,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EsperaModal from '@/components/common/EsperaModal.vue'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
+import { api } from '@/api/client'
 import { useSkinTiendaStore } from '@/stores/skinTienda'
 import { useTabsStore } from '@/stores/tabs'
 import AppTabs from '@/components/layout/AppTabs.vue'
@@ -63,6 +64,24 @@ onMounted(async () => {
 const { puede } = usePermisos()
 const puestoContexto = usePuestoContextoStore()
 const skinTienda = useSkinTiendaStore()
+
+/** La tienda activa declara SII (interruptor «Declara SII» de su ficha). Sin él no aparece el menú SII. */
+const tiendaDeclaraSii = ref(false)
+async function cargarTiendaDeclaraSii() {
+  const codigo = puestoContexto.empresaCodigo?.trim() ?? ''
+  if (!codigo) {
+    tiendaDeclaraSii.value = false
+    return
+  }
+  try {
+    const { data } = await api.get(`/api/mantenimiento/tiendas/${encodeURIComponent(codigo)}`)
+    const valor = data?.declaraSii
+    tiendaDeclaraSii.value = valor === true || valor === 1 || valor === '1'
+  } catch {
+    tiendaDeclaraSii.value = false
+  }
+}
+watch(() => puestoContexto.empresaCodigo, () => void cargarTiendaDeclaraSii(), { immediate: true })
 
 const etiquetaTienda = computed(() => {
   const nombre = puestoContexto.tiendaNombre?.trim() ?? ''
@@ -146,7 +165,11 @@ const etiquetasSeccionVisible = computed(() => etiquetasItems.value.some((i) => 
 const facturacionItems = computed(() =>
   facturacionMenuItems.map((item) => ({
     ...item,
-    habilitado: puede(item.modulo, 'ver') || puede('facturacion', 'ver'),
+    // El SII solo existe en las tiendas que declaran SII, aunque el permiso general de facturación lo permita.
+    habilitado:
+      item.id === 'facturacion-sii'
+        ? tiendaDeclaraSii.value && (puede(item.modulo, 'ver') || puede('facturacion', 'ver'))
+        : puede(item.modulo, 'ver') || puede('facturacion', 'ver'),
   }))
 )
 

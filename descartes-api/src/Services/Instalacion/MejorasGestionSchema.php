@@ -62,6 +62,8 @@ final class MejorasGestionSchema
       ['AlbaranesVentasLin', 'Zona', 'VARCHAR(12) NULL', 'NVARCHAR(12) NULL'],
       // Cuenta (IBAN) de la empresa emisora que se informa en la factura electronica (Facturae).
       ['Empresas_Ges', 'IbanFacturae', 'VARCHAR(34) NULL', 'NVARCHAR(34) NULL'],
+      // Declara SII (migración 041): solo las tiendas marcadas generan el XML del SII. Por defecto apagado.
+      ['Empresas_Ges', 'DeclaraSii', 'TINYINT NULL DEFAULT 0', 'BIT NULL'],
       ['PedidosClientesLin', 'Anotacion', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],
       ['PedidosClientesLin', 'Transportista', 'VARCHAR(25) NULL', 'NVARCHAR(25) NULL'],
       ['AlbaranesVentasCab', 'ClienteFinal', 'VARCHAR(80) NULL', 'NVARCHAR(80) NULL'],
@@ -510,35 +512,57 @@ final class MejorasGestionSchema
    * Registro de facturas preparadas para el SII (migración 039). Una fila por factura y tipo de
    * comunicación; la clave primaria impide duplicados. Por ahora solo se usan 'pendiente' y 'generado'.
    */
+  private static function colacionTablaMysql(PDO $pdo, string $tabla): string
+  {
+    $stmt = $pdo->prepare(
+      'SELECT TABLE_COLLATION FROM information_schema.TABLES
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t'
+    );
+    $stmt->execute(['t' => $tabla]);
+    $col = trim((string) ($stmt->fetchColumn() ?: ''));
+    return preg_match('/^[a-zA-Z0-9_]+$/', $col) === 1 ? $col : '';
+  }
+
   private static function asegurarSiiRegistros(PDO $pdo, string $driver): void
   {
-    if (self::existeTabla($pdo, $driver, 'SiiRegistros')) {
+    if ($driver === 'mysql') {
+      $colFacturas = self::colacionTablaMysql($pdo, 'Facturas');
+      if (!self::existeTabla($pdo, $driver, 'SiiRegistros')) {
+        $sufijo = $colFacturas !== '' ? " DEFAULT CHARSET=utf8mb4 COLLATE={$colFacturas}" : '';
+        $pdo->exec(
+          'CREATE TABLE IF NOT EXISTS `SiiRegistros` (
+            `Empresa` VARCHAR(10) NOT NULL,
+            `FacturaTipo` VARCHAR(1) NOT NULL,
+            `Factura` INT NOT NULL,
+            `TipoComunicacion` VARCHAR(2) NOT NULL DEFAULT \'A0\',
+            `Estado` VARCHAR(20) NOT NULL DEFAULT \'pendiente\',
+            `Ejercicio` INT NOT NULL DEFAULT 0,
+            `Periodo` VARCHAR(2) NOT NULL DEFAULT \'\',
+            `NumSerieFactura` VARCHAR(60) NOT NULL DEFAULT \'\',
+            `FechaFactura` DATETIME NULL,
+            `NifEmisor` VARCHAR(20) NULL,
+            `NifContraparte` VARCHAR(20) NULL,
+            `ImporteTotal` DECIMAL(14,2) NOT NULL DEFAULT 0,
+            `Xml` LONGTEXT NULL,
+            `Huella` VARCHAR(64) NULL,
+            `Respuesta` LONGTEXT NULL,
+            `Usuario` VARCHAR(30) NULL,
+            `FechaGeneracion` DATETIME NULL,
+            `FechaAlta` DATETIME NULL,
+            PRIMARY KEY (`Empresa`, `FacturaTipo`, `Factura`, `TipoComunicacion`)
+          )' . $sufijo
+        );
+        return;
+      }
+      if ($colFacturas !== '') {
+        $colSii = self::colacionTablaMysql($pdo, 'SiiRegistros');
+        if ($colSii !== '' && strcasecmp($colSii, $colFacturas) !== 0) {
+          $pdo->exec("ALTER TABLE `SiiRegistros` CONVERT TO CHARACTER SET utf8mb4 COLLATE {$colFacturas}");
+        }
+      }
       return;
     }
-    if ($driver === 'mysql') {
-      $pdo->exec(
-        'CREATE TABLE IF NOT EXISTS `SiiRegistros` (
-          `Empresa` VARCHAR(10) NOT NULL,
-          `FacturaTipo` VARCHAR(1) NOT NULL,
-          `Factura` INT NOT NULL,
-          `TipoComunicacion` VARCHAR(2) NOT NULL DEFAULT \'A0\',
-          `Estado` VARCHAR(20) NOT NULL DEFAULT \'pendiente\',
-          `Ejercicio` INT NOT NULL DEFAULT 0,
-          `Periodo` VARCHAR(2) NOT NULL DEFAULT \'\',
-          `NumSerieFactura` VARCHAR(60) NOT NULL DEFAULT \'\',
-          `FechaFactura` DATETIME NULL,
-          `NifEmisor` VARCHAR(20) NULL,
-          `NifContraparte` VARCHAR(20) NULL,
-          `ImporteTotal` DECIMAL(14,2) NOT NULL DEFAULT 0,
-          `Xml` LONGTEXT NULL,
-          `Huella` VARCHAR(64) NULL,
-          `Respuesta` LONGTEXT NULL,
-          `Usuario` VARCHAR(30) NULL,
-          `FechaGeneracion` DATETIME NULL,
-          `FechaAlta` DATETIME NULL,
-          PRIMARY KEY (`Empresa`, `FacturaTipo`, `Factura`, `TipoComunicacion`)
-        )'
-      );
+    if (self::existeTabla($pdo, $driver, 'SiiRegistros')) {
       return;
     }
     $pdo->exec(

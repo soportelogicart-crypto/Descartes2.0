@@ -16,6 +16,8 @@ return [
     'aseguradoraCodigo' => 'AseguradoraCodigo',
     // IBAN de la empresa que se informa en la factura electronica (Facturae).
     'ibanFacturae' => 'IbanFacturae',
+    // Declara SII: solo estas tiendas generan el XML del SII (migración 041). Por defecto apagado.
+    'declaraSii' => 'DeclaraSii',
     'direccion' => 'Direccion',
     'codigoPostal' => 'CodigoPostal',
     'poblacion' => 'Poblacion',
@@ -190,7 +192,7 @@ return [
     'etiquetasIvaIncluido', 'desglosarEscandallo', 'appWeb', 'centrarLiteralesAdicionales',
     'swIva', 'recargo', 'regimenCanario', 'intPreciosIvaIncluido', 'sumarDescuento', 'bloqueoFidelizacion',
     'solicitarPerfil', 'solicitarPerfilParam', 'facturasRectificativas', 'activo', 'restaurante',
-    'restPedirComensal',
+    'restPedirComensal', 'declaraSii',
   ],
   /** Campos numericos que en UI/negocio son enteros (aunque la columna sea real/float). */
   'intFields' => [

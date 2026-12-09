@@ -59,16 +59,21 @@ if (count($empresas) < 2) {
 }
 [$empA, $empB] = [(string) $empresas[0], (string) $empresas[1]];
 $nifOriginal = [];
+$declaraOriginal = [];
 foreach ([$empA, $empB] as $e) {
   $nifOriginal[$e] = (string) $pdo->query("SELECT NIF FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$e}'")->fetchColumn();
+  $declaraOriginal[$e] = $pdo->query("SELECT DeclaraSii FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$e}'")->fetchColumn();
 }
 
-$limpiar = function () use ($pdo, $nifOriginal): void {
+$limpiar = function () use ($pdo, $nifOriginal, $declaraOriginal): void {
   $pdo->exec("DELETE FROM SiiRegistros WHERE Ejercicio = 2020 AND Factura >= 99990000");
   $pdo->exec("DELETE FROM Facturas WHERE Factura >= 99990000 AND Factura < 99999999");
   $pdo->exec("DELETE FROM Clientes WHERE Codigo LIKE 'ZZSMKC%'");
   foreach ($nifOriginal as $e => $nif) {
     $pdo->prepare('UPDATE Empresas_Ges SET NIF = :n WHERE RTRIM(Codigo) = :e')->execute(['n' => $nif, 'e' => $e]);
+  }
+  foreach ($declaraOriginal as $e => $declara) {
+    $pdo->prepare('UPDATE Empresas_Ges SET DeclaraSii = :d WHERE RTRIM(Codigo) = :e')->execute(['d' => $declara, 'e' => $e]);
   }
 };
 $limpiar();
@@ -84,6 +89,16 @@ $validaXsd = function (string $xml) use ($xsd): bool {
 };
 
 try {
+  echo "Interruptor «Declara SII» por tienda\n";
+  $setDeclara = fn (string $e, int $v) => $pdo->prepare('UPDATE Empresas_Ges SET DeclaraSii = :d WHERE RTRIM(Codigo) = :e')->execute(['d' => $v, 'e' => $e]);
+  $setDeclara($empA, 0);
+  $check('tienda sin «Declara SII»: no lista, no genera y no descarga', $lanza(fn () => $svc->listar(['empresa' => $empA, 'ejercicio' => 2020, 'periodo' => '03']), \RuntimeException::class)
+    && $lanza(fn () => $svc->generar(['empresa' => $empA, 'ejercicio' => 2020, 'periodo' => '03']), \RuntimeException::class)
+    && $lanza(fn () => $svc->xmlRegistro($empA, 'F', 99990001), \RuntimeException::class));
+  $setDeclara($empA, 1);
+  $setDeclara($empB, 1);
+  $check('tienda con «Declara SII»: el listado funciona', is_array($svc->listar(['empresa' => $empA, 'ejercicio' => 2020, 'periodo' => '03'])));
+
   echo "Esquema y validaciones básicas\n";
   $check('existen los XSD oficiales de la AEAT', is_file($xsd) && is_file(dirname($xsd) . '/SuministroInformacion.xsd'));
   $check('existe la tabla SiiRegistros', (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'SiiRegistros'")->fetchColumn() === 1);
