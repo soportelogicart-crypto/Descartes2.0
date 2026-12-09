@@ -12,7 +12,12 @@ const KEY_EMPRESA = 'descartes.empresaCodigo'
 const KEY_TIENDA_NOMBRE = 'descartes.tiendaNombre'
 const KEY_TIENDA_ACTIVA = 'descartes.tiendaActiva'
 
-export type TiendaPuesto = { tienda: string; tiendaNombre: string }
+export type TiendaPuesto = {
+  tienda: string
+  tiendaNombre: string
+  restaurante?: boolean
+  menuAbreviado?: boolean
+}
 
 function leer(key: string): string | null {
   const valor = localStorage.getItem(key)
@@ -288,6 +293,8 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
         .map((item) => ({
           tienda: String(item.tienda ?? '').trim(),
           tiendaNombre: String(item.tiendaNombre ?? '').trim(),
+          restaurante: item.restaurante === true,
+          menuAbreviado: item.menuAbreviado === true,
         }))
         .filter((item) => item.tienda !== '')
       tiendas.value = items
@@ -337,12 +344,23 @@ export const usePuestoContextoStore = defineStore('puestoContexto', () => {
     }
   }
 
+  const tiendaActiva = computed(() => {
+    const actual = empresaCodigo.value?.trim() ?? ''
+    return tiendas.value.find((t) => t.tienda === actual) ?? null
+  })
+  /** Parámetro de la tienda activa: restaurante (mesas, cocinas y pedidos de sala). */
+  const restauranteActivo = computed(() => tiendaActiva.value?.restaurante === true)
+  /** Parámetro de la tienda activa: menú lateral abreviado (solo iconos). Por defecto false = expandido. */
+  const menuAbreviado = computed(() => tiendaActiva.value?.menuAbreviado === true)
+
   return {
     equipoId,
     puestoCodigo,
     empresaCodigo,
     tiendaNombre,
     tiendas,
+    restauranteActivo,
+    menuAbreviado,
     vendedorCodigo,
     vendedorNombre,
     puestoExiste,

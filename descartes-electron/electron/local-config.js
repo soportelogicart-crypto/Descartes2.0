@@ -5,7 +5,7 @@
 const fs = require('fs')
 const path = require('path')
 const os = require('os')
-const { app } = require('electron')
+const { app, safeStorage } = require('electron')
 
 function configDir() {
   return path.join(app.getPath('userData'), 'config')
@@ -223,6 +223,59 @@ function writeVinculo({ id, clave }) {
   return { id: limpio.id, unido: true }
 }
 
+function ultimoLoginPath() {
+  return path.join(configDir(), 'ultimo-login.json')
+}
+
+/**
+ * Último login correcto de este PC, para proponerlo en el formulario.
+ * La contraseña se guarda cifrada con safeStorage (DPAPI en Windows). Si no hay
+ * cifrado disponible solo se recuerda el usuario, nunca la contraseña.
+ */
+function readUltimoLogin() {
+  const vacio = { instalacion: '', usuario: '', password: '' }
+  const file = ultimoLoginPath()
+  if (!fs.existsSync(file)) return vacio
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+    let password = ''
+    if (data.password && safeStorage.isEncryptionAvailable()) {
+      try {
+        password = safeStorage.decryptString(Buffer.from(String(data.password), 'base64'))
+      } catch {
+        password = ''
+      }
+    }
+    return {
+      instalacion: String(data.instalacion || '').trim().toLowerCase(),
+      usuario: String(data.usuario || '').trim(),
+      password,
+    }
+  } catch {
+    return vacio
+  }
+}
+
+function writeUltimoLogin({ instalacion, usuario, password }) {
+  const limpio = String(usuario || '').trim()
+  if (!limpio) {
+    throw new Error('Indique el usuario')
+  }
+  const dir = configDir()
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true })
+  }
+  const clave = String(password || '')
+  const cifrar = clave !== '' && safeStorage.isEncryptionAvailable()
+  const payload = {
+    instalacion: String(instalacion || '').trim().toLowerCase(),
+    usuario: limpio,
+    password: cifrar ? safeStorage.encryptString(clave).toString('base64') : '',
+  }
+  fs.writeFileSync(ultimoLoginPath(), JSON.stringify(payload, null, 2), 'utf8')
+  return { guardado: true, conPassword: cifrar }
+}
+
 function clearVinculo() {
   const file = vinculoPath()
   if (fs.existsSync(file)) {
@@ -254,4 +307,6 @@ module.exports = {
   readVinculo,
   writeVinculo,
   clearVinculo,
+  readUltimoLogin,
+  writeUltimoLogin,
 }

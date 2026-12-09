@@ -5,12 +5,19 @@ import {
   actualizarRecuento,
   anotarRecuento,
   congelarRecuento,
+  corregirRecuento,
   descartarRecuento,
+  obtenerHojaRecuento,
+  obtenerPreviaRecuento,
   obtenerRecuento,
   type FiltroCongelacion,
   type InventarioEstado,
+  type InventarioHojaLinea,
   type InventarioLinea,
+  type InventarioPrevia,
 } from '@/api/inventario'
+import { imprimirListadoHtml } from '@/composables/imprimirListadoHtml'
+import InventarioCapturaHojaModal from '@/components/inventario/InventarioCapturaHojaModal.vue'
 import EntidadBuscarModal, {
   type EntidadBuscarResultado,
 } from '@/components/common/EntidadBuscarModal.vue'
@@ -28,6 +35,9 @@ const guardando = ref(false)
 const error = ref<string | null>(null)
 const mensaje = ref<string | null>(null)
 const estado = ref<InventarioEstado | null>(null)
+/** Vista previa de la actualización (lo que cambiará). Se borra con cualquier cambio del recuento. */
+const previa = ref<InventarioPrevia | null>(null)
+const previaCargando = ref(false)
 const almacen = ref(0)
 const filtros = ref<FiltroCongelacion>({
   familiaDesde: '',
@@ -72,6 +82,174 @@ function uds(n: number): string {
   return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+function eur(n: number): string {
+  return n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
+}
+
+/* ---------- Informe de la vista previa (CSV e impresión) ---------- */
+function csvCelda(valor: string | number): string {
+  const texto = String(valor)
+  return /[";\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto
+}
+
+/** Exporta la vista previa completa a CSV (separador ; para Excel en español). */
+function exportarPreviaCsv() {
+  const p = previa.value
+  if (!p) return
+  const cabecera = ['Artículo', 'Descripción', 'Congelado', 'Stock real', 'Contado', 'Diferencia', 'Precio medio', 'Importe']
+  const filas = p.lineas.map((l) => [
+    l.articulo,
+    l.descripcion,
+    l.congelado,
+    l.stockReal,
+    l.contado,
+    l.diferencia,
+    l.precioMedio,
+    l.importe,
+  ])
+  const texto = [cabecera, ...filas].map((f) => f.map(csvCelda).join(';')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + texto], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `inventario-previa-almacen-${p.almacen}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Imprime la vista previa (informe de lo que cambiará al actualizar). */
+async function imprimirPrevia() {
+  const p = previa.value
+  if (!p) return
+  const res = await imprimirListadoHtml({
+    titulo: 'Vista previa de la actualización de inventario',
+    metaLineas: [`Almacén ${p.almacen}`, `Tienda ${p.empresa}`],
+    thead: ['Artículo', 'Descripción', 'Congelado', 'Stock real', 'Contado', 'Diferencia', 'Importe'],
+    filas: p.lineas.map((l) => [l.articulo, l.descripcion, uds(l.congelado), uds(l.stockReal), uds(l.contado), uds(l.diferencia), eur(l.importe)]),
+    pie: [
+      `${p.resumen.conDiferencia} artículos cambian`,
+      `Unidades: ${uds(p.resumen.unidades)}`,
+      `Importe: ${eur(p.resumen.importe)}`,
+      'Sobrante (+) y falta (−), valorados a precio medio',
+    ],
+    filenameFallback: 'inventario-previa.html',
+  })
+  if (res.ok) mensaje.value = res.message
+  else error.value = res.message
+}
+
+/* ---------- Hoja de recuento impresa ---------- */
+/** Hoja para contar sobre papel: por familia; a ciegas salvo que se pida el stock teórico. */
+const hojaAbierta = ref(false)
+const hojaConStock = ref(false)
+const hojaOrden = ref<'codigo' | 'descripcion'>('codigo')
+const capturaAbierta = ref(false)
+
+function onLoteAplicado(data: InventarioEstado) {
+  capturaAbierta.value = false
+  aplicarEstado(data)
+  mensaje.value = data.mensaje ?? 'Cantidades aplicadas al recuento'
+}
+
+async function imprimirHoja() {
+  if (!almacen.value) return
+  error.value = null
+  let lineas: InventarioHojaLinea[]
+  try {
+    lineas = (await obtenerHojaRecuento(empresa.value, almacen.value)).lineas
+  } catch (e) {
+    error.value = extractApiError(e, 'No se pudo preparar la hoja de recuento')
+    return
+  }
+  if (!lineas.length) {
+    error.value = 'No hay artículos activos en este almacén para la hoja'
+    return
+  }
+  const porDescripcion = hojaOrden.value === 'descripcion'
+  // Familias por código; dentro de cada una, por código o por descripción según la opción elegida.
+  const ordenadas = [...lineas].sort((a, b) => {
+    const fa = a.familia ?? ''
+    const fb = b.familia ?? ''
+    if (fa !== fb) return fa.localeCompare(fb, 'es', { numeric: true })
+    return porDescripcion
+      ? (a.descripcion ?? '').localeCompare(b.descripcion ?? '', 'es')
+      : a.articulo.localeCompare(b.articulo, 'es', { numeric: true })
+  })
+  const filas: (string | number)[][] = []
+  let familiaActual: string | null = null
+  for (const l of ordenadas) {
+    const fam = l.familia ?? ''
+    if (fam !== familiaActual) {
+      familiaActual = fam
+      const nombre = fam ? `FAMILIA ${fam} ${l.familiaDescripcion ?? ''}`.trim() : 'SIN FAMILIA'
+      filas.push([nombre, '', '', '', ...(hojaConStock.value ? [''] : []), '', ''])
+    }
+    filas.push([
+      l.articulo,
+      l.ean ?? '',
+      l.descripcion,
+      l.unidad ?? '',
+      ...(hojaConStock.value ? [uds(l.stockTeorico)] : []),
+      '',
+      '',
+    ])
+  }
+  const cabecera = hojaConStock.value
+    ? ['Código', 'Código de barras', 'Descripción', 'Unidad', 'Stock teórico', 'Contado', 'Notas']
+    : ['Código', 'Código de barras', 'Descripción', 'Unidad', 'Contado', 'Notas']
+  const res = await imprimirListadoHtml({
+    titulo: 'Hoja de recuento de inventario',
+    metaLineas: [
+      `Almacén ${almacen.value}`,
+      `Tienda ${empresa.value}`,
+      `Fecha: ${new Date().toLocaleDateString('es-ES')}`,
+    ],
+    thead: cabecera,
+    filas,
+    pie: ['Recuento realizado por: ____________________________', 'Firma: ____________________________'],
+    filenameFallback: 'hoja-recuento.html',
+  })
+  if (res.ok) mensaje.value = res.message
+  else error.value = res.message
+}
+
+/** Artículo cuya cantidad contada se está corrigiendo en la tabla (null = ninguno). */
+const corrigiendo = ref<string | null>(null)
+const corregirValor = ref('')
+
+function abrirCorreccion(lin: InventarioLinea) {
+  corrigiendo.value = lin.articulo
+  corregirValor.value = String(lin.contado)
+}
+
+/** Fija la cantidad contada de la línea. «Sin contar» la deja en cero (pasará a cero al actualizar). */
+async function guardarCorreccion(sinContar = false) {
+  if (!puedeEditar.value) {
+    error.value = 'Sin permiso para corregir el recuento'
+    return
+  }
+  const articulo = corrigiendo.value
+  if (!articulo) return
+  guardando.value = true
+  error.value = null
+  mensaje.value = null
+  try {
+    const data = await corregirRecuento(empresa.value, almacen.value, articulo, sinContar ? '0' : corregirValor.value)
+    aplicarEstado(data)
+    mensaje.value = `${articulo}: contado ${uds(Number(data.contado ?? 0))}`
+    corrigiendo.value = null
+  } catch (e: unknown) {
+    error.value = extractApiError(e, 'No se pudo corregir la cantidad')
+  } finally {
+    guardando.value = false
+  }
+}
+
+/** Líneas de la vista previa que cambian (las demás no se tocan). */
+const previaLineas = computed(() =>
+  (previa.value?.lineas ?? []).filter((l) => Math.abs(l.diferencia) > 0.0001)
+)
+
 function valorRango(key: RangoKey, lado: 'Desde' | 'Hasta'): string {
   return String(filtros.value[`${key}${lado}` as keyof FiltroCongelacion] ?? '')
 }
@@ -106,6 +284,8 @@ function onEntidadSeleccionada(r: EntidadBuscarResultado) {
 }
 
 function aplicarEstado(data: InventarioEstado) {
+  // Cualquier cambio en el recuento deja anticuada la vista previa anterior.
+  previa.value = null
   estado.value = data
   if (data.almacen > 0) almacen.value = data.almacen
   if (data.mensaje) mensaje.value = data.mensaje
@@ -207,6 +387,25 @@ async function descartar() {
   }
 }
 
+/** Calcula la vista previa con el stock real de este momento. Devuelve null si falla. */
+async function cargarPrevia(): Promise<InventarioPrevia | null> {
+  if (almacen.value <= 0) {
+    error.value = 'Elija el almacén'
+    return null
+  }
+  previaCargando.value = true
+  error.value = null
+  try {
+    previa.value = await obtenerPreviaRecuento(empresa.value, almacen.value)
+    return previa.value
+  } catch (e: unknown) {
+    error.value = extractApiError(e, 'No se pudo calcular la vista previa')
+    return null
+  } finally {
+    previaCargando.value = false
+  }
+}
+
 async function actualizar() {
   if (!puedeEditar.value) {
     error.value = 'Sin permiso para actualizar el stock'
@@ -217,12 +416,16 @@ async function actualizar() {
     error.value = 'No hay recuento que actualizar'
     return
   }
+  // La confirmación usa la vista previa de este momento: lo que se va a aplicar, no una estimación.
+  const p = await cargarPrevia()
+  if (!p) return
   if (
     !window.confirm(
-      `Se regulariza el stock de ${resumen.conDiferencia} artículos` +
+      `Se regulariza el stock de ${p.resumen.conDiferencia} artículos ` +
+        `(${uds(p.resumen.unidades)} uds, ${eur(p.resumen.importe)}).` +
         (resumen.sinContar > 0
-          ? `.\n${resumen.sinContar} sin contar pasarán a cero.`
-          : '.') +
+          ? `\n${resumen.sinContar} sin contar pasarán a cero.`
+          : '') +
         '\nDespués se cierra el recuento. ¿Continuar?'
     )
   ) {
@@ -277,6 +480,31 @@ onMounted(async () => {
           @click="descartar"
         >
           {{ traducir('Descartar') }}
+        </button>
+        <button
+          type="button"
+          class="btn-accion"
+          :disabled="cargando || guardando || !almacen"
+          :aria-expanded="hojaAbierta"
+          @click="hojaAbierta = !hojaAbierta"
+        >
+          Hoja de recuento
+        </button>
+        <button
+          type="button"
+          class="btn-accion"
+          :disabled="cargando || guardando || !almacen || !(puedeCrear && puedeEditar)"
+          @click="capturaAbierta = true"
+        >
+          Leer hoja (foto / PDF)
+        </button>
+        <button
+          type="button"
+          class="btn-accion"
+          :disabled="cargando || guardando || previaCargando || !(estado && estado.resumen.filas > 0)"
+          @click="cargarPrevia"
+        >
+          {{ previaCargando ? 'Calculando…' : 'Vista previa' }}
         </button>
         <button
           type="button"
@@ -412,12 +640,70 @@ onMounted(async () => {
           </label>
         </form>
 
+        <div v-if="hojaAbierta" class="hoja-opciones" aria-label="Opciones de la hoja de recuento">
+          <label class="check">
+            <input v-model="hojaConStock" type="checkbox" />
+            <span>Mostrar stock teórico</span>
+          </label>
+          <label>
+            <span>Ordenar dentro de la familia por</span>
+            <select v-model="hojaOrden">
+              <option value="codigo">Código</option>
+              <option value="descripcion">Descripción</option>
+            </select>
+          </label>
+          <button type="button" class="btn-accion btn-primary" :disabled="!almacen" @click="imprimirHoja">
+            Imprimir hoja
+          </button>
+        </div>
+
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
         <p v-if="estado" class="resumen">
           {{ estado.resumen.filas }} artículos · {{ estado.resumen.sinContar }} sin contar ·
           {{ estado.resumen.conDiferencia }} con diferencia
         </p>
+
+        <section v-if="previa" class="previa" aria-label="Vista previa de la actualización">
+          <h3>Vista previa de la actualización</h3>
+          <p class="resumen">
+            {{ previa.resumen.conDiferencia }} artículos cambian · {{ uds(previa.resumen.unidades) }} uds ·
+            {{ eur(previa.resumen.importe) }}
+            <small>Sobrante (+) y falta (−), valorados a precio medio. Lo no contado pasa a cero.</small>
+          </p>
+          <div v-if="previaLineas.length" class="grid-wrap">
+            <table class="grid">
+              <thead>
+                <tr>
+                  <th>{{ traducir('Artículo') }}</th>
+                  <th>{{ traducir('Descripción') }}</th>
+                  <th class="num">{{ traducir('Congelado') }}</th>
+                  <th class="num">Stock real</th>
+                  <th class="num">{{ traducir('Contado') }}</th>
+                  <th class="num">{{ traducir('Diferencia') }}</th>
+                  <th class="num">Importe</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="lin in previaLineas" :key="lin.articulo">
+                  <td>{{ lin.articulo }}</td>
+                  <td>{{ lin.descripcion }}</td>
+                  <td class="num">{{ uds(lin.congelado) }}</td>
+                  <td class="num">{{ uds(lin.stockReal) }}</td>
+                  <td class="num">{{ uds(lin.contado) }}</td>
+                  <td class="num">{{ uds(lin.diferencia) }}</td>
+                  <td class="num">{{ eur(lin.importe) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="empty">Sin diferencias: al actualizar el stock no cambia.</p>
+          <div class="acciones-previa">
+            <button type="button" class="btn-accion" @click="imprimirPrevia">Imprimir informe</button>
+            <button type="button" class="btn-accion" @click="exportarPreviaCsv">Exportar CSV</button>
+            <button type="button" class="btn-accion" @click="previa = null">Cerrar vista previa</button>
+          </div>
+        </section>
 
         <div v-if="lineasVisibles.length" class="grid-wrap">
           <table class="grid">
@@ -428,6 +714,7 @@ onMounted(async () => {
                 <th class="num">{{ traducir('Congelado') }}</th>
                 <th class="num">{{ traducir('Contado') }}</th>
                 <th class="num">{{ traducir('Diferencia') }}</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -435,8 +722,37 @@ onMounted(async () => {
                 <td>{{ lin.articulo }}</td>
                 <td>{{ lin.descripcion }}</td>
                 <td class="num">{{ uds(lin.congelado) }}</td>
-                <td class="num">{{ uds(lin.contado) }}</td>
+                <td class="num">
+                  <template v-if="corrigiendo === lin.articulo">
+                    <input
+                      v-model="corregirValor"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-label="Cantidad contada"
+                      class="input-correccion"
+                      @keydown.enter.prevent="guardarCorreccion()"
+                    />
+                  </template>
+                  <template v-else>{{ uds(lin.contado) }}</template>
+                </td>
                 <td class="num">{{ uds(lin.diferencia) }}</td>
+                <td class="acciones-linea">
+                  <template v-if="corrigiendo === lin.articulo">
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion()">Guardar</button>
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion(true)">Sin contar</button>
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="corrigiendo = null">Cancelar</button>
+                  </template>
+                  <button
+                    v-else
+                    type="button"
+                    class="btn-accion"
+                    :disabled="guardando || !puedeEditar"
+                    @click="abrirCorreccion(lin)"
+                  >
+                    Corregir
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -453,6 +769,14 @@ onMounted(async () => {
       :busqueda-inicial="buscarInicial"
       @seleccionar="onEntidadSeleccionada"
       @cerrar="buscarOpen = false"
+    />
+
+    <InventarioCapturaHojaModal
+      v-if="capturaAbierta"
+      :empresa="empresa"
+      :almacen="almacen"
+      @cerrar="capturaAbierta = false"
+      @aplicado="onLoteAplicado"
     />
   </section>
 </template>
@@ -650,6 +974,41 @@ onMounted(async () => {
   margin: 0;
   color: #334155;
   font-size: 0.82rem;
+}
+
+.hoja-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  align-items: center;
+  padding: 0.45rem 0.55rem;
+  border: 1px dashed #94a3b8;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.hoja-opciones label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.acciones-previa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.input-correccion {
+  width: 6rem;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid #94a3b8;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: right;
 }
 
 .error {

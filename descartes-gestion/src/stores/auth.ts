@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '@/api/client'
 import { olvidarInstalacionEstado } from '@/api/instalacion'
+import { vinculoEnMemoria } from '@/api/vinculoInstalacion'
+import { getDescartesBridge } from '@/bridge/electron'
 import { puenteOffline } from '@/offline/estadoConexion'
 import {
   aplicarPreferencias,
@@ -46,6 +48,14 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(codigo: string, password: string) {
     const { data } = await api.post('/api/auth/login', { usuario: codigo, password })
     tomarSesion(data)
+    // Electron: se recuerda el último login (contraseña cifrada en el proceso principal) para proponerlo al abrir.
+    void getDescartesBridge()
+      ?.setUltimoLogin?.({
+        instalacion: vinculoEnMemoria()?.id ?? '',
+        usuario: codigo,
+        password,
+      })
+      .catch(() => {})
     if (!data.offline) {
       void puenteOffline()
         ?.recordarUsuario({ codigo, password, usuario: data.usuario, permisos: data.permisos ?? {} })

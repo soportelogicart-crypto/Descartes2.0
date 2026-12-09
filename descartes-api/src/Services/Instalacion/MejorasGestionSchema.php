@@ -53,6 +53,8 @@ final class MejorasGestionSchema
       ['Usuarios_Ges', 'Idioma', 'VARCHAR(5) NULL', 'NVARCHAR(5) NULL'],
       ['Usuarios_Ges', 'ColorTema', 'VARCHAR(20) NULL', 'NVARCHAR(20) NULL'],
       ['Usuarios_Ges', 'AyudasMenu', 'TINYINT NULL DEFAULT 1', 'BIT NULL'],
+      // Menú lateral: 0 = siempre expandido (completo), 1 = abreviado (solo iconos).
+      ['Empresas_Ges', 'MenuAbreviado', 'TINYINT NULL DEFAULT 0', 'BIT NULL DEFAULT 0'],
     ];
     foreach ($columnas as [$tabla, $columna, $mysql, $sqlsrv]) {
       if (self::existe($pdo, $driver, $tabla, $columna)) {
@@ -302,6 +304,51 @@ final class MejorasGestionSchema
         [Valor] NVARCHAR(500) NULL,
         [Actualizado] DATETIME NULL,
         CONSTRAINT [PK_ConfigInstalacion] PRIMARY KEY ([Clave])
+      )'
+    );
+  }
+
+  /**
+   * Registro de auditoría del recuento de inventario: quién congeló, contó, corrigió o actualizó cada artículo.
+   * Se crea la primera vez que hace falta; no toca el resto del esquema.
+   */
+  public static function asegurarAuditoriaInventario(PDO $pdo): void
+  {
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if (self::existeTabla($pdo, $driver, 'InventarioAuditoria')) {
+      return;
+    }
+    if ($driver === 'mysql') {
+      $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS `InventarioAuditoria` (
+          `Id` INT NOT NULL AUTO_INCREMENT,
+          `Fecha` DATETIME NOT NULL,
+          `Usuario` VARCHAR(20) NULL,
+          `Operacion` VARCHAR(12) NOT NULL,
+          `Empresa` VARCHAR(10) NULL,
+          `Almacen` INT NOT NULL,
+          `Articulo` VARCHAR(20) NULL,
+          `Antes` DECIMAL(18,4) NULL,
+          `Despues` DECIMAL(18,4) NULL,
+          `Detalle` VARCHAR(200) NULL,
+          PRIMARY KEY (`Id`)
+        )'
+      );
+      return;
+    }
+    $pdo->exec(
+      'CREATE TABLE [InventarioAuditoria] (
+        [Id] INT IDENTITY(1,1) NOT NULL,
+        [Fecha] DATETIME NOT NULL,
+        [Usuario] NVARCHAR(20) NULL,
+        [Operacion] NVARCHAR(12) NOT NULL,
+        [Empresa] NVARCHAR(10) NULL,
+        [Almacen] INT NOT NULL,
+        [Articulo] NVARCHAR(20) NULL,
+        [Antes] DECIMAL(18,4) NULL,
+        [Despues] DECIMAL(18,4) NULL,
+        [Detalle] NVARCHAR(200) NULL,
+        CONSTRAINT [PK_InventarioAuditoria] PRIMARY KEY ([Id])
       )'
     );
   }

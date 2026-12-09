@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import { anularLineaCocina, anularLineasCocina } from '@/api/restaurante'
+import { anularLineaCocina, anularLineasCocina, cobrarComensalCuenta } from '@/api/restaurante'
 import { buscarArticulosTpv, obtenerContextoTpv, obtenerPrecioArticuloTpv, resolverArticuloTpv } from '@/api/tpv'
 import { actualizarVenta, finalizarVenta, obtenerVenta, ofertasLinea } from '@/api/ventas'
 import { extractApiError, isApiNotFound } from '@/composables/extractApiError'
@@ -600,19 +600,154 @@ export const useRestauranteCuentaStore = defineStore('restauranteCuenta', () => 
     })
   }
 
-  /** Cambia el comensal de un producto que aún no está en cocina (el de una comanda ya enviada no cambia). */
+  /** Comensal válido dentro de los de la mesa. */
+  function comensalValido(comensal: number): number {
+    return Math.min(comensalesMesa.value, Math.max(1, Math.round(Number(comensal)) || 1))
+  }
+
+  /**
+   * Cambia el comensal de un producto. Vale también si ya está en cocina: la comanda impresa no cambia,
+   * solo la cuenta (así se puede dividir una cuenta que ya se envió).
+   */
   async function cambiarComensal(indice: number, comensal: number): Promise<boolean> {
+    return asignarComensal([indice], comensal)
+  }
+
+  /** Asigna el mismo comensal a varias líneas, en un solo guardado. Los mensajes del ticket se ignoran. */
+  async function asignarComensal(indices: number[], comensal: number): Promise<boolean> {
+    const validos = [...new Set(indices)].filter((i) => lineas.value[i] && !esLineaMensaje(lineas.value[i]))
+    if (!validos.length) return false
+    const nuevo = comensalValido(comensal)
+    return conCambio('No se pudo cambiar el comensal', () => {
+      for (const i of validos) lineas.value[i].comensal = nuevo
+      marcarReciente(lineas.value[validos[validos.length - 1]])
+    })
+  }
+
+  /**
+   * Reparte una línea de varias unidades: `unidades` pasan a una línea nueva para el comensal indicado y el
+   * resto se queda en la línea original. La parte nueva copia precio, descuento, nota y estado de cocina.
+   * No anula nada en cocina: las unidades se mueven de comensal, no se cancelan.
+   * La línea nueva se añade al final, como hace el servidor, para que la numeración por posición cuadre.
+   */
+  async function repartirLinea(indice: number, unidades: number, comensal: number): Promise<boolean> {
     const lin = lineas.value[indice]
-    if (!lin) return false
-    if (lin.impresaCocina) {
-      error.value = 'Este producto ya está en cocina: el comensal ya no se puede cambiar.'
+    if (!lin || esLineaMensaje(lin)) return false
+    const n = Math.round(Number(unidades))
+    if (!(n >= 1) || n > lin.cantidad) {
+      error.value = 'Unidades no válidas para esta línea'
       return false
     }
-    const nuevo = Math.min(comensalesMesa.value, Math.max(1, Math.round(comensal) || 1))
-    return conCambio('No se pudo cambiar el comensal', () => {
-      lin.comensal = nuevo
-      marcarReciente(lin)
+    if (n === lin.cantidad) return asignarComensal([indice], comensal)
+    const nuevo = comensalValido(comensal)
+    return conCambio('No se pudo repartir la línea', () => {
+      const resto = lin.cantidad - n
+      lin.cantidad = resto
+      lin.importe = importeLinea(resto, lin.precio, lin.pjeDto)
+      const parte: TpvLineaBorrador = {
+        ...lin,
+        cantidad: n,
+        importe: importeLinea(n, lin.precio, lin.pjeDto),
+        comensal: nuevo,
+        nroLin: 0,
+      }
+      lineas.value.push(parte)
+      marcarReciente(parte)
     })
+  }
+
+  /** Total y nº de productos de cada comensal de la mesa (1..n). Lo que no tiene comensal no entra aquí. */
+  const totalesPorComensal = computed(() => {
+    const mapa = new Map<number, { importe: number; lineas: number }>()
+    for (const l of lineas.value) {
+      if (esLineaMensaje(l) || !l.comensal) continue
+      const e = mapa.get(l.comensal) ?? { importe: 0, lineas: 0 }
+      e.importe = Math.round((e.importe + l.importe) * 100) / 100
+      e.lineas++
+      mapa.set(l.comensal, e)
+    }
+    return Array.from({ length: comensalesMesa.value }, (_, i) => {
+      const n = i + 1
+      const e = mapa.get(n)
+      return { comensal: n, importe: e?.importe ?? 0, lineas: e?.lineas ?? 0 }
+    })
+  })
+
+  /** Productos que todavía no tienen comensal (no se pueden cobrar por comensal). */
+  const productosSinComensal = computed(
+    () => lineas.value.filter((l) => !esLineaMensaje(l) && !l.comensal).length
+  )
+
+  /**
+   * Cobra solo las líneas del comensal `n` como ticket o factura propio. El servidor deja el resto de la
+   * cuenta abierta, sin cliente (cliente rápido): el cliente asignado se va con este comensal.
+   * Si esas líneas son todas las que quedan, no es un cobro parcial: usar `cobrar()`.
+   */
+  async function cobrarComensal(
+    n: number,
+    tipoDocumento: string,
+    formaPago: string,
+    opciones: { valeCodigo?: number; fpago2?: string; impFpago1?: number } = {}
+  ): Promise<VentaDetalle | null> {
+    const tipo = String(tipoDocumento ?? '').trim().toUpperCase()
+    if (!['T', 'F'].includes(tipo)) {
+      error.value = 'Seleccione ticket o factura'
+      return null
+    }
+    const fpago = String(formaPago ?? '').trim()
+    if (!fpago) {
+      error.value = 'Seleccione la forma de pago'
+      return null
+    }
+    if (tipo === 'F' && !permiteFactura.value) {
+      error.value = 'Para factura asigne un cliente con NIF y razón social'
+      return null
+    }
+    const v = venta.value
+    if (!v) return null
+    const delComensal = lineas.value.filter((l) => !esLineaMensaje(l) && l.comensal === n)
+    if (delComensal.length === 0) {
+      error.value = `El comensal C${n} no tiene productos`
+      return null
+    }
+    if (delComensal.length === productos.value) {
+      error.value = `Todos los productos son de C${n}: cobre la cuenta completa`
+      return null
+    }
+    if (delComensal.some((l) => !l.nroLin)) {
+      error.value = 'Hay productos sin guardar: vuelva a intentarlo'
+      return null
+    }
+    const importeComensal = Math.round(delComensal.reduce((s, l) => s + l.importe, 0) * 100) / 100
+    const parcial = Number(opciones.impFpago1 ?? 0)
+    const segunda = String(opciones.fpago2 ?? '').trim()
+    const dosFormas = Boolean(segunda) && parcial > 0.005 && parcial < importeComensal - 0.005
+    guardando.value = true
+    limpiarAvisos()
+    try {
+      const r = await cobrarComensalCuenta(v.empresa, v.tipo || 'A', v.albaran, {
+        lineas: delComensal.map((l) => Number(l.nroLin) || 0),
+        tipo,
+        fpago1: fpago,
+        huellaBase: v.huellaLineas,
+        ...(opciones.valeCodigo ? { valeCodigo: opciones.valeCodigo } : {}),
+        ...(dosFormas
+          ? {
+              fpago2: segunda,
+              impFpago1: parcial,
+              impFpago2: Math.round((importeComensal - parcial) * 100) / 100,
+            }
+          : { impFpago1: importeComensal, impFpago2: 0 }),
+      })
+      aplicarDetalle(r.cuenta)
+      return r.cerrada
+    } catch (e: unknown) {
+      error.value = extractApiError(e, 'No se pudo cobrar el comensal')
+      await recargar()
+      return null
+    } finally {
+      guardando.value = false
+    }
   }
 
   /** Quita un producto; la cuenta (y la mesa) siguen abiertas aunque se quede vacía. */
@@ -774,6 +909,11 @@ export const useRestauranteCuentaStore = defineStore('restauranteCuenta', () => 
     cambiarDescuento,
     cambiarAnotacion,
     cambiarComensal,
+    asignarComensal,
+    repartirLinea,
+    totalesPorComensal,
+    productosSinComensal,
+    cobrarComensal,
     quitarLinea,
     anularTodo,
     asignarCliente,

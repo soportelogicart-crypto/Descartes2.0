@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
+use Descartes\Api\Services\PermissionService;
+use Descartes\Api\Services\Restaurante\RestauranteDivisionService;
 use Descartes\Api\Services\Restaurante\RestauranteService;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -13,10 +15,17 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 final class RestauranteController
 {
   private RestauranteService $servicio;
+  private RestauranteDivisionService $division;
+  private PermissionService $permisos;
 
-  public function __construct(RestauranteService $servicio)
-  {
+  public function __construct(
+    RestauranteService $servicio,
+    RestauranteDivisionService $division,
+    PermissionService $permisos
+  ) {
     $this->servicio = $servicio;
+    $this->division = $division;
+    $this->permisos = $permisos;
   }
 
   public function mapa(Request $request, Response $response): Response
@@ -204,6 +213,33 @@ final class RestauranteController
     return $this->ejecutar($response, function () use ($empresa, $tipo, $albaran, $puesto, $soloSiHay, $sesion) {
       $this->servicio->exigirBloqueo($empresa, $tipo, $albaran, $sesion);
       return $this->servicio->enviarComanda($empresa, $tipo, $albaran, $puesto, $soloSiHay);
+    }, 201);
+  }
+
+  /**
+   * Cobra las líneas de un comensal en un ticket propio (ticket o factura) y deja la cuenta de la
+   * mesa abierta con el resto. Cerrar un ticket es una venta: además de `restaurante.editar` exige
+   * el permiso `ventas.editar`, el mismo que la ruta de finalizar ventas.
+   */
+  public function cobrarComensal(Request $request, Response $response, array $args): Response
+  {
+    $datos = $this->cuerpo($request);
+    $empresa = (string) ($args['empresa'] ?? '');
+    $tipo = (string) ($args['tipo'] ?? '');
+    $albaran = (int) ($args['albaran'] ?? 0);
+    $sesion = (string) ($datos['sesion'] ?? '');
+    $lineas = is_array($datos['lineas'] ?? null) ? array_values($datos['lineas']) : [];
+    $cierre = $datos;
+    unset($cierre['sesion'], $cierre['lineas']);
+
+    $usuario = $request->getAttribute('usuario') ?? $_SESSION['usuario'] ?? null;
+    if (!is_array($usuario) || !$this->permisos->puede($usuario, 'ventas', 'editar')) {
+      return ErrorResponse::json($response, 403, 'No tiene permiso para esta accion', 'PERMISO_INSUFICIENTE');
+    }
+
+    return $this->ejecutar($response, function () use ($empresa, $tipo, $albaran, $sesion, $lineas, $cierre) {
+      $this->servicio->exigirBloqueo($empresa, $tipo, $albaran, $sesion);
+      return $this->division->cobrarComensal($empresa, $tipo, $albaran, $lineas, $cierre);
     }, 201);
   }
 

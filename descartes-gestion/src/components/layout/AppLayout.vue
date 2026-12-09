@@ -109,10 +109,11 @@ const generandoFidelizacion = ref(false)
 const avisoFidelizacion = ref('')
 const comprobacionesFidelizacion = new Set<string>()
 
-// Toda la aplicación usa una franja de iconos. El menú completo se abre
-// flotando para no reducir el ancho útil de la pantalla actual.
+// Menú lateral: expandido por defecto; si la tienda activa tiene «Menú abreviado»,
+// se muestra la franja de iconos y el menú completo se abre flotando.
+const menuAbreviado = computed(() => puestoContexto.menuAbreviado)
 const menuDesplegado = ref(false)
-const mostrarTexto = computed(() => menuDesplegado.value)
+const mostrarTexto = computed(() => !menuAbreviado.value || menuDesplegado.value)
 
 const seccionesAbiertas = reactive<Record<string, boolean>>(
   Object.fromEntries(menuPrincipalSecciones.map((s) => [s.id, false]))
@@ -166,7 +167,9 @@ const inventarioItems = computed(() =>
 const inventarioSeccionVisible = computed(() => inventarioItems.value.some((i) => i.habilitado))
 
 const secciones = computed(() =>
-  menuPrincipalSecciones.map((seccion) => ({
+  menuPrincipalSecciones
+    .filter((seccion) => seccion.id !== 'restaurante' || puestoContexto.restauranteActivo)
+    .map((seccion) => ({
     ...seccion,
     // Ocultar seccion si no hay submenu permitido (compras / etiquetas / ventas / facturacion).
     habilitado:
@@ -436,8 +439,10 @@ function toggleSeccion(id: string) {
     return
   }
 
-  // El submenu necesita el ancho completo para ser legible.
-  menuDesplegado.value = true
+  // En modo abreviado, el submenu necesita el ancho completo para ser legible.
+  if (menuAbreviado.value) {
+    menuDesplegado.value = true
+  }
 
   const estabaAbierta = seccionesAbiertas[id]
   for (const key of Object.keys(seccionesAbiertas)) {
@@ -530,15 +535,16 @@ async function salirDelTpv() {
 </script>
 
 <template>
-  <div class="layout layout--compacta" :class="{ 'layout--sin-menu': sinMenu }">
+  <div class="layout" :class="{ 'layout--compacta': menuAbreviado, 'layout--sin-menu': sinMenu }">
     <aside
       v-if="!sinMenu"
-      class="sidebar sidebar--compacta"
-      :class="{ 'sidebar--desplegada': menuDesplegado }"
+      class="sidebar"
+      :class="{ 'sidebar--compacta': menuAbreviado, 'sidebar--desplegada': menuAbreviado && menuDesplegado }"
       @mouseover="onMenuOver"
       @mouseleave="ocultarAyuda"
     >
       <button
+        v-if="menuAbreviado"
         type="button"
         class="menu-toggle"
         data-ayuda="menu"
@@ -971,7 +977,7 @@ async function salirDelTpv() {
     </aside>
     <!-- Cierra el menu desplegado sin tener que volver a pulsar el icono. -->
     <div
-      v-if="menuDesplegado && !sinMenu"
+      v-if="menuAbreviado && menuDesplegado && !sinMenu"
       class="menu-backdrop"
       @click="cerrarMenu"
     ></div>

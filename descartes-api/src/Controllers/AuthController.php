@@ -159,21 +159,29 @@ final class AuthController
       }
     }
 
-    $nombres = $this->nombresTienda($codigos);
+    $datos = $this->datosTienda($codigos);
     $items = [];
     foreach ($codigos as $codigo) {
-      $nombre = $nombres[$codigo] ?? '';
+      $info = $datos[$codigo] ?? null;
+      $nombre = $info['nombre'] ?? '';
       $items[] = [
         'tienda' => $codigo,
         'tiendaNombre' => $nombre !== '' ? $nombre : $codigo,
+        'restaurante' => $info['restaurante'] ?? false,
+        'menuAbreviado' => $info['menuAbreviado'] ?? false,
       ];
     }
 
     return $this->json($response, 200, ['items' => $items]);
   }
 
-  /** @param list<string> $codigos @return array<string, string> */
-  private function nombresTienda(array $codigos): array
+  /**
+   * Nombre y opciones de interfaz de cada tienda (Restaurante / Menú abreviado).
+   *
+   * @param list<string> $codigos
+   * @return array<string, array{nombre: string, restaurante: bool, menuAbreviado: bool}>
+   */
+  private function datosTienda(array $codigos): array
   {
     if ($codigos === []) {
       return [];
@@ -184,25 +192,43 @@ final class AuthController
       $marcas[] = ':c' . $i;
       $params['c' . $i] = $codigo;
     }
+    $in = implode(', ', $marcas);
     try {
       $stmt = $this->pdo->prepare(
-        'SELECT RTRIM([Codigo]) AS codigo, RTRIM([Nombre]) AS nombre
+        'SELECT RTRIM([Codigo]) AS codigo, RTRIM([Nombre]) AS nombre,
+                ISNULL([Restaurante], 0) AS restaurante,
+                ISNULL([MenuAbreviado], 0) AS menuAbreviado
          FROM [Empresas_Ges]
-         WHERE RTRIM([Codigo]) IN (' . implode(', ', $marcas) . ')'
+         WHERE RTRIM([Codigo]) IN (' . $in . ')'
       );
       $stmt->execute($params);
     } catch (\Throwable) {
-      return [];
+      try {
+        $stmt = $this->pdo->prepare(
+          'SELECT RTRIM([Codigo]) AS codigo, RTRIM([Nombre]) AS nombre,
+                  0 AS restaurante,
+                  ISNULL([MenuAbreviado], 0) AS menuAbreviado
+           FROM [Empresas_Ges]
+           WHERE RTRIM([Codigo]) IN (' . $in . ')'
+        );
+        $stmt->execute($params);
+      } catch (\Throwable) {
+        return [];
+      }
     }
-    $nombres = [];
+    $out = [];
     foreach ($stmt->fetchAll() as $fila) {
       $codigo = trim((string) ($fila['codigo'] ?? ''));
       if ($codigo === '') {
         continue;
       }
-      $nombres[$codigo] = trim((string) ($fila['nombre'] ?? ''));
+      $out[$codigo] = [
+        'nombre' => trim((string) ($fila['nombre'] ?? '')),
+        'restaurante' => (int) ($fila['restaurante'] ?? 0) !== 0,
+        'menuAbreviado' => (int) ($fila['menuAbreviado'] ?? 0) !== 0,
+      ];
     }
-    return $nombres;
+    return $out;
   }
 
   /**

@@ -187,6 +187,13 @@ export type DescartesBridge = {
   getVinculoInstalacion?: () => Promise<{ id: string; clave: string }>
   setVinculoInstalacion?: (payload: { id: string; clave: string }) => Promise<{ id: string; unido: boolean }>
   clearVinculoInstalacion?: () => Promise<{ id: string; clave: string; unido: boolean }>
+  /** Último login correcto de este PC (contraseña cifrada en disco). Solo en instaladores recientes. */
+  getUltimoLogin?: () => Promise<{ instalacion: string; usuario: string; password: string }>
+  setUltimoLogin?: (payload: {
+    instalacion: string
+    usuario: string
+    password: string
+  }) => Promise<{ guardado: boolean; conPassword: boolean }>
   getHostname: () => Promise<string>
   /** Logo de la tienda desde la carpeta local `logos`. Vacío si no hay fichero. */
   logoEmpresa: (codigo: string) => Promise<{
