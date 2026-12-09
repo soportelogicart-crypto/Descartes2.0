@@ -529,8 +529,11 @@ async function onCobroConfirmado(datos: {
     comensalCobrando != null
       ? await cuenta.cobrarComensal(comensalCobrando, datos.tipoDocumento, datos.formaPago, opcionesCobro)
       : await cuenta.cobrar(datos.tipoDocumento, datos.formaPago, opcionesCobro)
-  if (!res) return
   cobroAbierto.value = false
+  if (!res) {
+    cobroComensal.value = null
+    return
+  }
   // Un cobro parcial deja la cuenta abierta: no se suelta el bloqueo (ver watch de cerrada).
   cobroParcial.value = comensalCobrando != null
   cobroComensal.value = null
@@ -828,7 +831,7 @@ async function soltarCuenta() {
 /** Renueva la reserva. Si otro terminal tomó el control mientras tanto, bloquea esta pantalla. */
 async function latido() {
   const c = reservada
-  if (!c || cerrada.value || bloqueo.value) return
+  if (!c || (cerrada.value && !cobroParcial.value) || bloqueo.value) return
   try {
     await bloquearCuentaRestaurante(c.empresa, c.tipo, c.albaran, codigoPuesto.value, usuarioActual.value)
   } catch (e: unknown) {
