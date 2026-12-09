@@ -244,10 +244,93 @@ final class FacturaeXmlService
     ];
   }
 
+  /** IBAN sin espacios y en mayusculas (vacio si no hay). */
+  private function soloIban(mixed $valor): string
+  {
+    return strtoupper((string) preg_replace('/\s+/', '', (string) $valor));
+  }
+
+  /**
+   * Cuenta del medio de pago (02 = cargo al cliente, 04 = abono a la empresa).
+   *
+   * La cuenta sale del IBAN de la forma de pago de la factura (02: la del cliente; 04: la de la empresa).
+   * Solo en la domiciliacion (02), si la forma de pago no tiene IBAN, se usa el de la ficha del cliente
+   * (solo IBAN). El IBAN de la ficha de la tienda ya no se utiliza. Cuando el IBAN sale de la forma de
+   * pago se envian tambien entidad, oficina y direccion de la sucursal.
+   *
+   * @return ?array{adeudo: bool, iban: string, bankCode: string, branchCode: string, sucursal: ?array{direccion: string, cp: string, poblacion: string, provincia: string, pais: string}}
+   */
+  private function cuentaPago(array $cab, string $medio): ?array
+  {
+    if ($medio !== '02' && $medio !== '04') {
+      return null;
+    }
+    $adeudo = $medio === '02';
+    $ibanFormaPago = $this->soloIban($cab['FacteIban'] ?? '');
+    // Solo la domiciliacion tiene respaldo (IBAN del cliente). La transferencia siempre sale de la forma de pago.
+    $ibanRespaldo = $adeudo ? $this->soloIban($cab['IBAN'] ?? '') : '';
+
+    if ($ibanFormaPago !== '') {
+      $fpago = trim((string) ($cab['Fpago'] ?? ''));
+      $ref = $fpago !== '' ? ' ' . $fpago : '';
+      $dir = trim((string) ($cab['FacteBanDir'] ?? ''));
+      $cp = trim((string) ($cab['FacteBanCodPos'] ?? ''));
+      $pob = trim((string) ($cab['FacteBanPob'] ?? ''));
+      $prv = trim((string) ($cab['FacteBanPrv'] ?? ''));
+      $pai = strtoupper(trim((string) ($cab['FacteBanPai'] ?? ''))) ?: 'ESP';
+      $faltan = [];
+      if ($dir === '') $faltan[] = 'Direccion';
+      if (!preg_match('/^\d{5}$/', $cp)) $faltan[] = 'C.P. (5 cifras)';
+      if ($pob === '') $faltan[] = 'Poblacion';
+      if ($prv === '') $faltan[] = 'Provincia';
+      if ($faltan !== []) {
+        throw new \InvalidArgumentException(
+          'La forma de pago' . $ref . ' tiene IBAN, pero le faltan datos de la sucursal para la factura electrónica: '
+          . implode(', ', $faltan) . '. Complételos en la pestaña Factura-e de la forma de pago.'
+        );
+      }
+      if ($pai !== 'ESP') {
+        throw new \InvalidArgumentException(
+          'La forma de pago' . $ref . ' tiene una sucursal fuera de España. De momento solo se admiten cuentas españolas.'
+        );
+      }
+      return [
+        'adeudo' => $adeudo,
+        'iban' => $ibanFormaPago,
+        'bankCode' => trim((string) ($cab['FacteBanco'] ?? '')),
+        'branchCode' => trim((string) ($cab['FacteSucursal'] ?? '')),
+        'sucursal' => [
+          'direccion' => $dir,
+          'cp' => $cp,
+          'poblacion' => $pob,
+          'provincia' => $prv,
+          'pais' => $pai,
+        ],
+      ];
+    }
+
+    if ($ibanRespaldo === '') {
+      if ($adeudo) {
+        $fpago = trim((string) ($cab['Fpago'] ?? ''));
+        throw new \InvalidArgumentException(
+          'La factura es por recibo domiciliado y ni la forma de pago' . ($fpago !== '' ? ' (' . $fpago . ')' : '')
+          . ' ni el cliente tienen IBAN. Indíquelo antes de generar la factura electrónica.'
+        );
+      }
+      $fpago = trim((string) ($cab['Fpago'] ?? ''));
+      throw new \InvalidArgumentException(
+        'La factura es por transferencia y la forma de pago' . ($fpago !== '' ? ' (' . $fpago . ')' : '')
+        . ' no tiene IBAN. Indique en la pestaña Factura-e de la forma de pago la cuenta de la empresa'
+        . ' (IBAN, entidad, oficina y dirección de la sucursal) antes de generar la factura electrónica.'
+      );
+    }
+    return ['adeudo' => $adeudo, 'iban' => $ibanRespaldo, 'bankCode' => '', 'branchCode' => '', 'sucursal' => null];
+  }
+
   /**
    * @param array<string, mixed> $cab
    * @param list<array<string, mixed>> $recibos
-   * @return list<array{fecha: string, importe: float, medio: string, iban: string, adeudo: bool}>
+   * @return list<array{fecha: string, importe: float, medio: string, cuenta: ?array<string, mixed>}>
    */
   private function pagos(array $cab, array $recibos, float $executable): array
   {
@@ -262,19 +345,7 @@ final class FacturaeXmlService
       }
     }
     $medio = sprintf('%02d', $codigo);
-    // La cuenta donde se cobra es la de la EMPRESA emisora de la factura (cada empresa la suya), nunca
-    // la de la forma de pago: si la empresa no la tiene se avisa y no se genera la factura electrónica.
-    $ibanAcreedor = strtoupper((string) preg_replace('/\s+/', '', (string) ($cab['EmpIbanFacturae'] ?? '')));
-    $ibanDeudor = strtoupper((string) preg_replace('/\s+/', '', (string) ($cab['IBAN'] ?? '')));
-    if ($medio === '04' && $ibanAcreedor === '') {
-      $empresa = trim((string) ($cab['Empresa'] ?? ''));
-      throw new \InvalidArgumentException(
-        'La factura es por transferencia y la empresa emisora' . ($empresa !== '' ? ' (' . $empresa . ')' : '')
-        . ' no tiene IBAN para la factura electrónica. Indíquelo en la ficha de la tienda antes de generarla.'
-      );
-    }
-    $iban = $medio === '02' ? $ibanDeudor : ($medio === '04' ? $ibanAcreedor : '');
-    $adeudo = $medio === '02';
+    $cuenta = $this->cuentaPago($cab, $medio);
 
     $cuotas = [];
     foreach ($recibos as $recibo) {
@@ -286,8 +357,7 @@ final class FacturaeXmlService
         'fecha' => $this->fechaIso($recibo['Vencimiento'] ?? null),
         'importe' => $importe,
         'medio' => $medio,
-        'iban' => $iban,
-        'adeudo' => $adeudo,
+        'cuenta' => $cuenta,
       ];
     }
     $suma = 0.0;
@@ -299,8 +369,7 @@ final class FacturaeXmlService
         'fecha' => $this->fechaIso($cab['Fecha'] ?? null),
         'importe' => $executable,
         'medio' => $medio,
-        'iban' => $iban,
-        'adeudo' => $adeudo,
+        'cuenta' => $cuenta,
       ]];
     }
     return $cuotas;
@@ -454,10 +523,27 @@ final class FacturaeXmlService
       $inst->appendChild($this->el($dom, 'InstallmentDueDate', $pago['fecha']));
       $inst->appendChild($this->el($dom, 'InstallmentAmount', $this->money($pago['importe'])));
       $inst->appendChild($this->el($dom, 'PaymentMeans', $pago['medio']));
-      if ($pago['iban'] !== '') {
-        $cuenta = $this->el($dom, $pago['adeudo'] ? 'AccountToBeDebited' : 'AccountToBeCredited');
-        $cuenta->appendChild($this->el($dom, 'IBAN', $pago['iban']));
-        $inst->appendChild($cuenta);
+      if ($pago['cuenta'] !== null) {
+        $c = $pago['cuenta'];
+        $nodoCuenta = $this->el($dom, $c['adeudo'] ? 'AccountToBeDebited' : 'AccountToBeCredited');
+        $nodoCuenta->appendChild($this->el($dom, 'IBAN', $c['iban']));
+        if ($c['bankCode'] !== '') {
+          $nodoCuenta->appendChild($this->el($dom, 'BankCode', $this->corte($c['bankCode'], 10)));
+        }
+        if ($c['branchCode'] !== '') {
+          $nodoCuenta->appendChild($this->el($dom, 'BranchCode', $this->corte($c['branchCode'], 10)));
+        }
+        if ($c['sucursal'] !== null) {
+          $s = $c['sucursal'];
+          $dirSucursal = $this->el($dom, 'BranchInSpainAddress');
+          $dirSucursal->appendChild($this->el($dom, 'Address', $this->corte($s['direccion'], 80)));
+          $dirSucursal->appendChild($this->el($dom, 'PostCode', $s['cp']));
+          $dirSucursal->appendChild($this->el($dom, 'Town', $this->corte($s['poblacion'], 50)));
+          $dirSucursal->appendChild($this->el($dom, 'Province', $this->corte($s['provincia'], 20)));
+          $dirSucursal->appendChild($this->el($dom, 'CountryCode', $s['pais']));
+          $nodoCuenta->appendChild($dirSucursal);
+        }
+        $inst->appendChild($nodoCuenta);
       }
       $payment->appendChild($inst);
     }

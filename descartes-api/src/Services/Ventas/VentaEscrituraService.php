@@ -262,6 +262,9 @@ final class VentaEscrituraService
       ]);
 
       $this->reemplazarLineas($empresa, $tipo, $albaran, $lineas);
+      $almacenStock = isset($body['almacen']) && $body['almacen'] !== '' && $body['almacen'] !== null
+        ? (int) $body['almacen'] : null;
+      (new VentaStockService($this->pdo))->aplicarLineas($empresa, $almacenStock, $fecha, $lineas, 1);
       if (!empty($body['comoAlbaranVenta'])) {
         $ctxSesion = $this->arqueo->asegurarSesionPuesto($puesto, $empresa);
         $this->pdo->prepare(
@@ -468,7 +471,17 @@ final class VentaEscrituraService
       ]);
 
       $this->comprobarLineasConAbonos($empresa, $tipo, $albaran, $actual['lineas'] ?? [], $lineas);
+      $ventaStock = new VentaStockService($this->pdo);
+      $almacenAnt = isset($actual['almacen']) && $actual['almacen'] !== '' && $actual['almacen'] !== null
+        ? (int) $actual['almacen'] : null;
+      $fechaAnt = (string) ($actual['fecha'] ?? date('Y-m-d'));
+      $fechaNueva = trim((string) ($body['fecha'] ?? '')) !== '' ? (string) $body['fecha'] : $fechaAnt;
+      $ventaStock->aplicarLineas($empresa, $almacenAnt, $fechaAnt, $actual['lineas'] ?? [], -1);
       $this->reemplazarLineas($empresa, $tipo, $albaran, $lineas);
+      $almacenNuevo = array_key_exists('almacen', $body)
+        ? (($body['almacen'] === '' || $body['almacen'] === null) ? null : (int) $body['almacen'])
+        : $almacenAnt;
+      $ventaStock->aplicarLineas($empresa, $almacenNuevo, $fechaNueva, $lineas, 1);
       $this->aplicarDatosGestion($empresa, $tipo, $albaran, $body);
       $this->aplicarAseguradora($empresa, $tipo, $albaran, $body, false);
       if (array_key_exists('pedido', $body)) {
@@ -1174,6 +1187,15 @@ final class VentaEscrituraService
 
     $this->pdo->beginTransaction();
     try {
+      $almacenAnt = isset($actual['almacen']) && $actual['almacen'] !== '' && $actual['almacen'] !== null
+        ? (int) $actual['almacen'] : null;
+      (new VentaStockService($this->pdo))->aplicarLineas(
+        $empresa,
+        $almacenAnt,
+        (string) ($actual['fecha'] ?? date('Y-m-d')),
+        $actual['lineas'] ?? [],
+        -1
+      );
       $this->pdo->prepare(
         'DELETE FROM AlbaranesVentasLin WHERE Empresa = :e AND Tipo = :t AND Albaran = :a'
       )->execute(['e' => $empresa, 't' => $tipo, 'a' => $albaran]);
@@ -1951,6 +1973,9 @@ final class VentaEscrituraService
       ]);
 
       $this->insertarLineasAbono($empresa, 'A', $nuevoAlbaran, $seleccionadas, $albaran, $observacion);
+      $almacenAbono = isset($origen['almacen']) && $origen['almacen'] !== '' && $origen['almacen'] !== null
+        ? (int) $origen['almacen'] : null;
+      (new VentaStockService($this->pdo))->aplicarLineas($empresa, $almacenAbono, $fecha, $seleccionadas, 1);
       // El abono lleva la aseguradora del albarán que abona (no se vuelve a calcular).
       $aseguradoraOrigen = trim((string) ($origen['aseguradoraCodigo'] ?? ''));
       if ($aseguradoraOrigen !== '') {

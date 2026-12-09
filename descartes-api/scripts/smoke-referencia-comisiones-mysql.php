@@ -92,7 +92,9 @@ foreach ([$cliA, $cliB] as $c) {
   $antesCli[$c] = $pdo->query("SELECT TrabajadorComision1, PjeComision1, TrabajadorComision2, PjeComision2, FacturaE, OficinaContable, OrganoGestor, UnidadTramitadora FROM Clientes WHERE RTRIM(Codigo) = '{$c}'")->fetch(PDO::FETCH_ASSOC);
 }
 $antesEmp = $pdo->query("SELECT IbanFacturae FROM Empresas_Ges WHERE RTRIM(Codigo) = '{$emp}'")->fetchColumn() ?: null;
-$antesForma = $pdo->query("SELECT FACTEFPCodigo, FACTETransferencia, FACTEIban FROM FormasPago WHERE Codigo = 'EU'")->fetch(PDO::FETCH_ASSOC);
+$colsForma = ['FACTEFPCodigo', 'FACTETransferencia', 'FACTEReciboDom', 'FACTEIban', 'FACTEBanco', 'FACTESucursal', 'FACTEBanDir', 'FACTEBanCodPos', 'FACTEBanPob', 'FACTEBanPrv', 'FACTEBanPai'];
+$antesForma = $pdo->query('SELECT ' . implode(', ', $colsForma) . " FROM FormasPago WHERE Codigo = 'EU'")->fetch(PDO::FETCH_ASSOC);
+$antesIbanCli = $pdo->query("SELECT IBAN FROM Clientes WHERE RTRIM(Codigo) = '{$cliA}'")->fetchColumn();
 $pedidos = [];
 $albaranes = [];
 $facturas = [];
@@ -311,27 +313,59 @@ try {
     $check('la factura impresa muestra la referencia del cliente (' . $e->getMessage() . ')', false);
   }
 
-  echo "9. IBAN de la empresa en la factura electrónica\n";
-  $check('el IBAN de la empresa se valida', $lanza(fn () => $mant->update('tiendas', $emp, ['ibanFacturae' => 'ES00 0000'])));
-  $t = $mant->update('tiendas', $emp, ['ibanFacturae' => 'ES91 2100 0418 4502 0005 1332']);
-  $check('la tienda guarda su IBAN de factura electrónica', str_replace(' ', '', (string) ($t['ibanFacturae'] ?? '')) === 'ES9121000418450200051332');
-  $pdo->exec("UPDATE Clientes SET FacturaE = 1, OficinaContable = 'L01', OrganoGestor = 'L01', UnidadTramitadora = 'L01' WHERE RTRIM(Codigo) = '{$cliA}'");
-  $pdo->exec("UPDATE FormasPago SET FACTEFPCodigo = 4, FACTETransferencia = 1, FACTEIban = 'ES7921000813610123456789' WHERE Codigo = 'EU'");
+  echo "9. Cuenta bancaria de la factura electrónica (forma de pago)\n";
+  $check('el IBAN de la forma de pago se valida', $lanza(fn () => $mant->update('formas-pago', 'EU', ['facteIban' => 'ES00 0000'])));
+  $check('el C.P. de la sucursal debe tener 5 cifras', $lanza(fn () => $mant->update('formas-pago', 'EU', ['facteBanCodPos' => '123'])));
+  $pdo->exec("UPDATE Clientes SET FacturaE = 1, OficinaContable = 'L01', OrganoGestor = 'L01', UnidadTramitadora = 'L01', IBAN = '' WHERE RTRIM(Codigo) = '{$cliA}'");
   $pdo->exec("UPDATE Facturas SET Fpago = 'EU' WHERE Empresa = '{$emp}' AND FacturaTipo = '" . $f['facturaTipo'] . "' AND Factura = " . (int) $f['factura']);
   $facturae = new FacturaeXmlService(new ImpresionFacturasService($pdo));
+  $setForma = function (int $codigo, string $iban, string $dir, string $cp) use ($pdo): void {
+    $pdo->prepare("UPDATE FormasPago SET FACTEFPCodigo = :c, FACTETransferencia = 0, FACTEReciboDom = 0, FACTEIban = :i, FACTEBanco = '0081', FACTESucursal = '0028', FACTEBanDir = :d, FACTEBanCodPos = :p, FACTEBanPob = 'SABADELL', FACTEBanPrv = 'BARCELONA', FACTEBanPai = 'ESP' WHERE Codigo = 'EU'")
+      ->execute(['c' => $codigo, 'i' => $iban, 'd' => $dir, 'p' => $cp]);
+  };
+  $generar = fn (): string => $facturae->generar($emp, (string) $f['facturaTipo'], (int) $f['factura'])['xml'];
+
+  // 04 transferencia: cuenta completa de la forma de pago.
+  $setForma(4, 'ES7921000813610123456789', 'Passeig Major 15', '08202');
   try {
-    $xml = $facturae->generar($emp, (string) $f['facturaTipo'], (int) $f['factura'])['xml'];
-    $check('usa el IBAN de la empresa emisora', str_contains($xml, 'ES9121000418450200051332'));
-    $check('no usa el IBAN de la forma de pago', !str_contains($xml, 'ES7921000813610123456789'));
+    $xml = $generar();
+    $check('04: usa el IBAN de la forma de pago', str_contains($xml, '<AccountToBeCredited>') && str_contains($xml, 'ES7921000813610123456789'));
+    $check('04: incluye entidad y oficina', str_contains($xml, '<BankCode>0081</BankCode>') && str_contains($xml, '<BranchCode>0028</BranchCode>'));
+    $check('04: incluye la dirección de la sucursal', str_contains($xml, '<BranchInSpainAddress>') && str_contains($xml, '<PostCode>08202</PostCode>') && str_contains($xml, '<Town>SABADELL</Town>'));
   } catch (\Throwable $e) {
-    $check('genera la factura electrónica con el IBAN de la empresa (' . $e->getMessage() . ')', false);
+    $check('04: genera la factura electrónica (' . $e->getMessage() . ')', false);
   }
-  $pdo->exec("UPDATE Empresas_Ges SET IbanFacturae = NULL WHERE RTRIM(Codigo) = '{$emp}'");
-  $check('sin IBAN en la empresa se avisa y no se usa el de la forma de pago', $lanza(fn () => $facturae->generar($emp, (string) $f['facturaTipo'], (int) $f['factura'])));
+  $setForma(4, 'ES7921000813610123456789', '', '08202');
+  $check('04: sin dirección de la sucursal se avisa', $lanza($generar));
   try {
-    $facturae->generar($emp, (string) $f['facturaTipo'], (int) $f['factura']);
+    $generar();
   } catch (\Throwable $e) {
-    $check('el aviso indica que falta el IBAN de la empresa', str_contains($e->getMessage(), 'IBAN') && str_contains($e->getMessage(), 'empresa'));
+    $check('04: el aviso indica el campo que falta', str_contains($e->getMessage(), 'Direccion'));
+  }
+  $setForma(4, '', 'Passeig Major 15', '08202');
+  $check('04: sin IBAN en la forma de pago se avisa (la tienda ya no se usa)', $lanza($generar));
+  try {
+    $generar();
+  } catch (\Throwable $e) {
+    $check('04: el aviso habla de la forma de pago', str_contains($e->getMessage(), 'forma de pago'));
+  }
+
+  // 02 domiciliación: cuenta de la forma de pago; si no, la del cliente; si no, aviso.
+  $setForma(2, 'ES7921000813610123456789', 'Passeig Major 15', '08202');
+  try {
+    $xml = $generar();
+    $check('02: usa AccountToBeDebited con el IBAN de la forma de pago', str_contains($xml, '<AccountToBeDebited>') && str_contains($xml, 'ES7921000813610123456789'));
+  } catch (\Throwable $e) {
+    $check('02: genera la factura electrónica (' . $e->getMessage() . ')', false);
+  }
+  $setForma(2, '', '', '');
+  $check('02: sin IBAN en la forma de pago ni en el cliente se avisa', $lanza($generar));
+  $pdo->exec("UPDATE Clientes SET IBAN = 'ES9121000418450200051332' WHERE RTRIM(Codigo) = '{$cliA}'");
+  try {
+    $xml = $generar();
+    $check('02: sin IBAN en la forma de pago usa el del cliente (solo IBAN)', str_contains($xml, 'ES9121000418450200051332') && !str_contains($xml, '<BranchInSpainAddress>'));
+  } catch (\Throwable $e) {
+    $check('02: respaldo con el IBAN del cliente (' . $e->getMessage() . ')', false);
   }
 } finally {
   foreach ($facturas as [$e, $ft, $n]) {
@@ -360,8 +394,9 @@ try {
   }
   $pdo->prepare('UPDATE Empresas_Ges SET IbanFacturae = :i, UltPedidoCli = :p, UltAlbaranVen = :a, UltFactura = :f WHERE RTRIM(Codigo) = :e')
     ->execute(['i' => $antesEmp, 'p' => $cont['UltPedidoCli'], 'a' => $cont['UltAlbaranVen'], 'f' => $cont['UltFactura'], 'e' => $emp]);
-  $pdo->prepare("UPDATE FormasPago SET FACTEFPCodigo = :a, FACTETransferencia = :b, FACTEIban = :c WHERE Codigo = 'EU'")
-    ->execute(['a' => $antesForma['FACTEFPCodigo'], 'b' => $antesForma['FACTETransferencia'], 'c' => $antesForma['FACTEIban']]);
+  $sets = implode(', ', array_map(fn (string $c): string => "{$c} = :{$c}", $colsForma));
+  $pdo->prepare("UPDATE FormasPago SET {$sets} WHERE Codigo = 'EU'")->execute($antesForma);
+  $pdo->prepare('UPDATE Clientes SET IBAN = :i WHERE RTRIM(Codigo) = :c')->execute(['i' => $antesIbanCli, 'c' => $cliA]);
   echo "Datos de prueba eliminados.\n";
 }
 

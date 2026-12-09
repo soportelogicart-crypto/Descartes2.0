@@ -1442,6 +1442,22 @@ final class MantenimientoService
         throw new \InvalidArgumentException('La descripcion es obligatoria');
       }
     }
+
+    // Cuenta bancaria de la factura electronica (Factura-e): IBAN con digitos de control y C.P. de 5 cifras.
+    if (array_key_exists('facteIban', $data)) {
+      $iban = strtoupper((string) preg_replace('/\s+/', '', (string) ($data['facteIban'] ?? '')));
+      if ($iban !== '' && !$this->ibanValido($iban)) {
+        throw new \InvalidArgumentException(
+          'El IBAN de la forma de pago no es valido. Revise el pais, los digitos de control y la longitud'
+        );
+      }
+    }
+    if (array_key_exists('facteBanCodPos', $data)) {
+      $cp = trim((string) ($data['facteBanCodPos'] ?? ''));
+      if ($cp !== '' && preg_match('/^\d{5}$/', $cp) !== 1) {
+        throw new \InvalidArgumentException('El codigo postal de la sucursal debe tener 5 cifras');
+      }
+    }
   }
 
   private function validarMacrofamilia(array $data, ?string $codigo): void
