@@ -1,3 +1,5 @@
+import { ibanValido } from '@/utils/iban'
+
 export type FormaPagoFieldType = 'text' | 'number' | 'checkbox' | 'select'
 
 export type FormaPagoFieldOption = { value: string | number; label: string }
@@ -71,6 +73,42 @@ export const COBRO_PAGO_OPTIONS: FormaPagoFieldOption[] = [
   { value: 'P', label: 'PAGO' },
   { value: 'A', label: 'AMBOS' },
 ]
+
+/** Forma de pago para factura electronica (Facturae 3.2.2, PaymentMeans). */
+export const FACTE_FP_OPTIONS: FormaPagoFieldOption[] = [
+  { value: 0, label: '-- Sin seleccionar --' },
+  { value: 1, label: '01 - Contado / metalico' },
+  { value: 2, label: '02 - Recibo domiciliado (cuenta del cliente)' },
+  { value: 3, label: '03 - Recibo' },
+  { value: 4, label: '04 - Transferencia (cuenta de la empresa)' },
+  { value: 5, label: '05 - Letra aceptada' },
+  { value: 6, label: '06 - Credito documentario' },
+  { value: 7, label: '07 - Contrato de adjudicacion' },
+  { value: 8, label: '08 - Letra de cambio' },
+  { value: 9, label: '09 - Pagare a la orden' },
+  { value: 10, label: '10 - Pagare no a la orden' },
+  { value: 11, label: '11 - Cheque' },
+  { value: 12, label: '12 - Reposicion' },
+  { value: 13, label: '13 - Especiales' },
+  { value: 14, label: '14 - Compensacion' },
+  { value: 15, label: '15 - Giro postal' },
+  { value: 16, label: '16 - Cheque conformado' },
+  { value: 17, label: '17 - Cheque bancario' },
+  { value: 18, label: '18 - Contra reembolso' },
+  { value: 19, label: '19 - Pago mediante tarjeta' },
+]
+
+/**
+ * Fichas antiguas: el codigo era 0 y el medio se marcaba con las casillas «Transferencia» / «Recibo».
+ * Traslada esa marca al codigo (igual que hace el XML cuando el codigo no es valido).
+ */
+export function normalizarFacteFpCodigo(ficha: Record<string, unknown>): Record<string, unknown> {
+  const codigo = Number(ficha.facteFpCodigo ?? 0)
+  if (codigo >= 1 && codigo <= 19) return ficha
+  if (ficha.facteTransferencia) return { ...ficha, facteFpCodigo: 4 }
+  if (ficha.facteReciboDom) return { ...ficha, facteFpCodigo: 2 }
+  return ficha
+}
 
 export const formaPagoTabs: FormaPagoTab[] = [
   {
@@ -146,12 +184,14 @@ export const formaPagoTabs: FormaPagoTab[] = [
         title: 'Factura electronica',
         columns: 2,
         fields: [
-          inline('facteFpCodigo', 'Forma Pago', { type: 'number', step: '1' }),
-          check('facteTransferencia', 'Transferencia'),
-          check('facteReciboDom', 'Recibo'),
+          inline('facteFpCodigo', 'Forma Pago', {
+            type: 'select',
+            span: 2,
+            options: FACTE_FP_OPTIONS,
+          }),
           inline('facteIban', 'IBAN', { span: 2, maxLength: 34 }),
-          inline('facteBanco', 'Banco', { maxLength: 10 }),
-          inline('facteSucursal', 'Sucursal', { maxLength: 10 }),
+          inline('facteBanco', 'Entidad (cod.)', { maxLength: 10 }),
+          inline('facteSucursal', 'Oficina (cod.)', { maxLength: 10 }),
           inline('facteBanDir', 'Direccion', { span: 2, maxLength: 80 }),
           inline('facteBanCodPos', 'C.P.', { maxLength: 5 }),
           inline('facteBanPob', 'Poblacion', { maxLength: 50 }),
@@ -229,6 +269,28 @@ export function validarFormaPagoObligatorios(ficha: Record<string, unknown>): st
   return `El campo "${label}" es obligatorio.`
 }
 
+/** Comprueba la cuenta de la pestaña Factura-e: IBAN con digitos de control y C.P. de 5 cifras. */
+export function validarFormaPagoFactura(
+  ficha: Record<string, unknown>
+): { campo: string; titulo: string; mensaje: string } | null {
+  if (!ibanValido(ficha.facteIban)) {
+    return {
+      campo: 'facteIban',
+      titulo: 'IBAN incorrecto',
+      mensaje: 'El IBAN no es válido. Revise el país, los dígitos de control y la longitud.',
+    }
+  }
+  const cp = String(ficha.facteBanCodPos ?? '').trim()
+  if (cp && !/^\d{5}$/.test(cp)) {
+    return {
+      campo: 'facteBanCodPos',
+      titulo: 'Código postal incorrecto',
+      mensaje: 'El código postal de la sucursal debe tener 5 cifras.',
+    }
+  }
+  return null
+}
+
 export function payloadFormaPago(ficha: Record<string, unknown>): Record<string, unknown> {
   const out = { ...ficha }
   if (out.agrupacion === '' || out.agrupacion === null || out.agrupacion === undefined) {
@@ -259,8 +321,9 @@ export function payloadFormaPago(ficha: Record<string, unknown>): Record<string,
     if (out[key] == null) out[key] = ''
     else out[key] = String(out[key]).trim()
   }
-  if (out.facteFpCodigo === '' || out.facteFpCodigo == null) {
-    out.facteFpCodigo = 0
-  }
-  return out
+  out.facteIban = String(out.facteIban ?? '').replace(/\s+/g, '').toUpperCase()
+  const normalizada = normalizarFacteFpCodigo(out)
+  const codigoFacte = Number(normalizada.facteFpCodigo ?? 0)
+  normalizada.facteFpCodigo = Number.isFinite(codigoFacte) ? codigoFacte : 0
+  return normalizada
 }

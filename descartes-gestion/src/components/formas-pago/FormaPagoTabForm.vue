@@ -5,6 +5,7 @@ import type { FormaPagoField, FormaPagoFieldOption, FormaPagoSection } from '@/c
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
+import { lookupCodigoPostal } from '@/composables/useCodigoPostalLookup'
 
 const props = defineProps<{
   sections: FormaPagoSection[]
@@ -50,6 +51,27 @@ function updateField(key: string, value: unknown) {
   emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
 
+let cpLookupSeq = 0
+
+/** Al escribir el C.P. de la sucursal se rellenan poblacion y provincia (siguen siendo editables). */
+async function onCodigoPostalInput(raw: string) {
+  updateField('facteBanCodPos', raw)
+  if (props.readonly) return
+  const cp = raw.trim()
+  if (cp.length < 5) return
+  const seq = ++cpLookupSeq
+  try {
+    const data = await lookupCodigoPostal(cp)
+    if (seq !== cpLookupSeq || !data) return
+    const next = { ...props.modelValue, facteBanCodPos: raw }
+    if (data.poblacion) next.facteBanPob = data.poblacion.slice(0, 50)
+    if (data.provincia) next.facteBanPrv = data.provincia.slice(0, 20)
+    emit('update:modelValue', next)
+  } catch {
+    // Sin resultado: el usuario puede escribir poblacion y provincia a mano.
+  }
+}
+
 function isReadOnly(field: FormaPagoField) {
   return props.readonly || field.readOnly || (field.key === 'codigo' && props.codigoReadOnly)
 }
@@ -74,7 +96,7 @@ function optionsFor(field: FormaPagoField): FormaPagoFieldOption[] {
 }
 
 function onSelectChange(field: FormaPagoField, raw: string) {
-  if (field.key === 'agrupacion') {
+  if (field.key === 'agrupacion' || field.key === 'facteFpCodigo') {
     updateField(field.key, raw === '' ? 0 : Number(raw))
     return
   }
@@ -135,6 +157,7 @@ function sectionClass(section: FormaPagoSection) {
 
               <select
                 v-else-if="field.type === 'select'"
+                :data-field-key="field.key"
                 :value="selectValue(field)"
                 :disabled="isReadOnly(field)"
                 @change="onSelectChange(field, ($event.target as HTMLSelectElement).value)"
@@ -155,10 +178,20 @@ function sectionClass(section: FormaPagoSection) {
               <input
                 v-else
                 type="text"
+                :data-field-key="field.key"
                 :value="String(modelValue[field.key] ?? '')"
                 :readonly="isReadOnly(field)"
                 :maxlength="field.maxLength"
-                @input="updateField(field.key, ($event.target as HTMLInputElement).value)"
+                @input="
+                  field.key === 'facteBanCodPos'
+                    ? onCodigoPostalInput(($event.target as HTMLInputElement).value)
+                    : updateField(field.key, ($event.target as HTMLInputElement).value)
+                "
+                @blur="
+                  field.key === 'facteBanCodPos'
+                    ? onCodigoPostalInput(($event.target as HTMLInputElement).value)
+                    : undefined
+                "
               />
             </template>
           </div>

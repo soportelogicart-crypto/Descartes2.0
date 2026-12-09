@@ -20,7 +20,9 @@ import {
   camposFormaPagoObligatoriosVacios,
   formaPagoTabs,
   formaPagoVacia,
+  normalizarFacteFpCodigo,
   payloadFormaPago,
+  validarFormaPagoFactura,
   validarFormaPagoObligatorios,
 } from '@/config/formas-pago-tabs'
 import { extractApiError, useMantenimiento } from '@/composables/useMantenimiento'
@@ -226,7 +228,7 @@ async function onGuardarGrid() {
 
 async function abrirFichaPorCodigo(codigo: string) {
   try {
-    ficha.value = await obtener(codigo)
+    ficha.value = normalizarFacteFpCodigo(await obtener(codigo))
     indiceFicha.value = filasNavegacion.value.findIndex((f) => String(f.codigo) === codigo)
     modoEdicion.value = false
     esNuevo.value = false
@@ -284,6 +286,13 @@ async function onGuardarFicha() {
   if (errorValidacion) {
     mensaje.value = errorValidacion
     mostrarAvisoModal('Campo obligatorio', errorValidacion, 'codigo')
+    return
+  }
+  const errorFactura = validarFormaPagoFactura(ficha.value)
+  if (errorFactura) {
+    mensaje.value = errorFactura.mensaje
+    tabActiva.value = 'factura-e'
+    mostrarAvisoModal(errorFactura.titulo, errorFactura.mensaje, errorFactura.campo)
     return
   }
   camposInvalidos.value = []

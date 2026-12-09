@@ -68,7 +68,6 @@ export const tiendaTabs: TiendaTab[] = [
             optionsSource: 'aseguradoras',
           }),
           // Cuenta que se informa en la factura electronica (Facturae) de esta empresa.
-          inline('ibanFacturae', 'IBAN factura electronica', { span: 2, maxLength: 34 }),
         ],
       },
       {
