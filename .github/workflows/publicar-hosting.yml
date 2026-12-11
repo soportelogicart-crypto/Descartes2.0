@@ -9,25 +9,48 @@
 # Son los de la cuenta FTP de Hostinger (hPanel → Archivos → Cuentas FTP).
 #
 # Cómo usarlo: Actions → Publicar hosting → Run workflow.
-#   - carpeta: carpeta dentro de public_html (ej. gestion/). Use / para la raíz de public_html.
+#   - entorno: pruebas (por defecto) o produccion.
+#       pruebas    -> carpeta pruebas/ de public_html. Esa carpeta debe ser la raíz web de un subdominio
+#                     propio (hPanel → Dominios → Subdominios), con su propia base de datos.
+#                     No sirve una subcarpeta del dominio de producción: el front llama a /api de la raíz
+#                     del sitio y acabaría usando la API y la base de producción.
+#       produccion -> raíz de public_html (como hasta ahora).
+#   - carpeta: opcional. Si se rellena, sustituye a la del entorno (ej. otra-carpeta/). Use / para la raíz.
 #     El FTP ya entra dentro de public_html: no escriba public_html/ (crearía public_html/public_html).
 #   - simulacro: marcado por defecto. Solo muestra qué subiría, sin tocar el hosting.
+#   - primera_instalacion: solo la primera vez en una carpeta nueva. Instala las dependencias de la API
+#     (composer, sin dev) y sube vendor/, y crea var/ con un .htaccess que impide leerla por web.
 # No borra archivos que solo existen en el servidor (vendor, var, la base).
+# Cada entorno es independiente: su propia API, su propio var/clientes y su propia base MySQL.
 
 name: Publicar hosting
 
 on:
   workflow_dispatch:
     inputs:
-      carpeta:
-        description: 'Carpeta dentro de public_html (ej. gestion/). Escriba / para la raíz de public_html'
+      entorno:
+        description: 'Entorno de destino'
         required: true
+        type: choice
+        options:
+          - pruebas
+          - produccion
+        default: pruebas
+      carpeta:
+        description: 'Opcional: carpeta dentro de public_html que sustituye a la del entorno (/ = raíz)'
+        required: false
         type: string
+        default: ''
       simulacro:
         description: 'Solo simular: no sube nada'
         required: true
         type: boolean
         default: true
+      primera_instalacion:
+        description: 'Primera vez en esta carpeta: sube vendor/ y protege var/'
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: publicar-hosting
@@ -41,6 +64,7 @@ jobs:
       - name: Comprobar destino y secretos
         id: destino
         env:
+          ENTORNO: ${{ inputs.entorno }}
           CARPETA: ${{ inputs.carpeta }}
           FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
           FTP_USER: ${{ secrets.HOSTINGER_FTP_USERNAME }}
@@ -50,6 +74,15 @@ jobs:
             echo "Faltan los secretos HOSTINGER_FTP_SERVER, HOSTINGER_FTP_USERNAME y HOSTINGER_FTP_PASSWORD."
             exit 1
           fi
+          # Sin carpeta explícita manda el entorno: pruebas -> pruebas/, produccion -> raíz de public_html.
+          if [ -z "$(echo "$CARPETA" | tr -d '[:space:]')" ]; then
+            if [ "$ENTORNO" = "produccion" ]; then
+              CARPETA="/"
+            else
+              CARPETA="pruebas/"
+            fi
+          fi
+          echo "Entorno: $ENTORNO"
           carpeta="$(echo "$CARPETA" | sed 's#^/*##; s#/*$##')"
             case "$carpeta" in
               *".."*)
@@ -58,6 +91,10 @@ jobs:
                 ;;
             esac
             if [ -z "$carpeta" ] || [ "$carpeta" = "." ]; then
+              if [ "$ENTORNO" != "produccion" ]; then
+                echo "La raíz de public_html es producción: elija el entorno 'produccion' para publicar ahí."
+                exit 1
+              fi
               echo "base=./" >> "$GITHUB_OUTPUT"
               echo "Destino: raíz de public_html (FTP)"
             else
@@ -94,6 +131,8 @@ jobs:
               "api-descartes/public/.ftp-deploy-sync-state.json",
               "api-descartes/database/.ftp-deploy-sync-state.json",
               "api-descartes/scripts/.ftp-deploy-sync-state.json",
+              "api-descartes/vendor/.ftp-deploy-sync-state.json",
+              "api-descartes/var/.ftp-deploy-sync-state.json",
           ]
           ftp = ftplib.FTP()
           ftp.connect(os.environ["FTP_SERVER"], 21, timeout=60)
@@ -189,6 +228,51 @@ jobs:
           protocol: ftp
           local-dir: ci-backup/
           server-dir: ${{ steps.destino.outputs.base }}api-descartes/scripts/
+          dry-run: ${{ inputs.simulacro }}
+          dangerous-clean-slate: false
+          timeout: 600000
+      # Solo la primera vez en una carpeta nueva (el resto de veces vendor/ y var/ ya están en el servidor).
+      - name: Preparar PHP y dependencias de la API
+        if: ${{ inputs.primera_instalacion }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+      - name: Instalar dependencias de la API (sin dev)
+        if: ${{ inputs.primera_instalacion }}
+        working-directory: descartes-api
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+      - name: Subir vendor de la API
+        if: ${{ inputs.primera_instalacion }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: descartes-api/vendor/
+          server-dir: ${{ steps.destino.outputs.base }}api-descartes/vendor/
+          dry-run: ${{ inputs.simulacro }}
+          dangerous-clean-slate: false
+          timeout: 600000
+      # var/ guarda la conexión a la base (var/clientes) y claves: que no se pueda leer por web.
+      - name: Preparar var protegida
+        if: ${{ inputs.primera_instalacion }}
+        run: |
+          mkdir -p ci-var
+          printf '%s\n' '<IfModule mod_authz_core.c>' '  Require all denied' '</IfModule>' '<IfModule !mod_authz_core.c>' '  Deny from all' '</IfModule>' > ci-var/.htaccess
+      - name: Subir var protegida
+        if: ${{ inputs.primera_instalacion }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ci-var/
+          server-dir: ${{ steps.destino.outputs.base }}api-descartes/var/
           dry-run: ${{ inputs.simulacro }}
           dangerous-clean-slate: false
           timeout: 600000

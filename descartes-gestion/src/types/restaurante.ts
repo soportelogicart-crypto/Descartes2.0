@@ -106,6 +106,12 @@ export type RestMesaDatos = {
 export type RestArticuloCocina = {
   codigo: string
   descripcion: string
+  /** Código de familia ('' si el artículo no tiene). */
+  familia: string
+  familiaDescripcion: string
+  /** Código de subfamilia ('' si el artículo no tiene). */
+  subfamilia: string
+  subfamiliaDescripcion: string
   cocina: number
   cocina2: number
 }

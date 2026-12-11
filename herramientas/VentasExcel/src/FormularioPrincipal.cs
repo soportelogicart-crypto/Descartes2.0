@@ -11,6 +11,7 @@ namespace VentasExcel
         private readonly Ajustes ajustes;
 
         private TextBox txtServidor, txtBase, txtUsuario, txtClave, txtTienda, txtPuesto, txtVendedor, txtClienteRapido;
+        private TextBox txtArticuloDefecto, txtFormaPagoDefecto, txtBaseIvaDefecto, txtTipoIvaDefecto;
         private CheckBox chkIntegrada;
         private DateTimePicker dtDesde, dtHasta;
         private TextBox txtFichero, txtInforme;
@@ -63,12 +64,33 @@ namespace VentasExcel
             txtVendedor = Campo(p, "Vendedor (código)", ref y, 80);
             txtClienteRapido = Campo(p, "Cliente venta rápida", ref y, 120);
 
+            // Valores por defecto para importar el CSV de pedidos de la tienda web (columna de la derecha).
+            p.Controls.Add(new Label
+            {
+                Text = "Valores por defecto (pedidos web CSV)",
+                Location = new Point(440, 24),
+                Size = new Size(330, 20),
+                Font = new Font(Font, FontStyle.Bold),
+            });
+            int yd = 52;
+            txtArticuloDefecto = Campo(p, "Artículo por defecto", ref yd, 140, 440, 620);
+            txtFormaPagoDefecto = Campo(p, "Forma de pago por defecto", ref yd, 60, 440, 620);
+            txtBaseIvaDefecto = Campo(p, "Base de IVA (cód. impuesto)", ref yd, 60, 440, 620);
+            txtTipoIvaDefecto = Campo(p, "Tipo de IVA por defecto (%)", ref yd, 60, 440, 620);
+            p.Controls.Add(new Label
+            {
+                Text = "Se usan cuando el pedido no trae SKU (artículo), y siempre para la forma de pago. " +
+                       "Si indica base y tipo de IVA, deben coincidir; si deja el tipo vacío se toma el del impuesto o el del artículo.",
+                Location = new Point(440, yd + 4),
+                Size = new Size(330, 90),
+            });
+
             var aviso = new Label
             {
                 Location = new Point(200, y + 6),
                 Size = new Size(580, 60),
                 Text = "Las ventas importadas se crean en esta tienda y en la sesión abierta de este puesto. " +
-                       "Si el puesto no tiene caja abierta, la importación se rechaza.",
+                       "Si el puesto no tiene caja abierta, se abre una sesión nueva al importar.",
             };
             p.Controls.Add(aviso);
 
@@ -84,8 +106,13 @@ namespace VentasExcel
 
         private static TextBox Campo(TabPage p, string etiqueta, ref int y, int ancho)
         {
-            p.Controls.Add(new Label { Text = etiqueta, Location = new Point(20, y + 4), Size = new Size(175, 20) });
-            var t = new TextBox { Location = new Point(200, y), Width = ancho };
+            return Campo(p, etiqueta, ref y, ancho, 20, 200);
+        }
+
+        private static TextBox Campo(TabPage p, string etiqueta, ref int y, int ancho, int xEtiqueta, int xTexto)
+        {
+            p.Controls.Add(new Label { Text = etiqueta, Location = new Point(xEtiqueta, y + 4), Size = new Size(175, 20) });
+            var t = new TextBox { Location = new Point(xTexto, y), Width = ancho };
             p.Controls.Add(t);
             y += 32;
             return t;
@@ -109,6 +136,10 @@ namespace VentasExcel
             txtPuesto.Text = ajustes.Puesto;
             txtVendedor.Text = ajustes.Vendedor;
             txtClienteRapido.Text = ajustes.ClienteRapido;
+            txtArticuloDefecto.Text = ajustes.ArticuloDefecto;
+            txtFormaPagoDefecto.Text = ajustes.FormaPagoDefecto;
+            txtBaseIvaDefecto.Text = ajustes.BaseIvaDefecto;
+            txtTipoIvaDefecto.Text = ajustes.TipoIvaDefecto;
             ActualizarCredenciales();
         }
 
@@ -123,6 +154,26 @@ namespace VentasExcel
             ajustes.Puesto = txtPuesto.Text.Trim();
             ajustes.Vendedor = txtVendedor.Text.Trim();
             ajustes.ClienteRapido = txtClienteRapido.Text.Trim();
+            ajustes.ArticuloDefecto = txtArticuloDefecto.Text.Trim();
+            ajustes.FormaPagoDefecto = txtFormaPagoDefecto.Text.Trim();
+            ajustes.BaseIvaDefecto = txtBaseIvaDefecto.Text.Trim();
+            ajustes.TipoIvaDefecto = txtTipoIvaDefecto.Text.Trim();
+
+            double tipo;
+            if (ajustes.TipoIvaDefecto != "" &&
+                !(double.TryParse(ajustes.TipoIvaDefecto.Replace(',', '.'), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out tipo) && tipo >= 0 && tipo <= 100))
+            {
+                MessageBox.Show(this, "El tipo de IVA por defecto debe ser un porcentaje entre 0 y 100 (por ejemplo 21), o estar vacío.",
+                    "Configuración", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            if (ajustes.FormaPagoDefecto.Length > 2)
+            {
+                MessageBox.Show(this, "La forma de pago por defecto debe tener como máximo 2 caracteres.",
+                    "Configuración", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
 
             if (ajustes.Servidor == "" || ajustes.BaseDatos == "" || ajustes.Tienda == "")
             {
@@ -272,7 +323,7 @@ namespace VentasExcel
         {
             using (var dlg = new OpenFileDialog())
             {
-                dlg.Filter = "Libro de Excel (*.xlsx)|*.xlsx";
+                dlg.Filter = "Ventas (Excel o pedidos CSV)|*.xlsx;*.csv|Libro de Excel (*.xlsx)|*.xlsx|Pedidos de la tienda web (*.csv)|*.csv";
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 txtFichero.Text = dlg.FileName;
                 ultimoInforme = null;
@@ -286,7 +337,7 @@ namespace VentasExcel
             if (!LeerCampos()) return;
             if (!File.Exists(txtFichero.Text))
             {
-                Error("Seleccione primero un fichero .xlsx.");
+                Error("Seleccione primero un fichero .xlsx o .csv.");
                 return;
             }
             try

@@ -5,9 +5,9 @@ import router from './router'
 import { i18n } from './i18n'
 import { installGlobalErrorReporting } from './api/clientLogger'
 import { cargarVinculoInstalacion } from './api/vinculoInstalacion'
+import { recordarInstalacionDeUrl, recordarEquipoDeUrl } from './stores/puestoContexto'
 import { registerElectronNavigation } from './bridge/electronNavigation'
 import { iniciarEstadoConexion } from './offline/estadoConexion'
-import { recordarEquipoDeUrl } from './stores/puestoContexto'
 import './style.css'
 import './assets/mantenimiento-listado.css'
 import './views/listados/abc-listado-hub.css'
@@ -16,6 +16,8 @@ installGlobalErrorReporting()
 iniciarEstadoConexion()
 // Antes del router: si la dirección trae ?equipo=, el puesto se recupera aunque la primera ruta redirija.
 recordarEquipoDeUrl()
+// Antes de cargarVinculoInstalacion: la empresa de la dirección debe estar lista al mostrar el login.
+recordarInstalacionDeUrl()
 
 const app = createApp(App)
 app.use(createPinia())

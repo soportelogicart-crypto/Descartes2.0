@@ -1,6 +1,6 @@
 {
   "name": "descartes-electron",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "description": "Shell Electron fino para Descartes 2.0 (UI en servidor + perifericos locales)",
   "author": "Descartes",
@@ -14,7 +14,8 @@
     "qa:listados-pdf": "electron scripts/generar-listados-pdf-qa.cjs",
     "test:offline": "node --test \"test/offline/*.test.js\"",
     "dist": "npm run icon && electron-builder --win nsis",
-    "dist:dir": "npm run icon && electron-builder --win dir"
+    "dist:dir": "npm run icon && electron-builder --win dir",
+    "dist:pruebas": "node scripts/dist-pruebas.cjs"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -59,19 +60,28 @@
       "oneClick": false,
       "perMachine": false,
       "language": "3082",
-      "installerLanguages": ["es_ES"],
+      "installerLanguages": [
+        "es_ES"
+      ],
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Descartes 2.0",
       "artifactName": "Descartes-2.0-Setup-${version}.${ext}"
     },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://gestion.topay-comunicacion.es/descartes-electron-updates"
+      }
+    ],
     "asar": true,
     "asarUnpack": [
       "electron/redsys/**"
     ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "sql.js": "^1.15.2"
   }
 }

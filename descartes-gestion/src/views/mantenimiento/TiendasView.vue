@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
+import { usePuestoContextoStore } from '@/stores/puestoContexto'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import {
@@ -420,6 +421,7 @@ async function onGuardarFicha() {
     } else {
       await actualizar(codigo, ficha.value)
       await cargar()
+      void usePuestoContextoStore().cargarTiendasPuesto()
       await abrirFichaPorCodigo(codigo)
       mostrarAviso('Tienda actualizada', 'ok')
     }

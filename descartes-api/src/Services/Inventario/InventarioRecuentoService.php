@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Services\Inventario;
 
 use Descartes\Api\Repositories\ArtBarrasRepository;
+use Descartes\Api\Services\Instalacion\MejorasGestionSchema;
 use Descartes\Api\Services\Listados\ListadosFiltrosSql;
 use Descartes\Api\Services\TiendaAlmacenService;
 use PDO;
@@ -27,6 +28,8 @@ final class InventarioRecuentoService
     $this->pdo = $pdo;
     $this->barras = $barras;
     $this->tiendas = $tiendas;
+    // La tabla de auditoría se crea aquí, fuera de cualquier transacción (en MySQL el DDL la cierra).
+    MejorasGestionSchema::asegurarAuditoriaInventario($pdo);
   }
 
   /** @param array<string, mixed> $query */
@@ -45,6 +48,160 @@ final class InventarioRecuentoService
       'lineas' => $almacen > 0 ? $this->lineas($almacen) : [],
       'resumen' => $almacen > 0 ? $this->resumen($almacen) : $this->resumenVacio(),
     ];
+  }
+
+  /**
+   * Hoja de recuento impresa: todos los artículos activos del almacén (no depende del recuento abierto),
+   * con familia, código de barras, unidad y stock teórico. Solo lectura.
+   *
+   * @param array<string, mixed> $query
+   */
+  public function hoja(array $query): array
+  {
+    $empresa = trim((string) ($query['empresa'] ?? ''));
+    $almacen = (int) ($query['almacen'] ?? 0);
+    if ($almacen <= 0 && $empresa !== '') {
+      $almacen = (int) ($this->tiendas->getAlmacenPrincipal($empresa) ?? 0);
+    }
+    if ($almacen <= 0) {
+      throw new \InvalidArgumentException('Indique el almacén');
+    }
+
+    $st = $this->pdo->prepare(
+      'SELECT RTRIM(a.Codigo) AS articulo,
+              RTRIM(ISNULL(a.Descripcion, \'\')) AS descripcion,
+              RTRIM(ISNULL(a.Familia, \'\')) AS familia,
+              RTRIM(ISNULL(fam.Descripcion, \'\')) AS familiaDescripcion,
+              RTRIM(ISNULL(b.Ean, \'\')) AS ean,
+              RTRIM(ISNULL(a.UnidadStock, \'\')) AS unidad,
+              ISNULL(stk.Stock, 0) AS stockTeorico
+       FROM Articulos a
+       LEFT JOIN Familias fam ON RTRIM(fam.Codigo) = RTRIM(a.Familia)
+       LEFT JOIN (
+         SELECT RTRIM(Codigo) AS Codigo, MIN(RTRIM(Ean)) AS Ean FROM ArtBarras GROUP BY RTRIM(Codigo)
+       ) b ON b.Codigo = RTRIM(a.Codigo)
+       LEFT JOIN (
+         SELECT RTRIM(s.Codigo) AS Codigo, SUM(' . self::STOCK_SQL . ') AS Stock
+         FROM Stock s
+         WHERE s.Almacen = :almStock
+         GROUP BY RTRIM(s.Codigo)
+       ) stk ON stk.Codigo = RTRIM(a.Codigo)
+       WHERE a.FechaBaja IS NULL AND RTRIM(ISNULL(a.Codigo, \'\')) <> \'\'
+       ORDER BY RTRIM(ISNULL(a.Familia, \'\')), RTRIM(a.Codigo)'
+    );
+    $st->execute(['almStock' => $almacen]);
+
+    $lineas = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+      $lineas[] = [
+        'articulo' => (string) $row['articulo'],
+        'descripcion' => (string) $row['descripcion'],
+        'familia' => (string) $row['familia'],
+        'familiaDescripcion' => (string) $row['familiaDescripcion'],
+        'ean' => (string) $row['ean'],
+        'unidad' => (string) $row['unidad'],
+        'stockTeorico' => round((float) $row['stockTeorico'], 4),
+      ];
+    }
+
+    return [
+      'empresa' => $empresa,
+      'almacen' => $almacen,
+      'lineas' => $lineas,
+    ];
+  }
+
+  /**
+   * Vista previa de la actualización: por línea, lo congelado, el stock real ahora, lo contado y la
+   * diferencia en unidades y en euros (precio medio). Sobrante con signo + y falta con signo -.
+   * No cambia nada: es lo mismo que calculará «actualizar» en este momento.
+   *
+   * @param array<string, mixed> $query
+   */
+  public function previa(array $query): array
+  {
+    $empresa = trim((string) ($query['empresa'] ?? ''));
+    $almacen = (int) ($query['almacen'] ?? 0);
+    if ($almacen <= 0 && $empresa !== '') {
+      $almacen = (int) ($this->tiendas->getAlmacenPrincipal($empresa) ?? 0);
+    }
+    if ($almacen <= 0) {
+      throw new \InvalidArgumentException('Indique el almacén');
+    }
+
+    $lineas = [];
+    $unidades = 0.0;
+    $importe = 0.0;
+    $conDiferencia = 0;
+    foreach ($this->lineasPrevia($almacen) as $lin) {
+      $stockReal = $this->stockArticulo($lin['articulo'], $almacen);
+      $diferencia = round($lin['contado'] - $stockReal, 4);
+      $euros = round($diferencia * $lin['precioMedio'], 2);
+      if (abs($diferencia) > 0.0001) {
+        $conDiferencia++;
+      }
+      $unidades += $diferencia;
+      $importe += $euros;
+      $lineas[] = [
+        'articulo' => $lin['articulo'],
+        'descripcion' => $lin['descripcion'],
+        'congelado' => $lin['congelado'],
+        'stockReal' => $stockReal,
+        'contado' => $lin['contado'],
+        'diferencia' => $diferencia,
+        'precioMedio' => $lin['precioMedio'],
+        'importe' => $euros,
+      ];
+    }
+
+    return [
+      'empresa' => $empresa,
+      'almacen' => $almacen,
+      'lineas' => $lineas,
+      'resumen' => [
+        'filas' => count($lineas),
+        'conDiferencia' => $conDiferencia,
+        'unidades' => round($unidades, 4),
+        'importe' => round($importe, 2),
+      ],
+    ];
+  }
+
+  /**
+   * Líneas del recuento con precio medio, sin bloqueos (solo lectura).
+   *
+   * @return list<array{articulo: string, descripcion: string, congelado: float, contado: float, precioMedio: float}>
+   */
+  private function lineasPrevia(int $almacen): array
+  {
+    $st = $this->pdo->prepare(
+      'SELECT RTRIM(i.Articulo) AS articulo,
+              RTRIM(ISNULL(a.Descripcion, \'\')) AS descripcion,
+              ISNULL(i.StockFechaInventario, 0) AS congelado,
+              ISNULL(i.Inventario, 0) AS contado,
+              ISNULL(a.PrecioMedio, 0) AS precioMedio
+       FROM Inventario i
+       LEFT JOIN Articulos a ON RTRIM(a.Codigo) = RTRIM(i.Articulo)
+       WHERE i.Almacen = :a
+       ORDER BY i.Articulo'
+    );
+    $st->execute(['a' => $almacen]);
+    $out = [];
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+      $art = trim((string) $row['articulo']);
+      if ($art === '') {
+        continue;
+      }
+      $out[] = [
+        'articulo' => $art,
+        'descripcion' => (string) $row['descripcion'],
+        'congelado' => round((float) $row['congelado'], 4),
+        'contado' => round((float) $row['contado'], 4),
+        'precioMedio' => (float) $row['precioMedio'],
+      ];
+    }
+
+    return $out;
   }
 
   /** @param array<string, mixed> $body */
@@ -100,6 +257,7 @@ final class InventarioRecuentoService
                 WHERE RTRIM(ISNULL(a.Codigo, \'\')) <> \'\'' . $whereSql . '
               ) det
               WHERE ABS(det.Stock) > 0.0001 OR ABS(det.Reservado) > 0.0001';
+      $this->registrar('CONGELAR', $almacen, null, null, null, $body, 'Congelado el stock del almacén');
       $st = $this->pdo->prepare($sql);
       $st->execute($paramsArt + [
         'alm' => $almacen,
@@ -162,8 +320,10 @@ final class InventarioRecuentoService
           'cant' => $cantidad,
         ]);
         $contado = $cantidad;
+        $this->registrar('CONTAR', $almacen, $codigo, 0.0, $contado, $body);
       } else {
         $contado = round((float) $row['Inventario'] + $cantidad, 4);
+        $this->registrar('CONTAR', $almacen, $codigo, round((float) $row['Inventario'], 4), $contado, $body);
         $upd = $this->pdo->prepare(
           'UPDATE Inventario
            SET FechaInventario = GETDATE(), StockFechaInventario = :stock, Inventario = :cant
@@ -187,6 +347,182 @@ final class InventarioRecuentoService
     $estado = $this->estado(['almacen' => $almacen, 'empresa' => (string) ($body['empresa'] ?? '')]);
     $estado['articulo'] = $codigo;
     $estado['contado'] = $contado;
+
+    return $estado;
+  }
+
+  /**
+   * Fija la cantidad contada de un artículo ya congelado. Cantidad 0 (o vacía) lo deja sin contar,
+   * y al actualizar pasará a cero. No cambia el stock: solo el recuento. Queda en la auditoría.
+   *
+   * @param array<string, mixed> $body
+   */
+  /**
+   * Vuelca en lote las cantidades revisadas (p. ej. tras leer una hoja impresa con foto/PDF).
+   * Modo "fijar" sustituye lo contado; modo "sumar" acumula sobre lo ya contado.
+   * Si un artículo no estaba en el recuento, lo inserta con su stock actual como referencia congelada.
+   *
+   * @param array<string, mixed> $body
+   */
+  public function aplicarLote(array $body): array
+  {
+    $almacen = (int) ($body['almacen'] ?? 0);
+    $this->tiendas->assertAlmacenActivo($almacen);
+    $modo = strtolower(trim((string) ($body['modo'] ?? 'fijar')));
+    if (!in_array($modo, ['fijar', 'sumar'], true)) {
+      throw new \InvalidArgumentException('Modo no válido (use fijar o sumar)');
+    }
+    $lineas = $body['lineas'] ?? null;
+    if (!is_array($lineas) || $lineas === []) {
+      throw new \InvalidArgumentException('No hay líneas para aplicar');
+    }
+
+    $normalizadas = [];
+    foreach ($lineas as $idx => $item) {
+      if (!is_array($item)) {
+        continue;
+      }
+      $ref = trim((string) ($item['articulo'] ?? ''));
+      if ($ref === '') {
+        throw new \InvalidArgumentException('Línea ' . ($idx + 1) . ': indique el artículo');
+      }
+      $hit = $this->barras->resolverReferencia($ref);
+      if ($hit === null) {
+        throw new \InvalidArgumentException("Artículo no encontrado: {$ref}");
+      }
+      $codigo = trim((string) $hit['codigo']);
+      $crudo = $item['cantidad'] ?? '';
+      if (is_string($crudo)) {
+        $crudo = str_replace(',', '.', trim($crudo));
+      }
+      if ($crudo === '' || $crudo === null || !is_numeric($crudo) || (float) $crudo < 0) {
+        throw new \InvalidArgumentException("Cantidad no válida para el artículo {$codigo}");
+      }
+      $normalizadas[] = [
+        'codigo' => $codigo,
+        'cantidad' => round((float) $crudo, 4),
+      ];
+    }
+
+    if ($normalizadas === []) {
+      throw new \InvalidArgumentException('No hay líneas válidas para aplicar');
+    }
+
+    $this->pdo->beginTransaction();
+    try {
+      $sel = $this->pdo->prepare(
+        'SELECT Inventario FROM Inventario WITH (UPDLOCK, HOLDLOCK)
+         WHERE Almacen = :a AND RTRIM(Articulo) = :art'
+      );
+      $upd = $this->pdo->prepare(
+        'UPDATE Inventario SET Inventario = :cant WHERE Almacen = :a AND RTRIM(Articulo) = :art'
+      );
+      $ins = $this->pdo->prepare(
+        'INSERT INTO Inventario (Articulo, Almacen, FechaInventario, StockFechaInventario, Inventario)
+         VALUES (:art, :a, GETDATE(), :stock, :cant)'
+      );
+
+      $aplicadas = 0;
+      foreach ($normalizadas as $lin) {
+        $codigo = $lin['codigo'];
+        $cant = $lin['cantidad'];
+        $sel->execute(['a' => $almacen, 'art' => $codigo]);
+        $row = $sel->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+          $stockActual = $this->stockArticulo($codigo, $almacen);
+          $ins->execute([
+            'art' => $codigo,
+            'a' => $almacen,
+            'stock' => $stockActual,
+            'cant' => $cant,
+          ]);
+          $this->registrar('CONTAR', $almacen, $codigo, 0.0, $cant, $body, 'Lectura hoja OCR (nuevo)');
+        } else {
+          $antes = round((float) $row['Inventario'], 4);
+          $despues = $modo === 'sumar' ? round($antes + $cant, 4) : $cant;
+          $upd->execute(['cant' => $despues, 'a' => $almacen, 'art' => $codigo]);
+          $this->registrar(
+            $modo === 'sumar' ? 'CONTAR' : 'CORREGIR',
+            $almacen,
+            $codigo,
+            $antes,
+            $despues,
+            $body,
+            'Lectura hoja OCR (' . $modo . ')'
+          );
+        }
+        $aplicadas++;
+      }
+
+      $this->pdo->commit();
+    } catch (\Throwable $e) {
+      if ($this->pdo->inTransaction()) {
+        $this->pdo->rollBack();
+      }
+      throw $e;
+    }
+
+    $estado = $this->estado(['empresa' => $body['empresa'] ?? '', 'almacen' => $almacen]);
+    $estado['mensaje'] = $aplicadas === 1
+      ? 'Se ha aplicado 1 artículo al recuento.'
+      : "Se han aplicado {$aplicadas} artículos al recuento.";
+
+    return $estado;
+  }
+
+  public function corregir(array $body): array
+  {
+    $almacen = (int) ($body['almacen'] ?? 0);
+    $this->tiendas->assertAlmacenActivo($almacen);
+    $ref = trim((string) ($body['articulo'] ?? ''));
+    if ($ref === '') {
+      throw new \InvalidArgumentException('Indique el artículo o el código de barras');
+    }
+    $hit = $this->barras->resolverReferencia($ref);
+    if ($hit === null) {
+      throw new \InvalidArgumentException('Artículo no encontrado');
+    }
+    $codigo = trim((string) $hit['codigo']);
+    $crudo = $body['cantidad'] ?? '';
+    if (is_string($crudo)) {
+      $crudo = str_replace(',', '.', trim($crudo));
+    }
+    if ($crudo === '' || $crudo === null) {
+      $nueva = 0.0;
+    } elseif (!is_numeric($crudo) || (float) $crudo < 0) {
+      throw new \InvalidArgumentException('La cantidad contada no puede ser negativa');
+    } else {
+      $nueva = round((float) $crudo, 4);
+    }
+
+    $this->pdo->beginTransaction();
+    try {
+      $sel = $this->pdo->prepare(
+        'SELECT Inventario FROM Inventario WITH (UPDLOCK, HOLDLOCK)
+         WHERE Almacen = :a AND RTRIM(Articulo) = :art'
+      );
+      $sel->execute(['a' => $almacen, 'art' => $codigo]);
+      $row = $sel->fetch(PDO::FETCH_ASSOC);
+      if ($row === false) {
+        throw new \RuntimeException('Ese artículo no está en el recuento', 404);
+      }
+      $antes = round((float) $row['Inventario'], 4);
+      $upd = $this->pdo->prepare(
+        'UPDATE Inventario SET Inventario = :cant WHERE Almacen = :a AND RTRIM(Articulo) = :art'
+      );
+      $upd->execute(['cant' => $nueva, 'a' => $almacen, 'art' => $codigo]);
+      $this->registrar('CORREGIR', $almacen, $codigo, $antes, $nueva, $body, $nueva > 0 ? 'Cantidad contada corregida' : 'Vuelve a sin contar');
+      $this->pdo->commit();
+    } catch (\Throwable $e) {
+      if ($this->pdo->inTransaction()) {
+        $this->pdo->rollBack();
+      }
+      throw $e;
+    }
+
+    $estado = $this->estado(['almacen' => $almacen, 'empresa' => (string) ($body['empresa'] ?? '')]);
+    $estado['articulo'] = $codigo;
+    $estado['contado'] = $nueva;
 
     return $estado;
   }
@@ -236,11 +572,14 @@ final class InventarioRecuentoService
 
       $ajustes = [];
       foreach ($lineas as $lin) {
-        $diferencia = round($lin['contado'] - $lin['congelado'], 4);
+        // Se compara con el stock real del momento de actualizar, no con el congelado: lo vendido o
+        // comprado después de congelar ya está en el stock y no debe perderse en el ajuste.
+        $stockReal = $this->stockArticulo($lin['articulo'], $almacen);
+        $diferencia = round($lin['contado'] - $stockReal, 4);
         if (abs($diferencia) <= 0.0001) {
           continue;
         }
-        $ajustes[] = $lin + ['diferencia' => $diferencia];
+        $ajustes[] = $lin + ['diferencia' => $diferencia, 'stockReal' => $stockReal];
       }
 
       $albaran = null;
@@ -291,6 +630,7 @@ final class InventarioRecuentoService
             'precioVenta' => round((float) $lin['precioVenta'], 4),
           ]);
           $this->moverStock($almacen, $year, $month, $lin['articulo'], $cantidad, $lineaImporte);
+          $this->registrar('AJUSTAR', $almacen, $lin['articulo'], (float) $lin['stockReal'], (float) $lin['contado'], $body, 'Albarán ' . $albaran);
           $this->pdo->prepare('UPDATE Articulos SET Finventario = CONVERT(datetime, :f, 120) WHERE RTRIM(Codigo) = :c')
             ->execute(['f' => $fechaSql, 'c' => $lin['articulo']]);
           $tasas = $this->tasas($lin['impuesto'], $impuestos);
@@ -381,13 +721,22 @@ final class InventarioRecuentoService
   /** @return list<array<string, mixed>> */
   private function lineas(int $almacen): array
   {
+    // Familia, código de barras y unidad sirven a la hoja de recuento impresa (no cambian la tabla).
     $st = $this->pdo->prepare(
       'SELECT RTRIM(i.Articulo) AS articulo,
               RTRIM(ISNULL(a.Descripcion, \'\')) AS descripcion,
               ISNULL(i.StockFechaInventario, 0) AS congelado,
-              ISNULL(i.Inventario, 0) AS contado
+              ISNULL(i.Inventario, 0) AS contado,
+              RTRIM(ISNULL(a.Familia, \'\')) AS familia,
+              RTRIM(ISNULL(fam.Descripcion, \'\')) AS familiaDescripcion,
+              RTRIM(ISNULL(b.Ean, \'\')) AS ean,
+              RTRIM(ISNULL(a.UnidadStock, \'\')) AS unidad
        FROM Inventario i
        LEFT JOIN Articulos a ON RTRIM(a.Codigo) = RTRIM(i.Articulo)
+       LEFT JOIN Familias fam ON RTRIM(fam.Codigo) = RTRIM(a.Familia)
+       LEFT JOIN (
+         SELECT RTRIM(Codigo) AS Codigo, MIN(RTRIM(Ean)) AS Ean FROM ArtBarras GROUP BY RTRIM(Codigo)
+       ) b ON b.Codigo = RTRIM(i.Articulo)
        WHERE i.Almacen = :a
        ORDER BY i.Articulo'
     );
@@ -402,6 +751,10 @@ final class InventarioRecuentoService
         'congelado' => $congelado,
         'contado' => $contado,
         'diferencia' => round($contado - $congelado, 4),
+        'familia' => (string) $row['familia'],
+        'familiaDescripcion' => (string) $row['familiaDescripcion'],
+        'ean' => (string) $row['ean'],
+        'unidad' => (string) $row['unidad'],
       ];
     }
 
@@ -432,6 +785,38 @@ final class InventarioRecuentoService
   private function resumenVacio(): array
   {
     return ['filas' => 0, 'sinContar' => 0, 'conDiferencia' => 0];
+  }
+
+  /**
+   * Deja constancia en la auditoría del recuento. Se llama dentro de la transacción de la operación,
+   * así que si la operación falla, el registro también se deshace.
+   *
+   * @param array<string, mixed> $body (usuario y empresa de la petición)
+   */
+  private function registrar(
+    string $operacion,
+    int $almacen,
+    ?string $articulo,
+    ?float $antes,
+    ?float $despues,
+    array $body,
+    string $detalle = ''
+  ): void {
+    $st = $this->pdo->prepare(
+      'INSERT INTO InventarioAuditoria (Fecha, Usuario, Operacion, Empresa, Almacen, Articulo, Antes, Despues, Detalle)
+       VALUES (:fecha, :usuario, :operacion, :empresa, :almacen, :articulo, :antes, :despues, :detalle)'
+    );
+    $st->execute([
+      'fecha' => date('Y-m-d H:i:s'),
+      'usuario' => mb_substr(trim((string) ($body['usuario'] ?? '')), 0, 20) ?: null,
+      'operacion' => $operacion,
+      'empresa' => mb_substr(trim((string) ($body['empresa'] ?? '')), 0, 10) ?: null,
+      'almacen' => $almacen,
+      'articulo' => $articulo,
+      'antes' => $antes,
+      'despues' => $despues,
+      'detalle' => mb_substr($detalle, 0, 200) ?: null,
+    ]);
   }
 
   private function contarFilas(int $almacen): int

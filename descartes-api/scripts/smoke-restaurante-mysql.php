@@ -6,19 +6,24 @@ declare(strict_types=1);
  * Prueba de humo del módulo restaurante contra una base MySQL de prueba.
  *
  * Crea una sala, una mesa y un ticket de prueba, comprueba las reglas y lo deshace todo.
- * Uso: php scripts/smoke-restaurante-mysql.php [base] [tienda]
- *   base por defecto: larasa (copia local, nunca producción). Variables: SMOKE_MYSQL_HOST, SMOKE_MYSQL_USER, SMOKE_MYSQL_PASS.
+ * Uso: php scripts/smoke-restaurante-mysql.php <base> [tienda]
+ *   <base> es obligatoria (no hay valor por defecto). Variables: SMOKE_MYSQL_HOST, SMOKE_MYSQL_USER, SMOKE_MYSQL_PASS.
+ *   Escribe datos de prueba (tickets, mesas, sala) y los borra al final: usar solo una base de pruebas.
  */
 
+use Descartes\Api\Config\Database;
+use Descartes\Api\Services\Restaurante\RestauranteDivisionService;
 use Descartes\Api\Services\Restaurante\RestauranteSchema;
 use Descartes\Api\Services\Restaurante\RestauranteService;
+use Descartes\Api\Services\Ventas\VentaConsultaService;
+use Descartes\Api\Services\Ventas\VentaEscrituraService;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$base = $argv[1] ?? 'larasa';
+$base = $argv[1] ?? '';
 $tienda = $argv[2] ?? '1';
-if (!preg_match('/^[A-Za-z0-9_]+$/', $base)) {
-  fwrite(STDERR, "Nombre de base no válido\n");
+if ($base === '' || !preg_match('/^[A-Za-z0-9_]+$/', $base)) {
+  fwrite(STDERR, "Indique la base de datos de pruebas: php scripts/smoke-restaurante-mysql.php <base> [tienda]\n");
   exit(1);
 }
 
@@ -140,7 +145,71 @@ try {
   }
   $check('tras liberar, la mesa vuelve a estar libre', $libre !== null && $libre['ocupada'] === false);
   $check('ticket vacío liberado se borra', (int) $pdo->query("SELECT COUNT(*) FROM AlbaranesVentasCab WHERE Empresa = " . $pdo->quote($tienda) . " AND Tipo = 'A' AND Albaran = $albaranTest")->fetchColumn() === 0);
+
+  // Cobro por comensal: validaciones y fallo forzado. No cierra ningún ticket (no toca caja ni contadores).
+  echo "Cobro por comensal:\n";
+  // Los servicios de ventas escriben SQL de SQL Server y lo traduce el PDO de la API (MysqlCompatPdo).
+  $_ENV['DB_MOTOR'] = 'mysql';
+  putenv('DB_MOTOR=mysql');
+  $pdoApi = Database::createPdo([
+    'motor' => 'mysql',
+    'server' => getenv('SMOKE_MYSQL_HOST') ?: '127.0.0.1',
+    'database' => $base,
+    'user' => getenv('SMOKE_MYSQL_USER') ?: 'root',
+    'password' => getenv('SMOKE_MYSQL_PASS') ?: '',
+  ]);
+  $consulta = new VentaConsultaService($pdoApi);
+  $escritura = new VentaEscrituraService($pdoApi, $consulta);
+  $division = new RestauranteDivisionService($pdoApi, $consulta, $escritura);
+  $articulos = $pdo->query('SELECT Codigo FROM Articulos LIMIT 3')->fetchAll(PDO::FETCH_COLUMN);
+  if (count($articulos) < 3) {
+    echo "  (sin artículos suficientes en la base: se omite el cobro por comensal)\n";
+  } else {
+    $svc->vincularTicket($tienda, 'A', $albaranOtro, $puesto, $mesaTest, 3);
+    $lineasPrueba = [];
+    foreach ([1, 2, 2] as $i => $comensal) {
+      $lineasPrueba[] = [
+        'nroLin' => 0, 'articulo' => trim((string) $articulos[$i]), 'descripcion' => 'Prueba ' . ($i + 1),
+        'cantidad' => 1, 'precio' => 10.0 * ($i + 1), 'pjeDto' => 0, 'importe' => 10.0 * ($i + 1), 'pjeIva' => 10,
+        'comensal' => $comensal, 'impresaCocina' => $i === 0,
+      ];
+    }
+    // Cuenta sin cliente real. El cierre forzado a fallar usa la falta de vendedor: finalizar la rechaza
+    // antes de numerar nada (no crea facturas ni consume contadores de ticket o factura).
+    $escritura->actualizar($tienda, 'A', $albaranOtro, [
+      'lineas' => $lineasPrueba, 'cliente' => 'ZZZZZZZZZ', 'razonSocial' => '', 'razonSocial2' => '', 'nif' => '',
+    ]);
+    $antes = $consulta->obtenerFicha($tienda, 'A', $albaranOtro);
+    $nros = array_map(fn ($l) => (int) $l['nroLin'], $antes['lineas']);
+    $comensal2 = array_values(array_map(fn ($l) => (int) $l['nroLin'], array_filter($antes['lineas'], fn ($l) => (int) $l['comensal'] === 2)));
+    $abiertosSinMesa = fn () => (int) $pdo->query(
+      "SELECT COUNT(*) FROM AlbaranesVentasCab WHERE Empresa = " . $pdo->quote($tienda)
+      . " AND Tipo = 'A' AND FacturaTipo = 'R' AND Estado = 'B' AND IFNULL(Mesa, 0) = 0"
+    )->fetchColumn();
+    $cierreT = ['tipo' => 'T', 'fpago1' => 'EU'];
+
+    $check('sin líneas se rechaza', $lanza(fn () => $division->cobrarComensal($tienda, 'A', $albaranOtro, [], $cierreT), 0));
+    $check('tipo de documento no válido se rechaza', $lanza(fn () => $division->cobrarComensal($tienda, 'A', $albaranOtro, $comensal2, ['tipo' => 'X']), 0));
+    $check('una línea que ya no existe da 409', $lanza(fn () => $division->cobrarComensal($tienda, 'A', $albaranOtro, [999999], $cierreT), 409));
+    $check('cobrar todas las líneas se rechaza (usar el cobro normal)', $lanza(fn () => $division->cobrarComensal($tienda, 'A', $albaranOtro, $nros, $cierreT), 0));
+
+    $abiertosAntes = $abiertosSinMesa();
+    $contadores = fn () => $pdo->query(
+      "SELECT UltTicket, UltFactura FROM Empresas_Ges WHERE Codigo = " . $pdo->quote($tienda)
+    )->fetch();
+    $contadoresAntes = $contadores();
+    $pdo->exec("UPDATE AlbaranesVentasCab SET Vendedor = '' WHERE Empresa = " . $pdo->quote($tienda) . " AND Tipo = 'A' AND Albaran = $albaranOtro");
+    $check('ticket sin vendedor falla al cerrar', $lanza(fn () => $division->cobrarComensal($tienda, 'A', $albaranOtro, $comensal2, $cierreT), 0));
+    $check('el fallo no consume contadores de ticket ni factura', $contadores() === $contadoresAntes);
+    $despues = $consulta->obtenerFicha($tienda, 'A', $albaranOtro);
+    $check('tras el fallo, la cuenta conserva todas sus líneas', array_map(fn ($l) => (int) $l['nroLin'], $despues['lineas']) === $nros);
+    $check('tras el fallo, el importe de la cuenta no cambia', abs((float) $despues['importe'] - (float) $antes['importe']) < 0.005);
+    $check('tras el fallo, los comensales de las líneas no cambian', array_map(fn ($l) => $l['comensal'], $despues['lineas']) === array_map(fn ($l) => $l['comensal'], $antes['lineas']));
+    $check('tras el fallo, no queda ningún ticket huérfano', $abiertosSinMesa() === $abiertosAntes);
+    $check('tras el fallo, la mesa sigue con su cuenta', (int) ($despues['mesa'] ?? 0) === $mesaTest);
+  }
 } finally {
+  $pdo->exec("DELETE FROM AlbaranesVentasLin WHERE Empresa = " . $pdo->quote($tienda) . " AND Tipo = 'A' AND Albaran IN ($albaranTest, $albaranOtro)");
   $pdo->exec("DELETE FROM AlbaranesVentasCab WHERE Empresa = " . $pdo->quote($tienda) . " AND Tipo = 'A' AND Albaran IN ($albaranTest, $albaranOtro)");
   $pdo->exec("DELETE FROM RestMesas WHERE Empresa = " . $pdo->quote($tienda) . " AND Mesa IN ($mesaTest, " . ($mesaTest + 1) . ")");
   $pdo->exec("DELETE FROM RestSalas WHERE Empresa = " . $pdo->quote($tienda) . " AND Nombre = 'Sala prueba'");

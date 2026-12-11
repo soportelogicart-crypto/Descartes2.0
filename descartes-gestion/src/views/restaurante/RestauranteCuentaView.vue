@@ -24,9 +24,11 @@ import RestauranteNotaLineaModal from '@/components/restaurante/RestauranteNotaL
 import VentaImpresionA4Modal from '@/components/ventas/VentaImpresionA4Modal.vue'
 import VentaPostFinalizacionModal from '@/components/ventas/VentaPostFinalizacionModal.vue'
 import { abrirCajonPuesto } from '@/composables/abrirCajonPuesto'
+import { useVisorCliente } from '@/composables/useVisorCliente'
 import { extractApiError } from '@/composables/extractApiError'
 import { APARTADOS_RAPIDOS, dividirNotas, esLineaMensaje } from '@/composables/restauranteNotas'
 import RestauranteApartadoModal from '@/components/restaurante/RestauranteApartadoModal.vue'
+import RestauranteDividirCuenta from '@/components/restaurante/RestauranteDividirCuenta.vue'
 import RestauranteMesaFigura from '@/components/restaurante/RestauranteMesaFigura.vue'
 import { useVentanaPreviewDocumento } from '@/composables/previewDocumentoVentana'
 import {
@@ -404,8 +406,83 @@ function formaAbreCajon(codigoForma?: string): boolean {
 function abrirCobro() {
   if (!cuenta.puedeCobrar) return
   cuenta.error = null
+  cobroComensal.value = null
   cobroAbierto.value = true
 }
+
+/* ---------- Dividir cuenta por comensal ---------- */
+/** Modo «Dividir cuenta»: se asignan líneas a comensales y cada uno se cobra con su ticket o factura. */
+const dividiendo = ref(false)
+/** Comensal que se está cobrando (null = cobro normal de toda la cuenta). */
+const cobroComensal = ref<number | null>(null)
+/** Ticket o factura de un comensal cobrado con la cuenta todavía abierta. */
+const cobroParcial = ref(false)
+
+/** Importe que se cobra en el modal: el del comensal o, en el cobro normal, el total de la cuenta. */
+const totalCobro = computed(() => {
+  const n = cobroComensal.value
+  if (n == null) return cuenta.total
+  return cuenta.totalesPorComensal.find((t) => t.comensal === n)?.importe ?? 0
+})
+
+/**
+ * Asigna lo marcado: las líneas enteras en un solo guardado y las que tienen unidades repartidas una a una.
+ * Los índices no cambian al repartir (la parte nueva se añade al final), así que se pueden usar todos.
+ */
+async function onAsignarDividir(p: { indices: number[]; comensal: number; unidades: Record<number, number> }) {
+  const enteras: number[] = []
+  const partidas: { indice: number; unidades: number }[] = []
+  for (const i of p.indices) {
+    const lin = cuenta.lineas[i]
+    if (!lin) continue
+    const u = p.unidades[i] ?? lin.cantidad
+    if (u < lin.cantidad) partidas.push({ indice: i, unidades: u })
+    else enteras.push(i)
+  }
+  if (enteras.length && !(await cuenta.asignarComensal(enteras, p.comensal))) return
+  for (const x of partidas) {
+    if (!(await cuenta.repartirLinea(x.indice, x.unidades, p.comensal))) return
+  }
+}
+
+/** Cobra el comensal n. Si se llevan todos los productos que quedan, es el cobro normal de la cuenta. */
+function cobrarComensalDividir(n: number) {
+  if (!cuenta.puedeCobrar) return
+  const suyos = cuenta.lineas.filter((l) => !esLineaMensaje(l) && l.comensal === n).length
+  if (suyos === 0) return
+  if (suyos === cuenta.productos) {
+    abrirCobro()
+    return
+  }
+  cuenta.error = null
+  cobroComensal.value = n
+  cobroAbierto.value = true
+}
+
+/** Tras cobrar un comensal, vuelve a la cuenta abierta (la mesa sigue ocupada). */
+function seguirCuenta() {
+  cerrada.value = null
+  cobroParcial.value = false
+  mensajeCobro.value = null
+  errorImpresion.value = null
+  cambioCobro.value = null
+  postVentaOpen.value = false
+}
+
+/**
+ * Visor de cliente del puesto: solo sigue lo que se entra desde este puesto
+ * (`cambiosLocales`); lo que otro terminal, como el móvil, añade a la mesa no se muestra.
+ */
+const visor = useVisorCliente(() => codigoPuesto.value)
+visor.seguirVenta(
+  () => cuenta.cambiosLocales,
+  () => cuenta.lineas,
+  () => cuenta.total,
+  () => !cerrada.value
+)
+watch(cobroAbierto, (abierto) => {
+  if (abierto) visor.mostrarCobro(totalCobro.value)
+})
 
 async function onCobroConfirmado(datos: {
   tipoDocumento: string
@@ -417,7 +494,8 @@ async function onCobroConfirmado(datos: {
   importePrimera?: number
   cambio?: number
 }) {
-  const total = cuenta.total
+  const comensalCobrando = cobroComensal.value
+  const total = totalCobro.value
 
   // Antes de cerrar la cuenta se envía a cocina lo que quede pendiente: una vez cobrada ya no se
   // puede enviar. Si el envío falla no se cobra, para no cerrar una cuenta con platos sin comandar.
@@ -442,13 +520,23 @@ async function onCobroConfirmado(datos: {
     }
   }
 
-  const res = await cuenta.cobrar(datos.tipoDocumento, datos.formaPago, {
+  const opcionesCobro = {
     ...(datos.valeCodigo ? { valeCodigo: datos.valeCodigo } : {}),
     ...(datos.formaPago2 ? { fpago2: datos.formaPago2 } : {}),
     ...(datos.importePrimera != null ? { impFpago1: datos.importePrimera } : {}),
-  })
-  if (!res) return
+  }
+  const res =
+    comensalCobrando != null
+      ? await cuenta.cobrarComensal(comensalCobrando, datos.tipoDocumento, datos.formaPago, opcionesCobro)
+      : await cuenta.cobrar(datos.tipoDocumento, datos.formaPago, opcionesCobro)
   cobroAbierto.value = false
+  if (!res) {
+    cobroComensal.value = null
+    return
+  }
+  // Un cobro parcial deja la cuenta abierta: no se suelta el bloqueo (ver watch de cerrada).
+  cobroParcial.value = comensalCobrando != null
+  cobroComensal.value = null
   cerrada.value = res
   tipoCerrado.value = datos.tipoDocumento
   const etiqueta = datos.tipoDocumento === 'F' ? 'Factura' : 'Ticket'
@@ -458,10 +546,17 @@ async function onCobroConfirmado(datos: {
   // El modal ya calcula el cambio (con dos formas de pago solo cuenta la segunda).
   const cambio = datos.cambio ?? (datos.entregado > 0 ? datos.entregado - cobradoCaja : 0)
   cambioCobro.value = cambio > 0.005 ? { entregado: datos.entregado, cambio: Math.round(cambio * 100) / 100 } : null
+  // Visor de cliente: lo entregado y el cambio a devolver (o el total pagado si no hay cambio).
+  if (cambio > 0.005) visor.mostrarCambio(datos.entregado, cambio)
+  else visor.mostrarPagado(cobradoCaja)
   mensajeCobro.value =
     cambio > 0.005 ? `${documentoCerrado.value} finalizado. Cambio ${euros(cambio)}` : `${documentoCerrado.value} finalizado`
   if (enviadasACocina > 0) {
     mensajeCobro.value += `. Enviado a cocina: ${enviadasACocina} línea${enviadasACocina === 1 ? '' : 's'} pendiente${enviadasACocina === 1 ? '' : 's'}.`
+  }
+  if (comensalCobrando != null) {
+    const quedan = cuenta.productos
+    mensajeCobro.value += `. Cuenta de C${comensalCobrando} cobrada: quedan ${quedan} producto${quedan === 1 ? '' : 's'} en la mesa.`
   }
   errorImpresion.value = null
   postVentaError.value = null
@@ -736,7 +831,7 @@ async function soltarCuenta() {
 /** Renueva la reserva. Si otro terminal tomó el control mientras tanto, bloquea esta pantalla. */
 async function latido() {
   const c = reservada
-  if (!c || cerrada.value || bloqueo.value) return
+  if (!c || (cerrada.value && !cobroParcial.value) || bloqueo.value) return
   try {
     await bloquearCuentaRestaurante(c.empresa, c.tipo, c.albaran, codigoPuesto.value, usuarioActual.value)
   } catch (e: unknown) {
@@ -887,7 +982,7 @@ onUnmounted(() => {
 })
 // Una cuenta cobrada ya no se edita: se suelta para que la mesa quede libre de bloqueos.
 watch(cerrada, (c) => {
-  if (c) void soltarCuenta()
+  if (c && !cobroParcial.value) void soltarCuenta()
 })
 </script>
 
@@ -1061,7 +1156,18 @@ watch(cerrada, (c) => {
           </div>
         </div>
 
-        <ul ref="listaLineas" class="cta-lineas">
+        <RestauranteDividirCuenta
+          v-if="dividiendo && !cerrada && cuenta.venta"
+          :lineas="cuenta.lineas"
+          :totales="cuenta.totalesPorComensal"
+          :puede-cobrar="cuenta.puedeCobrar"
+          :ocupado="cuenta.guardando || enviandoCocina"
+          @cerrar="dividiendo = false"
+          @asignar="onAsignarDividir"
+          @cobrar="cobrarComensalDividir"
+        />
+
+        <ul v-show="!(dividiendo && !cerrada)" ref="listaLineas" class="cta-lineas">
           <li v-if="!cuenta.lineas.length" class="cta-vacia">Aún no hay productos. Elíjalos en la carta.</li>
           <template v-for="(l, i) in cuenta.lineas" :key="`${l.articulo}-${l.precio}-${i}`">
           <li v-if="esLineaMensaje(l)" class="cta-linea-mensaje" @click="seleccionarLinea(i)">
@@ -1117,8 +1223,7 @@ watch(cerrada, (c) => {
             v-if="cuenta.pideComensal"
             type="button"
             class="cta-btn cta-btn--sec"
-            :disabled="cuenta.lineas[seleccion]?.impresaCocina"
-            :title="cuenta.lineas[seleccion]?.impresaCocina ? 'Ya está en cocina: el comensal no se puede cambiar' : 'Pasar al comensal siguiente'"
+            title="Pasar al comensal siguiente"
             @click="comensalSiguiente(seleccion)"
           >
             Comensal C{{ cuenta.lineas[seleccion]?.comensal ?? 1 }}
@@ -1186,6 +1291,15 @@ watch(cerrada, (c) => {
               >
                 {{ cuenta.guardando ? 'Guardando…' : 'Guardar' }}
               </button>
+              <button
+                v-if="cuenta.lineas.length > 0"
+                type="button"
+                class="cta-btn cta-btn--sec"
+                :disabled="cuenta.guardando"
+                @click="dividiendo = !dividiendo"
+              >
+                {{ dividiendo ? 'Ocultar división' : 'Dividir cuenta' }}
+              </button>
               <button type="button" class="cta-btn cta-btn--cobrar" :disabled="!cuenta.puedeCobrar" @click="abrirCobro">
                 Cobrar
               </button>
@@ -1199,7 +1313,10 @@ watch(cerrada, (c) => {
                 {{ imprimiendo ? 'Imprimiendo…' : 'Imprimir' }}
               </button>
               <button type="button" class="cta-btn cta-btn--sec" @click="postVentaOpen = true">Enviar por email</button>
-              <button type="button" class="cta-btn cta-btn--cobrar" @click="volverAlMapa">Volver al mapa</button>
+              <button v-if="cobroParcial" type="button" class="cta-btn cta-btn--cobrar" @click="seguirCuenta">
+                Seguir con la cuenta
+              </button>
+              <button v-else type="button" class="cta-btn cta-btn--cobrar" @click="volverAlMapa">Volver al mapa</button>
             </div>
           </template>
         </footer>
@@ -1299,14 +1416,14 @@ watch(cerrada, (c) => {
 
     <TpvCobroModal
       :open="cobroAbierto"
-      :total="cuenta.total"
+      :total="totalCobro"
       :formas-pago="formasPagoCobro"
       :empresa="cuenta.contexto?.empresa"
       :permite-factura="cuenta.permiteFactura"
       :tipos-permitidos="['T', 'F']"
       :guardando="cuenta.guardando || enviandoCocina"
       @confirmar="onCobroConfirmado"
-      @cancelar="cobroAbierto = false"
+      @cancelar="cobroAbierto = false; cobroComensal = null"
     />
 
     <VentaImpresionA4Modal

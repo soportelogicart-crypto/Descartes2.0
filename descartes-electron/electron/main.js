@@ -290,6 +290,8 @@ function registerIpc() {
   ipcMain.handle('instalacion:get', () => localConfig.readVinculo())
   ipcMain.handle('instalacion:set', (_event, payload) => localConfig.writeVinculo(payload || {}))
   ipcMain.handle('instalacion:clear', () => localConfig.clearVinculo())
+  ipcMain.handle('login:get', () => localConfig.readUltimoLogin())
+  ipcMain.handle('login:set', (_event, payload) => localConfig.writeUltimoLogin(payload || {}))
   ipcMain.handle('logos:empresa', (_event, codigo) => logos.resolveEmpresa(codigo))
   ipcMain.handle('logos:guardar', (event, codigo) => {
     const win = BrowserWindow.fromWebContents(event.sender)
@@ -353,6 +355,37 @@ function registerIpc() {
   )
 }
 
+/**
+ * Actualización automática (solo la app instalada, nunca --dev). Busca la versión nueva
+ * en la carpeta de publicación de package.json (build.publish), la descarga y la instala
+ * al cerrar. Si no hay conexión o no existe latest.yml, solo se registra y la app sigue.
+ */
+const INTERVALO_ACTUALIZACION_MS = 4 * 60 * 60 * 1000
+
+function iniciarActualizacion() {
+  if (isDev || !app.isPackaged) return
+  let autoUpdater
+  try {
+    ;({ autoUpdater } = require('electron-updater'))
+  } catch (err) {
+    console.error('[actualizacion] electron-updater no disponible:', err)
+    return
+  }
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.logger = console
+  autoUpdater.on('error', (err) => console.error('[actualizacion] Error:', err?.message || err))
+  autoUpdater.on('update-available', (info) => console.log('[actualizacion] Disponible', info.version))
+  autoUpdater.on('update-downloaded', (info) =>
+    console.log('[actualizacion] Descargada', info.version, '(se instalará al cerrar la app)')
+  )
+  const comprobar = () => {
+    autoUpdater.checkForUpdates().catch(() => {})
+  }
+  comprobar()
+  setInterval(comprobar, INTERVALO_ACTUALIZACION_MS).unref()
+}
+
 app.whenReady().then(async () => {
   // Quitar el menu por defecto de Electron cuanto antes.
   clearMenu()
@@ -378,6 +411,7 @@ app.whenReady().then(async () => {
     app.quit()
     return
   }
+  iniciarActualizacion()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

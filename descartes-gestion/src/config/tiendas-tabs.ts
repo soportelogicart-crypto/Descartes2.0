@@ -201,6 +201,7 @@ export const tiendaTabs: TiendaTab[] = [
           cb('bloqueoFidelizacion', 'No hace puntos de fidelización'),
           cb('restaurante', 'Restaurante (mesas, cocinas y pedidos de sala)'),
           cb('restPedirComensal', 'Restaurante: pedir comensal en cada producto'),
+          cb('menuAbreviado', 'Menú lateral abreviado (solo iconos)'),
           inline('restSkin', 'Aspecto del TPV y las salas (skin)', {
             type: 'select',
             optionsSource: 'skins-restaurante',
@@ -494,6 +495,7 @@ export function tiendaVacia(): Record<string, unknown> {
     restaurante: false,
     restPedirComensal: false,
     restSkin: 'clasico',
+    menuAbreviado: false,
     impTicketInc: false,
     almacenCodigo: 1,
     divisa: 'EU',

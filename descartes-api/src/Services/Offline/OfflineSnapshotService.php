@@ -174,7 +174,7 @@ final class OfflineSnapshotService
       $st = $this->pdo->query(
         "SELECT RTRIM(Puesto) AS Puesto, Cocina, RTRIM(IFNULL(Impresora, '')) AS Impresora,
                 RTRIM(IFNULL(Impresora2, '')) AS Impresora2
-         FROM impresorascocinapuesto WHERE CentroProduccion = ''"
+         FROM ImpresorasCocinaPuesto WHERE CentroProduccion = ''"
       );
       while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
         $destinos[] = [

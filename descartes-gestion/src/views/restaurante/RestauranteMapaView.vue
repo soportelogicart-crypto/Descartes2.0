@@ -223,7 +223,10 @@ onUnmounted(pararTemporizador)
     <div v-if="salaActual" class="rest-plano-wrap">
       <div
         class="rest-plano"
-        :style="{ aspectRatio: `${salaActual.ancho} / ${salaActual.alto}` }"
+        :style="{
+          aspectRatio: `${salaActual.ancho} / ${salaActual.alto}`,
+          '--proporcion': String(salaActual.ancho / salaActual.alto),
+        }"
       >
         <div
           v-for="a in adornosDeSala"
@@ -284,13 +287,16 @@ onUnmounted(pararTemporizador)
 </template>
 
 <style scoped>
+/* El salón ocupa todo el alto disponible: el plano se ajusta a la pantalla y no hay que desplazarse. */
 .rest {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  min-height: 100%;
+  gap: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  flex: 1 1 0;
+  min-height: 0;
   box-sizing: border-box;
+  overflow: hidden;
 }
 .rest-cabecera {
   display: flex;
@@ -305,8 +311,8 @@ onUnmounted(pararTemporizador)
   gap: 0.4rem;
 }
 .rest-sala-tab {
-  min-height: 44px;
-  padding: 0 1rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
   border: 1px solid var(--color-borde, #c9d3dc);
   border-radius: 8px;
   background: #fff;
@@ -335,9 +341,12 @@ onUnmounted(pararTemporizador)
 }
 .rest-separador {
   display: block;
-  width: min(100%, 520px);
-  height: auto;
-  margin: -0.15rem auto;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: min(100%, 520px);
+  height: clamp(10px, 2.2vh, 24px);
+  object-fit: contain;
+  margin: 0 auto;
   pointer-events: none;
 }
 .rest-acciones {
@@ -346,7 +355,7 @@ onUnmounted(pararTemporizador)
   flex-wrap: wrap;
 }
 .rest-btn {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 1rem;
   border: none;
   border-radius: 8px;
@@ -393,21 +402,31 @@ onUnmounted(pararTemporizador)
 .rest-vacio {
   color: #4b5563;
 }
+/* Reserva todo el espacio que queda bajo las salas; el plano se dimensiona dentro de él. */
 .rest-plano-wrap {
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
   overflow: auto;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
 }
 .rest-plano {
   position: relative;
+  flex: 0 0 auto;
   width: 100%;
-  max-width: 1100px;
+  /* Cabe a lo ancho y a lo alto: el mayor tamaño que mantiene la proporción de la sala. */
+  width: min(100cqw, calc(100cqh * var(--proporcion, 1.5)));
+  max-width: 1600px;
   background-color: var(--skin-suelo-color, #d9c4a0);
   background-image: var(
     --skin-suelo-imagen,
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 22px)
   );
   background-size: var(--skin-suelo-tamano, auto);
-  border: 14px solid var(--skin-marco, #6b5e53);
+  border: clamp(6px, 1.4vh, 14px) solid var(--skin-marco, #6b5e53);
   border-radius: 8px;
   box-shadow: inset 0 0 0 3px var(--skin-marco-interior, #a89888), 0 8px 18px rgba(60, 40, 20, 0.18);
   box-sizing: border-box;

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { olvidarInstalacionEstado } from '@/api/instalacion'
 import { normalizarEmpresaWeb, recordarEmpresaWeb, vinculoEnMemoria } from '@/api/vinculoInstalacion'
-import { isElectronShell } from '@/bridge/electron'
+import { getDescartesBridge, isElectronShell } from '@/bridge/electron'
 import { extractApiError } from '@/composables/extractApiError'
 import { useAuthStore } from '@/stores/auth'
 
@@ -20,6 +20,22 @@ const empresa = ref(vinculoEnMemoria()?.id ?? '')
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+
+/** Electron: propone el usuario y la contraseña del último login de esta instalación. */
+onMounted(async () => {
+  const bridge = getDescartesBridge()
+  if (!bridge?.getUltimoLogin) return
+  try {
+    const ultimo = await bridge.getUltimoLogin()
+    const instalacion = vinculoEnMemoria()?.id ?? ''
+    if (!ultimo?.usuario || ultimo.instalacion !== instalacion) return
+    // No pisa lo que el usuario ya haya empezado a escribir.
+    if (usuario.value === '') usuario.value = ultimo.usuario
+    if (password.value === '') password.value = ultimo.password
+  } catch {
+    /* sin propuesta: se escribe a mano */
+  }
+})
 
 /** En la web, cambiar de empresa cierra antes la sesión de la anterior. */
 async function aplicarEmpresaWeb(): Promise<boolean> {

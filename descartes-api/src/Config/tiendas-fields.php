@@ -45,6 +45,7 @@ return [
     'restaurante' => 'Restaurante',
     'restPedirComensal' => 'RestPedirComensal',
     'restSkin' => 'RestSkin',
+    'menuAbreviado' => 'MenuAbreviado',
     'intPreciosIvaIncluido' => 'IntPreciosIvaIncludo',
     'divisa' => 'Divisa',
     'divisaAlt' => 'DivisaAlt',
@@ -192,7 +193,7 @@ return [
     'etiquetasIvaIncluido', 'desglosarEscandallo', 'appWeb', 'centrarLiteralesAdicionales',
     'swIva', 'recargo', 'regimenCanario', 'intPreciosIvaIncluido', 'sumarDescuento', 'bloqueoFidelizacion',
     'solicitarPerfil', 'solicitarPerfilParam', 'facturasRectificativas', 'activo', 'restaurante',
-    'restPedirComensal', 'declaraSii',
+    'restPedirComensal', 'declaraSii', 'menuAbreviado',
   ],
   /** Campos numericos que en UI/negocio son enteros (aunque la columna sea real/float). */
   'intFields' => [

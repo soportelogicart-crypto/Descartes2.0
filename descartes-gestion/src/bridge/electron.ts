@@ -187,6 +187,13 @@ export type DescartesBridge = {
   getVinculoInstalacion?: () => Promise<{ id: string; clave: string }>
   setVinculoInstalacion?: (payload: { id: string; clave: string }) => Promise<{ id: string; unido: boolean }>
   clearVinculoInstalacion?: () => Promise<{ id: string; clave: string; unido: boolean }>
+  /** Último login correcto de este PC (contraseña cifrada en disco). Solo en instaladores recientes. */
+  getUltimoLogin?: () => Promise<{ instalacion: string; usuario: string; password: string }>
+  setUltimoLogin?: (payload: {
+    instalacion: string
+    usuario: string
+    password: string
+  }) => Promise<{ guardado: boolean; conPassword: boolean }>
   getHostname: () => Promise<string>
   /** Logo de la tienda desde la carpeta local `logos`. Vacío si no hay fichero. */
   logoEmpresa: (codigo: string) => Promise<{
@@ -247,7 +254,12 @@ export type DescartesBridge = {
     message?: string
   }>
   readScale: () => Promise<{ ok: boolean; stub?: boolean; weight: number | null; unit?: string; message?: string }>
-  displayPrice: (payload: unknown) => Promise<{ ok: boolean; stub?: boolean; message?: string }>
+  /** Visor de cliente por puerto serie. Cada línea: texto o { izq, der } (importe a la derecha). */
+  displayPrice: (payload: {
+    puerto: string
+    lineas?: Array<string | { izq: string; der?: string }>
+    limpiar?: boolean
+  }) => Promise<{ ok: boolean; stub?: boolean; message?: string }>
   paymentTerminalStatus: (payload: Partial<PaymentTerminalPayload>) => Promise<PaymentTerminalResult>
   paymentTerminalCharge: (payload: PaymentTerminalPayload) => Promise<PaymentTerminalResult>
   paymentTerminalCancel: (
