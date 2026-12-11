@@ -246,7 +246,40 @@ final class TraspasoContableService
       'tickets' => 0,
       'traspasadas' => 0,
       'errores' => [],
+      'sesionesAbiertas' => [],
+      'ticketsAbiertos' => 0,
     ];
+
+    // Aviso informativo: tickets pendientes en cajas todavía abiertas (no se traspasan hasta cerrar caja).
+    $stmtAbiertas = $this->gestion->prepare(
+      "SELECT a.Puesto, a.Sesion, COUNT(*) AS tickets, SUM(a.Importe) AS importe
+       FROM AlbaranesVentasCab a
+       LEFT JOIN Sesiones s
+         ON s.Empresa = a.Empresa AND RTRIM(s.Puesto) = RTRIM(a.Puesto) AND s.Sesion = a.Sesion
+       WHERE a.Empresa = :empresa
+         AND a.FacturaTipo = 'T'
+         AND ISNULL(a.TrasCtb, 0) = 0
+         AND ISNULL(s.Cerrada, 0) = 0
+         AND a.Fecha >= CONVERT(datetime, :desde, 120)
+         AND a.Fecha <= CONVERT(datetime, :hasta, 120)
+       GROUP BY a.Puesto, a.Sesion
+       ORDER BY MIN(a.Fecha), a.Puesto, a.Sesion"
+    );
+    $stmtAbiertas->execute([
+      'empresa' => $empresa,
+      'desde' => $desde . ' 00:00:00',
+      'hasta' => $hasta . ' 23:59:59',
+    ]);
+    foreach ($stmtAbiertas->fetchAll(\PDO::FETCH_ASSOC) as $filaAbierta) {
+      $sa = [
+        'puesto' => trim((string) $filaAbierta['Puesto']),
+        'sesion' => (int) $filaAbierta['Sesion'],
+        'tickets' => (int) $filaAbierta['tickets'],
+        'importe' => round((float) $filaAbierta['importe'], 2),
+      ];
+      $resumen['sesionesAbiertas'][] = $sa;
+      $resumen['ticketsAbiertos'] += $sa['tickets'];
+    }
 
     foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $fila) {
       $sesion = [

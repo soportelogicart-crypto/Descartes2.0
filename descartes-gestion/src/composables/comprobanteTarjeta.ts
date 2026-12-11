@@ -172,8 +172,8 @@ export function comprobanteDesdeXmlRedsys(
 }
 
 /** Font B en papel de 80 mm: caben las 4 columnas de artículo y el recibo a dos columnas. */
-/** Columnas en Font B (80 mm) por defecto: la Epson TM-T88 del puesto 01 admite 64. */
-export const ANCHO_TICKET = 64
+/** Columnas en Font B (80 mm) por defecto: 56 en Font B (42 en Font A). */
+export const ANCHO_TICKET = 56
 
 /**
  * Columnas de la impresora de tickets del puesto (`CaracteresPorLinea`, letra pequeña).

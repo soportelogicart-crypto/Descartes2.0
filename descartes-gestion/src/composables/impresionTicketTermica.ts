@@ -100,6 +100,7 @@ export async function imprimirTicketTermica(opciones: {
     )
   }
 
+  const emblemaDataUrl = await emblemaParaTermica(opciones.emblemaDataUrl)
   const payload = {
     texto,
     tipo: opciones.tipo ?? 'ticket',
@@ -107,7 +108,7 @@ export async function imprimirTicketTermica(opciones: {
     abrirCajon: Boolean(opciones.abrirCajon),
     cortar: true,
     ancho: anchoTicketPuesto(opciones.ancho ?? ANCHO_TICKET),
-    emblemaDataUrl: opciones.emblemaDataUrl || undefined,
+    emblemaDataUrl,
   }
 
   if (bridge?.printTicket) {

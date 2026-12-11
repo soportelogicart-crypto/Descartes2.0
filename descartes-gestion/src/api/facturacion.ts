@@ -59,6 +59,8 @@ export interface TicketsPendientesResultado {
   tickets: number
   traspasadas: number
   errores: Array<{ puesto: string; sesion: number; motivo: string }>
+  sesionesAbiertas?: Array<{ puesto: string; sesion: number; tickets: number; importe: number }>
+  ticketsAbiertos?: number
 }
 
 /** Tickets de sesiones cerradas pendientes de contabilidad (simular = solo listar). */

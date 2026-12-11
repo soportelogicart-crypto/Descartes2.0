@@ -289,46 +289,45 @@ onMounted(async () => {
         <h2>{{ traducir('Traspaso contable') }}</h2>
         <p class="hint">{{ traducir('Genera libro de facturas emitidas, asiento contable y efectos de cobro.') }}</p>
       </div>
-      <div class="toolbar-actions">
-        <button type="button" class="btn" :disabled="loading" @click="cargar">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
-        </button>
-        <button
-          type="button"
-          class="btn primary"
-          :disabled="traspasando || seleccionadas.length === 0"
-          @click="traspasar"
-        >
-          {{ traspasando ? 'Traspasando…' : `Traspasar (${seleccionadas.length})` }}
-        </button>
-      </div>
     </div>
 
     <div class="panel pendientes-tickets">
-      <strong>Tickets de cajas cerradas sin traspasar</strong>
-      <p class="hint">
-        Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas.
-        Los tickets se traspasan al cerrar la caja cuando la tienda tiene contabilidad activa.
-      </p>
-      <div class="toolbar-actions">
-        <button type="button" class="btn" :disabled="pendientesBusy" @click="tratarTicketsPendientes(true)">
-          {{ pendientesBusy ? 'Buscando…' : 'Simular' }}
-        </button>
-        <button
-          type="button"
-          class="btn primary"
-          :disabled="pendientesBusy || !pendientes || pendientes.sesiones.length === 0 || !pendientes.contabilidadActiva"
-          @click="tratarTicketsPendientes(false)"
-        >
-          Traspasar tickets
-        </button>
+      <div class="pendientes-cabecera">
+        <div>
+          <strong>Tickets de cajas cerradas sin traspasar</strong>
+          <p class="hint">
+            Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas
+            (al cerrar caja en Arqueo se traspasan automáticamente si la tienda tiene contabilidad activa).
+          </p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn" :disabled="pendientesBusy" @click="tratarTicketsPendientes(true)">
+            {{ pendientesBusy ? 'Buscando…' : 'Simular' }}
+          </button>
+          <button
+            type="button"
+            class="btn primary"
+            :disabled="pendientesBusy || !pendientes || pendientes.sesiones.length === 0 || !pendientes.contabilidadActiva"
+            @click="tratarTicketsPendientes(false)"
+          >
+            Traspasar tickets
+          </button>
+        </div>
       </div>
       <template v-if="pendientes">
-        <p>
-          Sesiones: {{ pendientes.sesiones.length }} · Tickets: {{ pendientes.tickets }}
+        <p class="pendientes-resumen">
+          Sesiones cerradas: {{ pendientes.sesiones.length }} · Tickets: {{ pendientes.tickets }}
           <span v-if="!pendientes.contabilidadActiva" class="error">
             · La tienda {{ pendientes.empresa }} no tiene contabilidad propia activada
           </span>
+        </p>
+        <p v-if="(pendientes.ticketsAbiertos ?? 0) > 0" class="pendientes-aviso">
+          Hay {{ pendientes.ticketsAbiertos }} ticket(s) en caja(s) abierta(s)
+          ({{
+            (pendientes.sesionesAbiertas ?? [])
+              .map((s) => `Puesto ${s.puesto}, sesión ${s.sesion}`)
+              .join('; ')
+          }}). Cierre la caja en Arqueo para poder traspasarlos.
         </p>
         <ul v-if="pendientes.errores.length" class="error">
           <li v-for="e in pendientes.errores" :key="`${e.puesto}-${e.sesion}`">
@@ -398,6 +397,20 @@ onMounted(async () => {
               <span>{{ traducir('Importe seleccionado') }}</span>
               <strong>{{ dinero(importeSeleccionado) }} €</strong>
             </div>
+          </div>
+
+          <div class="form-acciones">
+            <button type="submit" class="btn" :disabled="loading">
+              {{ loading ? 'Buscando…' : 'Buscar' }}
+            </button>
+            <button
+              type="button"
+              class="btn primary"
+              :disabled="traspasando || seleccionadas.length === 0"
+              @click="traspasar"
+            >
+              {{ traspasando ? 'Traspasando…' : `Traspasar (${seleccionadas.length})` }}
+            </button>
           </div>
         </form>
       </aside>
@@ -570,6 +583,28 @@ onMounted(async () => {
   overflow: auto;
   min-height: 0;
 }
+.pendientes-tickets {
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
+}
+.pendientes-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.pendientes-resumen,
+.pendientes-aviso {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.pendientes-aviso {
+  color: #92400e;
+}
 fieldset {
   border: 1px solid #cbd5e1;
   border-radius: 4px;
@@ -677,6 +712,15 @@ legend {
 }
 .resumen .importe strong {
   color: #0f172a;
+}
+.form-acciones {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.form-acciones .btn {
+  flex: 1;
+  min-width: 7rem;
 }
 .resultado {
   min-width: 0;

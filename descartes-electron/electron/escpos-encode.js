@@ -162,7 +162,7 @@ function escCode128(data) {
  * Se consigue con espacios delante de cada línea: el texto que llega ya viene calculado para
  * `ancho - margen` columnas, así que ninguna línea se sale del papel.
  */
-const MARGEN_COLUMNAS = 4
+const MARGEN_COLUMNAS = 0
 const MARGEN_POR_TIPO = { ticket: MARGEN_COLUMNAS, comanda: MARGEN_COLUMNAS, mensaje: MARGEN_COLUMNAS }
 
 /** @param {number} anchoTotal columnas del papel (64 en Font B) */
@@ -188,16 +188,16 @@ function pushLineaTexto(parts, line, anchoTotal, margen = 0) {
  */
 function buildTicketBuffer(opts = {}) {
   const texto = String(opts.texto ?? '')
-  const ancho = Math.max(24, Math.min(64, Number(opts.ancho) || 64))
+  const ancho = Math.max(24, Math.min(64, Number(opts.ancho) || 56))
   const parts = [escInit()]
 
   // Margen izquierdo según el tipo de trabajo (tiquet de venta, comanda, mensaje de mesa).
   const margen = MARGEN_POR_TIPO[String(opts.tipo || '')] || 0
-  const margenGrande = Math.round((margen * 48) / 64)
+  const margenGrande = Math.round((margen * 42) / 56)
 
   const lines = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
-  // Font A tiene 48 columnas en 80 mm (también a doble alto); Font B, 64.
-  const anchoGrande = Math.round((ancho * 48) / 64)
+  // Font A tiene 42 columnas en 80 mm (también a doble alto); Font B, 56.
+  const anchoGrande = Math.round((ancho * 42) / 56)
   for (const line of lines) {
     if (line.startsWith(MARCA_BARRAS)) {
       parts.push(escCode128(line.slice(MARCA_BARRAS.length)))

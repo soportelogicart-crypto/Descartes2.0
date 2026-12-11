@@ -25,7 +25,7 @@ function str(datos: DocumentoPreviewDatos, path: string): string {
  * Margen izquierdo que pone Electron a los tiquetes (MARGEN_COLUMNAS en escpos-encode.js).
  * El texto se compone para las columnas que quedan después del margen.
  */
-export const MARGEN_TICKET_COLUMNAS = 4
+export const MARGEN_TICKET_COLUMNAS = 0
 
 /** Columnas útiles del tiquet: las de la impresora del puesto menos el margen izquierdo. */
 export function anchoDe(d: DocumentoPreviewDatos): number {
@@ -183,7 +183,7 @@ export const TICKET_MARCA_GRANDE = '@@GRANDE@@'
 export const TICKET_MARCA_DOBLE = '@@DOBLE@@'
 export const TICKET_MARCA_BARRAS = '@@BARRAS@@'
 /** Columnas en Font A (grande, 80 mm); la línea TOTAL va a doble alto con el mismo ancho. */
-export const ANCHO_TICKET_GRANDE = 48
+export const ANCHO_TICKET_GRANDE = 42
 
 function importeCorto(n: number): string {
   return formatImporte(n).replace(/\s/g, '')
