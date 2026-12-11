@@ -28,6 +28,7 @@ export type ClienteField = {
     | 'cuentas'
   | 'tipos-descuento'
     | 'aseguradoras'
+    | 'centros-administrativos'
   /** Lupa de búsqueda (p. ej. cliente de facturación o cuenta contable). */
   lookup?: boolean
 }
@@ -258,11 +259,27 @@ export const clienteTabs: ClienteTab[] = [
           cb('facturasEmail', 'Env. facturas por Email'),
           cb('certificarFacturas', 'Certificar'),
           cb('copiaImpresa', 'Copia impresa'),
-          cb('facturaE', 'Factura-e'),
-          inline('oficinaContable', 'Oficina contable', { maxLength: 10 }),
-          inline('organoGestor', 'Organo gestor', { maxLength: 10 }),
-          inline('unidadTramitadora', 'Unidad tramitadora', { maxLength: 10 }),
-          inline('organoProponente', 'Organo proponente', { maxLength: 10 }),
+          cb('facturaE', 'Factura-e', { span: 2 }),
+          inline('oficinaContable', 'Oficina contable', {
+            maxLength: 10,
+            lookup: true,
+            optionsSource: 'centros-administrativos',
+          }),
+          inline('organoGestor', 'Organo gestor', {
+            maxLength: 10,
+            lookup: true,
+            optionsSource: 'centros-administrativos',
+          }),
+          inline('unidadTramitadora', 'Unidad tramitadora', {
+            maxLength: 10,
+            lookup: true,
+            optionsSource: 'centros-administrativos',
+          }),
+          inline('organoProponente', 'Organo proponente', {
+            maxLength: 10,
+            lookup: true,
+            optionsSource: 'centros-administrativos',
+          }),
         ],
       },
     ],

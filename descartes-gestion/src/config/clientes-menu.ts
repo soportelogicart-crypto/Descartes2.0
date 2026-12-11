@@ -12,6 +12,11 @@ export const clientesMenuItems: ClientesMenuItem[] = [
     ruta: '/mantenimiento/intereses-comerciales',
   },
   { slug: 'aseguradoras', titulo: 'Aseguradoras', ruta: '/mantenimiento/aseguradoras' },
+  {
+    slug: 'centros-administrativos',
+    titulo: 'Centros administrativos',
+    ruta: '/mantenimiento/centros-administrativos',
+  },
   { slug: 'clientes', titulo: 'Clientes', ruta: '/mantenimiento/clientes' },
   { slug: 'oferta-clientes', titulo: 'Oferta de clientes', ruta: '/mantenimiento/oferta-clientes' },
   { slug: 'campanas', titulo: 'Campañas', ruta: '/mantenimiento/campanas' },

@@ -3,6 +3,7 @@ import { traducir } from '@/i18n/traducir'
 import { computed, reactive, watch } from 'vue'
 import type { CampoEntidad } from '@/config/entidades'
 import { entidadDesdeOptionsSource } from '@/config/entidad-lookup'
+import { lookupCodigoPostal, normalizeCodigoPostal } from '@/composables/useCodigoPostalLookup'
 import DecimalInput from '@/components/common/DecimalInput.vue'
 import EntidadLookupField from '@/components/common/EntidadLookupField.vue'
 
@@ -50,6 +51,40 @@ const optionalSelectKeys = new Set([
 function lookupEntidad(campo: CampoEntidad) {
   return entidadDesdeOptionsSource(campo.optionsSource)
 }
+
+const tieneCampo = (key: string) => props.campos.some((c) => c.key === key)
+
+let ultimoCpBuscado = ''
+async function autocompletarPorCodigoPostal(raw: unknown) {
+  if (!tieneCampo('codigoPostal') || (!tieneCampo('poblacion') && !tieneCampo('provincia'))) return
+  const cp = normalizeCodigoPostal(String(raw ?? ''))
+  if (cp.length < 5 || cp === ultimoCpBuscado) return
+  ultimoCpBuscado = cp
+  try {
+    const data = await lookupCodigoPostal(cp)
+    if (!data) return
+    if (tieneCampo('poblacion') && data.poblacion) {
+      local.poblacion = data.poblacion
+    }
+    if (tieneCampo('provincia') && data.provincia) {
+      local.provincia = data.provincia
+    }
+  } catch {
+    // Si falla la consulta de CP, el usuario puede rellenar población/provincia manualmente.
+  }
+}
+
+watch(
+  () => local.codigoPostal,
+  (val) => {
+    const cp = normalizeCodigoPostal(String(val ?? ''))
+    if (cp.length === 5) {
+      void autocompletarPorCodigoPostal(cp)
+    } else if (cp.length < 5) {
+      ultimoCpBuscado = ''
+    }
+  }
+)
 
 function onGuardar() {
   const payload = { ...local }
@@ -113,9 +148,11 @@ function onGuardar() {
         :id="campo.key"
         v-model="local[campo.key]"
         :type="campo.type ?? 'text'"
+        :maxlength="campo.maxLength"
         :required="campo.required"
         :readonly="campo.readOnly || (!esNuevo && campo.key === 'codigo')"
         :placeholder="campo.type === 'password' && !esNuevo ? traducir('Dejar vacio para no cambiar') : undefined"
+        @blur="campo.key === 'codigoPostal' ? autocompletarPorCodigoPostal(local[campo.key]) : undefined"
       />
     </div>
 

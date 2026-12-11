@@ -34,6 +34,7 @@ const moduloPorSlugClientes: Record<string, string> = {
   actividades: 'actividades',
   'intereses-comerciales': 'intereses-comerciales',
   aseguradoras: 'aseguradoras',
+  'centros-administrativos': 'centros-administrativos',
   clientes: 'clientes',
   'oferta-clientes': 'oferta-clientes',
   campanas: 'campanas',

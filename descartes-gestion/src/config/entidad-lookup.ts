@@ -20,6 +20,7 @@ export type EntidadLookupId =
   | 'cuentas-banco'
   | 'actividades'
   | 'centros-coste'
+  | 'centros-administrativos'
   | 'almacenes'
   | 'roles'
   | 'usuarios'
@@ -42,6 +43,7 @@ export type OptionsSourceLookup =
   | 'almacenes'
   | 'actividades'
   | 'centros-coste'
+  | 'centros-administrativos'
   | 'formas-pago'
   | 'clientes'
   | 'cuentas'
@@ -67,6 +69,7 @@ const SOURCE_TO_ENTIDAD: Record<OptionsSourceLookup, EntidadLookupId> = {
   almacenes: 'almacenes',
   actividades: 'actividades',
   'centros-coste': 'centros-coste',
+  'centros-administrativos': 'centros-administrativos',
   'formas-pago': 'formas-pago',
   clientes: 'clientes',
   cuentas: 'cuentas',
@@ -96,6 +99,7 @@ const DEFAULT_MAX_LENGTH: Partial<Record<EntidadLookupId, number>> = {
   agrupaciones: 6,
   actividades: 6,
   'centros-coste': 10,
+  'centros-administrativos': 10,
   cuentas: 10,
   'cuentas-ultimo-nivel': 10,
   'cuentas-banco': 10,

@@ -49,6 +49,15 @@ export const entidadGridColumns: Record<string, GridColumn[]> = {
     { key: 'factor', label: 'Factor', type: 'number', width: '6rem', required: true },
     { key: 'activo', label: 'Activo', type: 'checkbox', width: '4rem' },
   ],
+  'centros-administrativos': [
+    { key: 'codigo', label: 'Codigo', type: 'text', width: '7.5rem', maxLength: 10, required: true },
+    { key: 'descripcion', label: 'Descripcion', type: 'text', width: '16rem', maxLength: 40, required: true },
+    { key: 'direccion', label: 'Direccion', type: 'text', width: '16rem', maxLength: 80, required: true },
+    { key: 'codigoPostal', label: 'C.Postal', type: 'text', width: '5rem', maxLength: 5, required: true },
+    { key: 'poblacion', label: 'Poblacion', type: 'text', width: '11rem', maxLength: 50, required: true },
+    { key: 'provincia', label: 'Provincia', type: 'text', width: '9rem', maxLength: 20, required: true },
+    { key: 'codigoPais', label: 'Pais', type: 'text', width: '4rem', maxLength: 3, required: true },
+  ],
   aseguradoras: [
     { key: 'codigo', label: 'Codigo', type: 'text', width: '6rem', maxLength: 10, required: true },
     { key: 'nombre', label: 'Nombre', type: 'text', width: '16rem', maxLength: 80, required: true },

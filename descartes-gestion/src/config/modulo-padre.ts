@@ -31,6 +31,7 @@ export const MODULO_PADRE: Record<string, string> = {
   actividades: 'clientes',
   'intereses-comerciales': 'clientes',
   aseguradoras: 'clientes',
+  'centros-administrativos': 'clientes',
   'oferta-clientes': 'clientes',
   campanas: 'clientes',
   'albaranes-periodicos': 'facturacion-manual',

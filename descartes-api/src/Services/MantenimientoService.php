@@ -420,6 +420,7 @@ final class MantenimientoService
       $this->ensurePuestosFormatoPlantillas();
     }
     $config = EntityConfig::assertExists($entidad);
+    $this->validarCamposObligatorios($config, $data, true);
     if ($entidad === 'usuarios') {
       $this->validarUsuario($data, true);
     }
@@ -585,6 +586,7 @@ final class MantenimientoService
       $this->ensurePuestosFormatoPlantillas();
     }
     $config = EntityConfig::assertExists($entidad);
+    $this->validarCamposObligatorios($config, $data, false);
     if ($entidad === 'tiendas') {
       $this->validarTienda($data, $codigo);
       $this->validarAseguradoraEnFicha('Empresas_Ges', 'Codigo', $codigo, $data);
@@ -2465,6 +2467,32 @@ final class MantenimientoService
     }
     if (count($codigos) === 2 && $codigos[0] === $codigos[1]) {
       throw new \InvalidArgumentException('El mismo trabajador no puede ser comisionista 1 y 2');
+    }
+  }
+
+  private function validarCamposObligatorios(array $config, array $data, bool $esAlta): void
+  {
+    $required = $config['requiredFields'] ?? null;
+    if (!is_array($required) || $required === []) {
+      return;
+    }
+    $pkCol = (string) ($config['primaryKey'] ?? 'Codigo');
+    $fields = is_array($config['fields'] ?? null) ? $config['fields'] : [];
+    foreach ($required as $apiField) {
+      if (!is_string($apiField) || $apiField === '') {
+        continue;
+      }
+      $sqlCol = (string) ($fields[$apiField] ?? '');
+      if (!$esAlta && $sqlCol === $pkCol && !array_key_exists($apiField, $data)) {
+        continue;
+      }
+      if (!$esAlta && !array_key_exists($apiField, $data)) {
+        continue;
+      }
+      $val = $data[$apiField] ?? null;
+      if ($val === null || trim((string) $val) === '') {
+        throw new \InvalidArgumentException("El campo {$apiField} es obligatorio");
+      }
     }
   }
 

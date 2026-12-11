@@ -11,6 +11,9 @@ const AlmacenesView = defineAsyncComponent(() => import('@/views/mantenimiento/A
 const RolesView = defineAsyncComponent(() => import('@/views/mantenimiento/RolesView.vue'))
 const UsuariosView = defineAsyncComponent(() => import('@/views/mantenimiento/UsuariosView.vue'))
 const TrabajadoresView = defineAsyncComponent(() => import('@/views/mantenimiento/TrabajadoresView.vue'))
+const CentrosAdministrativosView = defineAsyncComponent(
+  () => import('@/views/mantenimiento/CentrosAdministrativosView.vue')
+)
 
 const props = defineProps<{ entidadFija?: string }>()
 const route = useRoute()
@@ -29,6 +32,7 @@ const config = computed(() => getEntidadConfig(entidad))
   <RolesView v-else-if="entidad === 'roles'" />
   <UsuariosView v-else-if="entidad === 'usuarios'" />
   <TrabajadoresView v-else-if="entidad === 'trabajadores'" />
+  <CentrosAdministrativosView v-else-if="entidad === 'centros-administrativos'" />
   <div v-else-if="config">
     <MantenimientoCrud :key="entidad" :entidad="entidad" :config="config" />
   </div>

@@ -19,6 +19,11 @@ final class MejorasGestionSchema
       return;
     }
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $marca = self::archivoMarca($pdo, $driver);
+    if ($marca !== null && is_file($marca)) {
+      self::$comprobado = true;
+      return;
+    }
     $columnas = [
       ['Clientes', 'EmailAlbaranes', 'VARCHAR(1000) NULL', 'NVARCHAR(1000) NULL'],
       // Aseguradora de crédito (migración 036): por defecto de la tienda, propia del cliente y la
@@ -122,7 +127,25 @@ final class MejorasGestionSchema
     self::asegurarConfigInstalacion($pdo, $driver);
     self::asegurarCodigosJerarquiaTexto($pdo, $driver);
     self::ampliarCorreos($pdo, $driver);
+    if ($marca !== null) {
+      @file_put_contents($marca, '1');
+    }
     self::$comprobado = true;
+  }
+
+  private static function archivoMarca(PDO $pdo, string $driver): ?string
+  {
+    try {
+      $sql = $driver === 'mysql' ? 'SELECT DATABASE()' : 'SELECT DB_NAME()';
+      $db = (string) ($pdo->query($sql)->fetchColumn() ?: '');
+      if ($db === '') {
+        return null;
+      }
+      $hash = md5($driver . '|' . strtolower($db) . '|' . (string) @filemtime(__FILE__) . '|' . (string) @filesize(__FILE__));
+      return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'descartes-schema-' . $hash . '.ok';
+    } catch (\Throwable $e) {
+      return null;
+    }
   }
 
   /** Largo de las columnas de correo que admiten listas de direcciones. */

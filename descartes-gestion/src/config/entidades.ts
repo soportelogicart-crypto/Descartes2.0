@@ -253,6 +253,20 @@ export const entidades: Record<string, EntidadConfig> = {
       { key: 'activo', label: 'Activo', type: 'checkbox' },
     ],
   },
+  'centros-administrativos': {
+    titulo: 'Centros administrativos',
+    modulo: 'centros-administrativos',
+    listado: true,
+    campos: [
+      { key: 'codigo', label: 'Codigo', required: true, maxLength: 10 },
+      { key: 'descripcion', label: 'Descripcion', required: true, maxLength: 40 },
+      { key: 'direccion', label: 'Direccion', required: true, maxLength: 80 },
+      { key: 'codigoPostal', label: 'C.Postal', required: true, maxLength: 5 },
+      { key: 'poblacion', label: 'Poblacion', required: true, maxLength: 50 },
+      { key: 'provincia', label: 'Provincia', required: true, maxLength: 20 },
+      { key: 'codigoPais', label: 'Pais', required: true, maxLength: 3 },
+    ],
+  },
   usuarios: {
     titulo: 'Usuarios',
     modulo: 'usuarios',
