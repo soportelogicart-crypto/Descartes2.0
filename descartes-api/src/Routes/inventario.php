@@ -24,6 +24,10 @@ return function (App $app): void {
   $app->group('/api/inventario', function (RouteCollectorProxy $group) use ($setPermiso) {
     $group->get('/recuento', [InventarioController::class, 'estado'])
       ->add($setPermiso('inventario', 'ver'));
+    $group->get('/recuento/previa', [InventarioController::class, 'previa'])
+      ->add($setPermiso('inventario', 'ver'));
+    $group->get('/recuento/hoja', [InventarioController::class, 'hoja'])
+      ->add($setPermiso('inventario', 'ver'));
     $group->post('/recuento/congelar', [InventarioController::class, 'congelar'])
       ->add($setPermiso('inventario', 'crear'));
     $group->post('/recuento/linea', [InventarioController::class, 'anotar'])
@@ -31,6 +35,12 @@ return function (App $app): void {
     $group->post('/recuento/descartar', [InventarioController::class, 'descartar'])
       ->add($setPermiso('inventario', 'editar'));
     $group->post('/recuento/actualizar', [InventarioController::class, 'actualizar'])
+      ->add($setPermiso('inventario', 'editar'));
+    $group->post('/recuento/corregir', [InventarioController::class, 'corregir'])
+      ->add($setPermiso('inventario', 'editar'));
+    $group->post('/recuento/interpretar-hoja', [InventarioController::class, 'interpretarHoja'])
+      ->add($setPermiso('inventario', 'crear'));
+    $group->post('/recuento/aplicar-lote', [InventarioController::class, 'aplicarLote'])
       ->add($setPermiso('inventario', 'editar'));
   })
     ->add(PermissionMiddleware::class)

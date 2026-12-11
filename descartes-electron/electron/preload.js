@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('descartes', {
   getVinculoInstalacion: () => ipcRenderer.invoke('instalacion:get'),
   setVinculoInstalacion: (payload) => ipcRenderer.invoke('instalacion:set', payload),
   clearVinculoInstalacion: () => ipcRenderer.invoke('instalacion:clear'),
+  getUltimoLogin: () => ipcRenderer.invoke('login:get'),
+  setUltimoLogin: (payload) => ipcRenderer.invoke('login:set', payload),
   getHostname: () => ipcRenderer.invoke('equipo:hostname'),
   logoEmpresa: (codigo) => ipcRenderer.invoke('logos:empresa', codigo),
   guardarLogoEmpresa: (codigo) => ipcRenderer.invoke('logos:guardar', codigo),

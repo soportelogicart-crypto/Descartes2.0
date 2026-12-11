@@ -10,6 +10,7 @@ const { promisify } = require('util')
 const { buildTicketBuffer, buildLogoEscPos, escOpenDrawer } = require('./escpos-encode')
 const { isWindows, printRawWindows, precalentarRawPrinter, cerrarRawPrinter } = require('./raw-print-win')
 const paymentTerminal = require('./payment-terminal')
+const visorCliente = require('./visor-cliente')
 
 const execFileAsync = promisify(execFile)
 
@@ -554,13 +555,9 @@ async function readScale() {
   }
 }
 
-async function displayPrice(payload) {
-  console.log('[peripherals] displayPrice', payload)
-  return {
-    ok: true,
-    stub: true,
-    message: 'Visor de cliente no implementado (stub)',
-  }
+/** Visor de cliente por puerto serie (ver visor-cliente.js). payload: { puerto, lineas, limpiar? } */
+function displayPrice(payload) {
+  return visorCliente.displayPrice(payload)
 }
 
 function paymentTerminalStatus(payload = {}) {

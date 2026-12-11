@@ -54,6 +54,7 @@ import {
 } from '@/composables/cobroDatafono'
 import { autorizacionDesdeXmlRedsys } from '@/composables/comprobanteTarjeta'
 import { abrirCajonPuesto } from '@/composables/abrirCajonPuesto'
+import { useVisorCliente } from '@/composables/useVisorCliente'
 import { createBarcodeScanWatcher } from '@/composables/useBarcodeScanWatcher'
 import { imprimirValesDeCierre } from '@/composables/comprobanteVale'
 import { extractApiError } from '@/composables/extractApiError'
@@ -92,6 +93,8 @@ const router = useRouter()
 const { puede } = usePermisos()
 const puestoStore = usePuestoContextoStore()
 const tpv = useTpvVentaStore()
+/** Visor de cliente del puesto: solo se actualiza con lo que se teclea en este puesto. */
+const visor = useVisorCliente(() => puestoStore.puestoCodigo ?? '')
 const { estado: estadoConexion, modoLocal: enModoLocal } = useEstadoConexion()
 const ventasBusqueda = useVentasBusquedaStore()
 /** Ventana aparte con la previsualización A4 (sustituye al modal). */
@@ -1305,6 +1308,9 @@ async function finalizarVentaTrasCobro(
           cambio: Math.round(cambio * 100) / 100,
         }
       : null
+  // Visor de cliente: lo entregado y el cambio a devolver (o el total pagado si no hay cambio).
+  if (cambio > 0.005) visor.mostrarCambio(datos.entregado, cambio)
+  else visor.mostrarPagado(cobradoEnCaja)
   const etiquetas: Record<string, string> = {
     T: 'Ticket',
     A: 'Albaran',
@@ -2108,6 +2114,22 @@ watch(
     if (n > 0) cobrado.value = null
   }
 )
+
+// Visor de cliente: cada producto que se entra en este puesto y el total.
+visor.seguirVenta(
+  () => {
+    const u = tpv.lineas[tpv.lineas.length - 1]
+    return [tpv.lineas.length, tpv.total, u?.articulo, u?.cantidad, u?.importe].join('|')
+  },
+  () => tpv.lineas,
+  () => tpv.total,
+  () => !tpv.enConsulta
+)
+
+// Al abrir el cobro el cliente ve el total a pagar.
+watch(cobroAbierto, (abierto) => {
+  if (abierto && !tpv.enConsulta) visor.mostrarCobro(tpv.total)
+})
 
 onMounted(() => {
   void abrirCaja()

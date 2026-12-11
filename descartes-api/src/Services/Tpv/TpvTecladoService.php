@@ -1181,29 +1181,89 @@ final class TpvTecladoService
     if ($mime === null) {
       return ['ok' => false, 'dataUrl' => '', 'message' => 'Formato de imagen no admitido'];
     }
-    $st = $this->pdo->prepare(
-      'SELECT 1 FROM DefPlus WHERE RTRIM(H_ICON) = :r1
-       UNION ALL
-       SELECT 1 FROM Articulos WHERE RTRIM(Imagen) = :r2'
-    );
-    $st->execute(['r1' => $ruta, 'r2' => $ruta]);
-    if ($st->fetchColumn() === false) {
+    $nombre = basename(str_replace('\\', '/', $ruta));
+    if (preg_match('/^[A-Za-z0-9._ -]+$/', $nombre) !== 1) {
+      return ['ok' => false, 'dataUrl' => '', 'message' => 'Nombre de imagen no válido'];
+    }
+    if (!$this->imagenAsignada($ruta, $nombre)) {
       return ['ok' => false, 'dataUrl' => '', 'message' => 'Imagen no asignada a ningún botón ni artículo'];
     }
-    if (!is_file($ruta)) {
+    $archivo = $this->localizarImagen($ruta, $nombre);
+    if ($archivo === null) {
       return ['ok' => true, 'dataUrl' => '', 'noExiste' => true];
     }
-    $tam = filesize($ruta);
+    $tam = filesize($archivo);
     if ($tam === false || $tam > 5 * 1024 * 1024) {
       return ['ok' => false, 'dataUrl' => '', 'message' => 'La imagen no es válida o supera 5 MB'];
     }
-    $bin = file_get_contents($ruta);
+    $bin = file_get_contents($archivo);
     if ($bin === false || $bin === '') {
       return ['ok' => true, 'dataUrl' => ''];
     }
 
     return ['ok' => true, 'dataUrl' => 'data:' . $mime . ';base64,' . base64_encode($bin)];
   }
+
+  /**
+   * La ruta guardada en la base puede ser de otro equipo (C:\... en local, /home/... en Hostinger).
+   * Se considera asignada si esa ruta exacta, o una con el mismo nombre de fichero, está en un botón o artículo.
+   */
+  private function imagenAsignada(string $ruta, string $nombre): bool
+  {
+    $st = $this->pdo->prepare(
+      'SELECT RTRIM(H_ICON) AS v FROM DefPlus WHERE RTRIM(H_ICON) LIKE :p1
+       UNION ALL
+       SELECT RTRIM(Imagen) AS v FROM Articulos WHERE RTRIM(Imagen) LIKE :p2'
+    );
+    $patron = '%' . $nombre;
+    $st->execute(['p1' => $patron, 'p2' => $patron]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $valor) {
+      $v = trim((string) $valor);
+      if ($v === $ruta) {
+        return true;
+      }
+      $n = basename(str_replace('\\', '/', $v));
+      if (strcasecmp($n, $nombre) === 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Fichero de la imagen en este servidor: la ruta tal cual si existe; si no, el mismo nombre
+   * dentro de la carpeta de productos (TPV_IMAGENES_DIR, o productos/ junto a la API).
+   */
+  private function localizarImagen(string $ruta, string $nombre): ?string
+  {
+    if (is_file($ruta)) {
+      return $ruta;
+    }
+    foreach ($this->carpetasImagenes() as $dir) {
+      $candidato = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $nombre;
+      if (is_file($candidato)) {
+        return $candidato;
+      }
+    }
+    return null;
+  }
+
+  /** @return list<string> */
+  private function carpetasImagenes(): array
+  {
+    $carpetas = [];
+    $configurada = trim((string) (getenv('TPV_IMAGENES_DIR') ?: ($_ENV['TPV_IMAGENES_DIR'] ?? '')));
+    if ($configurada !== '') {
+      $carpetas[] = $configurada;
+    }
+    // src/Services/Tpv -> raíz de la API. En Hostinger: <web>/api-descartes/ y <web>/productos/.
+    $raizApi = dirname(__DIR__, 3);
+    $carpetas[] = dirname($raizApi) . DIRECTORY_SEPARATOR . 'productos';
+    // Local: descartes-api/ y descartes-gestion/public/productos/ son hermanos.
+    $carpetas[] = dirname($raizApi) . DIRECTORY_SEPARATOR . 'descartes-gestion' . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'productos';
+    return $carpetas;
+  }
+
   private function trimOrNull($value): ?string
   {
     if ($value === null) {

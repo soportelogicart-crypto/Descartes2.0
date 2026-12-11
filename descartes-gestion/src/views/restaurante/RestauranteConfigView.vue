@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   crearAdornoRestaurante,
@@ -208,10 +208,58 @@ async function guardarCocinasArticulo(a: RestArticuloCocina) {
 
 /* Orden y filtro de la matriz. Se aplican sobre el valor ya guardado de cada fila: así, al cambiar una
    cocina con el desplegable la fila no salta de sitio ni desaparece hasta que se pulsa Guardar. */
-type ColArticulo = 'codigo' | 'descripcion' | 'cocina' | 'cocina2'
+type ColArticulo = 'codigo' | 'descripcion' | 'familia' | 'subfamilia' | 'cocina' | 'cocina2'
 const guardadas = ref<Record<string, { cocina: number; cocina2: number }>>({})
 const orden = reactive<{ col: ColArticulo | null; asc: boolean }>({ col: null, asc: true })
-const filtroArt = reactive({ codigo: '', descripcion: '', cocina: '', cocina2: '' })
+/** Familia y subfamilia: 'sin' = el artículo no tiene. La subfamilia se guarda como «familia|subfamilia». */
+const filtroArt = reactive({ codigo: '', descripcion: '', familia: '', subfamilia: '', cocina: '', cocina2: '' })
+
+function etiquetaFamilia(a: RestArticuloCocina): string {
+  if (!a.familia) return ''
+  return a.familiaDescripcion ? `${a.familia} · ${a.familiaDescripcion}` : a.familia
+}
+
+function etiquetaSubfamilia(a: RestArticuloCocina): string {
+  if (!a.subfamilia) return ''
+  return a.subfamiliaDescripcion ? `${a.subfamilia} · ${a.subfamiliaDescripcion}` : a.subfamilia
+}
+
+function claveSubfamilia(a: RestArticuloCocina): string {
+  return a.subfamilia ? `${a.familia}|${a.subfamilia}` : ''
+}
+
+/** Familias presentes en los artículos cargados. */
+const familiasFiltro = computed(() => {
+  const mapa = new Map<string, string>()
+  for (const a of articulos.value) {
+    if (a.familia && !mapa.has(a.familia)) mapa.set(a.familia, etiquetaFamilia(a))
+  }
+  return [...mapa.entries()]
+    .map(([codigo, etiqueta]) => ({ codigo, etiqueta }))
+    .sort((x, y) => x.etiqueta.localeCompare(y.etiqueta, 'es', { numeric: true }))
+})
+
+/** Subfamilias presentes en los artículos cargados; si hay familia elegida, solo las de esa familia. */
+const subfamiliasFiltro = computed(() => {
+  const mapa = new Map<string, string>()
+  for (const a of articulos.value) {
+    if (!a.subfamilia) continue
+    if (filtroArt.familia && filtroArt.familia !== 'sin' && a.familia !== filtroArt.familia) continue
+    const clave = claveSubfamilia(a)
+    if (!mapa.has(clave)) mapa.set(clave, etiquetaSubfamilia(a))
+  }
+  return [...mapa.entries()]
+    .map(([clave, etiqueta]) => ({ clave, etiqueta }))
+    .sort((x, y) => x.etiqueta.localeCompare(y.etiqueta, 'es', { numeric: true }))
+})
+
+watch(
+  () => filtroArt.familia,
+  () => {
+    // Una subfamilia de otra familia no puede seguir filtrando: se quita al cambiar la familia.
+    filtroArt.subfamilia = ''
+  }
+)
 
 function norm(texto: string): string {
   return texto
@@ -248,6 +296,8 @@ const hayFiltroArt = computed(() => Object.values(filtroArt).some((v) => v !== '
 function limpiarFiltrosArt() {
   filtroArt.codigo = ''
   filtroArt.descripcion = ''
+  filtroArt.familia = ''
+  filtroArt.subfamilia = ''
   filtroArt.cocina = ''
   filtroArt.cocina2 = ''
 }
@@ -258,6 +308,12 @@ const articulosVisibles = computed<RestArticuloCocina[]>(() => {
   const lista = articulos.value.filter((a) => {
     if (fCod && !norm(a.codigo).includes(fCod)) return false
     if (fDes && !norm(a.descripcion).includes(fDes)) return false
+    if (filtroArt.familia === 'sin' ? a.familia !== '' : filtroArt.familia && a.familia !== filtroArt.familia) {
+      return false
+    }
+    if (filtroArt.subfamilia === 'sin' ? a.subfamilia !== '' : filtroArt.subfamilia && claveSubfamilia(a) !== filtroArt.subfamilia) {
+      return false
+    }
     for (const col of ['cocina', 'cocina2'] as const) {
       const f = filtroArt[col]
       if (f === '') continue
@@ -269,8 +325,12 @@ const articulosVisibles = computed<RestArticuloCocina[]>(() => {
   const col = orden.col
   if (!col) return lista
   const dir = orden.asc ? 1 : -1
-  const clave = (a: RestArticuloCocina): string =>
-    col === 'cocina' || col === 'cocina2' ? etiquetaCocina(cocinaGuardada(a, col)) : a[col]
+  const clave = (a: RestArticuloCocina): string => {
+    if (col === 'cocina' || col === 'cocina2') return etiquetaCocina(cocinaGuardada(a, col))
+    if (col === 'familia') return etiquetaFamilia(a)
+    if (col === 'subfamilia') return etiquetaSubfamilia(a)
+    return a[col]
+  }
   return [...lista].sort(
     (x, y) => dir * clave(x).localeCompare(clave(y), 'es', { numeric: true, sensitivity: 'base' })
   )
@@ -1122,7 +1182,7 @@ onMounted(() => {
       <table v-if="articulos.length" class="conf-tabla">
         <thead>
           <tr>
-            <th v-for="col in ([['codigo', 'Código'], ['descripcion', 'Descripción'], ['cocina', 'Cocina'], ['cocina2', 'Cocina 2']] as const)" :key="col[0]" :aria-sort="ariaOrden(col[0])">
+            <th v-for="col in ([['codigo', 'Código'], ['descripcion', 'Descripción'], ['familia', 'Familia'], ['subfamilia', 'Subfamilia'], ['cocina', 'Cocina'], ['cocina2', 'Cocina 2']] as const)" :key="col[0]" :aria-sort="ariaOrden(col[0])">
               <button type="button" class="conf-th-orden" @click="ordenarPor(col[0])">
                 {{ col[1] }}
                 <span class="conf-th-flecha" aria-hidden="true">{{ orden.col === col[0] ? (orden.asc ? '▲' : '▼') : '↕' }}</span>
@@ -1136,6 +1196,20 @@ onMounted(() => {
             </th>
             <th>
               <input v-model="filtroArt.descripcion" class="conf-input conf-input--filtro" placeholder="Filtrar" aria-label="Filtrar por descripción" />
+            </th>
+            <th>
+              <select v-model="filtroArt.familia" class="conf-input conf-input--filtro" aria-label="Filtrar por familia">
+                <option value="">Todas</option>
+                <option value="sin">— Sin familia —</option>
+                <option v-for="f in familiasFiltro" :key="f.codigo" :value="f.codigo">{{ f.etiqueta }}</option>
+              </select>
+            </th>
+            <th>
+              <select v-model="filtroArt.subfamilia" class="conf-input conf-input--filtro" aria-label="Filtrar por subfamilia">
+                <option value="">Todas</option>
+                <option value="sin">— Sin subfamilia —</option>
+                <option v-for="s in subfamiliasFiltro" :key="s.clave" :value="s.clave">{{ s.etiqueta }}</option>
+              </select>
             </th>
             <th>
               <select v-model="filtroArt.cocina" class="conf-input conf-input--filtro" aria-label="Filtrar por cocina">
@@ -1156,11 +1230,13 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-if="!articulosVisibles.length">
-            <td colspan="5" class="conf-nota">Ningún artículo coincide con los filtros.</td>
+            <td colspan="7" class="conf-nota">Ningún artículo coincide con los filtros.</td>
           </tr>
           <tr v-for="a in articulosVisibles" :key="a.codigo">
             <td>{{ a.codigo }}</td>
             <td>{{ a.descripcion }}</td>
+            <td>{{ etiquetaFamilia(a) }}</td>
+            <td>{{ etiquetaSubfamilia(a) }}</td>
             <td>
               <select v-model.number="a.cocina" class="conf-input" :aria-label="'Cocina de ' + a.codigo">
                 <option :value="0">— Sin cocina —</option>

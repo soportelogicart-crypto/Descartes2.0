@@ -379,6 +379,38 @@ export async function anularLineasCocina(
   return data
 }
 
+/** Resultado de cobrar un comensal: el ticket o factura cerrado y la cuenta que queda abierta. */
+export interface RestCobroComensal {
+  cerrada: VentaDetalle
+  cuenta: VentaDetalle
+}
+
+/**
+ * Cobra solo las líneas indicadas (nroLin) como ticket o factura propio. La cuenta restante queda abierta
+ * en la mesa; si esas líneas son todas las que quedan, el servidor lo rechaza (usar el cobro normal).
+ */
+export async function cobrarComensalCuenta(
+  empresa: string,
+  tipo: string,
+  albaran: number,
+  datos: {
+    lineas: number[]
+    tipo: string
+    fpago1: string
+    huellaBase?: string
+    valeCodigo?: number
+    fpago2?: string
+    impFpago1?: number
+    impFpago2?: number
+  }
+): Promise<RestCobroComensal> {
+  const { data } = await api.post<RestCobroComensal>(
+    `/api/restaurante/cuentas/${empresa}/${tipo}/${albaran}/cobrar-comensal`,
+    { ...datos, sesion: sesionTerminal() }
+  )
+  return data
+}
+
 /** Mensaje libre de la mesa a las cocinas elegidas (lista vacía = todas). */
 export async function enviarMensajeCuenta(
   empresa: string,

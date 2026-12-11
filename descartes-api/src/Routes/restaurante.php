@@ -62,6 +62,9 @@ return function (App $app): void {
       ->add($setPermiso('restaurante', 'editar'));
     $group->post('/cuentas/{empresa}/{tipo}/{albaran}/anular-lineas', [RestauranteController::class, 'anularLineasEnCocina'])
       ->add($setPermiso('restaurante', 'editar'));
+    // Cobro de un comensal: sus líneas pasan a un ticket propio y la cuenta sigue abierta con el resto.
+    $group->post('/cuentas/{empresa}/{tipo}/{albaran}/cobrar-comensal', [RestauranteController::class, 'cobrarComensal'])
+      ->add($setPermiso('restaurante', 'editar'));
     // Uso exclusivo de una cuenta: un solo terminal a la vez (concesión con caducidad).
     $group->post('/cuentas/{empresa}/{tipo}/{albaran}/bloqueo', [RestauranteController::class, 'bloquearCuenta'])
       ->add($setPermiso('restaurante', 'editar'));

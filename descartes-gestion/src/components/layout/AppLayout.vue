@@ -33,6 +33,7 @@ import {
   generarAutomaticamenteFidelizacion,
 } from '@/api/ventas'
 import { extractApiError } from '@/composables/extractApiError'
+import { useEstadoConexion } from '@/offline/estadoConexion'
 import { getInstalacionEstado } from '@/api/instalacion'
 import { useCarpetaCompartidaStore } from '@/stores/carpetaCompartida'
 import {
@@ -43,6 +44,7 @@ import CarpetaCompartidaModal from '@/components/carpeta/CarpetaCompartidaModal.
 
 const auth = useAuthStore()
 const { t, locale } = useI18n()
+const { modoLocal: enModoLocal } = useEstadoConexion()
 const carpetaStore = useCarpetaCompartidaStore()
 const modalCarpeta = ref(false)
 const nombreBaseDatos = ref('')
@@ -107,10 +109,11 @@ const generandoFidelizacion = ref(false)
 const avisoFidelizacion = ref('')
 const comprobacionesFidelizacion = new Set<string>()
 
-// Toda la aplicación usa una franja de iconos. El menú completo se abre
-// flotando para no reducir el ancho útil de la pantalla actual.
+// Menú lateral: expandido por defecto; si la tienda activa tiene «Menú abreviado»,
+// se muestra la franja de iconos y el menú completo se abre flotando.
+const menuAbreviado = computed(() => puestoContexto.menuAbreviado)
 const menuDesplegado = ref(false)
-const mostrarTexto = computed(() => menuDesplegado.value)
+const mostrarTexto = computed(() => !menuAbreviado.value || menuDesplegado.value)
 
 const seccionesAbiertas = reactive<Record<string, boolean>>(
   Object.fromEntries(menuPrincipalSecciones.map((s) => [s.id, false]))
@@ -164,7 +167,9 @@ const inventarioItems = computed(() =>
 const inventarioSeccionVisible = computed(() => inventarioItems.value.some((i) => i.habilitado))
 
 const secciones = computed(() =>
-  menuPrincipalSecciones.map((seccion) => ({
+  menuPrincipalSecciones
+    .filter((seccion) => seccion.id !== 'restaurante' || puestoContexto.restauranteActivo)
+    .map((seccion) => ({
     ...seccion,
     // Ocultar seccion si no hay submenu permitido (compras / etiquetas / ventas / facturacion).
     habilitado:
@@ -371,6 +376,9 @@ watch(
       await puestoContexto.hydrateFromApi()
     }
     if (!puestoContexto.configurado) {
+      await puestoContexto.aplicarConfiguracionUrl()
+    }
+    if (!puestoContexto.configurado) {
       modalEquipoAbierto.value = true
       return
     }
@@ -383,6 +391,8 @@ async function comprobarFidelizacionAutomatica() {
   const empresa = puestoContexto.empresaCodigo?.trim() ?? ''
   const puesto = puestoContexto.puestoCodigo?.trim() ?? ''
   if (!auth.cargado || !empresa || !puesto || comprobacionesFidelizacion.has(empresa)) return
+  // Sin conexión no hay fidelización automática que comprobar: se hace al volver la conexión.
+  if (enModoLocal.value) return
   comprobacionesFidelizacion.add(empresa)
   try {
     const estado = await estadoAutomaticoFidelizacion(empresa)
@@ -401,14 +411,20 @@ async function comprobarFidelizacionAutomatica() {
       })
     }
   } catch (e: unknown) {
-    const status = (e as { response?: { status?: number } }).response?.status
-    if (status !== 403) {
+    const respuesta = (e as { response?: { status?: number; data?: { codigo?: string } } }).response
+    // 403: sin permiso. OFFLINE: el equipo local contesta que no hay conexión: no es un error de fidelización.
+    if (respuesta?.status !== 403 && respuesta?.data?.codigo !== 'OFFLINE') {
       avisoFidelizacion.value = extractApiError(e, t('fidelizacion.error'))
     }
   } finally {
     generandoFidelizacion.value = false
   }
 }
+
+// Si al arrancar no había conexión, la comprobación queda pendiente hasta que vuelva.
+watch(enModoLocal, (local) => {
+  if (!local) void comprobarFidelizacionAutomatica()
+})
 
 function toggleSeccion(id: string) {
   const seccion = secciones.value.find((s) => s.id === id)
@@ -423,8 +439,10 @@ function toggleSeccion(id: string) {
     return
   }
 
-  // El submenu necesita el ancho completo para ser legible.
-  menuDesplegado.value = true
+  // En modo abreviado, el submenu necesita el ancho completo para ser legible.
+  if (menuAbreviado.value) {
+    menuDesplegado.value = true
+  }
 
   const estabaAbierta = seccionesAbiertas[id]
   for (const key of Object.keys(seccionesAbiertas)) {
@@ -517,15 +535,16 @@ async function salirDelTpv() {
 </script>
 
 <template>
-  <div class="layout layout--compacta" :class="{ 'layout--sin-menu': sinMenu }">
+  <div class="layout" :class="{ 'layout--compacta': menuAbreviado, 'layout--sin-menu': sinMenu }">
     <aside
       v-if="!sinMenu"
-      class="sidebar sidebar--compacta"
-      :class="{ 'sidebar--desplegada': menuDesplegado }"
+      class="sidebar"
+      :class="{ 'sidebar--compacta': menuAbreviado, 'sidebar--desplegada': menuAbreviado && menuDesplegado }"
       @mouseover="onMenuOver"
       @mouseleave="ocultarAyuda"
     >
       <button
+        v-if="menuAbreviado"
         type="button"
         class="menu-toggle"
         data-ayuda="menu"
@@ -958,7 +977,7 @@ async function salirDelTpv() {
     </aside>
     <!-- Cierra el menu desplegado sin tener que volver a pulsar el icono. -->
     <div
-      v-if="menuDesplegado && !sinMenu"
+      v-if="menuAbreviado && menuDesplegado && !sinMenu"
       class="menu-backdrop"
       @click="cerrarMenu"
     ></div>
@@ -1095,7 +1114,9 @@ async function salirDelTpv() {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.main--sin-menu {
+/* Sin barra de pestañas solo hay cabecera y contenido. Doble clase para ganar a `.main`, que se declara después:
+   si no, el contenido caía en una fila `auto` y las pantallas del TPV no ocupaban el alto disponible. */
+.main.main--sin-menu {
   grid-template-rows: auto 1fr;
 }
 

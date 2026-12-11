@@ -23,7 +23,9 @@ export function imagenTeclado(ruta: string | null | undefined): string {
   if (!pendientes.has(r)) {
     pendientes.add(r)
     const lectura = puedeUsarImagenesTeclado()
-      ? window.descartes!.imagenTeclado!(r)
+      ? window.descartes!.imagenTeclado!(r).then((res) =>
+          res.ok && res.dataUrl ? res : obtenerImagenBoton(r)
+        )
       : obtenerImagenBoton(r)
     void Promise.resolve(lectura)
       .then((res) => imagenes.set(r, res.ok ? res.dataUrl || '' : ''))
