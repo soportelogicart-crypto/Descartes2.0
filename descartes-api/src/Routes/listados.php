@@ -58,6 +58,12 @@ return function (App $app): void {
       ->add($setPermiso('listados-pendientes-entrega', 'ver'));
     $group->get('/pedidos-pendientes-entrega/{empresa}/{pedido}', [ListadosController::class, 'detallePedidoPendienteEntrega'])
       ->add($setPermiso('listados-pendientes-entrega', 'ver'));
+    $group->get('/clientes-segmentacion', [ListadosController::class, 'listClientesSegmentacion'])
+      ->add($setPermiso('listados-clientes', 'ver'));
+    $group->get('/stock-analisis', [ListadosController::class, 'listStockAnalisis'])
+      ->add($setPermiso('listados-stock', 'ver'));
+    $group->get('/comparativa-ventas', [ListadosController::class, 'listComparativaVentas'])
+      ->add($setPermiso('listados-detalle-ventas', 'ver'));
   })
     ->add(PermissionMiddleware::class)
     ->add(AuthMiddleware::class);

@@ -98,6 +98,9 @@ const InformeTicketsListadoView = vista(() => import('@/views/listados/InformeTi
 const ClientesListadoView = vista(() => import('@/views/listados/ClientesListadoView.vue'))
 const ExtractoClientesListadoView = vista(() => import('@/views/listados/ExtractoClientesListadoView.vue'))
 const DetalleVentasListadoView = vista(() => import('@/views/listados/DetalleVentasListadoView.vue'))
+const SegmentacionClientesView = vista(() => import('@/views/listados/SegmentacionClientesView.vue'))
+const StockAnalisisView = vista(() => import('@/views/listados/StockAnalisisView.vue'))
+const ComparativaVentasView = vista(() => import('@/views/listados/ComparativaVentasView.vue'))
 const ComisionesPedidoListadoView = vista(() => import('@/views/listados/ComisionesPedidoListadoView.vue'))
 const ComisionesAlbaranListadoView = vista(() => import('@/views/listados/ComisionesAlbaranListadoView.vue'))
 const PedidosPendientesEntregaView = vista(() => import('@/views/listados/PedidosPendientesEntregaView.vue'))
@@ -248,6 +251,24 @@ const router = createRouter({
           name: 'listados-detalle-ventas',
           component: DetalleVentasListadoView,
           meta: { titulo: 'Detalle de ventas', modulo: 'listados-detalle-ventas', accion: 'ver' },
+        },
+        {
+          path: 'listados/clientes-segmentacion',
+          name: 'listados-clientes-segmentacion',
+          component: SegmentacionClientesView,
+          meta: { titulo: 'Segmentación e inactivos', modulo: 'listados-clientes', accion: 'ver' },
+        },
+        {
+          path: 'listados/stock-analisis',
+          name: 'listados-stock-analisis',
+          component: StockAnalisisView,
+          meta: { titulo: 'Análisis de stock', modulo: 'listados-stock', accion: 'ver' },
+        },
+        {
+          path: 'listados/comparativa-ventas',
+          name: 'listados-comparativa-ventas',
+          component: ComparativaVentasView,
+          meta: { titulo: 'Comparativa de ventas', modulo: 'listados-detalle-ventas', accion: 'ver' },
         },
         {
           path: 'listados/comisiones-proveedor',
@@ -736,7 +757,7 @@ router.beforeEach(async (to) => {
     }
   } else {
     const modulo = to.meta.modulo as string | undefined
-    const accion = (to.meta.accion as string | undefined) ?? 'ver'
+    const accion = (to.meta.accion as 'ver' | 'crear' | 'editar' | 'eliminar' | undefined) ?? 'ver'
     if (modulo && !puede(modulo, accion)) {
       return { name: 'home', query: { sinPermiso: modulo } }
     }

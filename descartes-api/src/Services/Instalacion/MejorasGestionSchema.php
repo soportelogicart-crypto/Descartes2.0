@@ -101,6 +101,12 @@ final class MejorasGestionSchema
       ['Usuarios_Ges', 'AyudasMenu', 'TINYINT NULL DEFAULT 1', 'BIT NULL'],
       // Menú lateral: 0 = siempre expandido (completo), 1 = abreviado (solo iconos).
       ['Empresas_Ges', 'MenuAbreviado', 'TINYINT NULL DEFAULT 0', 'BIT NULL DEFAULT 0'],
+      // Autorización de comunicaciones comerciales (RGPD) en clientes.
+      ['Clientes', 'AutorizaComunicaciones', 'TINYINT NULL DEFAULT 0', 'BIT NULL DEFAULT 0'],
+      // Trazabilidad del empleado/usuario que registra el albarán de compra.
+      ['AlbaranesCompraCab', 'Usuario', 'VARCHAR(50) NULL', 'NVARCHAR(50) NULL'],
+      // Datos del Registro Mercantil de la tienda/empresa para facturas.
+      ['Empresas_Ges', 'RegistroMercantil', 'VARCHAR(250) NULL', 'NVARCHAR(250) NULL'],
     ];
     foreach ($columnas as [$tabla, $columna, $mysql, $sqlsrv]) {
       if (self::existe($pdo, $driver, $tabla, $columna)) {

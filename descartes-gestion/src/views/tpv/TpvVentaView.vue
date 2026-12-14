@@ -1965,6 +1965,17 @@ async function onOtraFuncion(id: string) {
   await foco()
 }
 
+async function reimprimirDesdeConsulta(venta: VentaResumen) {
+  consultaVentasError.value = null
+  try {
+    const detalle = await obtenerVentaTpv(venta.empresa, venta.tipo, venta.albaran)
+    ultimoTicket.value = detalle
+    await imprimirTicket()
+  } catch (e: unknown) {
+    consultaVentasError.value = extractApiError(e, 'No se pudo reimprimir el ticket')
+  }
+}
+
 async function verConsulta(venta: VentaResumen) {
   if (!tpv.enConsulta && (tpv.lineas.length > 0 || tpv.ventaGrabada)) {
     consultaVentasError.value = 'Ponga primero la venta actual en espera o anúlela'
@@ -2729,6 +2740,7 @@ onMounted(() => {
       :empresa="tpv.contexto?.empresa ?? ''"
       :aviso="consultaVentasError"
       @ver="verConsulta"
+      @reimprimir="reimprimirDesdeConsulta"
       @cerrar="cerrarConsultaVentas"
     />
 

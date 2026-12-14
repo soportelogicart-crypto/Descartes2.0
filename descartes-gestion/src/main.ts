@@ -29,4 +29,7 @@ void cargarVinculoInstalacion().finally(() => {
   app.use(router)
   registerElectronNavigation(router)
   app.mount('#app')
+  void router.isReady().finally(() => {
+    document.documentElement.classList.remove('app-cargando')
+  })
 })

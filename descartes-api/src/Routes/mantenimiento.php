@@ -147,6 +147,8 @@ return function (App $app): void {
       ->add($setPermisoModulo('clientes', 'editar'));
     $group->get('/clientes/{codigo}/consumo', [ClienteController::class, 'consumo'])
       ->add($setPermisoModulo('clientes', 'ver'));
+    $group->get('/clientes/{codigo}/historial', [ClienteController::class, 'historial'])
+      ->add($setPermisoModulo('clientes', 'ver'));
 
     $group->get('/proveedores/siguiente-codigo', [ProveedorController::class, 'siguienteCodigo'])
       ->add($setPermisoModulo('proveedores', 'crear'));

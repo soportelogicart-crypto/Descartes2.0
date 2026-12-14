@@ -109,6 +109,7 @@ return [
     'fechaFirmaMandato' => 'FechaFirmaMandato',
     'agrupacionAgencia' => 'AgrupacionAgencia',
     'facturaE' => 'FacturaE',
+    'autorizaComunicaciones' => 'AutorizaComunicaciones',
     'oficinaContable' => 'OficinaContable',
     'organoGestor' => 'OrganoGestor',
     'unidadTramitadora' => 'UnidadTramitadora',
@@ -155,6 +156,7 @@ return [
     'transporteDomicilio',
     'agrupacionAgencia',
     'facturaE',
+    'autorizaComunicaciones',
     'asegurado',
     'profesional',
   ],
@@ -277,6 +279,7 @@ return [
     'TransporteDomicilio' => 0,
     'AgrupacionAgencia' => 0,
     'FacturaE' => 0,
+    'AutorizaComunicaciones' => 0,
     'Asegurado' => 0,
     'Profesional' => 0,
     // Sentinel legacy para fechas sin valor real.

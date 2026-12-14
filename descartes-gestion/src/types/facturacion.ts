@@ -256,6 +256,7 @@ export type FacturaDocumento = {
   pagoACuenta?: number
   referenciasCliente?: string
   pasaporteFitosanitarioEmpresa?: string
+  registroMercantilEmpresa?: string
 }
 
 export type FacturasImpresionListResponse = {

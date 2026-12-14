@@ -263,7 +263,12 @@ const PIE_DEFAULT =
 
 function textoPie(b: PlantillaBloque): string {
   const tpl = String(b.props?.plantilla ?? PIE_DEFAULT)
-  return plantillaTexto(tpl)
+  const base = plantillaTexto(tpl)
+  const rm = String(getByPath(datos.value, 'empresa.registroMercantil') ?? '').trim()
+  if (rm && !base.includes(rm)) {
+    return base ? `${base} · ${rm}` : rm
+  }
+  return base
 }
 
 function rotulo(texto: string | null | undefined): string {

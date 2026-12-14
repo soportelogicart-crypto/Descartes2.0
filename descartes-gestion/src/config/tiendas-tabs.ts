@@ -124,6 +124,7 @@ export const tiendaTabs: TiendaTab[] = [
         fields: [
           // Solo las tiendas que declaran el SII ven el menú y pueden generar el XML (apagado por defecto).
           cb('declaraSii', 'Declara SII (muestra el menu y permite generar el XML)', { span: 4 }),
+          inline('registroMercantil', 'Registro Mercantil', { span: 4, maxLength: 250 }),
         ],
       },
       {
@@ -496,6 +497,7 @@ export function tiendaVacia(): Record<string, unknown> {
     restPedirComensal: false,
     restSkin: 'clasico',
     menuAbreviado: false,
+    registroMercantil: '',
     impTicketInc: false,
     almacenCodigo: 1,
     divisa: 'EU',

@@ -30,6 +30,7 @@ export type AlbaranCompraResumen = {
   trasCtb: boolean
   almacen: number | null
   estado: string | null
+  usuario?: string | null
 }
 
 export type AlbaranCompraLinea = {
@@ -78,6 +79,7 @@ export type AlbaranCompraPayload = {
   empresa: string
   albaran?: number
   suAlbaran?: string | null
+  usuario?: string | null
   fechaAlbaran?: string | null
   proveedor?: string | null
   fpago?: string | null

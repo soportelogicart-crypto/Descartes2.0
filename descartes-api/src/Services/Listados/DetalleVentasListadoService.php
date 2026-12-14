@@ -84,7 +84,7 @@ final class DetalleVentasListadoService
               RTRIM(ISNULL(c.[FacturaTipo], '')) AS facturaTipo,
               c.[Factura] AS factura,
               RTRIM(ISNULL(l.[Articulo], '')) AS articulo,
-              RTRIM(ISNULL(l.[Descripcion], '')) AS descripcion,
+              CASE WHEN RTRIM(ISNULL(a.[Descripcion], '')) <> '' THEN RTRIM(a.[Descripcion]) ELSE RTRIM(ISNULL(l.[Descripcion], '')) END AS descripcion,
               ISNULL(l.[Precio], 0) AS precio,
               ISNULL(l.[Cantidad], 0) AS unidades,
               ISNULL(l.[PjeDto], 0) AS pjeDto,

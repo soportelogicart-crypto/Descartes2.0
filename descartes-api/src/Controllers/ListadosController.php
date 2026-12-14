@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
+use Descartes\Api\Services\Listados\AnaliticaComercialService;
 use Descartes\Api\Services\Listados\ClientesListadoService;
 use Descartes\Api\Services\Listados\ComisionesAlbaranListadoService;
 use Descartes\Api\Services\Listados\ComisionesPedidoListadoService;
@@ -32,6 +33,7 @@ final class ListadosController
   private ClientesListadoService $clientesListado;
   private ComisionesAlbaranListadoService $comisionesAlbaran;
   private PedidosPendientesEntregaService $pendientesEntrega;
+  private AnaliticaComercialService $analitica;
   private LoggerInterface $logger;
 
   public function __construct(
@@ -45,10 +47,12 @@ final class ListadosController
     ClientesListadoService $clientesListado,
     ComisionesAlbaranListadoService $comisionesAlbaran,
     PedidosPendientesEntregaService $pendientesEntrega,
+    AnaliticaComercialService $analitica,
     LoggerInterface $logger
   ) {
     $this->comisionesAlbaran = $comisionesAlbaran;
     $this->pendientesEntrega = $pendientesEntrega;
+    $this->analitica = $analitica;
     $this->stock = $stock;
     $this->stockMinimos = $stockMinimos;
     $this->informeIva = $informeIva;
@@ -236,6 +240,36 @@ final class ListadosController
       $this->logger->error('listados.pendientes-entrega.detalle', ['error' => $e->getMessage()]);
 
       return ErrorResponse::json($response, 500, 'No se pudo obtener el detalle del pedido', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listClientesSegmentacion(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->analitica->segmentacionClientes($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.clientes-segmentacion', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar la segmentación de clientes', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listStockAnalisis(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->analitica->analisisStock($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.stock-analisis', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar el análisis de stock', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listComparativaVentas(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->analitica->comparativaVentas($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.comparativa-ventas', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar la comparativa de ventas', 'ERROR_INTERNO');
     }
   }
 

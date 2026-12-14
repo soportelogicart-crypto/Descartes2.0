@@ -99,13 +99,13 @@ final class AlbaranCompraEscrituraService
         ImporteAlb, ImporteDtos, ImporteIVA, ImporteRec, Observaciones,
         Actualizado, AlbaranDevolucion, TrasModem, TrasCtb, Almacen, Serie, Seleccion,
         Cliente, Proyecto, ImporteTransporte, CoeficienteTransporte, BrutoConTransporte,
-        Estado, AlbaranDevolucionEstado, LUpdate
+        Estado, AlbaranDevolucionEstado, Usuario, LUpdate
       ) VALUES (
         :empresa, :albaran, :suAlbaran, CONVERT(datetime, :fechaAlbaran, 120), :proveedor, :fpago,
         :importeAlb, :importeDtos, :importeIva, :importeRec, :observaciones,
         0, :albaranDevolucion, 0, 0, :almacen, :serie, 0,
         :cliente, :proyecto, :importeTransporte, :coeficienteTransporte, :brutoConTransporte,
-        :estado, :albaranDevolucionEstado, GETDATE()
+        :estado, :albaranDevolucionEstado, :usuario, GETDATE()
       )';
     $this->pdo->prepare($sql)->execute([
       'empresa' => $empresa,
@@ -129,6 +129,9 @@ final class AlbaranCompraEscrituraService
       'brutoConTransporte' => $totales['brutoConTransporte'],
       'estado' => $this->nullIfEmpty($body['estado'] ?? null) ?? 'B',
       'albaranDevolucionEstado' => (int) ($body['albaranDevolucionEstado'] ?? 0),
+      'usuario' => $this->nullIfEmpty(
+        $body['usuario'] ?? ($_SESSION['usuario']['codigo'] ?? null)
+      ),
     ]);
 
     $this->reemplazarLineas($empresa, $albaran, $lineas);

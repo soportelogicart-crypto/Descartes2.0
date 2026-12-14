@@ -1052,6 +1052,85 @@ function cancelarEditar() {
   if (detalle.value) cargarEnForm(detalle.value)
 }
 
+const PIES_STORAGE_KEY = 'descartes:pies-presupuesto'
+type PiePresupuesto = { id: string; titulo: string; texto: string }
+const piesPresupuesto = ref<PiePresupuesto[]>((() => {
+  try {
+    const raw = localStorage.getItem(PIES_STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as PiePresupuesto[]) : []
+  } catch {
+    return []
+  }
+})())
+const pieSeleccionado = ref('')
+const guardandoPieNombre = ref(false)
+const nuevoPieNombre = ref('')
+const avisoPie = ref('')
+
+function persistirPies() {
+  try {
+    localStorage.setItem(PIES_STORAGE_KEY, JSON.stringify(piesPresupuesto.value))
+  } catch {
+    // ignore
+  }
+}
+
+function insertarPieSeleccionado() {
+  const pie = piesPresupuesto.value.find((p) => p.id === pieSeleccionado.value)
+  if (!pie) return
+  const actual = editForm.value.observaciones.trim()
+  editForm.value.observaciones = actual ? `${actual}\n${pie.texto}` : pie.texto
+  avisoPie.value = ''
+}
+
+function abrirGuardarPie() {
+  const texto = editForm.value.observaciones.trim()
+  if (!texto) {
+    avisoPie.value = 'Escribe primero el texto en Observaciones antes de guardarlo como pie.'
+    return
+  }
+  avisoPie.value = ''
+  const existente = piesPresupuesto.value.find((p) => p.id === pieSeleccionado.value)
+  nuevoPieNombre.value = existente?.titulo ?? ''
+  guardandoPieNombre.value = true
+}
+
+function confirmarGuardarPie() {
+  const texto = editForm.value.observaciones.trim()
+  const titulo = nuevoPieNombre.value.trim()
+  if (!texto || !titulo) {
+    avisoPie.value = 'Indica un nombre para el pie.'
+    return
+  }
+  const existente = piesPresupuesto.value.find((p) => p.id === pieSeleccionado.value)
+  if (existente) {
+    existente.titulo = titulo
+    existente.texto = texto
+  } else {
+    const nuevo = { id: String(Date.now()), titulo, texto }
+    piesPresupuesto.value.push(nuevo)
+    pieSeleccionado.value = nuevo.id
+  }
+  persistirPies()
+  guardandoPieNombre.value = false
+  nuevoPieNombre.value = ''
+  avisoPie.value = `Pie "${titulo}" guardado.`
+}
+
+function cancelarGuardarPie() {
+  guardandoPieNombre.value = false
+  nuevoPieNombre.value = ''
+  avisoPie.value = ''
+}
+
+function eliminarPieSeleccionado() {
+  if (!pieSeleccionado.value) return
+  piesPresupuesto.value = piesPresupuesto.value.filter((p) => p.id !== pieSeleccionado.value)
+  pieSeleccionado.value = ''
+  persistirPies()
+  avisoPie.value = 'Pie eliminado.'
+}
+
 function addLinea() {
   editForm.value.lineas.push(lineaVacia())
 }
@@ -2008,7 +2087,37 @@ onActivated(() => {
         />
 
         <label v-show="pestanaCabecera === 'datos'" class="obs">
-          {{ traducir('Observaciones pedido') }}
+          <span class="obs-cab">
+            {{ traducir('Observaciones / Pie de presupuesto') }}
+            <span v-if="editando && (!esNuevo || pasoAlta === 'listo')" class="pies-bar">
+              <select v-model="pieSeleccionado" class="pies-select">
+                <option value="">-- Pies guardados --</option>
+                <option v-for="p in piesPresupuesto" :key="p.id" :value="p.id">{{ p.titulo }}</option>
+              </select>
+              <button type="button" class="btn-pie" :disabled="!pieSeleccionado" @click="insertarPieSeleccionado">
+                Insertar
+              </button>
+              <button type="button" class="btn-pie" @click="abrirGuardarPie">
+                Guardar pie
+              </button>
+              <button type="button" class="btn-pie btn-pie-del" :disabled="!pieSeleccionado" @click="eliminarPieSeleccionado">
+                Eliminar
+              </button>
+            </span>
+          </span>
+          <span v-if="guardandoPieNombre" class="pies-guardar-inline">
+            <input
+              v-model="nuevoPieNombre"
+              type="text"
+              class="pies-input"
+              placeholder="Nombre del pie (ej. Validez 30 días)"
+              @keydown.enter.prevent="confirmarGuardarPie"
+              @keydown.escape.prevent="cancelarGuardarPie"
+            />
+            <button type="button" class="btn-pie" @click="confirmarGuardarPie">Aceptar</button>
+            <button type="button" class="btn-pie" @click="cancelarGuardarPie">Cancelar</button>
+          </span>
+          <span v-if="avisoPie" class="pies-aviso">{{ avisoPie }}</span>
           <textarea
             v-model="editForm.observaciones"
             :disabled="!editando || (esNuevo && pasoAlta !== 'listo')"
@@ -2868,5 +2977,60 @@ select:disabled {
     width: auto;
     flex: 1 1 8rem;
   }
+}
+.obs-cab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+.pies-bar {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.pies-select {
+  padding: 0.15rem 0.4rem;
+  font-size: 0.78rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+.btn-pie {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.btn-pie:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-pie-del {
+  color: #b91c1c;
+}
+.pies-guardar-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+.pies-input {
+  flex: 1;
+  min-width: 12rem;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+.pies-aviso {
+  display: block;
+  font-size: 0.78rem;
+  color: #0f766e;
+  margin-bottom: 0.25rem;
 }
 </style>

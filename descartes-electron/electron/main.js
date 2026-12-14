@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, screen, shell } = require('electron')
 const path = require('path')
 
 // Perfil aparte (config, logos, vínculo de instalación) para tener varios accesos
@@ -223,6 +223,19 @@ async function createWindow() {
     if (maximized) win.maximize()
     win.show()
     progreso.cerrar()
+    // Windows solo actualiza el cursor al mover el ratón: si el ratón está quieto al aparecer
+    // la ventana, el cursor de espera (del index.html) no se ve hasta el primer movimiento.
+    // Un movimiento sintético en la posición actual lo fuerza.
+    setTimeout(() => {
+      if (win.isDestroyed()) return
+      const punto = screen.getCursorScreenPoint()
+      const bounds = win.getBounds()
+      win.webContents.sendInputEvent({
+        type: 'mouseMove',
+        x: punto.x - bounds.x,
+        y: punto.y - bounds.y,
+      })
+    }, 50)
   })
   win.webContents.on('did-fail-load', (_e, _code, _desc, _validatedURL, isMainFrame) => {
     if (isMainFrame !== false) progreso.cerrar()

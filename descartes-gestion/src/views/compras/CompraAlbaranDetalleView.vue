@@ -116,6 +116,7 @@ const a4Prep = ref<PrepImpresionA4 | null>(null)
 const a4Imprimiendo = ref(false)
 const a4ModalRef = ref<{ capturarHtmlFolio: () => Promise<string> } | null>(null)
 const buscarProveedorOpen = ref(false)
+const buscarEmpleadoOpen = ref(false)
 const buscarArticuloOpen = ref(false)
 const lineaArticuloIdx = ref(0)
 const articuloBusquedaInicial = ref('')
@@ -195,6 +196,7 @@ const form = ref({
   empresa: '',
   fechaAlbaran: new Date().toISOString().slice(0, 10),
   suAlbaran: '',
+  usuario: puesto.vendedorCodigo ?? '',
   proveedor: '',
   razonSocial: '',
   /** Se toma del proveedor; no se pide en UI (como legacy). */
@@ -680,6 +682,7 @@ function aplicarFicha(data: AlbaranCompraDetalle | null | undefined) {
     empresa: data.empresa,
     fechaAlbaran: fmtFecha(data.fechaAlbaran) || new Date().toISOString().slice(0, 10),
     suAlbaran: data.suAlbaran || '',
+    usuario: data.usuario || '',
     proveedor: data.proveedor || '',
     razonSocial: data.razonSocial || '',
     fpago: data.fpago || '',
@@ -832,10 +835,15 @@ async function iniciarNuevo() {
   error.value = null
   const empresa = puesto.empresaCodigo || tiendas.value[0]?.value || ''
   ajusteTransporteOrigen.value = 'transporte'
+  // El vendedor del puesto se carga en el store al arrancar; si aún no está, se pide aquí.
+  if (!puesto.vendedorCodigo) {
+    await puesto.cargarVendedorPuesto()
+  }
   form.value = {
     empresa,
     fechaAlbaran: new Date().toISOString().slice(0, 10),
     suAlbaran: '',
+  usuario: puesto.vendedorCodigo ?? '',
     proveedor: '',
     razonSocial: '',
     fpago: '',
@@ -1049,6 +1057,7 @@ function buildPayload(): AlbaranCompraPayload {
     albaran: esNuevo.value ? undefined : ficha.value?.albaran,
     fechaAlbaran: form.value.fechaAlbaran || null,
     suAlbaran: form.value.suAlbaran.trim() || null,
+    usuario: form.value.usuario.trim() || null,
     proveedor: form.value.proveedor.trim() || null,
     fpago: form.value.fpago.trim() || null,
     observaciones: form.value.observaciones.trim() || null,
@@ -1852,6 +1861,21 @@ async function aplicarProveedorEnForm(
   }
 }
 
+function onEmpleadoSeleccionado(r: EntidadBuscarResultado) {
+  form.value.usuario = r.codigo
+  buscarEmpleadoOpen.value = false
+}
+
+watch(
+  () => puesto.vendedorCodigo,
+  (vendedor) => {
+    if (esNuevo.value && !form.value.usuario.trim() && vendedor) {
+      form.value.usuario = vendedor
+    }
+  },
+  { immediate: true }
+)
+
 async function onProveedorSeleccionado(r: EntidadBuscarResultado) {
   buscarProveedorOpen.value = false
   loading.value = true
@@ -2343,6 +2367,21 @@ watch(
                 <input v-model="form.suAlbaran" maxlength="20" :readonly="!camposEditables" />
               </label>
               <label class="field">
+                <span class="label">{{ traducir('Empleado') }}</span>
+                <span class="empleado-lookup">
+                  <input v-model="form.usuario" maxlength="50" :readonly="!camposEditables" />
+                  <button
+                    v-if="camposEditables"
+                    type="button"
+                    class="btn-lupa-empleado"
+                    :title="traducir('Buscar empleado')"
+                    @click="buscarEmpleadoOpen = true"
+                  >
+                    🔍
+                  </button>
+                </span>
+              </label>
+              <label class="field">
                 <span class="label">{{ traducir('Almacén') }}</span>
                 <select
                   v-if="camposEditables"
@@ -2719,6 +2758,14 @@ watch(
       :busqueda-inicial="form.proveedor"
       @seleccionar="onProveedorSeleccionado"
       @cerrar="buscarProveedorOpen = false"
+    />
+    <EntidadBuscarModal
+      :open="buscarEmpleadoOpen"
+      entidad="trabajadores"
+      titulo="Buscar empleado"
+      :busqueda-inicial="form.usuario"
+      @seleccionar="onEmpleadoSeleccionado"
+      @cerrar="buscarEmpleadoOpen = false"
     />
     <EntidadBuscarModal
       :open="buscarArticuloOpen"
@@ -3635,5 +3682,26 @@ td input {
   .cols-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+.empleado-lookup {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  width: 100%;
+}
+.empleado-lookup input {
+  flex: 1;
+  min-width: 0;
+}
+.btn-lupa-empleado {
+  padding: 0 0.45rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+  cursor: pointer;
+  line-height: 1;
+}
+.btn-lupa-empleado:hover {
+  background: #e2e8f0;
 }
 </style>

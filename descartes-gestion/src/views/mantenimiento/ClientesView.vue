@@ -30,6 +30,7 @@ import {
   validarUsoCliente,
 } from '@/config/clientes-tabs'
 import { extractApiError, useMantenimiento } from '@/composables/useMantenimiento'
+import { validarNifNieCif } from '@/utils/validarNif'
 import { usePermisos } from '@/composables/usePermisos'
 import { useEliminarFilaGrid } from '@/composables/useEliminarFilaGrid'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -37,6 +38,7 @@ import EsperaModal from '@/components/common/EsperaModal.vue'
 import EntidadGrid, { type GridOptionsMap } from '@/components/mantenimiento/EntidadGrid.vue'
 import ClienteToolbar from '@/components/clientes/ClienteToolbar.vue'
 import ClienteTabForm from '@/components/clientes/ClienteTabForm.vue'
+import ClienteHistorialPanel from '@/components/clientes/ClienteHistorialPanel.vue'
 import ClienteInteresesModal from '@/components/clientes/ClienteInteresesModal.vue'
 import ClienteDireccionModal from '@/components/clientes/ClienteDireccionModal.vue'
 import ClienteContactosModal from '@/components/clientes/ClienteContactosModal.vue'
@@ -204,6 +206,7 @@ watch(
 )
 
 let nifCheckSeq = 0
+const avisoNif = computed(() => validarNifNieCif(ficha.value.nif))
 let ultimoNifAvisado = ''
 
 async function onBlurCampo(key: string, value: string) {
@@ -1066,6 +1069,10 @@ async function onUltimo() {
             </label>
           </div>
 
+          <p v-if="!avisoNif.valido" class="aviso-nif" role="status">
+            ⚠ {{ avisoNif.aviso }}
+          </p>
+
           <div class="tabs">
             <button
               v-for="tab in clienteTabs"
@@ -1077,9 +1084,23 @@ async function onUltimo() {
             >
               {{ traducir(tab.label) }}
             </button>
+            <button
+              v-if="ficha.codigo"
+              type="button"
+              class="tab"
+              :class="{ active: tabActiva === 'historial' }"
+              @click="tabActiva = 'historial'"
+            >
+              {{ traducir('Historial') }}
+            </button>
           </div>
 
+        <ClienteHistorialPanel
+          v-if="tabActiva === 'historial'"
+          :codigo-cliente="String(ficha.codigo ?? '')"
+        />
         <ClienteTabForm
+          v-else
           :sections="tabSeleccionada.sections"
           :model-value="ficha"
           :motor-fidelizacion="motorFidelizacion"
@@ -1328,5 +1349,15 @@ async function onUltimo() {
   h2 {
     display: none;
   }
+}
+.aviso-nif {
+  margin: 0.35rem 0 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 </style>

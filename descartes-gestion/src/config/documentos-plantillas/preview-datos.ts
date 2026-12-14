@@ -26,6 +26,7 @@ export type DocumentoPreviewDatos = {
     nombre: string
     razonSocial: string
     nif: string
+    registroMercantil?: string
     direccion: string
     cp: string
     poblacion: string

@@ -350,6 +350,7 @@ final class ImpresionFacturasService
       'pagoACuenta' => round((float) ($c['PagoACuenta'] ?? 0), 2),
       'referenciasCliente' => $this->referenciasCliente($empresa, $facturaTipo, $factura),
       'pasaporteFitosanitarioEmpresa' => $this->pasaporteEmpresa($empresa),
+      'registroMercantilEmpresa' => trim((string) ($cab['EmpRegistroMercantil'] ?? '')),
     ];
   }
 
@@ -677,7 +678,8 @@ final class ImpresionFacturasService
         e.Nombre AS EmpNombre, e.NombreFiscal AS EmpNombreFiscal, e.NIF AS EmpNif,
         e.Direccion AS EmpDireccion, e.Poblacion AS EmpPoblacion,
         e.CodigoPostal AS EmpCodigoPostal, e.Provincia AS EmpProvincia, e.Pais AS EmpPais,
-        ISNULL(e.SW_IVA, 0) AS EmpSwIva
+        ISNULL(e.SW_IVA, 0) AS EmpSwIva,
+        RTRIM(ISNULL(e.RegistroMercantil, '')) AS EmpRegistroMercantil
       FROM Facturas f
       INNER JOIN Clientes c ON c.Codigo = f.Cliente
       LEFT JOIN FormasPago fp ON fp.Codigo = f.Fpago

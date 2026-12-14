@@ -91,7 +91,7 @@ final class AlbaranCompraConsultaService
     $innerSql = "SELECT c.Empresa, c.Albaran, c.SuAlbaran, c.FechaAlbaran, c.Proveedor,
                    p.RazonSocial AS ProveedorNombre,
                    c.FPago, c.ImporteAlb, c.ImporteDtos, c.ImporteIVA, c.ImporteRec,
-                   c.Actualizado, c.AlbaranDevolucion, c.TrasCtb, c.Almacen, c.Estado
+                   c.Actualizado, c.AlbaranDevolucion, c.TrasCtb, c.Almacen, c.Estado, c.Usuario
             FROM {$from}
             WHERE {$sqlWhere}";
     $sql = SqlPagination::wrap($innerSql, 'c.FechaAlbaran DESC, c.Albaran DESC, c.Empresa ASC', $offset, $pageSize);
@@ -129,7 +129,7 @@ final class AlbaranCompraConsultaService
               c.Observaciones, c.Actualizado, c.AlbaranDevolucion, c.AlbaranDevolucionEstado,
               c.TrasModem, c.TrasCtb, c.Almacen, c.Serie, c.Seleccion, c.LUpdate,
               c.Cliente, c.Proyecto, c.ImporteTransporte, c.CoeficienteTransporte,
-              c.BrutoConTransporte, c.Estado
+              c.BrutoConTransporte, c.Estado, c.Usuario
        FROM AlbaranesCompraCab c
        LEFT JOIN Proveedores p ON RTRIM(p.Codigo) = RTRIM(c.Proveedor)
        WHERE c.Empresa = :empresa AND c.Albaran = :albaran'
@@ -212,6 +212,7 @@ final class AlbaranCompraConsultaService
       'trasCtb' => $this->asBool($row['TrasCtb'] ?? false),
       'almacen' => isset($row['Almacen']) && $row['Almacen'] !== null ? (int) $row['Almacen'] : null,
       'estado' => $this->trimOrNull($row['Estado'] ?? null),
+      'usuario' => $this->trimOrNull($row['Usuario'] ?? null),
     ];
   }
 

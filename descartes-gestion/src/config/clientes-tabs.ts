@@ -256,6 +256,7 @@ export const clienteTabs: ClienteTab[] = [
         row: 'mkt3',
         fields: [
           cb('propaganda', 'Env. propaganda'),
+          cb('autorizaComunicaciones', 'Autoriza comunicaciones comerciales'),
           cb('facturasEmail', 'Env. facturas por Email'),
           cb('certificarFacturas', 'Certificar'),
           cb('copiaImpresa', 'Copia impresa'),
@@ -397,6 +398,7 @@ export function clienteVacio(): Record<string, unknown> {
     preFacturacion: false,
     cobroContraSaldo: false,
     facturasEmail: false,
+    autorizaComunicaciones: false,
     facturacionManual: false,
     empresaFacturacion: '',
     proponerFactura: false,

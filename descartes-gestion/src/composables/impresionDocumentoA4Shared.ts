@@ -420,6 +420,8 @@ export function extrasEmpresaDesdeTienda(
   emblemaUrl: string
   /** Empresas_Ges.PasaporteFitosanitario (tienda). */
   pasaporteFitosanitarioEmpresa: string
+  /** Empresas_Ges.RegistroMercantil (tienda). */
+  registroMercantil: string
 } {
   return {
     empresaNombre: String(tienda.nombre ?? tienda.nombreFiscal ?? ''),
@@ -441,6 +443,7 @@ export function extrasEmpresaDesdeTienda(
     preciosIvaIncluido: Boolean(tienda.swIva),
     emblemaUrl: '',
     pasaporteFitosanitarioEmpresa: String(tienda.pasaporteFitosanitario ?? '').trim(),
+    registroMercantil: String(tienda.registroMercantil ?? '').trim(),
   }
 }
 

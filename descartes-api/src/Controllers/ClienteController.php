@@ -21,19 +21,22 @@ final class ClienteController
   private ClientesEstadisticaRepository $estadisticaRepository;
   private MantenimientoService $mantenimientoService;
   private ClienteCuentaContableService $cuentaContableService;
+  private \PDO $pdo;
 
   public function __construct(
     ClientesDireccionesRepository $direccionesRepository,
     ClientesContactosRepository $contactosRepository,
     ClientesEstadisticaRepository $estadisticaRepository,
     MantenimientoService $mantenimientoService,
-    ClienteCuentaContableService $cuentaContableService
+    ClienteCuentaContableService $cuentaContableService,
+    \PDO $pdo
   ) {
     $this->direccionesRepository = $direccionesRepository;
     $this->contactosRepository = $contactosRepository;
     $this->estadisticaRepository = $estadisticaRepository;
     $this->mantenimientoService = $mantenimientoService;
     $this->cuentaContableService = $cuentaContableService;
+    $this->pdo = $pdo;
   }
 
   public function siguienteCodigo(Request $request, Response $response): Response
@@ -326,6 +329,78 @@ final class ClienteController
       return $this->json($response, 200, $this->estadisticaRepository->consumo($codigo, $anio, $agrupacion, $medida));
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  /** Historial unificado de compras del cliente: albaranes/tickets, facturas y pedidos (B3). */
+  public function historial(Request $request, Response $response, array $args): Response
+  {
+    $codigo = trim((string) ($args['codigo'] ?? ''));
+    if ($codigo === '') {
+      return ErrorResponse::json($response, 400, 'Código de cliente obligatorio', 'VALIDACION');
+    }
+    $params = $request->getQueryParams();
+    $desde = trim((string) ($params['desde'] ?? ''));
+    $hasta = trim((string) ($params['hasta'] ?? ''));
+    $filtroFecha = '';
+    $bind = ['cliente' => $codigo];
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde)) {
+      $filtroFecha .= ' AND Fecha >= CONVERT(datetime, :desde, 120)';
+      $bind['desde'] = $desde . ' 00:00:00';
+    }
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $hasta)) {
+      $filtroFecha .= ' AND Fecha <= CONVERT(datetime, :hasta, 120)';
+      $bind['hasta'] = $hasta . ' 23:59:59';
+    }
+
+    try {
+      $stmtAlb = $this->pdo->prepare(
+        "SELECT TOP 200 RTRIM(Empresa) AS empresa, RTRIM(Tipo) AS tipo, Albaran AS numero,
+                CONVERT(varchar(10), Fecha, 23) AS fecha, ISNULL(Importe, 0) AS importe,
+                RTRIM(ISNULL(Estado, '')) AS estado, RTRIM(ISNULL(FacturaTipo, '')) AS facturaTipo,
+                Factura AS factura
+         FROM AlbaranesVentasCab
+         WHERE RTRIM(Cliente) = :cliente AND ISNULL(Anulado, 0) = 0 {$filtroFecha}
+         ORDER BY Fecha DESC, Albaran DESC"
+      );
+      $stmtAlb->execute($bind);
+      $albaranes = $stmtAlb->fetchAll(\PDO::FETCH_ASSOC);
+
+      $stmtFac = $this->pdo->prepare(
+        "SELECT TOP 200 RTRIM(Empresa) AS empresa, RTRIM(FacturaTipo) AS tipo, Factura AS numero,
+                CONVERT(varchar(10), Fecha, 23) AS fecha, ISNULL(Importe, 0) AS importe,
+                RTRIM(ISNULL(Estado, '')) AS estado, RTRIM(ISNULL(Fpago, '')) AS fpago
+         FROM Facturas
+         WHERE RTRIM(Cliente) = :cliente {$filtroFecha}
+         ORDER BY Fecha DESC, Factura DESC"
+      );
+      $stmtFac->execute($bind);
+      $facturas = $stmtFac->fetchAll(\PDO::FETCH_ASSOC);
+
+      $pedidos = [];
+      try {
+        $stmtPed = $this->pdo->prepare(
+          "SELECT TOP 200 RTRIM(Empresa) AS empresa, Pedido AS numero,
+                  CONVERT(varchar(10), Fecha, 23) AS fecha, ISNULL(Importe, 0) AS importe,
+                  RTRIM(ISNULL(Estado, '')) AS estado
+           FROM PedidosClientesCab
+           WHERE RTRIM(Cliente) = :cliente {$filtroFecha}
+           ORDER BY Fecha DESC, Pedido DESC"
+        );
+        $stmtPed->execute($bind);
+        $pedidos = $stmtPed->fetchAll(\PDO::FETCH_ASSOC);
+      } catch (\Throwable) {
+        $pedidos = [];
+      }
+
+      return $this->json($response, 200, [
+        'cliente' => $codigo,
+        'albaranes' => $albaranes,
+        'facturas' => $facturas,
+        'pedidos' => $pedidos,
+      ]);
     } catch (\Throwable $e) {
       return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
     }

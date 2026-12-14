@@ -16,6 +16,7 @@ return [
     'aseguradoraCodigo' => 'AseguradoraCodigo',
     // IBAN de la empresa que se informa en la factura electronica (Facturae).
     'ibanFacturae' => 'IbanFacturae',
+    'registroMercantil' => 'RegistroMercantil',
     // Declara SII: solo estas tiendas generan el XML del SII (migración 041). Por defecto apagado.
     'declaraSii' => 'DeclaraSii',
     'direccion' => 'Direccion',

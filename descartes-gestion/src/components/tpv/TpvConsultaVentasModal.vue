@@ -19,6 +19,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   ver: [VentaResumen]
+  reimprimir: [VentaResumen]
   cerrar: []
 }>()
 
@@ -61,6 +62,7 @@ function filtrosVacios() {
     puesto: '',
     vendedor: '',
     cliente: '',
+    importe: '',
     estado: '',
     claseDocumento: '',
   }
@@ -127,8 +129,15 @@ async function buscar() {
       page: 1,
       pageSize: 200,
     })
-    items.value = data.items
-    total.value = data.total
+    const rawImporte = filtros.value.importe.trim().replace(',', '.')
+    const importeObjetivo = rawImporte !== '' ? Number(rawImporte) : Number.NaN
+    if (Number.isFinite(importeObjetivo)) {
+      items.value = data.items.filter((v) => Math.abs(Number(v.importe ?? 0) - importeObjetivo) < 0.01)
+      total.value = items.value.length
+    } else {
+      items.value = data.items
+      total.value = data.total
+    }
   } catch (e: unknown) {
     items.value = []
     total.value = 0
@@ -260,6 +269,16 @@ function estadoTexto(v: VentaResumen) {
               </select>
             </label>
             <label>
+              {{ traducir('Importe') }}
+              <input
+                v-model="filtros.importe"
+                type="text"
+                inputmode="decimal"
+                placeholder="Ej. 24,50"
+                @keydown.enter.prevent="buscar"
+              />
+            </label>
+            <label>
               {{ traducir('Estado') }}
               <select v-model="filtros.estado">
                 <option v-for="e in ESTADOS" :key="e.value || 'todos'" :value="e.value">
@@ -305,8 +324,11 @@ function estadoTexto(v: VentaResumen) {
                     <td class="num">{{ Number(v.importe ?? 0).toFixed(2) }}</td>
                     <td>{{ fmtFactura(v) }}</td>
                     <td>{{ referenciaOffline(v) || '—' }}</td>
-                    <td>
+                    <td class="acciones-fila">
                       <button type="button" class="ver" @click="emit('ver', v)">{{ traducir('VER') }}</button>
+                      <button type="button" class="ver reimprimir-fila" @click="emit('reimprimir', v)">
+                        {{ traducir('REIMPRIMIR') }}
+                      </button>
                     </td>
                   </tr>
                   <tr v-if="!loading && items.length === 0">
@@ -483,5 +505,14 @@ th {
   min-width: 8rem;
   background: #fff;
   color: #0f172a;
+}
+.acciones-fila {
+  display: flex;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.reimprimir-fila {
+  background: #0f766e !important;
+  color: #fff !important;
 }
 </style>

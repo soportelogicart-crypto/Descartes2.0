@@ -82,6 +82,8 @@ export function facturaAPreviewDatos(
     empresaProvincia?: string
     empresaTelefono?: string
     empresaEmail?: string
+    /** Empresas_Ges.RegistroMercantil (ficha de tienda). */
+    registroMercantil?: string
     literalesPuesto?: string[]
     literalTicket?: number
     literalFacturaDiferida?: string
@@ -173,6 +175,7 @@ export function facturaAPreviewDatos(
       nombre: extras.empresaNombre || '',
       razonSocial: extras.empresaNombre || '',
       nif: extras.empresaNif || '',
+      registroMercantil: String(extras.registroMercantil ?? doc.registroMercantilEmpresa ?? '').trim(),
       direccion: extras.empresaDireccion || '',
       cp: extras.empresaCp || '',
       poblacion: extras.empresaPoblacion || '',

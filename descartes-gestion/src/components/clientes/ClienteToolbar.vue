@@ -196,9 +196,7 @@ defineEmits<{
 }
 
 .toolbar-group.nav {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  margin-left: 0;
 }
 
 .toolbar > .toolbar-group:last-child {
