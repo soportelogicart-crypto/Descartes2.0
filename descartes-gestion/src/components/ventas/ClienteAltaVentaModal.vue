@@ -3,6 +3,7 @@ import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
+import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 
 const props = defineProps<{
   open: boolean
@@ -20,6 +21,45 @@ const guardando = ref(false)
 const error = ref('')
 const codigoAutomatico = ref(false)
 const formas = ref<{ codigo: string; descripcion: string }[]>([])
+const tecladoVisible = ref(false)
+
+type CampoTexto = 'codigo' | 'nombre' | 'nif' | 'telefono1' | 'direccion' | 'codigoPostal' | 'poblacion'
+const campoActivo = ref<CampoTexto>('nombre')
+const inputActivo = ref<HTMLInputElement | null>(null)
+
+function enfocarCampo(campo: CampoTexto, event: FocusEvent) {
+  campoActivo.value = campo
+  inputActivo.value = event.target instanceof HTMLInputElement ? event.target : null
+}
+
+async function restaurarFoco() {
+  await nextTick()
+  inputActivo.value?.focus()
+}
+
+function teclear(t: string) {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  const actual = form.value[campo]
+  const max = inputActivo.value?.maxLength ?? -1
+  if (max > 0 && actual.length >= max) return
+  form.value = { ...form.value, [campo]: actual + t }
+  void restaurarFoco()
+}
+
+function borrarUno() {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  form.value = { ...form.value, [campo]: form.value[campo].slice(0, -1) }
+  void restaurarFoco()
+}
+
+function limpiarCampo() {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  form.value = { ...form.value, [campo]: '' }
+  void restaurarFoco()
+}
 
 const form = ref(vacio())
 
@@ -45,8 +85,15 @@ watch(
     codigoAutomatico.value = false
     await Promise.all([cargarCodigo(), cargarFormas()])
     await nextTick()
-    if (codigoAutomatico.value) nombreInput.value?.focus()
-    else codigoInput.value?.focus()
+    if (codigoAutomatico.value) {
+      campoActivo.value = 'nombre'
+      inputActivo.value = nombreInput.value
+      nombreInput.value?.focus()
+    } else {
+      campoActivo.value = 'codigo'
+      inputActivo.value = codigoInput.value
+      codigoInput.value?.focus()
+    }
   }
 )
 
@@ -137,17 +184,28 @@ async function guardar() {
 
 <template>
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
-    <form class="panel" @submit.prevent="guardar">
+    <form class="panel" :class="{ ancha: tecladoVisible }" @submit.prevent="guardar">
       <header>
         <h2>{{ traducir('Nuevo cliente') }}</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
+        <div class="header-acciones">
+          <button
+            type="button"
+            class="teclado-btn"
+            :class="{ activo: tecladoVisible }"
+            title="Teclado en pantalla"
+            @click="tecladoVisible = !tecladoVisible"
+          >
+            {{ traducir('TECLADO') }}
+          </button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
+        </div>
       </header>
       <p class="nota">Alta corta. El NIF es obligatorio. El resto de la ficha se completa después en Mantenimiento.</p>
       <p v-if="error" class="error">{{ error }}</p>
       <div class="campos">
         <label v-if="!codigoAutomatico">
           {{ traducir('Código') }}
-          <input ref="codigoInput" v-model="form.codigo" maxlength="9" required />
+          <input ref="codigoInput" v-model="form.codigo" maxlength="9" required @focus="enfocarCampo('codigo', $event)" />
         </label>
         <label v-else>
           {{ traducir('Código') }}
@@ -155,27 +213,27 @@ async function guardar() {
         </label>
         <label class="ancho">
           {{ traducir('Razón social') }}
-          <input ref="nombreInput" v-model="form.nombre" maxlength="50" required />
+          <input ref="nombreInput" v-model="form.nombre" maxlength="50" required @focus="enfocarCampo('nombre', $event)" />
         </label>
         <label>
           {{ traducir('NIF') }}
-          <input v-model="form.nif" maxlength="15" required />
+          <input v-model="form.nif" maxlength="15" required @focus="enfocarCampo('nif', $event)" />
         </label>
         <label>
           {{ traducir('Teléfono') }}
-          <input v-model="form.telefono1" maxlength="15" />
+          <input v-model="form.telefono1" maxlength="15" @focus="enfocarCampo('telefono1', $event)" />
         </label>
         <label class="ancho">
           {{ traducir('Dirección') }}
-          <input v-model="form.direccion" maxlength="50" />
+          <input v-model="form.direccion" maxlength="50" @focus="enfocarCampo('direccion', $event)" />
         </label>
         <label>
           {{ traducir('Código postal') }}
-          <input v-model="form.codigoPostal" maxlength="8" />
+          <input v-model="form.codigoPostal" maxlength="8" @focus="enfocarCampo('codigoPostal', $event)" />
         </label>
         <label>
           {{ traducir('Población') }}
-          <input v-model="form.poblacion" maxlength="50" />
+          <input v-model="form.poblacion" maxlength="50" @focus="enfocarCampo('poblacion', $event)" />
         </label>
         <label class="ancho">
           {{ traducir('Forma de pago') }}
@@ -187,6 +245,12 @@ async function guardar() {
           </select>
         </label>
       </div>
+      <TpvTecladoAlfanumerico
+        v-if="tecladoVisible"
+        @tecla="teclear"
+        @borrar="borrarUno"
+        @limpiar="limpiarCampo"
+      />
       <footer>
         <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
         <button type="submit" class="primary" :disabled="guardando">
@@ -210,6 +274,8 @@ async function guardar() {
 }
 .panel {
   width: min(36rem, 100%);
+  max-height: 94vh;
+  overflow: auto;
   background: #fff;
   color: #0f172a;
   border-radius: 8px;
@@ -217,11 +283,35 @@ async function guardar() {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  transition: width 0.1s linear;
+}
+.panel.ancha {
+  width: min(46rem, 100%);
 }
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+}
+.header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.teclado-btn {
+  border: 1px solid #64748b;
+  background: #fff;
+  color: #0f172a;
+  border-radius: 5px;
+  padding: 0.35rem 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teclado-btn.activo {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  color: #1e40af;
 }
 h2 {
   margin: 0;

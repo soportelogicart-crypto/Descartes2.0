@@ -63,6 +63,13 @@ function tabIdFromPath(fullPath: string): string {
   if (/^\/mantenimiento\/clientes$/.test(path)) {
     return '/mantenimiento/clientes'
   }
+  // Una sola pestaña para el mapa de mesas y una sola pestaña para las cuentas de mesa.
+  if (path === '/restaurante') {
+    return '/restaurante'
+  }
+  if (/^\/restaurante\/mesa\/[^/]+$/.test(path)) {
+    return '/restaurante/mesa'
+  }
   /** Hub y variantes comparten pestaña; la ruta concreta va en fullPath. */
   if (esRutaListadoStock(path)) {
     return '/listados/stock'

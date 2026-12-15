@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
+import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 
 const props = defineProps<{
   open: boolean
@@ -19,6 +20,45 @@ const guardando = ref(false)
 const error = ref('')
 const codigoAutomatico = ref(false)
 const formas = ref<{ codigo: string; descripcion: string }[]>([])
+const tecladoVisible = ref(false)
+
+type CampoTexto = 'codigo' | 'nif' | 'nombre' | 'email' | 'telefono1' | 'codigoPostal' | 'direccion' | 'poblacion'
+const campoActivo = ref<CampoTexto>('nombre')
+const inputActivo = ref<HTMLInputElement | null>(null)
+
+function enfocarCampo(campo: CampoTexto, event: FocusEvent) {
+  campoActivo.value = campo
+  inputActivo.value = event.target instanceof HTMLInputElement ? event.target : null
+}
+
+async function restaurarFoco() {
+  await nextTick()
+  inputActivo.value?.focus()
+}
+
+function teclear(t: string) {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  const actual = form.value[campo]
+  const max = inputActivo.value?.maxLength ?? -1
+  if (max > 0 && actual.length >= max) return
+  form.value = { ...form.value, [campo]: actual + t }
+  void restaurarFoco()
+}
+
+function borrarUno() {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  form.value = { ...form.value, [campo]: form.value[campo].slice(0, -1) }
+  void restaurarFoco()
+}
+
+function limpiarCampo() {
+  const campo = campoActivo.value
+  if (campo === 'codigo' && codigoAutomatico.value) return
+  form.value = { ...form.value, [campo]: '' }
+  void restaurarFoco()
+}
 
 function vacio() {
   return {
@@ -45,8 +85,15 @@ watch(
     codigoAutomatico.value = false
     await Promise.all([cargarCodigo(), cargarFormas()])
     await nextTick()
-    if (codigoAutomatico.value) nombreInput.value?.focus()
-    else codigoInput.value?.focus()
+    if (codigoAutomatico.value) {
+      campoActivo.value = 'nombre'
+      inputActivo.value = nombreInput.value
+      nombreInput.value?.focus()
+    } else {
+      campoActivo.value = 'codigo'
+      inputActivo.value = codigoInput.value
+      codigoInput.value?.focus()
+    }
   }
 )
 
@@ -131,17 +178,28 @@ async function guardar() {
 
 <template>
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
-    <form class="panel" @submit.prevent="guardar">
+    <form class="panel" :class="{ ancha: tecladoVisible }" @submit.prevent="guardar">
       <header>
         <h2>Nuevo cliente</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+        <div class="header-acciones">
+          <button
+            type="button"
+            class="teclado-btn"
+            :class="{ activo: tecladoVisible }"
+            title="Teclado en pantalla"
+            @click="tecladoVisible = !tecladoVisible"
+          >
+            TECLADO
+          </button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+        </div>
       </header>
       <p class="nota">Alta corta: NIF y razón social son obligatorios. El resto se completa en Mantenimiento.</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="campos">
         <label v-if="!codigoAutomatico">
           Código
-          <input ref="codigoInput" v-model="form.codigo" maxlength="9" required />
+          <input ref="codigoInput" v-model="form.codigo" maxlength="9" required @focus="enfocarCampo('codigo', $event)" />
         </label>
         <label v-else>
           Código
@@ -149,31 +207,31 @@ async function guardar() {
         </label>
         <label>
           NIF
-          <input v-model="form.nif" maxlength="15" required />
+          <input v-model="form.nif" maxlength="15" required @focus="enfocarCampo('nif', $event)" />
         </label>
         <label class="ancho">
           Razón social
-          <input ref="nombreInput" v-model="form.nombre" maxlength="50" required />
+          <input ref="nombreInput" v-model="form.nombre" maxlength="50" required @focus="enfocarCampo('nombre', $event)" />
         </label>
         <label class="ancho">
           Email
-          <input v-model="form.email" type="email" maxlength="100" inputmode="email" />
+          <input v-model="form.email" type="email" maxlength="100" inputmode="email" @focus="enfocarCampo('email', $event)" />
         </label>
         <label>
           Teléfono
-          <input v-model="form.telefono1" maxlength="15" inputmode="tel" />
+          <input v-model="form.telefono1" maxlength="15" inputmode="tel" @focus="enfocarCampo('telefono1', $event)" />
         </label>
         <label>
           Código postal
-          <input v-model="form.codigoPostal" maxlength="8" />
+          <input v-model="form.codigoPostal" maxlength="8" @focus="enfocarCampo('codigoPostal', $event)" />
         </label>
         <label class="ancho">
           Dirección
-          <input v-model="form.direccion" maxlength="50" />
+          <input v-model="form.direccion" maxlength="50" @focus="enfocarCampo('direccion', $event)" />
         </label>
         <label>
           Población
-          <input v-model="form.poblacion" maxlength="50" />
+          <input v-model="form.poblacion" maxlength="50" @focus="enfocarCampo('poblacion', $event)" />
         </label>
         <label>
           Forma de pago
@@ -185,6 +243,12 @@ async function guardar() {
           </select>
         </label>
       </div>
+      <TpvTecladoAlfanumerico
+        v-if="tecladoVisible"
+        @tecla="teclear"
+        @borrar="borrarUno"
+        @limpiar="limpiarCampo"
+      />
       <footer>
         <button type="button" @click="emit('cerrar')">Cancelar</button>
         <button type="submit" class="primary" :disabled="guardando">
@@ -218,11 +282,36 @@ async function guardar() {
   flex-direction: column;
   gap: 0.75rem;
   box-sizing: border-box;
+  transition: width 0.1s linear;
+}
+.panel.ancha {
+  width: min(46rem, 100%);
 }
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+}
+.header-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.teclado-btn {
+  min-height: 40px;
+  border: 1px solid #64748b;
+  background: #fff;
+  color: #0f172a;
+  border-radius: 6px;
+  padding: 0.35rem 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teclado-btn.activo {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  color: #1e40af;
 }
 h2 {
   margin: 0;
