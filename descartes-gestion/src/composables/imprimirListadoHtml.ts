@@ -204,6 +204,30 @@ export async function enviarListadoHtmlAImpresora(
   return { ok: false, message: 'No hay bridge de impresión; use Imprimir en la vista previa' }
 }
 
+/** Imprime un documento HTML usando un iframe oculto (no depende de window.open). */
+function imprimirHtmlEnIframe(html: string): ResultadoImpresion {
+  if (typeof document === 'undefined') {
+    return { ok: false, message: 'No se puede imprimir en este entorno' }
+  }
+  const iframe = document.createElement('iframe')
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
+  iframe.onload = () => {
+    const w = iframe.contentWindow
+    if (!w) {
+      iframe.remove()
+      return
+    }
+    w.focus()
+    w.print()
+    // Dejar el iframe un rato: algunos navegadores cancelan la impresión si se quita antes.
+    setTimeout(() => iframe.remove(), 60_000)
+  }
+  iframe.srcdoc = html
+  document.body.appendChild(iframe)
+  return { ok: true, message: 'Diálogo de impresión abierto' }
+}
+
 export async function imprimirListadoHtml(opciones: {
   titulo: string
   subtitulo?: string
@@ -244,15 +268,8 @@ export async function imprimirListadoHtml(opciones: {
     registrarListenerImpresionPreview()
     const ventana = abrirVentanaPreview(opciones.titulo)
     if (!ventana) {
-      const name = opciones.filenameFallback ?? 'listado.html'
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name
-      a.click()
-      URL.revokeObjectURL(url)
-      return { ok: false, message: 'Popup bloqueado: se descargó HTML para abrir manualmente' }
+      // Sin popups (bloqueados por el navegador): se imprime desde un iframe oculto de la propia página.
+      return imprimirHtmlEnIframe(html)
     }
 
     const ejecutar = () => enviarListadoHtmlAImpresora(html, ventana, { apaisado })

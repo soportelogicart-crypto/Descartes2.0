@@ -15,6 +15,12 @@ export const inventarioMenuItems: InventarioMenuItem[] = [
     modulo: 'inventario',
   },
   {
+    id: 'entrada-rapida',
+    titulo: 'Entrada rápida (móvil / terminal)',
+    ruta: '/inventario/entrada',
+    modulo: 'inventario',
+  },
+  {
     id: 'stock',
     titulo: 'Listado de stock',
     ruta: '/listados/stock',

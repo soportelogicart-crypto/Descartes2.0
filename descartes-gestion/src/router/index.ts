@@ -105,6 +105,7 @@ const articulosSeccionesPendientes = [
 ] as const
 
 const InventarioRecuentoView = vista(() => import('@/views/inventario/InventarioRecuentoView.vue'))
+const InventarioEntradaView = vista(() => import('@/views/inventario/InventarioEntradaView.vue'))
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -197,6 +198,12 @@ const router = createRouter({
           name: 'inventario',
           component: InventarioRecuentoView,
           meta: { titulo: 'Recuento de inventario', modulo: 'inventario', accion: 'ver' },
+        },
+        {
+          path: 'inventario/entrada',
+          name: 'inventario-entrada',
+          component: InventarioEntradaView,
+          meta: { titulo: 'Entrada rápida de inventario', modulo: 'inventario', accion: 'ver' },
         },
         {
           path: 'listados',
