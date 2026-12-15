@@ -508,7 +508,7 @@ final class MovimientoStockService
               RTRIM(ISNULL(a.[Descripcion], '')) AS descripcion,
               ISNULL(m.[Optimo], 0) AS optimo,
               ISNULL(st.[unidades], 0) AS stockActual,
-              ISNULL(a.[PrecioCompra], 0) AS precioCompra,
+              ISNULL(a.[PrecioUltimo], 0) AS precioUltimo,
               ISNULL(a.[PrecioMedio], 0) AS precioMedio
             FROM [Minimo] m
             INNER JOIN [Articulos] a ON RTRIM(a.[Codigo]) = RTRIM(m.[Articulo])
@@ -539,7 +539,7 @@ final class MovimientoStockService
       if ($faltan <= 0) {
         continue;
       }
-      $pc = (float) ($row['precioCompra'] ?? 0);
+      $pc = (float) ($row['precioUltimo'] ?? 0);
       $pm = (float) ($row['precioMedio'] ?? 0);
       $coste = $pc > 0 ? $pc : $pm;
       $lineas[] = [
@@ -604,7 +604,7 @@ final class MovimientoStockService
               ISNULL(st.[unidades], 0) AS stockActual,
               ISNULL(m.[Minimo], 0) AS minimo,
               ISNULL(m.[Optimo], 0) AS optimo,
-              ISNULL(a.[PrecioCompra], 0) AS precioCompra,
+              ISNULL(a.[PrecioUltimo], 0) AS precioUltimo,
               ISNULL(a.[PrecioMedio], 0) AS precioMedio
             FROM [Articulos] a
             LEFT JOIN [Minimo] m ON RTRIM(m.[Articulo]) = RTRIM(a.[Codigo]) AND m.[Almacen] = :almMin
@@ -630,7 +630,7 @@ final class MovimientoStockService
       $actual = round((float) ($row['stockActual'] ?? 0), 4);
       $min = round((float) ($row['minimo'] ?? 0), 4);
       $opt = round((float) ($row['optimo'] ?? 0), 4);
-      $pc = (float) ($row['precioCompra'] ?? 0);
+      $pc = (float) ($row['precioUltimo'] ?? 0);
       $pm = (float) ($row['precioMedio'] ?? 0);
       $items[] = [
         'articulo' => (string) ($row['articulo'] ?? ''),
@@ -877,7 +877,7 @@ final class MovimientoStockService
       "SELECT TOP 1
          RTRIM([Codigo]) AS codigo,
          RTRIM(ISNULL([Descripcion], '')) AS descripcion,
-         ISNULL([PrecioCompra], 0) AS pc,
+         ISNULL([PrecioUltimo], 0) AS pc,
          ISNULL([PrecioMedio], 0) AS pm
        FROM [Articulos]
        WHERE RTRIM([Codigo]) = :c"
