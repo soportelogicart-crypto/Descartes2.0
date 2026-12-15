@@ -40,6 +40,7 @@ const buscarFamiliaOpen = ref(false)
 
 function onFamiliaSeleccionada(r: EntidadBuscarResultado) {
   familia.value = r.codigo
+  buscarFamiliaOpen.value = false
 }
 
 async function consultar() {
@@ -255,9 +256,10 @@ function fmt(n: number) {
     </div>
 
     <EntidadBuscarModal
-      v-model:open="buscarFamiliaOpen"
+      :open="buscarFamiliaOpen"
       entidad="familias"
       @seleccionar="onFamiliaSeleccionada"
+      @cerrar="buscarFamiliaOpen = false"
     />
   </section>
 </template>

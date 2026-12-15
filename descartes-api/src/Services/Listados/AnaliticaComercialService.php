@@ -176,7 +176,7 @@ final class AnaliticaComercialService
       'fechaCorteV' => $fechaCorte,
       'fechaCorteC' => $fechaCorte,
     ];
-    $whereArt = ['ISNULL(a.Baja, 0) = 0'];
+    $whereArt = ['a.FechaBaja IS NULL'];
     if ($familia !== '') {
       $whereArt[] = 'RTRIM(a.Familia) = :familia';
       $params['familia'] = $familia;
@@ -192,32 +192,32 @@ final class AnaliticaComercialService
               ISNULL(c.UnidadesCompradas, 0) AS unidadesCompradas
             FROM Articulos a
             LEFT JOIN (
-              SELECT RTRIM(ISNULL([Codigo], '')) AS Articulo,
+              SELECT [Codigo] AS Articulo,
                      SUM(
                        ISNULL([Entradas], 0) - ISNULL([Salidas], 0) - ISNULL([Ventas], 0)
                        + ISNULL([TraspasosEntradas], 0) - ISNULL([TraspasosSalidas], 0)
                      ) AS StockTotal
               FROM [Stock]
-              GROUP BY RTRIM(ISNULL([Codigo], ''))
-            ) s ON s.Articulo = RTRIM(a.Codigo)
+              GROUP BY [Codigo]
+            ) s ON s.Articulo = a.Codigo
             LEFT JOIN (
-              SELECT RTRIM(l.Articulo) AS Articulo,
+              SELECT l.Articulo AS Articulo,
                      SUM(ISNULL(l.Cantidad, 0)) AS UnidadesVendidas,
                      MAX(cab.Fecha) AS UltimaVenta
               FROM AlbaranesVentasLin l
               INNER JOIN AlbaranesVentasCab cab
                 ON cab.Empresa = l.Empresa AND cab.Tipo = l.Tipo AND cab.Albaran = l.Albaran
               WHERE ISNULL(cab.Anulado, 0) = 0 AND cab.Fecha >= CONVERT(datetime, :fechaCorteV, 120)
-              GROUP BY RTRIM(l.Articulo)
-            ) v ON v.Articulo = RTRIM(a.Codigo)
+              GROUP BY l.Articulo
+            ) v ON v.Articulo = a.Codigo
             LEFT JOIN (
-              SELECT RTRIM(l.Articulo) AS Articulo, SUM(ISNULL(l.Cantidad, 0)) AS UnidadesCompradas
+              SELECT l.Articulo AS Articulo, SUM(ISNULL(l.Cantidad, 0)) AS UnidadesCompradas
               FROM AlbaranesComprasLin l
               INNER JOIN AlbaranesCompraCab cab
                 ON cab.Empresa = l.Empresa AND cab.Albaran = l.Albaran
               WHERE cab.FechaAlbaran >= CONVERT(datetime, :fechaCorteC, 120)
-              GROUP BY RTRIM(l.Articulo)
-            ) c ON c.Articulo = RTRIM(a.Codigo)
+              GROUP BY l.Articulo
+            ) c ON c.Articulo = a.Codigo
             WHERE " . implode(' AND ', $whereArt) . "
             ORDER BY stockActual DESC";
 
