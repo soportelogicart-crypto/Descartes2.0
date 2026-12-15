@@ -64,6 +64,18 @@ return function (App $app): void {
       ->add($setPermiso('listados-stock', 'ver'));
     $group->get('/comparativa-ventas', [ListadosController::class, 'listComparativaVentas'])
       ->add($setPermiso('listados-detalle-ventas', 'ver'));
+    $group->get('/cobros-pagos-forma-pago', [ListadosController::class, 'listCobrosPagosFormaPago'])
+      ->add($setPermiso('listados-informe-iva', 'ver'));
+    $group->get('/comparativa-contable', [ListadosController::class, 'listComparativaContable'])
+      ->add($setPermiso('listados-informe-iva', 'ver'));
+    $group->get('/control-horario/estado', [ListadosController::class, 'estadoControlHorario'])
+      ->add($setPermiso('listados', 'ver'));
+    $group->post('/control-horario/entrada', [ListadosController::class, 'entradaControlHorario'])
+      ->add($setPermiso('listados', 'ver'));
+    $group->post('/control-horario/salida', [ListadosController::class, 'salidaControlHorario'])
+      ->add($setPermiso('listados', 'ver'));
+    $group->get('/control-horario/listado', [ListadosController::class, 'listControlHorario'])
+      ->add($setPermiso('listados', 'ver'));
   })
     ->add(PermissionMiddleware::class)
     ->add(AuthMiddleware::class);

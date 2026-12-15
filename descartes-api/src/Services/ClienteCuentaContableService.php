@@ -276,6 +276,67 @@ final class ClienteCuentaContableService
     return (int) round((float) ($valor ?? 0));
   }
 
+  /**
+   * E8: Sincroniza los datos fiscales/contacto de la ficha del cliente hacia su cuenta contable en [Cuentas].
+   *
+   * @return array<string, mixed>
+   */
+  public function sincronizar(string $codigoCliente): array
+  {
+    $cliente = $this->cliente($codigoCliente);
+    $cuenta = $this->cuentaDeCliente($cliente);
+    if ($cuenta === null) {
+      return [
+        'sincronizado' => false,
+        'motivo' => 'El cliente no tiene cuenta contable asignada',
+        'cuenta' => null,
+      ];
+    }
+
+    if (!$this->existeCuenta($cuenta)) {
+      return [
+        'sincronizado' => false,
+        'motivo' => "La cuenta {$cuenta} no existe en el plan contable",
+        'cuenta' => $cuenta,
+      ];
+    }
+
+    $formaPago = $this->textoCorto($cliente['FPago'] ?? null, 3);
+    $stmt = $this->pdo->prepare(
+      'UPDATE [Cuentas]
+       SET [Descripcion] = :descripcion,
+           [Nif] = :nif,
+           [Direccion] = :direccion,
+           [Poblacion] = :poblacion,
+           [CodPostal] = :codPostal,
+           [Provincia] = :provincia,
+           [Pais] = :pais,
+           [Telefono] = :telefono,
+           [FormaPago] = :formaPago,
+           [Tipo] = :tipo
+       WHERE [Codigo] = :cuenta'
+    );
+    $stmt->execute([
+      'descripcion' => $this->textoCorto($cliente['RazonSocial'] ?? null, 40) ?? '',
+      'nif' => $this->textoCorto($cliente['NIF'] ?? null, 16),
+      'direccion' => $this->textoCorto($cliente['Direccion'] ?? null, 40),
+      'poblacion' => $this->textoCorto($cliente['Poblacion'] ?? null, 40),
+      'codPostal' => $this->textoCorto($cliente['CodPostal'] ?? null, 6),
+      'provincia' => $this->textoCorto($cliente['Provincia'] ?? null, 20),
+      'pais' => $this->textoCorto($cliente['Pais'] ?? null, 40),
+      'telefono' => $this->textoCorto($cliente['Telefono1'] ?? null, 12),
+      'formaPago' => $formaPago,
+      'tipo' => $this->tipoDeFormaPago($formaPago),
+      'cuenta' => $cuenta,
+    ]);
+
+    return [
+      'sincronizado' => true,
+      'cuenta' => $cuenta,
+      'codigo' => rtrim((string) $cliente['Codigo']),
+    ];
+  }
+
   private function fecha(mixed $valor): ?string
   {
     $texto = trim((string) ($valor ?? ''));

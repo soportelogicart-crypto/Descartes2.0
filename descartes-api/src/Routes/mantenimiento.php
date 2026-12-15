@@ -123,6 +123,8 @@ return function (App $app): void {
       ->add($setPermisoModulo('clientes', 'ver'));
     $group->post('/clientes/{codigo}/cuenta-contable', [ClienteController::class, 'crearCuentaContable'])
       ->add($setPermisoModulo('clientes', 'editar'));
+    $group->post('/clientes/{codigo}/sincronizar-cuenta', [ClienteController::class, 'sincronizarCuentaContable'])
+      ->add($setPermisoModulo('clientes', 'editar'));
     $group->get('/clientes/{codigo}/direcciones', [ClienteController::class, 'listDirecciones'])
       ->add($setPermisoModulo('clientes', 'ver'));
     $group->post('/clientes/{codigo}/direcciones', [ClienteController::class, 'createDireccion'])

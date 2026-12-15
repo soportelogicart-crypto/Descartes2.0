@@ -6,6 +6,8 @@ namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
 use Descartes\Api\Services\Listados\AnaliticaComercialService;
+use Descartes\Api\Services\Listados\AnaliticaFinancieraService;
+use Descartes\Api\Services\Utilidades\ControlHorarioService;
 use Descartes\Api\Services\Listados\ClientesListadoService;
 use Descartes\Api\Services\Listados\ComisionesAlbaranListadoService;
 use Descartes\Api\Services\Listados\ComisionesPedidoListadoService;
@@ -34,6 +36,8 @@ final class ListadosController
   private ComisionesAlbaranListadoService $comisionesAlbaran;
   private PedidosPendientesEntregaService $pendientesEntrega;
   private AnaliticaComercialService $analitica;
+  private AnaliticaFinancieraService $financiera;
+  private ControlHorarioService $controlHorario;
   private LoggerInterface $logger;
 
   public function __construct(
@@ -48,11 +52,15 @@ final class ListadosController
     ComisionesAlbaranListadoService $comisionesAlbaran,
     PedidosPendientesEntregaService $pendientesEntrega,
     AnaliticaComercialService $analitica,
+    AnaliticaFinancieraService $financiera,
+    ControlHorarioService $controlHorario,
     LoggerInterface $logger
   ) {
     $this->comisionesAlbaran = $comisionesAlbaran;
     $this->pendientesEntrega = $pendientesEntrega;
     $this->analitica = $analitica;
+    $this->financiera = $financiera;
+    $this->controlHorario = $controlHorario;
     $this->stock = $stock;
     $this->stockMinimos = $stockMinimos;
     $this->informeIva = $informeIva;
@@ -270,6 +278,84 @@ final class ListadosController
     } catch (\Throwable $e) {
       $this->logger->error('listados.comparativa-ventas', ['error' => $e->getMessage()]);
       return ErrorResponse::json($response, 500, 'No se pudo generar la comparativa de ventas', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listCobrosPagosFormaPago(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->financiera->cobrosPagosFormaPago($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.cobros-pagos-forma-pago', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar el listado de cobros por forma de pago', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listComparativaContable(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->financiera->comparativaContable($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.comparativa-contable', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar la comparativa contable', 'ERROR_INTERNO');
+    }
+  }
+
+  public function estadoControlHorario(Request $request, Response $response): Response
+  {
+    try {
+      $q = $request->getQueryParams();
+      $vendedor = (string) ($q['vendedor'] ?? '');
+      return $this->json($response, 200, $this->controlHorario->estado($vendedor));
+    } catch (\Throwable $e) {
+      $this->logger->error('control-horario.estado', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo consultar el estado de fichaje', 'ERROR_INTERNO');
+    }
+  }
+
+  public function entradaControlHorario(Request $request, Response $response): Response
+  {
+    try {
+      $body = (array) ($request->getParsedBody() ?? []);
+      $res = $this->controlHorario->ficharEntrada(
+        (string) ($body['vendedor'] ?? ''),
+        (string) ($body['observaciones'] ?? '')
+      );
+      return $this->json($response, 201, $res);
+    } catch (\RuntimeException $e) {
+      $code = $e->getCode() >= 400 && $e->getCode() < 500 ? $e->getCode() : 400;
+      return ErrorResponse::json($response, $code, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      $this->logger->error('control-horario.entrada', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo registrar el fichaje de entrada', 'ERROR_INTERNO');
+    }
+  }
+
+  public function salidaControlHorario(Request $request, Response $response): Response
+  {
+    try {
+      $body = (array) ($request->getParsedBody() ?? []);
+      $res = $this->controlHorario->ficharSalida(
+        (string) ($body['vendedor'] ?? ''),
+        (string) ($body['observacionesSalida'] ?? '')
+      );
+      return $this->json($response, 200, $res);
+    } catch (\RuntimeException $e) {
+      $code = $e->getCode() >= 400 && $e->getCode() < 500 ? $e->getCode() : 400;
+      return ErrorResponse::json($response, $code, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      $this->logger->error('control-horario.salida', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo registrar el fichaje de salida', 'ERROR_INTERNO');
+    }
+  }
+
+  public function listControlHorario(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->controlHorario->listado($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('control-horario.listado', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo consultar el registro de jornadas', 'ERROR_INTERNO');
     }
   }
 

@@ -1,0 +1,296 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { api } from '@/api/client'
+import { extractApiError } from '@/composables/useMantenimiento'
+import { descargarCsv, escCsv, numCsv } from '@/utils/csvExcel'
+import { imprimirListadoHtml } from '@/composables/imprimirListadoHtml'
+
+interface CuentaCompRow {
+  cuenta: string
+  nombre: string
+  debeA: number
+  haberA: number
+  saldoA: number
+  saldoB: number
+  diferencia: number
+  porcentaje: number | null
+}
+
+const router = useRouter()
+const cargando = ref(false)
+const consultado = ref(false)
+const error = ref<string | null>(null)
+const aviso = ref<string | null>(null)
+const items = ref<CuentaCompRow[]>([])
+const totales = ref({ saldoA: 0, saldoB: 0, diferencia: 0, porcentaje: null as number | null })
+
+const hoy = new Date()
+const anio = hoy.getFullYear()
+const desdeA = ref(`${anio}-01-01`)
+const hastaA = ref(hoy.toISOString().slice(0, 10))
+const desdeB = ref(`${anio - 1}-01-01`)
+const hastaB = ref(`${anio - 1}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`)
+const nivel = ref(3)
+const prefijo = ref('')
+
+async function consultar() {
+  cargando.value = true
+  error.value = null
+  aviso.value = null
+  try {
+    const params: Record<string, string | number> = {
+      desdeA: desdeA.value,
+      hastaA: hastaA.value,
+      desdeB: desdeB.value,
+      hastaB: hastaB.value,
+      nivel: nivel.value,
+    }
+    if (prefijo.value.trim()) params.prefijo = prefijo.value.trim()
+    const { data } = await api.get<{
+      items: CuentaCompRow[]
+      totales: typeof totales.value
+    }>('/api/listados/comparativa-contable', { params })
+    items.value = data.items ?? []
+    totales.value = data.totales ?? { saldoA: 0, saldoB: 0, diferencia: 0, porcentaje: null }
+    consultado.value = true
+  } catch (e) {
+    error.value = extractApiError(e, 'No se pudo generar la comparativa contable')
+  } finally {
+    cargando.value = false
+  }
+}
+
+function exportarCsv() {
+  const cab = ['Cuenta', 'Descripción', 'Debe A', 'Haber A', 'Saldo A', 'Saldo B', 'Diferencia', 'Variación %']
+  const filas = items.value.map((r) => [
+    r.cuenta,
+    r.nombre,
+    numCsv(r.debeA),
+    numCsv(r.haberA),
+    numCsv(r.saldoA),
+    numCsv(r.saldoB),
+    numCsv(r.diferencia),
+    r.porcentaje != null ? numCsv(r.porcentaje) : '',
+  ])
+  const lineas = [cab.map(escCsv).join(';'), ...filas.map((f) => f.map(escCsv).join(';'))]
+  descargarCsv('comparativa-contable.csv', lineas)
+}
+
+async function imprimir() {
+  aviso.value = null
+  const res = await imprimirListadoHtml({
+    titulo: 'Comparativa contable entre periodos',
+    metaLineas: [
+      `Periodo A: ${desdeA.value} a ${hastaA.value} · Periodo B: ${desdeB.value} a ${hastaB.value}`,
+      `Nivel agrupación: ${nivel.value === 0 ? 'Cuenta completa' : `${nivel.value} dígitos`}` +
+        (prefijo.value.trim() ? ` · Prefijo: ${prefijo.value.trim()}` : ''),
+    ],
+    thead: ['Cuenta', 'Descripción', 'Debe A', 'Haber A', 'Saldo A', 'Saldo B', 'Diferencia', 'Var. %'],
+    columnas: [
+      { align: 'left' },
+      { align: 'left' },
+      { align: 'right' },
+      { align: 'right' },
+      { align: 'right' },
+      { align: 'right' },
+      { align: 'right' },
+      { align: 'right' },
+    ],
+    filas: items.value.map((r) => [
+      r.cuenta,
+      r.nombre,
+      `${fmt(r.debeA)} €`,
+      `${fmt(r.haberA)} €`,
+      `${fmt(r.saldoA)} €`,
+      `${fmt(r.saldoB)} €`,
+      `${r.diferencia >= 0 ? '+' : ''}${fmt(r.diferencia)} €`,
+      r.porcentaje != null ? `${r.porcentaje}%` : '—',
+    ]),
+    pie: [`Cuentas: ${items.value.length} · Saldo A: ${fmt(totales.value.saldoA)} € · Saldo B: ${fmt(totales.value.saldoB)} €`],
+    filenameFallback: 'comparativa-contable.html',
+  })
+  if (!res.ok) aviso.value = res.message
+}
+
+function fmt(n: number) {
+  return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+</script>
+
+<template>
+  <section class="ventas-view abc-form-view">
+    <div class="head head-compact no-print">
+      <div>
+        <button type="button" class="volver-hub" @click="router.push('/listados')">← Listados</button>
+        <h2>Comparativa contable entre ejercicios</h2>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn-accion" :disabled="!items.length" @click="exportarCsv">
+          Excel (CSV)
+        </button>
+        <button type="button" class="btn-accion" :disabled="!items.length" @click="imprimir">
+          Imprimir
+        </button>
+      </div>
+    </div>
+
+    <div class="layout-busqueda layout-abc">
+      <form class="panel-filtros panel-filtros-compact no-print" @submit.prevent="consultar">
+        <fieldset class="bloque-opciones opciones-fila">
+          <legend>Opciones</legend>
+          <label>
+            <span>Agrupar</span>
+            <select v-model.number="nivel">
+              <option :value="3">Grupo (3 dígitos)</option>
+              <option :value="4">Subgrupo (4 dígitos)</option>
+              <option :value="0">Cuenta completa</option>
+            </select>
+          </label>
+          <label>
+            <span>Prefijo</span>
+            <input v-model="prefijo" type="text" placeholder="Ej. 6, 7, 430" />
+          </label>
+          <label>
+            <span>Periodo A desde</span>
+            <input v-model="desdeA" type="date" />
+          </label>
+          <label>
+            <span>Periodo A hasta</span>
+            <input v-model="hastaA" type="date" />
+          </label>
+          <label>
+            <span>Periodo B desde</span>
+            <input v-model="desdeB" type="date" />
+          </label>
+          <label>
+            <span>Periodo B hasta</span>
+            <input v-model="hastaB" type="date" />
+          </label>
+        </fieldset>
+        <div class="acciones-form">
+          <button type="submit" class="btn-generar" :disabled="cargando">
+            {{ cargando ? 'Generando…' : 'Generar informe' }}
+          </button>
+        </div>
+      </form>
+
+      <div class="informe-wrap">
+        <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="aviso" class="aviso">{{ aviso }}</p>
+        <p v-if="!error && !consultado && !cargando" class="placeholder">
+          Seleccione los filtros y pulse <strong>Generar informe</strong>.
+        </p>
+        <div v-else-if="!error && !cargando" class="informe abc-flujo-continuo">
+          <div class="totales-bar">
+            <span>Saldo A: <strong>{{ fmt(totales.saldoA) }} €</strong></span>
+            <span>Saldo B: <strong>{{ fmt(totales.saldoB) }} €</strong></span>
+            <span>
+              Diferencia:
+              <strong :class="totales.diferencia >= 0 ? 'pos' : 'neg'">
+                {{ totales.diferencia >= 0 ? '+' : '' }}{{ fmt(totales.diferencia) }} €
+                <template v-if="totales.porcentaje != null"> ({{ totales.porcentaje }}%)</template>
+              </strong>
+            </span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="abc-table abc-flujo">
+              <thead>
+                <tr>
+                  <th>Cuenta</th>
+                  <th>Descripción</th>
+                  <th class="num">Debe A</th>
+                  <th class="num">Haber A</th>
+                  <th class="num">Saldo A</th>
+                  <th class="num">Saldo B</th>
+                  <th class="num">Diferencia</th>
+                  <th class="num">Var. %</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in items" :key="r.cuenta">
+                  <td>{{ r.cuenta }}</td>
+                  <td>{{ r.nombre }}</td>
+                  <td class="num">{{ fmt(r.debeA) }} €</td>
+                  <td class="num">{{ fmt(r.haberA) }} €</td>
+                  <td class="num">{{ fmt(r.saldoA) }} €</td>
+                  <td class="num">{{ fmt(r.saldoB) }} €</td>
+                  <td class="num" :class="r.diferencia >= 0 ? 'pos' : 'neg'">
+                    {{ r.diferencia >= 0 ? '+' : '' }}{{ fmt(r.diferencia) }} €
+                  </td>
+                  <td class="num" :class="(r.porcentaje ?? 0) >= 0 ? 'pos' : 'neg'">
+                    {{ r.porcentaje != null ? `${r.porcentaje}%` : '—' }}
+                  </td>
+                </tr>
+                <tr v-if="!items.length">
+                  <td colspan="8" class="vacio">Sin asientos contables en los periodos seleccionados.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+@import './listado-informe-layout.css';
+@import './abc-form-view.css';
+
+.opciones-fila input[type='date'],
+.opciones-fila input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.12rem 0.3rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  background: #fff;
+}
+.acciones-form { display: flex; justify-content: flex-end; margin-top: 0.35rem; }
+.btn-generar {
+  width: 100%;
+  background: #006f6f;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-generar:disabled { opacity: 0.6; cursor: not-allowed; }
+.informe-wrap { min-width: 0; min-height: 0; overflow: auto; }
+.placeholder {
+  color: #64748b;
+  font-size: 0.85rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+}
+.totales-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 0.45rem 0.7rem;
+  margin: 0 0 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+.abc-table.abc-flujo { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.abc-table.abc-flujo th,
+.abc-table.abc-flujo td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #cbd5e1; text-align: left; }
+.abc-table.abc-flujo th { background: #e8e8e8; font-weight: 600; }
+.abc-table.abc-flujo .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pos { color: #166534; }
+.neg { color: #b91c1c; }
+.vacio { text-align: center; color: #64748b; padding: 1.5rem; }
+.error { color: #b91c1c; font-size: 0.85rem; margin: 0 0 0.5rem; }
+.aviso { color: #0f766e; font-size: 0.82rem; margin: 0 0 0.4rem; }
+</style>

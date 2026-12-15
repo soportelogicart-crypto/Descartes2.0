@@ -101,6 +101,9 @@ const DetalleVentasListadoView = vista(() => import('@/views/listados/DetalleVen
 const SegmentacionClientesView = vista(() => import('@/views/listados/SegmentacionClientesView.vue'))
 const StockAnalisisView = vista(() => import('@/views/listados/StockAnalisisView.vue'))
 const ComparativaVentasView = vista(() => import('@/views/listados/ComparativaVentasView.vue'))
+const CobrosPagosFormaPagoView = vista(() => import('@/views/listados/CobrosPagosFormaPagoView.vue'))
+const ComparativaContableView = vista(() => import('@/views/listados/ComparativaContableView.vue'))
+const ControlHorarioView = vista(() => import('@/views/listados/ControlHorarioView.vue'))
 const ComisionesPedidoListadoView = vista(() => import('@/views/listados/ComisionesPedidoListadoView.vue'))
 const ComisionesAlbaranListadoView = vista(() => import('@/views/listados/ComisionesAlbaranListadoView.vue'))
 const PedidosPendientesEntregaView = vista(() => import('@/views/listados/PedidosPendientesEntregaView.vue'))
@@ -269,6 +272,24 @@ const router = createRouter({
           name: 'listados-comparativa-ventas',
           component: ComparativaVentasView,
           meta: { titulo: 'Comparativa de ventas', modulo: 'listados-detalle-ventas', accion: 'ver' },
+        },
+        {
+          path: 'listados/cobros-pagos-forma-pago',
+          name: 'listados-cobros-pagos-forma-pago',
+          component: CobrosPagosFormaPagoView,
+          meta: { titulo: 'Cobros por forma de pago', modulo: 'listados-informe-iva', accion: 'ver' },
+        },
+        {
+          path: 'listados/comparativa-contable',
+          name: 'listados-comparativa-contable',
+          component: ComparativaContableView,
+          meta: { titulo: 'Comparativa contable', modulo: 'listados-informe-iva', accion: 'ver' },
+        },
+        {
+          path: 'listados/control-horario',
+          name: 'listados-control-horario',
+          component: ControlHorarioView,
+          meta: { titulo: 'Control horario', modulo: 'listados', accion: 'ver' },
         },
         {
           path: 'listados/comisiones-proveedor',

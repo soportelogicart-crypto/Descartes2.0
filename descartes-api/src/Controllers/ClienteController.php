@@ -96,6 +96,18 @@ final class ClienteController
     }
   }
 
+  public function sincronizarCuentaContable(Request $request, Response $response, array $args): Response
+  {
+    $codigo = trim((string) ($args['codigo'] ?? ''));
+    try {
+      return $this->json($response, 200, $this->cuentaContableService->sincronizar($codigo));
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
   public function listDirecciones(Request $request, Response $response, array $args): Response
   {
     $codigo = trim((string) ($args['codigo'] ?? ''));
