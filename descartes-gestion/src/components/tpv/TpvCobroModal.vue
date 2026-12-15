@@ -360,7 +360,12 @@ async function buscarVale() {
 
 <template>
   <div v-if="open" class="overlay" @mousedown.prevent>
-    <div class="ventana" :class="{ 'ventana--fija': requierePago }" role="dialog" aria-modal="true">
+    <div
+      class="ventana"
+      :class="{ 'ventana--fija': requierePago, 'ventana--partido': requierePago && pagoPartido }"
+      role="dialog"
+      aria-modal="true"
+    >
       <header class="barra">{{ esDevolucion ? 'DEVOLUCIÓN / ABONO' : 'FINALIZAR VENTA' }}</header>
 
       <div class="cuerpo">
@@ -646,6 +651,13 @@ async function buscarVale() {
 /* Con cobro, la ventana tiene siempre la misma altura: no se encoge ni crece al teclear el importe. */
 .ventana--fija {
   height: min(92vh, 46rem);
+}
+
+/* Cobro con dos formas de pago: más alto y ancho para ver los pagos parciales sin bajar con el scroll. */
+.ventana--partido {
+  width: min(34rem, 96vw);
+  height: min(96vh, 60rem);
+  max-height: min(96vh, 60rem);
 }
 
 .cuerpo {
