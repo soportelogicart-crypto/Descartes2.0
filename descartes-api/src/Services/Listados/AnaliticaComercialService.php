@@ -47,7 +47,7 @@ final class AnaliticaComercialService
     $whereVentas = ['ISNULL(v.Anulado, 0) = 0'];
     $params = [];
     if ($empresa !== '') {
-      $whereVentas[] = 'RTRIM(v.Empresa) = :empresa';
+      $whereVentas[] = 'v.Empresa = :empresa';
       $params['empresa'] = $empresa;
     }
     if ($fechaDesde !== null) {
@@ -65,7 +65,7 @@ final class AnaliticaComercialService
         SELECT DISTINCT l.Empresa, l.Tipo, l.Albaran
         FROM AlbaranesVentasLin l
         INNER JOIN Articulos a ON a.Codigo = l.Articulo
-        WHERE RTRIM(a.Familia) = :familia
+        WHERE a.Familia = :familia
       ) lf ON lf.Empresa = v.Empresa AND lf.Tipo = v.Tipo AND lf.Albaran = v.Albaran ";
       $params['familia'] = $familia;
     }
@@ -178,7 +178,7 @@ final class AnaliticaComercialService
     ];
     $whereArt = ['a.FechaBaja IS NULL'];
     if ($familia !== '') {
-      $whereArt[] = 'RTRIM(a.Familia) = :familia';
+      $whereArt[] = 'a.Familia = :familia';
       $params['familia'] = $familia;
     }
 
@@ -366,27 +366,28 @@ final class AnaliticaComercialService
       'c.Fecha <= CONVERT(datetime, :hasta, 120)',
     ];
     if ($empresa !== '') {
-      $where[] = 'RTRIM(c.Empresa) = :empresa';
+      $where[] = 'c.Empresa = :empresa';
       $params['empresa'] = $empresa;
     }
 
+    // Sin RTRIM en las claves de JOIN: permite usar los índices de MySQL/SQL Server (evita timeouts).
     if ($dimension === 'cliente') {
       $selCod = "RTRIM(ISNULL(c.Cliente, ''))";
       $selNom = "MAX(RTRIM(ISNULL(cl.RazonSocial, '')))";
-      $joins = 'LEFT JOIN Clientes cl ON RTRIM(cl.Codigo) = RTRIM(c.Cliente)';
+      $joins = 'LEFT JOIN Clientes cl ON cl.Codigo = c.Cliente';
     } elseif ($dimension === 'articulo') {
       $selCod = "RTRIM(ISNULL(l.Articulo, ''))";
       $selNom = "MAX(RTRIM(ISNULL(a.Descripcion, '')))";
-      $joins = 'LEFT JOIN Articulos a ON RTRIM(a.Codigo) = RTRIM(l.Articulo)';
+      $joins = 'LEFT JOIN Articulos a ON a.Codigo = l.Articulo';
     } elseif ($dimension === 'empleado') {
       $selCod = "RTRIM(ISNULL(c.Vendedor, ''))";
       $selNom = "MAX(RTRIM(ISNULL(t.Nombre, '')))";
-      $joins = 'LEFT JOIN Trabajadores t ON RTRIM(t.Codigo) = RTRIM(c.Vendedor)';
+      $joins = 'LEFT JOIN Vendedores t ON t.Codigo = c.Vendedor';
     } else {
       $selCod = "RTRIM(ISNULL(a.Familia, ''))";
       $selNom = "MAX(RTRIM(ISNULL(f.Descripcion, '')))";
-      $joins = 'LEFT JOIN Articulos a ON RTRIM(a.Codigo) = RTRIM(l.Articulo)
-                LEFT JOIN Familias f ON RTRIM(f.Codigo) = RTRIM(a.Familia)';
+      $joins = 'LEFT JOIN Articulos a ON a.Codigo = l.Articulo
+                LEFT JOIN Familias f ON f.Codigo = a.Familia';
     }
 
     $sql = "SELECT {$selCod} AS codigo,
