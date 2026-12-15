@@ -64,7 +64,7 @@ final class AnaliticaComercialService
       $joinFamilia = " INNER JOIN (
         SELECT DISTINCT l.Empresa, l.Tipo, l.Albaran
         FROM AlbaranesVentasLin l
-        INNER JOIN Articulos a ON RTRIM(a.Codigo) = RTRIM(l.Articulo)
+        INNER JOIN Articulos a ON a.Codigo = l.Articulo
         WHERE RTRIM(a.Familia) = :familia
       ) lf ON lf.Empresa = v.Empresa AND lf.Tipo = v.Tipo AND lf.Albaran = v.Albaran ";
       $params['familia'] = $familia;
@@ -76,15 +76,21 @@ final class AnaliticaComercialService
               RTRIM(ISNULL(c.NIF, '')) AS nif,
               RTRIM(ISNULL(c.Telefono1, '')) AS telefono,
               RTRIM(ISNULL(c.Email, '')) AS email,
-              COUNT(v.Albaran) AS numCompras,
-              ISNULL(SUM(v.Importe), 0) AS importeTotal,
-              MAX(v.Fecha) AS ultimaCompra
+              ISNULL(agg.numCompras, 0) AS numCompras,
+              ISNULL(agg.importeTotal, 0) AS importeTotal,
+              agg.ultimaCompra AS ultimaCompra
             FROM Clientes c
-            LEFT JOIN AlbaranesVentasCab v
-              ON RTRIM(v.Cliente) = RTRIM(c.Codigo) AND " . implode(' AND ', $whereVentas) . "
-            {$joinFamilia}
+            LEFT JOIN (
+              SELECT v.Cliente,
+                     COUNT(*) AS numCompras,
+                     ISNULL(SUM(v.Importe), 0) AS importeTotal,
+                     MAX(v.Fecha) AS ultimaCompra
+              FROM AlbaranesVentasCab v
+              {$joinFamilia}
+              WHERE " . implode(' AND ', $whereVentas) . "
+              GROUP BY v.Cliente
+            ) agg ON agg.Cliente = c.Codigo
             WHERE ISNULL(c.Baja, 0) = 0
-            GROUP BY c.Codigo, c.RazonSocial, c.NIF, c.Telefono1, c.Email
             ORDER BY importeTotal DESC, numCompras DESC";
 
     $stmt = $this->pdo->prepare($sql);
@@ -111,9 +117,8 @@ final class AnaliticaComercialService
       if ($minImporte !== null && $importeTotal < $minImporte) {
         continue;
       }
-      if ($soloInactivos || $diasInactivo !== null) {
+      if ($soloInactivos) {
         $umbral = $diasInactivo ?? 90;
-        // Clientes habituales que han dejado de comprar: tienen al menos 1 compra histórica o ninguna reciente
         if ($diasSinComprar !== null && $diasSinComprar < $umbral) {
           continue;
         }
