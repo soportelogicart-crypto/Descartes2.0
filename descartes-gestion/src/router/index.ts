@@ -106,6 +106,9 @@ const articulosSeccionesPendientes = [
 
 const InventarioRecuentoView = vista(() => import('@/views/inventario/InventarioRecuentoView.vue'))
 const InventarioEntradaView = vista(() => import('@/views/inventario/InventarioEntradaView.vue'))
+const StockMovimientosListView = vista(() => import('@/views/stocks/StockMovimientosListView.vue'))
+const StockMovimientoDetalleView = vista(() => import('@/views/stocks/StockMovimientoDetalleView.vue'))
+const StockMinimosConfigView = vista(() => import('@/views/stocks/StockMinimosConfigView.vue'))
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -204,6 +207,30 @@ const router = createRouter({
           name: 'inventario-entrada',
           component: InventarioEntradaView,
           meta: { titulo: 'Entrada rápida de inventario', modulo: 'inventario', accion: 'ver' },
+        },
+        {
+          path: 'stocks/movimientos',
+          name: 'stocks-movimientos',
+          component: StockMovimientosListView,
+          meta: { titulo: 'Movimientos de stock', modulo: 'inventario', accion: 'ver' },
+        },
+        {
+          path: 'stocks/movimientos/nuevo',
+          name: 'stocks-movimiento-nuevo',
+          component: StockMovimientoDetalleView,
+          meta: { titulo: 'Nuevo movimiento de stock', modulo: 'inventario', accion: 'crear' },
+        },
+        {
+          path: 'stocks/movimientos/:empresa/:albaran',
+          name: 'stocks-movimiento-detalle',
+          component: StockMovimientoDetalleView,
+          meta: { titulo: 'Movimiento de stock', modulo: 'inventario', accion: 'ver' },
+        },
+        {
+          path: 'stocks/minimos',
+          name: 'stocks-minimos',
+          component: StockMinimosConfigView,
+          meta: { titulo: 'Mínimos y óptimos de stock', modulo: 'inventario', accion: 'ver' },
         },
         {
           path: 'listados',

@@ -376,10 +376,19 @@ export async function finalizarVenta(
     impFpago1?: number
   } = {}
 ) {
-  const { data } = await api.post<VentaDetalle>(
+  const { data } = await api.post<VentaDetalle & { alertasStockMinimo?: unknown[] }>(
     `/api/ventas/albaranes/${encodeURIComponent(empresa)}/${encodeURIComponent(tipo)}/${albaran}/finalizar`,
     { tipo: nuevoTipo, ...(fpago1 ? { fpago1 } : {}), ...opciones }
   )
+  if (
+    typeof window !== 'undefined' &&
+    Array.isArray(data?.alertasStockMinimo) &&
+    data.alertasStockMinimo.length > 0
+  ) {
+    window.dispatchEvent(
+      new CustomEvent('descartes:stock-bajo-minimo', { detail: data.alertasStockMinimo })
+    )
+  }
   return data
 }
 

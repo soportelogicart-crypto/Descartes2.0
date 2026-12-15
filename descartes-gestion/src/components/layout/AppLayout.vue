@@ -11,6 +11,8 @@ import { ventasMenuItems } from '@/config/ventas-nav'
 import { facturacionMenuItems } from '@/config/facturacion-nav'
 import { comprasMenuItems } from '@/config/compras-nav'
 import { inventarioMenuItems } from '@/config/inventario-nav'
+import { stocksMenuItems } from '@/config/stocks-nav'
+import { obtenerAlertasMinimos, type AlertaStockMinimo } from '@/api/stocks'
 import { etiquetasMenuItems } from '@/config/etiquetas-nav'
 import { moduloDeEntradaMenu } from '@/config/mantenimiento-nav-permisos'
 import { menuPrincipalSecciones } from '@/config/menu-principal'
@@ -74,6 +76,8 @@ const etiquetaTienda = computed(() => {
 
 onMounted(() => {
   void puestoContexto.cargarTiendasPuesto()
+  void comprobarAlertasMinimosInicio()
+  window.addEventListener('descartes:stock-bajo-minimo', onAlertaStockVenta)
   // Recoge los tickets que dejan móviles / nube para este puesto y las comandas de cocina.
   // No depende de los permisos (pueden llegar después del montaje): sin permiso la API responde
   // 403 y el consumidor reintenta más despacio; sin puesto configurado espera y reintenta solo.
@@ -81,6 +85,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('descartes:stock-bajo-minimo', onAlertaStockVenta)
   pararColaImpresionRestaurante()
 })
 
@@ -166,6 +171,56 @@ const inventarioItems = computed(() =>
 
 const inventarioSeccionVisible = computed(() => inventarioItems.value.some((i) => i.habilitado))
 
+const stocksItems = computed(() =>
+  stocksMenuItems.map((item) => ({
+    ...item,
+    habilitado: puede('inventario', 'ver') && puede(item.modulo, 'ver'),
+  }))
+)
+
+const stocksSeccionVisible = computed(() => stocksItems.value.some((i) => i.habilitado))
+
+const alertaMinimosAbierta = ref(false)
+const alertasMinimos = ref<AlertaStockMinimo[]>([])
+const alertaMinimosTitulo = ref('Productos bajo stock mínimo')
+const alertaMinimosConsultada = ref(false)
+
+const mensajeAlertasMinimos = computed(() => {
+  if (!alertasMinimos.value.length) return ''
+  const preview = alertasMinimos.value
+    .slice(0, 8)
+    .map((a) => `• ${a.articulo} ${a.descripcion} (stock: ${a.stockActual}, mín.: ${a.minimo})`)
+    .join('\n')
+  const extra =
+    alertasMinimos.value.length > 8
+      ? `\n…y ${alertasMinimos.value.length - 8} productos más.`
+      : ''
+  return `${preview}${extra}`
+})
+
+async function comprobarAlertasMinimosInicio() {
+  if (alertaMinimosConsultada.value || !puede('inventario', 'ver')) return
+  alertaMinimosConsultada.value = true
+  try {
+    const res = await obtenerAlertasMinimos()
+    if (res.total > 0) {
+      alertaMinimosTitulo.value = `Aviso: ${res.total} productos bajo stock mínimo`
+      alertasMinimos.value = res.items
+      alertaMinimosAbierta.value = true
+    }
+  } catch {
+    // No interrumpir el arranque si falla la consulta de avisos.
+  }
+}
+
+function onAlertaStockVenta(event: Event) {
+  const detail = (event as CustomEvent<AlertaStockMinimo[]>).detail
+  if (!Array.isArray(detail) || !detail.length) return
+  alertaMinimosTitulo.value = 'Aviso tras venta: producto bajo stock mínimo'
+  alertasMinimos.value = detail
+  alertaMinimosAbierta.value = true
+}
+
 const secciones = computed(() =>
   menuPrincipalSecciones
     .filter((seccion) => seccion.id !== 'restaurante' || puestoContexto.restauranteActivo)
@@ -191,13 +246,17 @@ const secciones = computed(() =>
                   ? puedeAccederHubListados(puede)
                   : seccion.id === 'inventario'
                     ? inventarioSeccionVisible.value
-                    : true,
+                    : seccion.id === 'stocks'
+                      ? stocksSeccionVisible.value
+                      : true,
     activa:
       seccion.id === 'mantenimiento'
         ? route.path.startsWith('/mantenimiento')
         : seccion.id === 'inventario'
-          ? route.path.startsWith('/inventario') || route.path.startsWith('/listados/stock')
-          : route.path === seccion.ruta || route.path.startsWith(`${seccion.ruta}/`),
+          ? route.path.startsWith('/inventario')
+          : seccion.id === 'stocks'
+            ? route.path.startsWith('/stocks') || route.path.startsWith('/listados/stock')
+            : route.path === seccion.ruta || route.path.startsWith(`${seccion.ruta}/`),
   }))
 )
 
@@ -854,6 +913,30 @@ async function salirDelTpv() {
           >
         </nav>
 
+        <!-- Stocks: movimientos, mínimos/óptimos y listados -->
+        <nav v-else-if="seccion.id === 'stocks'" v-show="seccionesAbiertas.stocks">
+          <template v-for="item in stocksItems" :key="item.id">
+            <RouterLink
+              v-if="item.habilitado"
+              :to="item.ruta"
+              class="nav-link nav-child"
+              :class="{
+                active:
+                  route.path === item.ruta ||
+                  (item.ruta === '/stocks/movimientos' && route.path.startsWith('/stocks/movimientos/')) ||
+                  (item.ruta === '/listados/stock' && route.path.startsWith('/listados/stock/')),
+              }"
+              :data-ayuda="item.id"
+              @click="cerrarMenu"
+            >
+              {{ tituloMenu(item.id, item.titulo) }}
+            </RouterLink>
+            <span v-else class="nav-link nav-child disabled" :data-ayuda="item.id" :title="t('menu.sinPermiso')">{{
+              tituloMenu(item.id, item.titulo)
+            }}</span>
+          </template>
+        </nav>
+
         <!-- Inventario: listados de stock (legacy) -->
         <nav v-else-if="seccion.id === 'inventario'" v-show="seccionesAbiertas.inventario">
           <template v-for="item in inventarioItems" :key="item.id">
@@ -1089,6 +1172,16 @@ async function salirDelTpv() {
       :danger="false"
       @confirm="avisoFidelizacion = ''"
       @cancel="avisoFidelizacion = ''"
+    />
+    <ConfirmDialog
+      :open="alertaMinimosAbierta"
+      :title="alertaMinimosTitulo"
+      :message="mensajeAlertasMinimos"
+      confirm-label="Ver bajo mínimos"
+      cancel-label="Cerrar"
+      :danger="false"
+      @confirm="alertaMinimosAbierta = false; router.push('/listados/stock-minimos')"
+      @cancel="alertaMinimosAbierta = false"
     />
   </div>
 </template>

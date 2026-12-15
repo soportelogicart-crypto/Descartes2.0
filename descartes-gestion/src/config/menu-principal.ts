@@ -47,6 +47,13 @@ export const menuPrincipalSecciones: MenuPrincipalSeccion[] = [
     icono: 'inventario',
   },
   {
+    id: 'stocks',
+    titulo: 'Stocks',
+    modulo: 'inventario',
+    ruta: '/stocks/movimientos',
+    icono: 'inventario',
+  },
+  {
     id: 'listados',
     titulo: 'Listados',
     modulo: 'listados',

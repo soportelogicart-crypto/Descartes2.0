@@ -39,6 +39,7 @@ $containerBuilder->addDefinitions([
   \Descartes\Api\Controllers\EtiquetasController::class => DI\autowire(),
   \Descartes\Api\Controllers\FacturacionController::class => DI\autowire(),
   \Descartes\Api\Controllers\ListadosController::class => DI\autowire(),
+  \Descartes\Api\Controllers\StocksController::class => DI\autowire(),
   \Descartes\Api\Controllers\LogController::class => DI\autowire(),
   \Descartes\Api\Controllers\ImportacionController::class => DI\autowire(),
   \Descartes\Api\Middleware\PermissionMiddleware::class => DI\autowire(),
@@ -72,6 +73,7 @@ $app->setBasePath($basePath);
 (require __DIR__ . '/../src/Routes/facturacion.php')($app);
 (require __DIR__ . '/../src/Routes/listados.php')($app);
 (require __DIR__ . '/../src/Routes/inventario.php')($app);
+(require __DIR__ . '/../src/Routes/stocks.php')($app);
 (require __DIR__ . '/../src/Routes/utilidades.php')($app);
 
 $app->options('/{routes:.+}', function ($request, $response) {

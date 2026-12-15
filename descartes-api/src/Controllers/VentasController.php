@@ -7,6 +7,7 @@ namespace Descartes\Api\Controllers;
 use Descartes\Api\Http\ErrorResponse;
 use Descartes\Api\Services\Facturacion\ImpresionFacturasService;
 use Descartes\Api\Services\PermissionService;
+use Descartes\Api\Services\Stocks\MovimientoStockService;
 use Descartes\Api\Services\Ventas\AbcVentasService;
 use Descartes\Api\Services\Ventas\AnulacionConsultaService;
 use Descartes\Api\Services\Ventas\AutorizacionTarjetaService;
@@ -43,6 +44,7 @@ final class VentasController
   private AnulacionConsultaService $anulaciones;
   private CobroPagoConsultaService $cobrosPagos;
   private ValeService $vales;
+  private MovimientoStockService $stocks;
   private FidelizacionService $fidelizacion;
   private FidelizacionClubSaldoService $clubSaldo;
   private ClubPromocionesService $clubPromociones;
@@ -81,6 +83,7 @@ final class VentasController
     SituacionVentasService $situacionVentas,
     PagoACuentaAlbaranService $pagosACuenta,
     PagoACuentaPedidoService $pagosPedido,
+    MovimientoStockService $stocks,
     LoggerInterface $logger
   ) {
     $this->ventas = $ventas;
@@ -105,6 +108,7 @@ final class VentasController
     $this->situacionVentas = $situacionVentas;
     $this->pagosACuenta = $pagosACuenta;
     $this->pagosPedido = $pagosPedido;
+    $this->stocks = $stocks;
     $this->logger = $logger;
   }
 
@@ -436,6 +440,35 @@ final class VentasController
     $albaran = (int) ($args['albaran'] ?? 0);
     try {
       $item = $this->escritura->finalizar($empresa, $tipo, $albaran, $body);
+      try {
+        $almacen = (int) ($item['almacen'] ?? $body['almacen'] ?? 0);
+        $codigos = [];
+        if (isset($item['lineas']) && is_array($item['lineas'])) {
+          foreach ($item['lineas'] as $lin) {
+            if (!is_array($lin)) {
+              continue;
+            }
+            $art = trim((string) ($lin['articulo'] ?? $lin['codigo'] ?? ''));
+            if ($art !== '') {
+              $codigos[] = $art;
+            }
+            if ($almacen <= 0 && !empty($lin['almacen'])) {
+              $almacen = (int) $lin['almacen'];
+            }
+          }
+        }
+        if ($almacen <= 0) {
+          $almacen = 1;
+        }
+        if ($codigos !== []) {
+          $alertas = $this->stocks->comprobarBajoMinimoArticulos($almacen, $codigos);
+          if ($alertas !== []) {
+            $item['alertasStockMinimo'] = $alertas;
+          }
+        }
+      } catch (\Throwable $e) {
+        // No bloquear nunca una venta por el aviso de stock mínimo.
+      }
       $this->audit('ventas.finalizar', 'Venta finalizada', [
         'empresa' => $empresa,
         'tipo' => $tipo,
