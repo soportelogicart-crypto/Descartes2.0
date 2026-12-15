@@ -104,6 +104,9 @@ const ComparativaVentasView = vista(() => import('@/views/listados/ComparativaVe
 const CobrosPagosFormaPagoView = vista(() => import('@/views/listados/CobrosPagosFormaPagoView.vue'))
 const ComparativaContableView = vista(() => import('@/views/listados/ComparativaContableView.vue'))
 const ControlHorarioView = vista(() => import('@/views/listados/ControlHorarioView.vue'))
+const CuadroMandoFinancieroView = vista(() => import('@/views/listados/CuadroMandoFinancieroView.vue'))
+const ConciliacionNorma43View = vista(() => import('@/views/listados/ConciliacionNorma43View.vue'))
+const AmortizacionesView = vista(() => import('@/views/listados/AmortizacionesView.vue'))
 const ComisionesPedidoListadoView = vista(() => import('@/views/listados/ComisionesPedidoListadoView.vue'))
 const ComisionesAlbaranListadoView = vista(() => import('@/views/listados/ComisionesAlbaranListadoView.vue'))
 const PedidosPendientesEntregaView = vista(() => import('@/views/listados/PedidosPendientesEntregaView.vue'))
@@ -290,6 +293,24 @@ const router = createRouter({
           name: 'listados-control-horario',
           component: ControlHorarioView,
           meta: { titulo: 'Control horario', modulo: 'listados', accion: 'ver' },
+        },
+        {
+          path: 'listados/cuadro-mando-financiero',
+          name: 'listados-cuadro-mando-financiero',
+          component: CuadroMandoFinancieroView,
+          meta: { titulo: 'Cuadro de mando financiero', modulo: 'listados-informe-iva', accion: 'ver' },
+        },
+        {
+          path: 'listados/conciliacion-norma43',
+          name: 'listados-conciliacion-norma43',
+          component: ConciliacionNorma43View,
+          meta: { titulo: 'Conciliación bancaria (Norma 43)', modulo: 'listados-informe-iva', accion: 'ver' },
+        },
+        {
+          path: 'listados/amortizaciones',
+          name: 'listados-amortizaciones',
+          component: AmortizacionesView,
+          meta: { titulo: 'Amortizaciones y periodificaciones', modulo: 'listados-informe-iva', accion: 'ver' },
         },
         {
           path: 'listados/comisiones-proveedor',

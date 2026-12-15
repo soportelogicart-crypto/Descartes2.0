@@ -68,6 +68,12 @@ return function (App $app): void {
       ->add($setPermiso('listados-informe-iva', 'ver'));
     $group->get('/comparativa-contable', [ListadosController::class, 'listComparativaContable'])
       ->add($setPermiso('listados-informe-iva', 'ver'));
+    $group->get('/cuadro-mando-financiero', [ListadosController::class, 'cuadroMandoFinanciero'])
+      ->add($setPermiso('listados-informe-iva', 'ver'));
+    $group->post('/conciliacion-norma43', [ListadosController::class, 'conciliarNorma43'])
+      ->add($setPermiso('listados-informe-iva', 'ver'));
+    $group->post('/amortizaciones-calcular', [ListadosController::class, 'calcularAmortizacion'])
+      ->add($setPermiso('listados-informe-iva', 'ver'));
     $group->get('/control-horario/estado', [ListadosController::class, 'estadoControlHorario'])
       ->add($setPermiso('listados', 'ver'));
     $group->post('/control-horario/entrada', [ListadosController::class, 'entradaControlHorario'])

@@ -301,6 +301,43 @@ final class ListadosController
     }
   }
 
+  public function cuadroMandoFinanciero(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->financiera->cuadroMando($request->getQueryParams()));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.cuadro-mando-financiero', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo generar el cuadro de mando financiero', 'ERROR_INTERNO');
+    }
+  }
+
+  public function conciliarNorma43(Request $request, Response $response): Response
+  {
+    try {
+      $body = (array) ($request->getParsedBody() ?? []);
+      $contenido = (string) ($body['contenido'] ?? '');
+      $margenDias = (int) ($body['margenDias'] ?? 5);
+      if (trim($contenido) === '') {
+        return ErrorResponse::json($response, 400, 'Debe adjuntar el contenido del fichero Norma 43', 'VALIDACION');
+      }
+      return $this->json($response, 200, $this->financiera->conciliarNorma43($contenido, $margenDias));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.conciliacion-norma43', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo procesar el fichero Norma 43', 'ERROR_INTERNO');
+    }
+  }
+
+  public function calcularAmortizacion(Request $request, Response $response): Response
+  {
+    try {
+      $body = (array) ($request->getParsedBody() ?? []);
+      return $this->json($response, 200, $this->financiera->calcularAmortizacion($body));
+    } catch (\Throwable $e) {
+      $this->logger->error('listados.amortizaciones-calcular', ['error' => $e->getMessage()]);
+      return ErrorResponse::json($response, 500, 'No se pudo calcular el cuadro de amortización', 'ERROR_INTERNO');
+    }
+  }
+
   public function estadoControlHorario(Request $request, Response $response): Response
   {
     try {
