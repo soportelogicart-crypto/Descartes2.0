@@ -583,7 +583,7 @@ final class MovimientoStockService
     $soloBajoMinimo = !empty($query['soloBajoMinimo']);
     $soloConfigurados = !empty($query['soloConfigurados']);
 
-    $where = ["ISNULL(a.[Baja], 0) = 0"];
+    $where = ["(a.[FechaBaja] IS NULL OR LTRIM(RTRIM(CAST(a.[FechaBaja] AS NVARCHAR(30)))) = '')"];
     $params = ['almStock' => $almacen, 'almMin' => $almacen];
     if ($q !== '') {
       $where[] = "(RTRIM(a.[Codigo]) LIKE :q1 OR ISNULL(a.[Descripcion], '') LIKE :q2)";
