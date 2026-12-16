@@ -70,11 +70,15 @@ function tabIdFromPath(fullPath: string): string {
   if (/^\/restaurante\/mesa\/[^/]+$/.test(path)) {
     return '/restaurante/mesa'
   }
+  if (path === '/stocks/movimientos' || path.startsWith('/stocks/movimientos/')) {
+    return '/stocks/movimientos'
+  }
   /** Hub y variantes comparten pestaña; la ruta concreta va en fullPath. */
   if (esRutaListadoStock(path)) {
     return '/listados/stock'
   }
-  return fullPath || '/'
+  // Cualquier otra ruta se identifica por su path sin query para no duplicar pestañas al reabrir desde el menú.
+  return path
 }
 
 /** Cabecera de pestaña. Todo texto fijo pasa por `traducir()` para salir en el idioma de la sesión. */
