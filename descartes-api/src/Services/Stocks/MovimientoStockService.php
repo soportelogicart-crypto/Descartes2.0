@@ -260,11 +260,7 @@ final class MovimientoStockService
     $this->pdo->beginTransaction();
     try {
       if ($albaranParam === null) {
-        $stmtMax = $this->pdo->prepare(
-          'SELECT ISNULL(MAX([Albaran]), 0) + 1 AS sig FROM [AlbaranesTraspasoCab] WHERE RTRIM([Empresa]) = :emp'
-        );
-        $stmtMax->execute(['emp' => $empresa]);
-        $albaran = (int) ($stmtMax->fetchColumn() ?: 1);
+        $albaran = $this->siguienteAlbaran($empresa);
 
         $insCab = $this->pdo->prepare(
           'INSERT INTO [AlbaranesTraspasoCab] (
@@ -868,6 +864,31 @@ final class MovimientoStockService
         'vts' => $esEntrada ? 0.0 : $valor,
       ]);
     }
+  }
+
+  /**
+   * Siguiente número de albarán de traspaso de la empresa. Mismo contador que inventario y traspasos
+   * (Empresas_Ges.UltAlbaranTra), pero nunca por debajo del mayor albarán ya existente.
+   */
+  private function siguienteAlbaran(string $empresa): int
+  {
+    $stmt = $this->pdo->prepare(
+      'SELECT ISNULL(UltAlbaranTra, 0) FROM Empresas_Ges WITH (UPDLOCK, ROWLOCK) WHERE RTRIM(Codigo) = :e'
+    );
+    $stmt->execute(['e' => $empresa]);
+    $ult = (int) ($stmt->fetchColumn() ?: 0);
+
+    $stmtMax = $this->pdo->prepare(
+      'SELECT ISNULL(MAX([Albaran]), 0) FROM [AlbaranesTraspasoCab] WHERE RTRIM([Empresa]) = :emp'
+    );
+    $stmtMax->execute(['emp' => $empresa]);
+    $max = (int) ($stmtMax->fetchColumn() ?: 0);
+
+    $n = max($ult, $max) + 1;
+    $this->pdo->prepare('UPDATE Empresas_Ges SET UltAlbaranTra = :n WHERE RTRIM(Codigo) = :e')
+      ->execute(['n' => $n, 'e' => $empresa]);
+
+    return $n;
   }
 
   /** @return array{codigo: string, descripcion: string, precioCoste: float} */

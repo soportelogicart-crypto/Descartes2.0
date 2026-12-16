@@ -903,14 +903,21 @@ final class InventarioRecuentoService
   private function siguienteTraspaso(string $empresa): int
   {
     $stmt = $this->pdo->prepare(
-      'SELECT UltAlbaranTra FROM Empresas_Ges WITH (UPDLOCK, ROWLOCK) WHERE Codigo = :e'
+      'SELECT ISNULL(UltAlbaranTra, 0) AS ult FROM Empresas_Ges WITH (UPDLOCK, ROWLOCK) WHERE Codigo = :e'
     );
     $stmt->execute(['e' => $empresa]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($row === false) {
       throw new \RuntimeException('Tienda no encontrada', 404);
     }
-    $n = (int) ($row['UltAlbaranTra'] ?? 0) + 1;
+    // Nunca por debajo del mayor albarán ya existente (el contador puede estar desfasado).
+    $stmtMax = $this->pdo->prepare(
+      'SELECT ISNULL(MAX(Albaran), 0) FROM AlbaranesTraspasoCab WHERE Empresa = :e'
+    );
+    $stmtMax->execute(['e' => $empresa]);
+    $max = (int) ($stmtMax->fetchColumn() ?: 0);
+
+    $n = max((int) ($row['ult'] ?? 0), $max) + 1;
     $this->pdo->prepare('UPDATE Empresas_Ges SET UltAlbaranTra = :n WHERE Codigo = :e')
       ->execute(['n' => $n, 'e' => $empresa]);
 
