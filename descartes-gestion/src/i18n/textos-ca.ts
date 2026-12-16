@@ -1625,4 +1625,11 @@ export const textosCa: Record<string, string> = {
   "Almacén destino": "Magatzem destí",
   "Actualizado": "Actualitzat",
   "Histórico de entradas, salidas y traspasos valorados a precio de coste․": "Històric d'entrades, sortides i traspassos valorats a preu de cost.",
+  "Sin ticket": "Sense tiquet",
+  "Ticket sin conexión": "Tiquet sense connexió",
+  "Sin cliente": "Sense client",
+  "Ninguna línea marcada": "Cap línia marcada",
+  "Pulse un artículo en el teclado": "Premeu un article al teclat",
+  "NUEVA VENTA": "NOVA VENDA",
+  "Pulse NUEVA VENTA": "Premeu NOVA VENDA",
 }

@@ -60,7 +60,7 @@ watch(
           <td class="c-num">{{ l.articulo === 'NO' ? '—' : l.importe.toFixed(2) }}</td>
         </tr>
         <tr v-if="!lineas.length" class="vacia">
-          <td colspan="5">Pulse un articulo en el teclado</td>
+          <td colspan="5">{{ traducir('Pulse un artículo en el teclado') }}</td>
         </tr>
       </tbody>
     </table>

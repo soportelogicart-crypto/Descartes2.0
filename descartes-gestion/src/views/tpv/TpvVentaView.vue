@@ -343,7 +343,7 @@ async function abrirCajonCobroPendiente(venta: VentaDetalle): Promise<void> {
 const cabecera = computed(() => {
   const c = tpv.contexto
   if (!c) return 'TPV'
-  return `TPV · Tienda ${c.empresa} · Puesto ${c.puesto} · Sesion ${c.sesion}`
+  return `TPV · ${traducir('Tienda')} ${c.empresa} · ${traducir('Puesto')} ${c.puesto} · ${traducir('Sesión')} ${c.sesion}`
 })
 
 function etiquetaDocumentoConsulta(venta: VentaDetalle): string {
@@ -358,10 +358,10 @@ function etiquetaDocumentoConsulta(venta: VentaDetalle): string {
 
 const etiquetaTicket = computed(() => {
   if (tpv.enConsulta && tpv.venta) return etiquetaDocumentoConsulta(tpv.venta)
-  if (tpv.numeroTicket === null) return 'Sin ticket'
+  if (tpv.numeroTicket === null) return traducir('Sin ticket')
   if (tpv.venta?.numeroOffline) return `Ticket ${tpv.venta.numeroOffline}`
   // Borrador de la base local: el número definitivo se asigna al cobrar.
-  if (tpv.venta?.tipo === 'L' || tpv.numeroTicket >= 900000000) return 'Ticket sin conexión'
+  if (tpv.venta?.tipo === 'L' || tpv.numeroTicket >= 900000000) return traducir('Ticket sin conexión')
   return tpv.ventaGrabada ? `Ticket ${tpv.numeroTicket}` : `Ticket ${tpv.numeroTicket} (propuesto)`
 })
 
@@ -373,7 +373,7 @@ const grupoActual = computed(
 const lineaSeleccionada = computed(() => seleccion.value >= 0 && seleccion.value < tpv.lineas.length)
 const etiquetaLineaMarcada = computed(() => {
   const l = lineaSeleccionada.value ? tpv.lineas[seleccion.value] : null
-  if (!l) return 'Ninguna línea marcada'
+  if (!l) return traducir('Ninguna línea marcada')
   return `Línea ${seleccion.value + 1}: ${l.descripcion || l.articulo}`
 })
 const lineaEnEdicion = computed(() =>
@@ -2059,7 +2059,7 @@ async function onCobroCancelado() {
 
 const etiquetaCliente = computed(() => {
   const c = tpv.cliente
-  if (!c) return `Sin cliente · ${CLIENTE_RAPIDO_TPV}`
+  if (!c) return `${traducir('Sin cliente')} · ${CLIENTE_RAPIDO_TPV}`
   return c.razonSocial || c.codigo
 })
 
@@ -2219,7 +2219,7 @@ onMounted(() => {
                 ? 'REPETIR VENTA'
                 : tpv.ticketListo
                   ? 'VENTA ABIERTA'
-                  : 'NUEVA VENTA'
+                  : traducir('NUEVA VENTA')
             }}
           </button>
           <button
@@ -2353,7 +2353,7 @@ onMounted(() => {
                   ? 'Consulta: el documento no se modifica'
                   : tpv.ticketListo
                     ? 'Codigo, descripcion o pistola'
-                    : 'Pulse NUEVA VENTA'
+                    : traducir('Pulse NUEVA VENTA')
               "
               @input="onCodigoInput"
               @keydown.enter.prevent="onCodigoIntro"
