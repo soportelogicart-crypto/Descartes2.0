@@ -1,3 +1,6 @@
+import { isElectronShell } from '@/bridge/electron'
+import { vinculoEnMemoria } from './vinculoInstalacion'
+
 const baseURL = import.meta.env.VITE_API_BASE_URL || ''
 
 let reporting = false
@@ -23,10 +26,18 @@ export function reportClientError(
 
   reporting = true
   const endpoint = `${baseURL}/api/logs`.replace(/([^:]\/)\/+/g, '$1')
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const vinculo = vinculoEnMemoria()
+  if (vinculo) {
+    headers['X-Cliente-Id'] = vinculo.id
+    if (isElectronShell() && vinculo.clave) {
+      headers['X-Cliente-Clave'] = vinculo.clave
+    }
+  }
   fetch(endpoint, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   })
     .catch(() => {
