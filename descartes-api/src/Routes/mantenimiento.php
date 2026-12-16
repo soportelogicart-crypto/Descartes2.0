@@ -154,6 +154,8 @@ return function (App $app): void {
 
     $group->get('/proveedores/siguiente-codigo', [ProveedorController::class, 'siguienteCodigo'])
       ->add($setPermisoModulo('proveedores', 'crear'));
+    $group->post('/proveedores/{codigo}/sincronizar-cuenta', [ProveedorController::class, 'sincronizarCuentaContable'])
+      ->add($setPermisoModulo('proveedores', 'editar'));
     $group->get('/proveedores/{codigo}/contactos', [ProveedorController::class, 'listContactos'])
       ->add($setPermisoModulo('proveedores', 'ver'));
     $group->post('/proveedores/{codigo}/contactos', [ProveedorController::class, 'createContacto'])

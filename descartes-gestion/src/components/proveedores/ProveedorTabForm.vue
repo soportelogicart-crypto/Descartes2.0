@@ -20,10 +20,14 @@ const props = defineProps<{
   codigoReadOnly?: boolean
   ocultarCabecera?: boolean
   camposInvalidos?: string[]
+  mostrarSincronizarCuentaCtb?: boolean
+  puedeSincronizarCuentaCtb?: boolean
+  sincronizandoCuentaCtb?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: Record<string, unknown>]
+  'sincronizar-cuenta-ctb': []
 }>()
 
 type FormaPagoOption = {
@@ -496,6 +500,20 @@ function colsClass(section: ProveedorSection) {
                 >
                   <ToolIcon name="buscar" />
                 </button>
+                <button
+                  v-if="field.key === 'cuentaCtb' && mostrarSincronizarCuentaCtb"
+                  type="button"
+                  class="btn-sincronizar-cuenta"
+                  :disabled="!puedeSincronizarCuentaCtb || sincronizandoCuentaCtb"
+                  :title="
+                    puedeSincronizarCuentaCtb
+                      ? 'Actualizar nombre, NIF, dirección y forma de pago de la cuenta contable con los datos de la ficha'
+                      : 'Primero debe existir una cuenta contable enlazada'
+                  "
+                  @click="emit('sincronizar-cuenta-ctb')"
+                >
+                  {{ sincronizandoCuentaCtb ? 'Sincronizando…' : 'Sincronizar' }}
+                </button>
                 <span v-if="descripcionCuentaField(field.key)" class="lookup-desc">{{
                   descripcionCuentaField(field.key)
                 }}</span>
@@ -847,5 +865,23 @@ textarea:focus {
   .field.span-4 {
     grid-column: span 2;
   }
+}
+.btn-sincronizar-cuenta {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #94a3b8;
+  border-radius: 3px;
+  background: #fff;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn-sincronizar-cuenta:hover:not(:disabled) {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+.btn-sincronizar-cuenta:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: default;
 }
 </style>

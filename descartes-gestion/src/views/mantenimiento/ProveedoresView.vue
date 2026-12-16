@@ -119,6 +119,40 @@ const totalFicha = computed(() => filasNavegacion.value.length)
 const hayProveedor = computed(() => Boolean(ficha.value.codigo) || esNuevo.value)
 const codigoReadOnlyFicha = computed(() => !esNuevo.value || codigoAutomatico.value)
 
+const sincronizandoCuentaCtb = ref(false)
+const tieneCuentaCtb = computed(() => {
+  const valor = ficha.value.cuentaCtb
+  if (valor == null || String(valor).trim() === '') return false
+  return Number(valor) !== 0
+})
+const mostrarSincronizarCuentaCtb = computed(
+  () => !esNuevo.value && Boolean(String(ficha.value.codigo ?? '').trim()) && puedeEditar.value
+)
+const puedeSincronizarCuentaCtb = computed(
+  () => mostrarSincronizarCuentaCtb.value && tieneCuentaCtb.value && !sincronizandoCuentaCtb.value
+)
+
+async function onSincronizarCuentaCtb() {
+  const codigo = String(ficha.value.codigo ?? '').trim()
+  if (!codigo || !puedeSincronizarCuentaCtb.value) return
+  sincronizandoCuentaCtb.value = true
+  mensaje.value = 'Sincronizando cuenta contable...'
+  try {
+    const { data } = await api.post(
+      `/api/mantenimiento/proveedores/${encodeURIComponent(codigo)}/sincronizar-cuenta`
+    )
+    if (data.sincronizado) {
+      mensaje.value = `Cuenta contable ${data.cuenta} sincronizada con la ficha`
+    } else {
+      mensaje.value = data.motivo || 'No se pudo sincronizar la cuenta contable'
+    }
+  } catch (e: unknown) {
+    mensaje.value = extractApiError(e, 'No se pudo sincronizar la cuenta contable')
+  } finally {
+    sincronizandoCuentaCtb.value = false
+  }
+}
+
 function quitarFilaNueva() {
   indiceSeleccionado.value = Math.min(indiceSeleccionado.value, Math.max(0, filas.value.length - 1))
 }
@@ -601,7 +635,11 @@ async function onUltimo() {
             :codigo-read-only="codigoReadOnlyFicha"
             :ocultar-cabecera="true"
             :campos-invalidos="camposInvalidos"
+            :mostrar-sincronizar-cuenta-ctb="mostrarSincronizarCuentaCtb"
+            :puede-sincronizar-cuenta-ctb="puedeSincronizarCuentaCtb"
+            :sincronizando-cuenta-ctb="sincronizandoCuentaCtb"
             @update:model-value="actualizarFicha"
+            @sincronizar-cuenta-ctb="onSincronizarCuentaCtb"
           />
         </div>
 
