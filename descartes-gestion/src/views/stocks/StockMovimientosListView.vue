@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { traducir as tx } from '@/i18n/traducir'
 import { useRouter } from 'vue-router'
 import {
   eliminarMovimientoStock,
@@ -112,15 +113,15 @@ async function confirmarRecarga() {
   <div class="stocks-page">
     <header class="page-head">
       <div>
-        <h1>Movimientos de stock</h1>
-        <p class="sub">Histórico de entradas, salidas y traspasos valorados a precio de coste.</p>
+        <h1>{{ tx('Movimientos de stock') }}</h1>
+        <p class="sub">{{ tx('Histórico de entradas, salidas y traspasos valorados a precio de coste.') }}</p>
       </div>
       <div class="head-acciones">
         <button type="button" class="btn-sec" @click="recargaAbierta = true">
-          Generar recarga al óptimo
+          {{ tx('Generar recarga al óptimo') }}
         </button>
         <button type="button" class="btn-pri" @click="nuevoMovimiento">
-          + Nuevo movimiento
+          + {{ tx('Nuevo movimiento') }}
         </button>
       </div>
     </header>

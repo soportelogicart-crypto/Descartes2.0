@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { traducir } from '@/i18n/traducir'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { articulosMenuItems, esRutaArticulos } from '@/config/articulos-menu'
@@ -204,7 +205,7 @@ async function comprobarAlertasMinimosInicio() {
   try {
     const res = await obtenerAlertasMinimos()
     if (res.total > 0) {
-      alertaMinimosTitulo.value = `Aviso: ${res.total} productos bajo stock mínimo`
+      alertaMinimosTitulo.value = traducir('Aviso: {n} productos bajo stock mínimo', { n: res.total })
       alertasMinimos.value = res.items
       alertaMinimosAbierta.value = true
     }
@@ -216,7 +217,7 @@ async function comprobarAlertasMinimosInicio() {
 function onAlertaStockVenta(event: Event) {
   const detail = (event as CustomEvent<AlertaStockMinimo[]>).detail
   if (!Array.isArray(detail) || !detail.length) return
-  alertaMinimosTitulo.value = 'Aviso tras venta: producto bajo stock mínimo'
+  alertaMinimosTitulo.value = traducir('Aviso tras venta: producto bajo stock mínimo')
   alertasMinimos.value = detail
   alertaMinimosAbierta.value = true
 }
@@ -1177,8 +1178,8 @@ async function salirDelTpv() {
       :open="alertaMinimosAbierta"
       :title="alertaMinimosTitulo"
       :message="mensajeAlertasMinimos"
-      confirm-label="Ver bajo mínimos"
-      cancel-label="Cerrar"
+      :confirm-label="traducir('Ver bajo mínimos')"
+      :cancel-label="traducir('Cerrar')"
       :danger="false"
       @confirm="alertaMinimosAbierta = false; router.push('/listados/stock-minimos')"
       @cancel="alertaMinimosAbierta = false"

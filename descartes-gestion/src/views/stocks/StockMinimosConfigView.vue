@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { traducir as tx } from '@/i18n/traducir'
 import {
   guardarMinimoStock,
   listarMinimosStock,
@@ -72,9 +73,9 @@ async function guardarFila(item: StockMinimoItem) {
   <div class="minimos-page">
     <header class="page-head">
       <div>
-        <h1>Stock mínimo y óptimo por almacén</h1>
+        <h1>{{ tx('Stock mínimo y óptimo por almacén') }}</h1>
         <p class="sub">
-          Define el stock mínimo (para avisos) y el óptimo (para generar recargas automáticas).
+          {{ tx('Define el stock mínimo (para avisos) y el óptimo (para generar recargas automáticas).') }}
         </p>
       </div>
     </header>
@@ -90,40 +91,40 @@ async function guardarFila(item: StockMinimoItem) {
         v-model="q"
         type="search"
         class="ctrl ctrl-q"
-        placeholder="Buscar código o descripción…"
+        :placeholder="tx('Buscar código o descripción…')"
         @keydown.enter.prevent="cargar"
       />
 
       <label class="chk">
         <input v-model="soloBajoMinimo" type="checkbox" @change="cargar" />
-        Solo bajo mínimos
+        {{ tx('Solo bajo mínimos') }}
       </label>
 
       <label class="chk">
         <input v-model="soloConfigurados" type="checkbox" @change="cargar" />
-        Solo con mínimo/óptimo
+        {{ tx('Solo con mínimo/óptimo') }}
       </label>
 
-      <button type="button" class="btn-sec" @click="cargar">Buscar</button>
+      <button type="button" class="btn-sec" @click="cargar">{{ tx('Buscar') }}</button>
     </section>
 
     <p v-if="error" class="msg msg-err">{{ error }}</p>
     <p v-else-if="aviso" class="msg msg-ok">{{ aviso }}</p>
 
-    <div v-if="cargando" class="vacio">Cargando artículos…</div>
-    <div v-else-if="!items.length" class="vacio">No hay artículos con los filtros actuales.</div>
+    <div v-if="cargando" class="vacio">{{ tx('Cargando artículos…') }}</div>
+    <div v-else-if="!items.length" class="vacio">{{ tx('No hay artículos con los filtros actuales.') }}</div>
 
     <div v-else class="tabla-wrap">
       <table class="tabla">
         <thead>
           <tr>
-            <th>Artículo</th>
-            <th>Descripción</th>
-            <th class="num">Stock actual</th>
-            <th class="num">Mínimo</th>
-            <th class="num">Óptimo</th>
-            <th class="num">Falta al óptimo</th>
-            <th>Estado</th>
+            <th>{{ tx('Artículo') }}</th>
+            <th>{{ tx('Descripción') }}</th>
+            <th class="num">{{ tx('Stock actual') }}</th>
+            <th class="num">{{ tx('Mínimo') }}</th>
+            <th class="num">{{ tx('Óptimo') }}</th>
+            <th class="num">{{ tx('Falta al óptimo') }}</th>
+            <th>{{ tx('Estado') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -140,7 +141,7 @@ async function guardarFila(item: StockMinimoItem) {
             </td>
             <td class="num">{{ it.faltaOptimo > 0 ? it.faltaOptimo : '—' }}</td>
             <td>
-              <span v-if="it.bajoMinimo" class="badge-alerta">Bajo mínimo</span>
+              <span v-if="it.bajoMinimo" class="badge-alerta">{{ tx('Bajo mínimo') }}</span>
               <span v-else class="badge-ok">OK</span>
             </td>
             <td>
@@ -150,7 +151,7 @@ async function guardarFila(item: StockMinimoItem) {
                 :disabled="guardandoCodigo === it.articulo"
                 @click="guardarFila(it)"
               >
-                {{ guardandoCodigo === it.articulo ? '…' : 'Guardar' }}
+                {{ guardandoCodigo === it.articulo ? '…' : tx('Guardar') }}
               </button>
             </td>
           </tr>
