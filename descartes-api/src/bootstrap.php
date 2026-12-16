@@ -90,6 +90,7 @@ return function (App $app): void {
   ));
 
   $container->set(\Descartes\Api\Services\ClienteCuentaContableService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\ClienteCuentaContableService($c->get(PDO::class)));
+  $container->set(\Descartes\Api\Services\ProveedorCuentaContableService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\ProveedorCuentaContableService($c->get(PDO::class)));
 
   $container->set(EmpresaClienteRepository::class, static fn (ContainerInterface $c) => new EmpresaClienteRepository($c->get(PDO::class)));
 

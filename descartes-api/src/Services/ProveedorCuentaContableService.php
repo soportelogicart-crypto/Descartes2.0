@@ -91,7 +91,7 @@ final class ProveedorCuentaContableService
       'SELECT TOP 1 [Codigo], [RazonSocial], [NIF], [Direccion], [Poblacion], [CodigoPostal],
               [Provincia], [Pais], [Telefono1], [Fax], [FormaPago], [CuentaCtb]
        FROM [Proveedores]
-       WHERE RTRIM([Codigo]) = :codigo'
+       WHERE [Codigo] = :codigo'
     );
     $stmt->execute(['codigo' => $codigo]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -115,7 +115,7 @@ final class ProveedorCuentaContableService
 
   private function existeCuenta(string $cuenta): bool
   {
-    $stmt = $this->pdo->prepare('SELECT TOP 1 1 FROM [Cuentas] WHERE RTRIM([Codigo]) = :cuenta');
+    $stmt = $this->pdo->prepare('SELECT TOP 1 1 FROM [Cuentas] WHERE [Codigo] = :cuenta');
     $stmt->execute(['cuenta' => $cuenta]);
 
     return (bool) $stmt->fetchColumn();
@@ -127,7 +127,7 @@ final class ProveedorCuentaContableService
       return null;
     }
     $stmt = $this->pdo->prepare(
-      'SELECT TOP 1 [Tipo] FROM [FormasPago] WHERE RTRIM([Codigo]) = :codigo'
+      'SELECT TOP 1 [Tipo] FROM [FormasPago] WHERE [Codigo] = :codigo'
     );
     $stmt->execute(['codigo' => $formaPago]);
     $tipo = $stmt->fetchColumn();
