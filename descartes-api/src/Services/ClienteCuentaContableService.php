@@ -301,7 +301,7 @@ final class ClienteCuentaContableService
       ];
     }
 
-    $formaPago = $this->textoCorto($cliente['FPago'] ?? null, 3);
+    $formaPago = $this->textoCorto($cliente['FormaPago'] ?? null, 3);
     $stmt = $this->pdo->prepare(
       'UPDATE [Cuentas]
        SET [Descripcion] = :descripcion,
@@ -321,7 +321,7 @@ final class ClienteCuentaContableService
       'nif' => $this->textoCorto($cliente['NIF'] ?? null, 16),
       'direccion' => $this->textoCorto($cliente['Direccion'] ?? null, 40),
       'poblacion' => $this->textoCorto($cliente['Poblacion'] ?? null, 40),
-      'codPostal' => $this->textoCorto($cliente['CodPostal'] ?? null, 6),
+      'codPostal' => $this->textoCorto($cliente['CodigoPostal'] ?? null, 6),
       'provincia' => $this->textoCorto($cliente['Provincia'] ?? null, 20),
       'pais' => $this->textoCorto($cliente['Pais'] ?? null, 40),
       'telefono' => $this->textoCorto($cliente['Telefono1'] ?? null, 12),

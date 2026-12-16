@@ -22,16 +22,19 @@ const props = defineProps<{
   ocultarCabecera?: boolean
   camposInvalidos?: string[]
   motorFidelizacion?: 'NINGUNO' | 'EUROS' | 'PUNTOS' | 'VALE_SEMESTRAL'
-  /** Ficha de un cliente ya grabado: junto a «Cuenta contable» se ofrece darla de alta. */
+  /** Ficha de un cliente ya grabado: junto a «Cuenta contable» se ofrece darla de alta / sincronizar. */
   mostrarCrearCuentaCtb?: boolean
   puedeCrearCuentaCtb?: boolean
   creandoCuentaCtb?: boolean
+  puedeSincronizarCuentaCtb?: boolean
+  sincronizandoCuentaCtb?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: Record<string, unknown>]
   'blur-field': [key: string, value: string]
   'crear-cuenta-ctb': []
+  'sincronizar-cuenta-ctb': []
 }>()
 
 const seccionesVisibles = computed(() => {
@@ -298,19 +301,34 @@ function colsClass(section: ClienteSection) {
                   empty-as-null
                   @update:model-value="setValue(field, $event)"
                 />
-                <button
-                  type="button"
-                  class="btn-crear-cuenta"
-                  :disabled="!puedeCrearCuentaCtb || creandoCuentaCtb"
-                  :title="
-                    puedeCrearCuentaCtb
-                      ? 'Dar de alta la cuenta contable del cliente en el plan (430…)'
-                      : 'El cliente ya tiene cuenta contable'
-                  "
-                  @click="emit('crear-cuenta-ctb')"
-                >
-                  {{ creandoCuentaCtb ? 'Creando…' : 'Crear cuenta' }}
-                </button>
+                <div class="acciones-cuenta-ctb">
+                  <button
+                    type="button"
+                    class="btn-crear-cuenta"
+                    :disabled="!puedeCrearCuentaCtb || creandoCuentaCtb || sincronizandoCuentaCtb"
+                    :title="
+                      puedeCrearCuentaCtb
+                        ? 'Dar de alta la cuenta contable del cliente en el plan (430…)'
+                        : 'El cliente ya tiene cuenta contable'
+                    "
+                    @click="emit('crear-cuenta-ctb')"
+                  >
+                    {{ creandoCuentaCtb ? 'Creando…' : 'Crear cuenta' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-crear-cuenta"
+                    :disabled="!puedeSincronizarCuentaCtb || sincronizandoCuentaCtb || creandoCuentaCtb"
+                    :title="
+                      puedeSincronizarCuentaCtb
+                        ? 'Actualizar nombre, NIF, dirección y forma de pago de la cuenta contable con los datos de la ficha'
+                        : 'Primero debe existir una cuenta contable enlazada'
+                    "
+                    @click="emit('sincronizar-cuenta-ctb')"
+                  >
+                    {{ sincronizandoCuentaCtb ? 'Sincronizando…' : 'Sincronizar' }}
+                  </button>
+                </div>
               </div>
 
               <AseguradoraSelect
@@ -545,6 +563,13 @@ select:disabled {
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
+}
+
+.acciones-cuenta-ctb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
 }
 
 .btn-crear-cuenta {

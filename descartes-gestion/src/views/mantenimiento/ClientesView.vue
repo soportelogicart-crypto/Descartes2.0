@@ -278,6 +278,7 @@ const hayCliente = computed(() => Boolean(ficha.value.codigo) || esNuevo.value)
 
 /** Cuenta contable: la API crea la 430xxxxxx y la enlaza en CuentaCtb2. */
 const creandoCuentaCtb = ref(false)
+const sincronizandoCuentaCtb = ref(false)
 const tieneCuentaCtb = computed(() => {
   const valor = ficha.value.cuentaCtb2
   if (valor == null || String(valor).trim() === '') return false
@@ -294,7 +295,10 @@ const mostrarCrearCuentaCtb = computed(
   () => !esNuevo.value && Boolean(String(ficha.value.codigo ?? '').trim()) && puedeEditar.value
 )
 const puedeCrearCuentaCtb = computed(
-  () => mostrarCrearCuentaCtb.value && !tieneCuentaCtb.value && !creandoCuentaCtb.value
+  () => mostrarCrearCuentaCtb.value && !tieneCuentaCtb.value && !creandoCuentaCtb.value && !sincronizandoCuentaCtb.value
+)
+const puedeSincronizarCuentaCtb = computed(
+  () => mostrarCrearCuentaCtb.value && tieneCuentaCtb.value && !sincronizandoCuentaCtb.value && !creandoCuentaCtb.value
 )
 
 async function onCrearCuentaCtb() {
@@ -314,6 +318,27 @@ async function onCrearCuentaCtb() {
     mensaje.value = extractApiError(e, 'No se pudo crear la cuenta contable')
   } finally {
     creandoCuentaCtb.value = false
+  }
+}
+
+async function onSincronizarCuentaCtb() {
+  const codigo = String(ficha.value.codigo ?? '').trim()
+  if (!codigo || !puedeSincronizarCuentaCtb.value) return
+  sincronizandoCuentaCtb.value = true
+  mensaje.value = 'Sincronizando cuenta contable...'
+  try {
+    const { data } = await api.post(
+      `/api/mantenimiento/clientes/${encodeURIComponent(codigo)}/sincronizar-cuenta`
+    )
+    if (data.sincronizado) {
+      mensaje.value = `Cuenta contable ${data.cuenta} sincronizada con la ficha`
+    } else {
+      mensaje.value = data.motivo || 'No se pudo sincronizar la cuenta contable'
+    }
+  } catch (e: unknown) {
+    mensaje.value = extractApiError(e, 'No se pudo sincronizar la cuenta contable')
+  } finally {
+    sincronizandoCuentaCtb.value = false
   }
 }
 
@@ -1111,9 +1136,12 @@ async function onUltimo() {
           :mostrar-crear-cuenta-ctb="mostrarCrearCuentaCtb"
           :puede-crear-cuenta-ctb="puedeCrearCuentaCtb"
           :creando-cuenta-ctb="creandoCuentaCtb"
+          :puede-sincronizar-cuenta-ctb="puedeSincronizarCuentaCtb"
+          :sincronizando-cuenta-ctb="sincronizandoCuentaCtb"
           @update:model-value="actualizarFicha"
           @blur-field="onBlurCampo"
           @crear-cuenta-ctb="onCrearCuentaCtb"
+          @sincronizar-cuenta-ctb="onSincronizarCuentaCtb"
         />
           </div>
         </div>
