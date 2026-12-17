@@ -566,6 +566,10 @@ async function logout() {
 
 /** TPV de tienda y restaurante a pantalla completa cuando el puesto tiene «Ocultar menú». */
 const esPantallaTpv = computed(() => route.meta.tpvSinMenu === true)
+const esVistaMesas = computed(
+  () => route.path === '/restaurante' || route.path.startsWith('/restaurante/mesa')
+)
+const esVistaTpvVenta = computed(() => route.path === '/tpv' || route.path.startsWith('/tpv/'))
 const sinMenu = computed(() => puestoContexto.ocultarMenuTpv && esPantallaTpv.value)
 
 // Al entrar en el TPV o el restaurante se relee el puesto: si se acaba de cambiar el parámetro
@@ -582,6 +586,14 @@ watch(
 /** Desde el TPV o el restaurante vuelve al menú principal, sin cerrar la sesión. */
 function volverAlMenu() {
   void router.push({ name: 'home' })
+}
+
+function irATpv() {
+  void router.push('/tpv')
+}
+
+function irAMesas() {
+  void router.push('/restaurante')
 }
 
 /** Sin menú lateral no hay «Salir»: se ofrece en la cabecera y, al volver a entrar, devuelve a la misma sección. */
@@ -1105,6 +1117,28 @@ async function salirDelTpv() {
           <span class="topbar-usuario">
             {{ auth.usuario?.nombre ?? 'Usuario' }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>
           </span>
+          <button
+            v-if="esVistaMesas && puede('tpv', 'ver')"
+            type="button"
+            class="topbar-salir topbar-menu"
+            :title="t('menu.tpv')"
+            :aria-label="t('menu.tpv')"
+            @click="irATpv"
+          >
+            <ToolIcon name="tpv" class="topbar-salir-icono" />
+            {{ t('menu.tpv') }}
+          </button>
+          <button
+            v-if="esVistaTpvVenta && puestoContexto.restauranteActivo && puede('restaurante', 'ver')"
+            type="button"
+            class="topbar-salir topbar-menu"
+            :title="t('menu.restaurante-mesas')"
+            :aria-label="t('menu.restaurante-mesas')"
+            @click="irAMesas"
+          >
+            <ToolIcon name="restaurante" class="topbar-salir-icono" />
+            {{ t('menu.restaurante-mesas') }}
+          </button>
           <button
             v-if="esPantallaTpv"
             type="button"
