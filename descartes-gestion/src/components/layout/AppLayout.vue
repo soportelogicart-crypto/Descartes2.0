@@ -1069,11 +1069,11 @@ async function salirDelTpv() {
           <button
             type="button"
             class="topbar-ayuda"
-            title="Manual de ayuda (F1)"
-            aria-label="Manual de ayuda"
+            :title="locale === 'ca' ? 'Manual d\'ajuda (F1)' : locale === 'en' ? 'Help manual (F1)' : 'Manual de ayuda (F1)'"
+            :aria-label="locale === 'ca' ? 'Manual d\'ajuda' : locale === 'en' ? 'Help manual' : 'Manual de ayuda'"
             @click="abrirAyuda"
           >
-            ? Ayuda
+            {{ locale === 'ca' ? '? Ajuda' : locale === 'en' ? '? Help' : '? Ayuda' }}
           </button>
           <span class="topbar-usuario">
             {{ auth.usuario?.nombre ?? 'Usuario' }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>

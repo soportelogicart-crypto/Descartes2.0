@@ -1,19 +1,100 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
   buscarGuiasManual,
-  capitulosManual,
   guiaParaRuta,
-  todasLasGuias,
+  normalizarIdiomaManual,
+  obtenerCapitulosManual,
+  obtenerTodasLasGuias,
   type CapturaManual,
 } from '@/config/manual'
 
 const route = useRoute()
 const router = useRouter()
+const { locale } = useI18n()
+
+const idiomaActual = computed(() => normalizarIdiomaManual(String(locale.value)))
+
+const textosUi = computed(() => {
+  if (idiomaActual.value === 'ca') {
+    return {
+      titulo: 'Manual d\'usuari — Descartes 2.0',
+      subtitulo: 'Cerca qualsevol procés, consulta exemples pas a pas o imprimeix el manual en PDF.',
+      imprimirGuia: 'Imprimir / PDF (aquesta guia)',
+      imprimirTodo: 'Imprimir / PDF (manual complet)',
+      placeholderBuscar: 'Cercar al manual (ex. factura, sincronitzar, Norma 43, NIF, estoc, tiquet...)',
+      ariaBuscar: 'Cercar al manual',
+      guiaSingular: 'guia',
+      guiaPlural: 'guies',
+      irAyudaPantalla: 'Anar a l\'ajuda de la teva pantalla',
+      ariaIndice: 'Índex del manual',
+      sinResultados: 'No hi ha guies que coincideixin amb',
+      abrirPantalla: 'Obrir pantalla →',
+      pasoAPaso: 'Pas a pas',
+      ejemplosPracticos: 'Exemples pràctics',
+      situacion: 'Situació:',
+      resultado: 'Resultat:',
+      consejos: 'Consells i avisos',
+      capturas: 'Captures de pantalla',
+      portadaTitulo: 'Manual d\'usuari — Descartes 2.0',
+      portadaSubtitulo: 'Guia completa d\'operació per mòduls',
+    }
+  }
+  if (idiomaActual.value === 'en') {
+    return {
+      titulo: 'User Manual — Descartes 2.0',
+      subtitulo: 'Search any workflow, check step-by-step examples, or print the manual to PDF.',
+      imprimirGuia: 'Print / PDF (this guide)',
+      imprimirTodo: 'Print / PDF (full manual)',
+      placeholderBuscar: 'Search the manual (e.g. invoice, sync, Norma 43, tax ID, stock, receipt...)',
+      ariaBuscar: 'Search the manual',
+      guiaSingular: 'guide',
+      guiaPlural: 'guides',
+      irAyudaPantalla: 'Go to help for your screen',
+      ariaIndice: 'Manual table of contents',
+      sinResultados: 'No guides match',
+      abrirPantalla: 'Open screen →',
+      pasoAPaso: 'Step by step',
+      ejemplosPracticos: 'Practical examples',
+      situacion: 'Scenario:',
+      resultado: 'Result:',
+      consejos: 'Tips and warnings',
+      capturas: 'Screenshots',
+      portadaTitulo: 'User Manual — Descartes 2.0',
+      portadaSubtitulo: 'Complete operation guide by module',
+    }
+  }
+  return {
+    titulo: 'Manual de usuario — Descartes 2.0',
+    subtitulo: 'Busca cualquier proceso, consulta ejemplos paso a paso o imprime el manual en PDF.',
+    imprimirGuia: 'Imprimir / PDF (esta guía)',
+    imprimirTodo: 'Imprimir / PDF (manual completo)',
+    placeholderBuscar: 'Buscar en el manual (ej. factura, sincronizar, Norma 43, NIF, stock, ticket...)',
+    ariaBuscar: 'Buscar en el manual',
+    guiaSingular: 'guía',
+    guiaPlural: 'guías',
+    irAyudaPantalla: 'Ir a ayuda de tu pantalla',
+    ariaIndice: 'Índice del manual',
+    sinResultados: 'No hay guías que coincidan con',
+    abrirPantalla: 'Abrir pantalla →',
+    pasoAPaso: 'Paso a paso',
+    ejemplosPracticos: 'Ejemplos prácticos',
+    situacion: 'Situación:',
+    resultado: 'Resultado:',
+    consejos: 'Consejos y avisos',
+    capturas: 'Capturas de pantalla',
+    portadaTitulo: 'Manual de Usuario — Descartes 2.0',
+    portadaSubtitulo: 'Guía completa de operación por módulos',
+  }
+})
+
+const capitulos = computed(() => obtenerCapitulosManual(idiomaActual.value))
+const todas = computed(() => obtenerTodasLasGuias(idiomaActual.value))
 
 const busqueda = ref(String(route.query.q ?? ''))
-const guiaActivaId = ref(todasLasGuias[0]?.guia.id ?? '')
+const guiaActivaId = ref(obtenerTodasLasGuias('es')[0]?.guia.id ?? '')
 const imprimirTodo = ref(false)
 const capturaAmpliada = ref<CapturaManual | null>(null)
 const imagenesFallidas = ref<Record<string, boolean>>({})
@@ -24,11 +105,11 @@ function urlImagen(src: string): string {
   return `${baseUrl}${src.replace(/^\/+/, '')}`.replace(/\/{2,}/g, '/')
 }
 
-const resultados = computed(() => buscarGuiasManual(busqueda.value))
+const resultados = computed(() => buscarGuiasManual(busqueda.value, idiomaActual.value))
 
 const capitulosFiltrados = computed(() => {
   const ids = new Set(resultados.value.map((r) => r.guia.id))
-  return capitulosManual
+  return capitulos.value
     .map((cap) => ({
       ...cap,
       guias: cap.guias.filter((g) => ids.has(g.id)),
@@ -38,14 +119,14 @@ const capitulosFiltrados = computed(() => {
 
 const itemActivo = computed(
   () =>
-    todasLasGuias.find((x) => x.guia.id === guiaActivaId.value) ??
+    todas.value.find((x) => x.guia.id === guiaActivaId.value) ??
     resultados.value[0] ??
-    todasLasGuias[0]
+    todas.value[0]
 )
 
 const guiaContextual = computed(() => {
   const pantalla = String(route.query.pantalla ?? '').trim()
-  return pantalla ? guiaParaRuta(pantalla) : null
+  return pantalla ? guiaParaRuta(pantalla, idiomaActual.value) : null
 })
 
 function seleccionarGuia(id: string) {
@@ -56,7 +137,7 @@ function seleccionarGuia(id: string) {
 
 function seleccionarDesdeRuta() {
   const idQuery = String(route.query.guia ?? '').trim()
-  if (idQuery && todasLasGuias.some((x) => x.guia.id === idQuery)) {
+  if (idQuery && todas.value.some((x) => x.guia.id === idQuery)) {
     guiaActivaId.value = idQuery
     return
   }
@@ -106,15 +187,15 @@ function marcarImagenFallida(src: string) {
   <div class="manual-view" :class="{ 'manual-view--imprimir-todo': imprimirTodo }">
     <header class="manual-cabecera no-print">
       <div class="manual-cabecera-titulo">
-        <h1>Manual de usuario — Descartes 2.0</h1>
-        <p>Busca cualquier proceso, consulta ejemplos paso a paso o imprime el manual en PDF.</p>
+        <h1>{{ textosUi.titulo }}</h1>
+        <p>{{ textosUi.subtitulo }}</p>
       </div>
       <div class="manual-acciones">
         <button type="button" class="btn-manual" @click="imprimir(false)">
-          Imprimir / PDF (esta guia)
+          {{ textosUi.imprimirGuia }}
         </button>
         <button type="button" class="btn-manual btn-manual--primario" @click="imprimir(true)">
-          Imprimir / PDF (manual completo)
+          {{ textosUi.imprimirTodo }}
         </button>
       </div>
     </header>
@@ -124,11 +205,11 @@ function marcarImagenFallida(src: string) {
         v-model="busqueda"
         type="search"
         class="manual-input-buscar"
-        placeholder="Buscar en el manual (ej. factura, sincronizar, Norma 43, NIF, stock, ticket...)"
-        aria-label="Buscar en el manual"
+        :placeholder="textosUi.placeholderBuscar"
+        :aria-label="textosUi.ariaBuscar"
       />
       <span class="manual-contador">
-        {{ resultados.length }} {{ resultados.length === 1 ? 'guia' : 'guias' }}
+        {{ resultados.length }} {{ resultados.length === 1 ? textosUi.guiaSingular : textosUi.guiaPlural }}
       </span>
       <button
         v-if="guiaContextual && guiaContextual.guia.id !== itemActivo?.guia.id"
@@ -136,14 +217,14 @@ function marcarImagenFallida(src: string) {
         class="btn-manual"
         @click="seleccionarGuia(guiaContextual.guia.id)"
       >
-        Ir a ayuda de tu pantalla
+        {{ textosUi.irAyudaPantalla }}
       </button>
     </div>
 
     <div class="manual-cuerpo">
-      <aside class="manual-indice no-print" aria-label="Indice del manual">
+      <aside class="manual-indice no-print" :aria-label="textosUi.ariaIndice">
         <p v-if="capitulosFiltrados.length === 0" class="manual-vacio">
-          No hay guias que coincidan con «{{ busqueda }}».
+          {{ textosUi.sinResultados }} «{{ busqueda }}».
         </p>
         <section v-for="cap in capitulosFiltrados" :key="cap.id" class="indice-capitulo">
           <h2>{{ cap.numero }}. {{ cap.titulo }}</h2>
@@ -173,7 +254,7 @@ function marcarImagenFallida(src: string) {
                 class="btn-ir-pantalla no-print"
                 @click="abrirPantallaRelacionada(itemActivo.guia.rutas[0])"
               >
-                Abrir pantalla →
+                {{ textosUi.abrirPantalla }}
               </button>
             </div>
             <h2>{{ itemActivo.guia.titulo }}</h2>
@@ -186,7 +267,7 @@ function marcarImagenFallida(src: string) {
             </div>
 
             <section class="guia-bloque">
-              <h3>Paso a paso</h3>
+              <h3>{{ textosUi.pasoAPaso }}</h3>
               <ol class="guia-pasos">
                 <li v-for="(paso, idx) in itemActivo.guia.pasos" :key="idx">
                   <strong>{{ paso.titulo }}:</strong> {{ paso.detalle }}
@@ -195,16 +276,16 @@ function marcarImagenFallida(src: string) {
             </section>
 
             <section v-if="itemActivo.guia.ejemplos?.length" class="guia-bloque">
-              <h3>Ejemplos practicos</h3>
+              <h3>{{ textosUi.ejemplosPracticos }}</h3>
               <div v-for="(ej, idx) in itemActivo.guia.ejemplos" :key="idx" class="guia-ejemplo">
                 <h4>{{ ej.titulo }}</h4>
-                <p><strong>Situacion:</strong> {{ ej.escenario }}</p>
-                <p><strong>Resultado:</strong> {{ ej.resultado }}</p>
+                <p><strong>{{ textosUi.situacion }}</strong> {{ ej.escenario }}</p>
+                <p><strong>{{ textosUi.resultado }}</strong> {{ ej.resultado }}</p>
               </div>
             </section>
 
             <section v-if="itemActivo.guia.consejos?.length" class="guia-bloque">
-              <h3>Consejos y avisos</h3>
+              <h3>{{ textosUi.consejos }}</h3>
               <ul class="guia-consejos">
                 <li v-for="(c, idx) in itemActivo.guia.consejos" :key="idx">{{ c }}</li>
               </ul>
@@ -214,7 +295,7 @@ function marcarImagenFallida(src: string) {
               v-if="itemActivo.guia.capturas?.some((c) => !imagenesFallidas[c.src])"
               class="guia-bloque"
             >
-              <h3>Capturas de pantalla</h3>
+              <h3>{{ textosUi.capturas }}</h3>
               <div class="guia-capturas">
                 <figure
                   v-for="cap in itemActivo.guia.capturas"
@@ -238,10 +319,10 @@ function marcarImagenFallida(src: string) {
 
         <template v-else-if="imprimirTodo">
           <div class="manual-portada-print">
-            <h1>Manual de Usuario — Descartes 2.0</h1>
-            <p>Guia completa de operacion por modulos</p>
+            <h1>{{ textosUi.portadaTitulo }}</h1>
+            <p>{{ textosUi.portadaSubtitulo }}</p>
           </div>
-          <section v-for="cap in capitulosManual" :key="cap.id" class="print-capitulo">
+          <section v-for="cap in capitulos" :key="cap.id" class="print-capitulo">
             <h2>{{ cap.numero }}. {{ cap.titulo }}</h2>
             <p class="guia-resumen">{{ cap.descripcion }}</p>
             <article v-for="g in cap.guias" :key="g.id" class="guia-articulo print-guia">
@@ -254,8 +335,8 @@ function marcarImagenFallida(src: string) {
               </ol>
               <div v-for="(ej, idx) in g.ejemplos ?? []" :key="idx" class="guia-ejemplo">
                 <h4>{{ ej.titulo }}</h4>
-                <p><strong>Situacion:</strong> {{ ej.escenario }}</p>
-                <p><strong>Resultado:</strong> {{ ej.resultado }}</p>
+                <p><strong>{{ textosUi.situacion }}</strong> {{ ej.escenario }}</p>
+                <p><strong>{{ textosUi.resultado }}</strong> {{ ej.resultado }}</p>
               </div>
               <figure
                 v-for="img in g.capturas ?? []"
