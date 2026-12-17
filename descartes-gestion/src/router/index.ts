@@ -721,6 +721,12 @@ const router = createRouter({
           component: TiposDescuentoView,
           meta: { titulo: 'Tipo de descuento', modulo: 'tipos-descuento', accion: 'ver' },
         },
+        {
+          path: 'ayuda',
+          name: 'ayuda',
+          component: () => import('@/views/ayuda/AyudaManualView.vue'),
+          meta: { titulo: 'Manual de ayuda' },
+        },
         { path: 'mantenimiento/:entidad', name: 'mantenimiento', component: EntidadView },
       ],
     },

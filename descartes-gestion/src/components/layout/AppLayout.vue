@@ -549,6 +549,29 @@ function volverAlMenu() {
   void router.push({ name: 'home' })
 }
 
+function abrirAyuda() {
+  const pantalla = route.path === '/ayuda' ? undefined : route.path
+  void router.push({
+    name: 'ayuda',
+    query: pantalla ? { pantalla } : undefined,
+  })
+}
+
+function onKeyDownAyuda(e: KeyboardEvent) {
+  if (e.key === 'F1') {
+    e.preventDefault()
+    abrirAyuda()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDownAyuda)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDownAyuda)
+})
+
 /** Sin menú lateral no hay «Salir»: se ofrece en la cabecera y, al volver a entrar, devuelve a la misma sección. */
 async function salirDelTpv() {
   if (!window.confirm(t('topbar.salirConfirmar'))) return
@@ -1043,6 +1066,15 @@ async function salirDelTpv() {
           <span v-if="nombreBaseDatos" class="topbar-bd" :title="t('topbar.baseDatos', { nombre: nombreBaseDatos })">
             {{ nombreBaseDatos }}
           </span>
+          <button
+            type="button"
+            class="topbar-ayuda"
+            title="Manual de ayuda (F1)"
+            aria-label="Manual de ayuda"
+            @click="abrirAyuda"
+          >
+            ? Ayuda
+          </button>
           <span class="topbar-usuario">
             {{ auth.usuario?.nombre ?? 'Usuario' }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>
           </span>
@@ -1509,6 +1541,22 @@ select.topbar-tienda {
   .layout--sin-menu .topbar-usuario {
     max-width: 9rem;
   }
+}
+
+.topbar-ayuda {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--tema-borde-barra);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.topbar-ayuda:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .topbar-carpeta {
