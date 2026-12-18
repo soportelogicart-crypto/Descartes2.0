@@ -115,11 +115,16 @@ const generandoFidelizacion = ref(false)
 const avisoFidelizacion = ref('')
 const comprobacionesFidelizacion = new Set<string>()
 
-// Menú lateral: expandido por defecto; si la tienda activa tiene «Menú abreviado»,
-// se muestra la franja de iconos y el menú completo se abre flotando.
+// Menú lateral: expandido en Inicio; al entrar en cualquier opción del programa
+// se pliega para dejar el 100 % del ancho libre (especialmente útil en móvil),
+// abriéndose flotando desde el botón «Menú» de la barra superior.
 const menuAbreviado = computed(() => puestoContexto.menuAbreviado)
 const menuDesplegado = ref(false)
-const mostrarTexto = computed(() => !menuAbreviado.value || menuDesplegado.value)
+const menuAbiertoEnOpcion = ref(false)
+const enOpcionPrograma = computed(() => route.path !== '/' && !esPantallaTpv.value)
+const mostrarTexto = computed(
+  () => !menuAbreviado.value || menuDesplegado.value || menuAbiertoEnOpcion.value
+)
 
 const seccionesAbiertas = reactive<Record<string, boolean>>(
   Object.fromEntries(menuPrincipalSecciones.map((s) => [s.id, false]))
@@ -412,7 +417,8 @@ watch(
   () => route.fullPath,
   (fullPath) => {
     // Pestañas: cada pantalla consultada queda abierta (máx. 8).
-    // El menu lateral no se reabre automaticamente al navegar.
+    // El menu lateral se pliega automaticamente al entrar en una opcion.
+    menuAbiertoEnOpcion.value = false
     if (auth.cargado) {
       tabsStore.openOrActivate(fullPath, tituloParaPestana())
     }
@@ -527,6 +533,7 @@ function cerrarMenu() {
   puestosAbierto.value = false
   proveedoresAbierto.value = false
   menuDesplegado.value = false
+  menuAbiertoEnOpcion.value = false
 }
 
 function toggleMenu() {
@@ -607,11 +614,21 @@ async function salirDelTpv() {
 </script>
 
 <template>
-  <div class="layout" :class="{ 'layout--compacta': menuAbreviado, 'layout--sin-menu': sinMenu }">
+  <div
+    class="layout"
+    :class="{
+      'layout--compacta': menuAbreviado && !enOpcionPrograma,
+      'layout--sin-menu': sinMenu || enOpcionPrograma,
+    }"
+  >
     <aside
-      v-if="!sinMenu"
+      v-if="!sinMenu && (!enOpcionPrograma || menuAbiertoEnOpcion)"
       class="sidebar"
-      :class="{ 'sidebar--compacta': menuAbreviado, 'sidebar--desplegada': menuAbreviado && menuDesplegado }"
+      :class="{
+        'sidebar--compacta': menuAbreviado && !enOpcionPrograma,
+        'sidebar--desplegada': menuAbreviado && !enOpcionPrograma && menuDesplegado,
+        'sidebar--flotante': enOpcionPrograma && menuAbiertoEnOpcion,
+      }"
       @mouseover="onMenuOver"
       @mouseleave="ocultarAyuda"
     >
@@ -1073,7 +1090,7 @@ async function salirDelTpv() {
     </aside>
     <!-- Cierra el menu desplegado sin tener que volver a pulsar el icono. -->
     <div
-      v-if="menuAbreviado && menuDesplegado && !sinMenu"
+      v-if="(menuAbreviado && !enOpcionPrograma && menuDesplegado && !sinMenu) || (enOpcionPrograma && menuAbiertoEnOpcion)"
       class="menu-backdrop"
       @click="cerrarMenu"
     ></div>
@@ -1081,6 +1098,18 @@ async function salirDelTpv() {
     <div class="main" :class="{ 'main--sin-menu': sinMenu }" :style="esPantallaTpv ? skinTienda.skin.barra : undefined">
       <header class="topbar">
         <span class="topbar-izquierda">
+          <button
+            v-if="enOpcionPrograma"
+            type="button"
+            class="topbar-salir topbar-menu"
+            :title="menuAbiertoEnOpcion ? t('menu.toggleCerrar') : t('menu.toggleAbrir')"
+            :aria-label="menuAbiertoEnOpcion ? t('menu.toggleCerrar') : t('menu.toggleAbrir')"
+            :aria-expanded="menuAbiertoEnOpcion"
+            @click="menuAbiertoEnOpcion = !menuAbiertoEnOpcion"
+          >
+            <span class="topbar-menu-icono" aria-hidden="true">{{ menuAbiertoEnOpcion ? '✕' : '☰' }}</span>
+            {{ t('topbar.menu') }}
+          </button>
           <img v-if="esPantallaTpv && skinTienda.skin.logo" class="topbar-logo" :src="skinTienda.skin.logo" alt="" />
           <span class="topbar-titulo">{{ tituloPantalla }}</span>
         </span>
@@ -1264,9 +1293,10 @@ async function salirDelTpv() {
   width: 3.25rem;
 }
 
-.sidebar--compacta.sidebar--desplegada {
-  position: absolute;
-  top: 0;
+.sidebar--compacta.sidebar--desplegada,
+.sidebar--flotante {
+  position: fixed;
+  top: var(--alto-banda, 0px);
   left: 0;
   z-index: 60;
   width: 15rem;
