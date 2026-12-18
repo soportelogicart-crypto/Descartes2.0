@@ -10,7 +10,9 @@ use Descartes\Api\Services\Compras\AlbaranCompraConsultaService;
 use InvalidArgumentException;
 use Descartes\Api\Services\Compras\AlbaranCompraConversionVentaService;
 use Descartes\Api\Services\Compras\AlbaranCompraEscrituraService;
+use Descartes\Api\Services\Compras\AlbaranCompraAdjuntoService;
 use Descartes\Api\Services\Compras\AlbaranCompraImportService;
+use Descartes\Api\Services\Compras\AlbaranCompraOcrService;
 use Descartes\Api\Services\Compras\AlbaranCompraPdfImportService;
 use Descartes\Api\Services\Compras\FacturaCompraConsultaService;
 use Descartes\Api\Services\Compras\PedidoProveedorConsultaService;
@@ -35,6 +37,8 @@ final class ComprasController
   private AbcComprasService $abcCompras;
   private AlbaranCompraImportService $importAlbaran;
   private AlbaranCompraPdfImportService $importPdf;
+  private AlbaranCompraOcrService $importOcr;
+  private AlbaranCompraAdjuntoService $adjuntos;
 
   public function __construct(
     AlbaranCompraConsultaService $albaranes,
@@ -46,7 +50,9 @@ final class ComprasController
     FacturaCompraConsultaService $facturas,
     AbcComprasService $abcCompras,
     AlbaranCompraImportService $importAlbaran,
-    AlbaranCompraPdfImportService $importPdf
+    AlbaranCompraPdfImportService $importPdf,
+    AlbaranCompraOcrService $importOcr,
+    AlbaranCompraAdjuntoService $adjuntos
   ) {
     $this->albaranes = $albaranes;
     $this->escritura = $escritura;
@@ -58,6 +64,8 @@ final class ComprasController
     $this->abcCompras = $abcCompras;
     $this->importAlbaran = $importAlbaran;
     $this->importPdf = $importPdf;
+    $this->importOcr = $importOcr;
+    $this->adjuntos = $adjuntos;
   }
 
   public function ping(Request $request, Response $response): Response
@@ -124,7 +132,76 @@ final class ComprasController
     try {
       return $this->json($response, 200, $this->importPdf->previewPdf($this->body($request)));
     } catch (\InvalidArgumentException $e) {
+      $msg = $e->getMessage();
+      $codigo = str_starts_with($msg, 'PDF_ESCANEO') ? 'PDF_ESCANEO' : 'VALIDACION';
+      return ErrorResponse::json($response, 400, $msg, $codigo);
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  public function previewImportAlbaranOcr(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->importOcr->previewDesdePaginas($this->body($request)));
+    } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  public function listAdjuntosAlbaran(Request $request, Response $response, array $args): Response
+  {
+    try {
+      $empresa = trim((string) ($args['empresa'] ?? ''));
+      $albaran = (int) ($args['albaran'] ?? 0);
+      return $this->json($response, 200, ['items' => $this->adjuntos->listar($empresa, $albaran)]);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  public function guardarAdjuntoAlbaran(Request $request, Response $response, array $args): Response
+  {
+    try {
+      $empresa = trim((string) ($args['empresa'] ?? ''));
+      $albaran = (int) ($args['albaran'] ?? 0);
+      $item = $this->adjuntos->guardar($empresa, $albaran, $this->body($request));
+      return $this->json($response, 201, $item);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  public function getAdjuntoAlbaran(Request $request, Response $response, array $args): Response
+  {
+    try {
+      $empresa = trim((string) ($args['empresa'] ?? ''));
+      $albaran = (int) ($args['albaran'] ?? 0);
+      $id = trim((string) ($args['id'] ?? ''));
+      return $this->json($response, 200, $this->adjuntos->obtener($empresa, $albaran, $id));
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 404, $e->getMessage(), 'NO_ENCONTRADO');
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
+  public function deleteAdjuntoAlbaran(Request $request, Response $response, array $args): Response
+  {
+    try {
+      $empresa = trim((string) ($args['empresa'] ?? ''));
+      $albaran = (int) ($args['albaran'] ?? 0);
+      $id = trim((string) ($args['id'] ?? ''));
+      $this->adjuntos->eliminar($empresa, $albaran, $id);
+      return $this->json($response, 200, ['ok' => true]);
+    } catch (\InvalidArgumentException $e) {
+      return ErrorResponse::json($response, 404, $e->getMessage(), 'NO_ENCONTRADO');
     } catch (\Throwable $e) {
       return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
     }

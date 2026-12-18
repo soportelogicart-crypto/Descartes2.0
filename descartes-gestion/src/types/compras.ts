@@ -103,6 +103,13 @@ export type AlbaranCompraImportFilaEntrada = {
   dto?: number
 }
 
+export type AlbaranCompraImportSugerencia = {
+  codigo: string
+  descripcion: string
+  score: number
+  motivo: string
+}
+
 export type AlbaranCompraImportPreviewLinea = {
   codigoLeido: string
   articulo: string
@@ -116,6 +123,7 @@ export type AlbaranCompraImportPreviewLinea = {
   almacen?: number | null
   estado: 'ok' | 'no_encontrado' | 'bloqueado' | string
   estadoLabel: string
+  sugerencias?: AlbaranCompraImportSugerencia[]
 }
 
 export type AlbaranCompraImportPreviewResult = {
@@ -123,6 +131,17 @@ export type AlbaranCompraImportPreviewResult = {
   avisos: string[]
   suAlbaran?: string | null
   textoDetectado?: string
+  origen?: string
+  lineasDetectadas?: number
+}
+
+export type AlbaranCompraAdjunto = {
+  id: string
+  nombre: string
+  archivo?: string
+  mimeType: string
+  tamano: number
+  creadoEn?: string
 }
 
 export type AlbaranCompraListParams = {

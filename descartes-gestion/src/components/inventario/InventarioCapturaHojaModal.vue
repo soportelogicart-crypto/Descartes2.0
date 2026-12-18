@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import * as pdfjsLib from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs'
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { extractApiError } from '@/composables/extractApiError'
 import {
   aplicarLoteRecuento,
@@ -9,7 +9,9 @@ import {
   type InventarioEstado,
   type InventarioOcrLinea,
 } from '@/api/inventario'
+import { asegurarPdfjsPolyfills } from '@/utils/pdfjsPolyfills'
 
+asegurarPdfjsPolyfills()
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 const props = defineProps<{

@@ -41,12 +41,12 @@ final class AlbaranCompraPdfImportService
     $texto = $this->normalizarTextoPdf($this->extraerTextoPdf($raw));
     if (trim($texto) === '') {
       throw new \InvalidArgumentException(
-        'No se pudo leer texto del PDF. Si es un escaneo (solo imagen), use CSV o entrada manual.'
+        'PDF_ESCANEO: No se pudo leer texto del PDF (parece un escaneo). Use un PDF digital con texto seleccionable o un CSV.'
       );
     }
     if (!$this->textoPareceLegible($texto)) {
       throw new \InvalidArgumentException(
-        'No se pudo extraer texto legible del PDF. Compruebe que en el servidor API está instalado smalot/pdfparser (composer install) o use CSV.'
+        'PDF_ESCANEO: No se pudo extraer texto legible del PDF. Compruebe smalot/pdfparser o use un PDF digital / CSV.'
       );
     }
 

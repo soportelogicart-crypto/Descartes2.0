@@ -1,0 +1,6 @@
+{
+  "comentario": "Renombre este fichero al código del proveedor (ej. 000123.json). Los patrones tienen prioridad sobre la heurística genérica.",
+  "useHeuristics": true,
+  "suAlbaranPattern": "(?:N[º°]?\\s*Albar[aá]n|Su\\s*Albar[aá]n)\\s*[:.]?\\s*([0-9A-Z/-]{4,20})",
+  "lineaPattern": ""
+}

@@ -145,6 +145,10 @@ return function (App $app): void {
   $container->set(\Descartes\Api\Services\Compras\AlbaranCompraPdfImportService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Compras\AlbaranCompraPdfImportService(
     $c->get(\Descartes\Api\Services\Compras\AlbaranCompraImportService::class)
   ));
+  $container->set(\Descartes\Api\Services\Compras\AlbaranCompraOcrService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Compras\AlbaranCompraOcrService(
+    $c->get(\Descartes\Api\Services\Compras\AlbaranCompraImportService::class)
+  ));
+  $container->set(\Descartes\Api\Services\Compras\AlbaranCompraAdjuntoService::class, static fn () => new \Descartes\Api\Services\Compras\AlbaranCompraAdjuntoService());
   $container->set(\Descartes\Api\Services\Compras\AlbaranCompraConversionVentaService::class, static fn (ContainerInterface $c) => new \Descartes\Api\Services\Compras\AlbaranCompraConversionVentaService(
     $c->get(PDO::class),
     $c->get(\Descartes\Api\Services\Compras\AlbaranCompraConsultaService::class),

@@ -95,6 +95,75 @@ export async function previewImportAlbaranCompraPdf(body: {
   return data
 }
 
+export async function previewImportAlbaranCompraOcr(body: {
+  proveedor: string
+  empresa: string
+  almacen: number
+  paginas: string[]
+  suAlbaranHint?: string
+}): Promise<AlbaranCompraImportPreviewResult> {
+  const { data } = await api.post<AlbaranCompraImportPreviewResult>(
+    '/api/compras/albaranes/import-preview-ocr',
+    body,
+    { timeout: 180000 }
+  )
+  return data
+}
+
+export async function listarAdjuntosAlbaranCompra(
+  empresa: string,
+  albaran: number
+): Promise<import('@/types/compras').AlbaranCompraAdjunto[]> {
+  const { data } = await api.get<{ items: import('@/types/compras').AlbaranCompraAdjunto[] }>(
+    `/api/compras/albaranes/${encodeURIComponent(empresa)}/${albaran}/adjuntos`
+  )
+  return data.items ?? []
+}
+
+export async function guardarAdjuntoAlbaranCompra(
+  empresa: string,
+  albaran: number,
+  body: { nombre: string; mimeType?: string; contenidoBase64: string }
+): Promise<import('@/types/compras').AlbaranCompraAdjunto> {
+  const { data } = await api.post<import('@/types/compras').AlbaranCompraAdjunto>(
+    `/api/compras/albaranes/${encodeURIComponent(empresa)}/${albaran}/adjuntos`,
+    body,
+    { timeout: 120000 }
+  )
+  return data
+}
+
+export async function obtenerAdjuntoAlbaranCompra(
+  empresa: string,
+  albaran: number,
+  id: string
+): Promise<{
+  id: string
+  nombre: string
+  mimeType: string
+  tamano: number
+  contenidoBase64: string
+}> {
+  const { data } = await api.get<{
+    id: string
+    nombre: string
+    mimeType: string
+    tamano: number
+    contenidoBase64: string
+  }>(`/api/compras/albaranes/${encodeURIComponent(empresa)}/${albaran}/adjuntos/${encodeURIComponent(id)}`)
+  return data
+}
+
+export async function eliminarAdjuntoAlbaranCompra(
+  empresa: string,
+  albaran: number,
+  id: string
+): Promise<void> {
+  await api.delete(
+    `/api/compras/albaranes/${encodeURIComponent(empresa)}/${albaran}/adjuntos/${encodeURIComponent(id)}`
+  )
+}
+
 export type { AlbaranCompraImportPreviewLinea } from '@/types/compras'
 
 /** Reserva el siguiente nº (UltAlbaranCom) sin grabar cabecera. */

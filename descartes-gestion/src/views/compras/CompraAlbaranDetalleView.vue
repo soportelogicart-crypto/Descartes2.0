@@ -10,15 +10,26 @@ import {
   convertirAlbaranCompraAVenta,
   crearAbonoAlbaranCompra,
   crearAlbaranCompra,
+  eliminarAdjuntoAlbaranCompra,
   eliminarAlbaranCompra,
+  guardarAdjuntoAlbaranCompra,
+  listarAdjuntosAlbaranCompra,
+  obtenerAdjuntoAlbaranCompra,
   obtenerAlbaranCompra,
+  previewImportAlbaranCompraPdf,
   recuperarAlbaranCompra,
+  type AlbaranCompraImportPreviewLinea,
 } from '@/api/compras'
 import { encolarDesdeAlbaranCompra } from '@/api/etiquetas'
 import { resolverArticulo, asignarProveedorHabitualArticulo } from '@/api/articulos'
 import { createBarcodeScanWatcher } from '@/composables/useBarcodeScanWatcher'
-import type { AlbaranCompraDetalle, AlbaranCompraLinea, AlbaranCompraPayload } from '@/types/compras'
-import { extractApiError, isApiNotFound } from '@/composables/extractApiError'
+import type {
+  AlbaranCompraAdjunto,
+  AlbaranCompraDetalle,
+  AlbaranCompraLinea,
+  AlbaranCompraPayload,
+} from '@/types/compras'
+import { extractApiCodigo, extractApiError, isApiNotFound } from '@/composables/extractApiError'
 import {
   imprimirA4CompraPreparado,
   prepararImpresionAlbaranCompra,
@@ -40,10 +51,6 @@ import ToolIcon from '@/components/common/ToolIcon.vue'
 import CompraDocumentoDropZone from '@/components/compras/CompraDocumentoDropZone.vue'
 import CompraDocumentoVisor from '@/components/compras/CompraDocumentoVisor.vue'
 import CompraImportLineasModal from '@/components/compras/CompraImportLineasModal.vue'
-import {
-  previewImportAlbaranCompraPdf,
-  type AlbaranCompraImportPreviewLinea,
-} from '@/api/compras'
 import {
   readFileAsBase64,
   readFileAsText,
@@ -137,13 +144,17 @@ const tarifaVentaDoc = ref(1)
 const importModalOpen = ref(false)
 const importCsvRaw = ref('')
 const importFilasIniciales = ref<FilaImportCompra[] | undefined>(undefined)
-const importOrigen = ref<'csv' | 'pdf' | 'manual'>('manual')
+const importOrigen = ref<'csv' | 'pdf' | 'ocr' | 'manual'>('manual')
 const importPreviewLineas = ref<AlbaranCompraImportPreviewLinea[] | undefined>(undefined)
 const importPreviewAvisos = ref<string[]>([])
 const docPreviewUrl = ref<string | null>(null)
 const docPreviewMime = ref<string | null>(null)
 const docPreviewNombre = ref<string | null>(null)
 const importandoDoc = ref(false)
+const importProgreso = ref('')
+const docPendienteArchivo = ref<File | null>(null)
+const adjuntos = ref<AlbaranCompraAdjunto[]>([])
+const adjuntosLoading = ref(false)
 
 const puedeImportarDocumento = computed(
   () =>
@@ -809,6 +820,7 @@ async function cargar(rutaAnterior?: string) {
     aplicarFicha(await obtenerAlbaranCompra(empresa, albaran))
     esNuevo.value = false
     modoEdicion.value = false
+    void cargarAdjuntos()
     const focus = albaranCompraFocusLineas.value
     if (
       focus &&
@@ -1369,6 +1381,7 @@ async function guardarAltaCompleta() {
   mensaje.value = null
   try {
     const created = await crearAlbaranCompra(payload)
+    await persistirDocumentoPendiente(String(created.empresa).trim(), Number(created.albaran))
     albaranCompraFocusLineas.value = {
       empresa: String(created.empresa).trim(),
       albaran: Number(created.albaran),
@@ -1402,6 +1415,7 @@ async function guardarCabeceraExistente() {
     aplicarFicha(updated)
     modoEdicion.value = false
     mensaje.value = 'Cabecera actualizada'
+    await persistirDocumentoPendiente(String(updated.empresa).trim(), Number(updated.albaran))
   } catch (e: unknown) {
     error.value = extractApiError(e, 'No se pudo guardar la cabecera')
   } finally {
@@ -2020,7 +2034,9 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
   }
   error.value = null
   mensaje.value = null
+  importProgreso.value = ''
   sugerirSuAlbaranDesdeArchivo(file.name)
+  docPendienteArchivo.value = file
 
   if (kind === 'pdf' || kind === 'imagen') {
     abrirVisorDocumento(file)
@@ -2043,6 +2059,7 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
   if (kind === 'pdf') {
     importandoDoc.value = true
     try {
+      importProgreso.value = 'Analizando PDF…'
       const pdfBase64 = await readFileAsBase64(file)
       const res = await previewImportAlbaranCompraPdf({
         proveedor: form.value.proveedor.trim(),
@@ -2061,23 +2078,106 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
       importModalOpen.value = true
       mensaje.value = 'Revise las líneas extraídas del PDF antes de volcarlas al albarán.'
     } catch (e: unknown) {
-      error.value = extractApiError(
-        e,
-        'No se pudo importar el PDF. Use CSV o entrada manual si es un escaneo.'
-      )
+      const codigo = extractApiCodigo(e)
+      const msg = extractApiError(e, 'No se pudo importar el PDF')
+      if (codigo === 'PDF_ESCANEO' || /PDF_ESCANEO|escaneo/i.test(msg)) {
+        error.value =
+          'Este PDF no tiene texto seleccionable (es un escaneo o foto). ' +
+          'Use un PDF digital exportado desde el ERP del proveedor, un CSV, o introduzca las líneas a mano. ' +
+          'Puede dejar el fichero adjunto como referencia al guardar.'
+      } else {
+        error.value = msg
+      }
     } finally {
       importandoDoc.value = false
+      importProgreso.value = ''
     }
     return
   }
 
   if (kind === 'imagen') {
     mensaje.value =
-      'Imagen adjunta como referencia. Para líneas automáticas use CSV o un PDF con texto (no escaneo).'
+      'Imagen guardada como referencia visual. Para importar líneas use un PDF con texto seleccionable o un CSV.'
     return
   }
 
-  error.value = 'Formato no soportado. Use PDF, imagen o CSV.'
+  error.value = 'Formato no soportado. Use PDF digital (con texto) o CSV.'
+}
+
+async function cargarAdjuntos() {
+  if (esNuevo.value || !ficha.value) {
+    adjuntos.value = []
+    return
+  }
+  adjuntosLoading.value = true
+  try {
+    adjuntos.value = await listarAdjuntosAlbaranCompra(
+      String(ficha.value.empresa).trim(),
+      Number(ficha.value.albaran)
+    )
+  } catch {
+    adjuntos.value = []
+  } finally {
+    adjuntosLoading.value = false
+  }
+}
+
+async function persistirDocumentoPendiente(empresa: string, albaran: number) {
+  const file = docPendienteArchivo.value
+  if (!file) return
+  try {
+    const contenidoBase64 = await readFileAsBase64(file)
+    await guardarAdjuntoAlbaranCompra(empresa, albaran, {
+      nombre: file.name,
+      mimeType: file.type || undefined,
+      contenidoBase64,
+    })
+    docPendienteArchivo.value = null
+    await cargarAdjuntos()
+    mensaje.value = (mensaje.value ? mensaje.value + ' · ' : '') + 'Documento del proveedor archivado.'
+  } catch (e: unknown) {
+    error.value = extractApiError(e, 'El albarán se guardó, pero no se pudo archivar el documento')
+  }
+}
+
+async function abrirAdjunto(id: string) {
+  if (!ficha.value) return
+  try {
+    const doc = await obtenerAdjuntoAlbaranCompra(
+      String(ficha.value.empresa).trim(),
+      Number(ficha.value.albaran),
+      id
+    )
+    const bin = atob(doc.contenidoBase64)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    const blob = new Blob([bytes], { type: doc.mimeType || 'application/octet-stream' })
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (e: unknown) {
+    error.value = extractApiError(e, 'No se pudo abrir el adjunto')
+  }
+}
+
+async function borrarAdjunto(id: string) {
+  if (!ficha.value) return
+  try {
+    await eliminarAdjuntoAlbaranCompra(
+      String(ficha.value.empresa).trim(),
+      Number(ficha.value.albaran),
+      id
+    )
+    await cargarAdjuntos()
+  } catch (e: unknown) {
+    error.value = extractApiError(e, 'No se pudo eliminar el adjunto')
+  }
+}
+
+function onCrearArticuloDesdeImport(codigoLeido: string, descripcion: string) {
+  altaArticuloQuery.value = codigoLeido || descripcion
+  altaArticuloLineaIdx.value = -1
+  altaArticuloOpen.value = true
 }
 
 function volcarLineasImport(lineas: AlbaranCompraImportPreviewLinea[]) {
@@ -2557,7 +2657,28 @@ watch(
           @close="cerrarDocPreview"
         />
       </div>
-      <p v-if="importandoDoc" class="ok">Analizando PDF…</p>
+      <p v-if="importandoDoc" class="ok">{{ importProgreso || 'Analizando documento…' }}</p>
+
+      <section v-if="!esNuevo && (adjuntos.length || adjuntosLoading)" class="adjuntos-box">
+        <h3>{{ traducir('Documentos del proveedor') }}</h3>
+        <p v-if="adjuntosLoading" class="hint-paso">Cargando adjuntos…</p>
+        <ul v-else class="adjuntos-lista">
+          <li v-for="a in adjuntos" :key="a.id">
+            <button type="button" class="btn-link" @click="abrirAdjunto(a.id)">
+              {{ a.nombre }}
+              <span class="adjunto-meta">({{ Math.round(a.tamano / 1024) }} KB)</span>
+            </button>
+            <button
+              type="button"
+              class="btn-mini-del"
+              title="Eliminar adjunto"
+              @click="borrarAdjunto(a.id)"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+      </section>
 
       <div
         v-if="!esNuevo || pasoAlta === 'listo'"
@@ -2787,6 +2908,7 @@ watch(
       :avisos-iniciales="importPreviewAvisos"
       @close="importModalOpen = false"
       @confirm="volcarLineasImport"
+      @crear-articulo="onCrearArticuloDesdeImport"
     />
     <ConfirmDialog
       :open="confirmBorrar"
@@ -3703,5 +3825,55 @@ td input {
 }
 .btn-lupa-empleado:hover {
   background: #e2e8f0;
+}
+.adjuntos-box {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.adjuntos-box h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+.adjuntos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.adjuntos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-link {
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  cursor: pointer;
+  font-size: 0.85rem;
+  text-align: left;
+  padding: 0;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+.adjunto-meta {
+  color: #64748b;
+  font-size: 0.78rem;
+  margin-left: 0.25rem;
+}
+.btn-mini-del {
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #b91c1c;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
 }
 </style>

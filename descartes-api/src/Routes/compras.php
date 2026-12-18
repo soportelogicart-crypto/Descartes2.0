@@ -52,6 +52,16 @@ return function (App $app): void {
       ->add($setPermiso('compras', 'crear'));
     $group->post('/albaranes/import-preview-pdf', [ComprasController::class, 'previewImportAlbaranPdf'])
       ->add($setPermiso('compras', 'crear'));
+    $group->post('/albaranes/import-preview-ocr', [ComprasController::class, 'previewImportAlbaranOcr'])
+      ->add($setPermiso('compras', 'crear'));
+    $group->get('/albaranes/{empresa}/{albaran}/adjuntos', [ComprasController::class, 'listAdjuntosAlbaran'])
+      ->add($setPermiso('compras', 'ver'));
+    $group->post('/albaranes/{empresa}/{albaran}/adjuntos', [ComprasController::class, 'guardarAdjuntoAlbaran'])
+      ->add($setPermiso('compras', 'editar'));
+    $group->get('/albaranes/{empresa}/{albaran}/adjuntos/{id}', [ComprasController::class, 'getAdjuntoAlbaran'])
+      ->add($setPermiso('compras', 'ver'));
+    $group->delete('/albaranes/{empresa}/{albaran}/adjuntos/{id}', [ComprasController::class, 'deleteAdjuntoAlbaran'])
+      ->add($setPermiso('compras', 'editar'));
     $group->post('/albaranes', [ComprasController::class, 'createAlbaran'])
       ->add($setPermiso('compras', 'crear'));
     $group->get('/albaranes/{empresa}/{albaran}', [ComprasController::class, 'getAlbaran'])

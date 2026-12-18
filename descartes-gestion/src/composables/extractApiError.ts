@@ -49,3 +49,10 @@ export function isApiNotFound(e: unknown): boolean {
   const codigo = err.response?.data?.codigo
   return codigo === 'NO_ENCONTRADO'
 }
+
+/** Código de error de la API (`PDF_ESCANEO`, `VALIDACION`, …) o null. */
+export function extractApiCodigo(e: unknown): string | null {
+  const err = e as { response?: { data?: ApiErrorBody } }
+  const codigo = err.response?.data?.codigo
+  return typeof codigo === 'string' && codigo.trim() ? codigo.trim() : null
+}

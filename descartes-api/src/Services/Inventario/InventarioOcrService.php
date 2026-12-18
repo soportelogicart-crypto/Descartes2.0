@@ -6,6 +6,7 @@ namespace Descartes\Api\Services\Inventario;
 
 use Descartes\Api\Repositories\ArtBarrasRepository;
 use Descartes\Api\Services\TiendaAlmacenService;
+use Descartes\Api\Support\HttpJsonClient;
 use PDO;
 
 /**
@@ -192,27 +193,14 @@ PROMPT;
       ],
     ];
 
-    $ch = curl_init('https://api.openai.com/v1/chat/completions');
-    curl_setopt_array($ch, [
-      CURLOPT_POST => true,
-      CURLOPT_RETURNTRANSFER => true,
-      CURLOPT_TIMEOUT => 90,
-      CURLOPT_HTTPHEADER => [
-        'Content-Type: application/json',
-        'Authorization: Bearer ' . $apiKey,
-      ],
-      CURLOPT_POSTFIELDS => (string) json_encode($payload, JSON_UNESCAPED_UNICODE),
-    ]);
-
-    $resp = curl_exec($ch);
-    $errno = curl_errno($ch);
-    $err = curl_error($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($errno !== 0 || !is_string($resp)) {
-      throw new \RuntimeException('No se pudo conectar con OpenAI: ' . $err);
-    }
+    $http = HttpJsonClient::postJson(
+      'https://api.openai.com/v1/chat/completions',
+      $payload,
+      ['Authorization' => 'Bearer ' . $apiKey],
+      90
+    );
+    $status = $http['status'];
+    $resp = $http['body'];
 
     $json = json_decode($resp, true);
     if ($status < 200 || $status >= 300) {
