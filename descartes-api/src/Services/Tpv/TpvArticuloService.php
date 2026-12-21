@@ -185,7 +185,10 @@ final class TpvArticuloService
       $params['filtroSubfamilia'] = $filtroSubfamilia;
     }
     if ($soloConStock) {
-      $where[] = 'ISNULL(st.StockTotal, 0) > 0.0001';
+      $where[] = '(SELECT ISNULL(SUM(
+        ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0)
+        + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)
+      ), 0) FROM [Stock] s WHERE s.[Codigo] = a.[Codigo]) > 0.0001';
     }
 
     $orderBy = $q !== ''
@@ -200,7 +203,6 @@ final class TpvArticuloService
       "SELECT TOP {$limite} a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa{$colBase}, a.FechaBaja,
               RTRIM(a.Imagen) AS Imagen,
               i.PjeIVA AS PjeIva,
-              ISNULL(st.StockTotal, 0) AS Stock,
               p.Codigo AS ProveedorCodigo, p.RazonSocial AS ProveedorNombre,
               f.Codigo AS FamiliaCodigo, f.Descripcion AS FamiliaDescripcion,
               sf.Subfamilia AS SubfamiliaCodigo, sf.[Descripción] AS SubfamiliaDescripcion,
@@ -217,24 +219,20 @@ final class TpvArticuloService
        LEFT JOIN Agrupaciones ag
          ON LTRIM(RTRIM(CAST(ag.Codigo AS NVARCHAR(30)))) =
             LTRIM(RTRIM(CAST(a.Agrupacion AS NVARCHAR(30))))
-       LEFT JOIN (
-         SELECT LTRIM(RTRIM(s.[Codigo])) AS Codigo,
-                SUM(
-                  ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0)
-                  + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)
-                ) AS StockTotal
-         FROM [Stock] s
-         GROUP BY LTRIM(RTRIM(s.[Codigo]))
-       ) st ON st.Codigo = LTRIM(RTRIM(a.Codigo))
        WHERE " . implode(' AND ', $where) . "
        ORDER BY {$orderBy}"
     );
     $st->execute($params);
 
     $items = [];
+    $codigos = [];
     while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $codigo = trim((string) ($row['Codigo'] ?? ''));
+      if ($codigo !== '') {
+        $codigos[] = $codigo;
+      }
       $items[] = [
-        'codigo' => trim((string) ($row['Codigo'] ?? '')),
+        'codigo' => $codigo,
         'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
         ...$this->describirPrecio(
           (float) ($row['PrecioTarifa'] ?? 0),
@@ -243,7 +241,7 @@ final class TpvArticuloService
         ),
         'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
         'bloqueado' => false,
-        'stock' => round((float) ($row['Stock'] ?? 0), 4),
+        'stock' => 0.0,
         // Ruta de la foto (Articulos.Imagen); '' si el artículo no tiene.
         'imagen' => trim((string) ($row['Imagen'] ?? '')),
         'proveedorCodigo' => trim((string) ($row['ProveedorCodigo'] ?? '')),
@@ -258,7 +256,147 @@ final class TpvArticuloService
         'agrupacionDescripcion' => trim((string) ($row['AgrupacionDescripcion'] ?? '')),
       ];
     }
+
+    if ($codigos !== []) {
+      $stocks = $this->stockPorArticulos($codigos);
+      foreach ($items as &$item) {
+        $item['stock'] = $stocks[$item['codigo']] ?? 0.0;
+      }
+      unset($item);
+    }
+
     return $items;
+  }
+
+  /**
+   * Stock total por código solo para los artículos devueltos (consulta indexada con IN).
+   *
+   * @param list<string> $codigos
+   * @return array<string, float>
+   */
+  private function stockPorArticulos(array $codigos): array
+  {
+    $unicos = array_values(array_unique(array_filter($codigos, static fn (string $c): bool => $c !== '')));
+    if ($unicos === []) {
+      return [];
+    }
+
+    $placeholders = [];
+    $params = [];
+    foreach ($unicos as $i => $codigo) {
+      $key = 'c' . $i;
+      $placeholders[] = ':' . $key;
+      $params[$key] = $codigo;
+    }
+
+    $st = $this->pdo->prepare(
+      'SELECT s.[Codigo] AS Codigo,
+              SUM(
+                ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0)
+                + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)
+              ) AS StockTotal
+       FROM [Stock] s
+       WHERE s.[Codigo] IN (' . implode(', ', $placeholders) . ')
+       GROUP BY s.[Codigo]'
+    );
+    $st->execute($params);
+
+    $out = [];
+    while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $cod = trim((string) ($row['Codigo'] ?? ''));
+      if ($cod !== '') {
+        $out[$cod] = round((float) ($row['StockTotal'] ?? 0), 4);
+      }
+    }
+    return $out;
+  }
+
+  /**
+   * Listas ligeras de filtros para el buscador de artículos del TPV (una sola petición).
+   *
+   * @return array{
+   *   proveedores: list<array{codigo: string, nombre: string}>,
+   *   macrofamilias: list<array{codigo: string, nombre: string}>,
+   *   familias: list<array{codigo: string, nombre: string, padre: string}>,
+   *   subfamilias: list<array{codigo: string, nombre: string, padre: string}>
+   * }
+   */
+  public function listarFiltros(): array
+  {
+    $proveedores = [];
+    $st = $this->pdo->query(
+      "SELECT RTRIM([Codigo]) AS Codigo, RTRIM(ISNULL([RazonSocial], '')) AS Nombre
+       FROM [Proveedores]
+       WHERE [Codigo] IS NOT NULL AND RTRIM([Codigo]) <> ''
+       ORDER BY [RazonSocial], [Codigo]"
+    );
+    while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $cod = trim((string) ($row['Codigo'] ?? ''));
+      if ($cod === '') continue;
+      $nom = trim((string) ($row['Nombre'] ?? ''));
+      $proveedores[] = ['codigo' => $cod, 'nombre' => $nom !== '' ? $nom : $cod];
+    }
+
+    $macrofamilias = [];
+    $st = $this->pdo->query(
+      "SELECT RTRIM([Codigo]) AS Codigo, RTRIM(ISNULL([Descripcion], '')) AS Nombre
+       FROM [MacroFamilias]
+       WHERE [Codigo] IS NOT NULL AND RTRIM([Codigo]) <> ''
+       ORDER BY [Descripcion], [Codigo]"
+    );
+    while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $cod = trim((string) ($row['Codigo'] ?? ''));
+      if ($cod === '') continue;
+      $nom = trim((string) ($row['Nombre'] ?? ''));
+      $macrofamilias[] = ['codigo' => $cod, 'nombre' => $nom !== '' ? $nom : $cod];
+    }
+
+    $familias = [];
+    $st = $this->pdo->query(
+      "SELECT RTRIM([Codigo]) AS Codigo,
+              RTRIM(ISNULL([Descripcion], '')) AS Nombre,
+              RTRIM(ISNULL([MacroFamilia], '')) AS Padre
+       FROM [Familias]
+       WHERE [Codigo] IS NOT NULL AND RTRIM([Codigo]) <> ''
+       ORDER BY [Descripcion], [Codigo]"
+    );
+    while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $cod = trim((string) ($row['Codigo'] ?? ''));
+      if ($cod === '') continue;
+      $nom = trim((string) ($row['Nombre'] ?? ''));
+      $familias[] = [
+        'codigo' => $cod,
+        'nombre' => $nom !== '' ? $nom : $cod,
+        'padre' => trim((string) ($row['Padre'] ?? '')),
+      ];
+    }
+
+    $subfamilias = [];
+    $st = $this->pdo->query(
+      "SELECT RTRIM([Subfamilia]) AS Codigo,
+              RTRIM(ISNULL([Descripción], '')) AS Nombre,
+              RTRIM(ISNULL([Familia], '')) AS Padre
+       FROM [Subfamilias]
+       WHERE [Subfamilia] IS NOT NULL AND RTRIM([Subfamilia]) <> ''
+       ORDER BY [Descripción], [Subfamilia]"
+    );
+    while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+      $cod = trim((string) ($row['Codigo'] ?? ''));
+      if ($cod === '') continue;
+      $nom = trim((string) ($row['Nombre'] ?? ''));
+      $subfamilias[] = [
+        'codigo' => $cod,
+        'nombre' => $nom !== '' ? $nom : $cod,
+        'padre' => trim((string) ($row['Padre'] ?? '')),
+      ];
+    }
+
+    return [
+      'proveedores' => $proveedores,
+      'macrofamilias' => $macrofamilias,
+      'familias' => $familias,
+      'subfamilias' => $subfamilias,
+    ];
   }
 
   /**

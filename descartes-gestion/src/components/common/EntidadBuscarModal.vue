@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { api } from '@/api/client'
 import { useOrdenLista } from '@/composables/useOrdenCabeceraGrid'
 
@@ -58,7 +58,7 @@ const mostrarStock = computed(() => props.entidad === 'articulos')
 const inputBusqueda = ref<HTMLInputElement | null>(null)
 const gridWrap = ref<HTMLElement | null>(null)
 const loading = ref(false)
-const items = ref<Fila[]>([])
+const items = shallowRef<Fila[]>([])
 const indice = ref(0)
 const error = ref<string | null>(null)
 const { orden, clicarColumna, ordenarFilas } = useOrdenLista()
@@ -114,15 +114,21 @@ const tituloModal = () => {
 }
 
 /** Espera entre pulsaciones antes de consultar, para no lanzar una peticion por tecla. */
-const RETARDO_TECLEO = 250
+const RETARDO_TECLEO = 300
 let temporizador: ReturnType<typeof setTimeout> | null = null
+let abortController: AbortController | null = null
 /** La busqueda inicial ya la lanza el watch de open; el de q no debe repetirla. */
 let omitirBusquedaDeQ = false
 
 function cancelarBusquedaPendiente() {
-  if (temporizador === null) return
-  clearTimeout(temporizador)
-  temporizador = null
+  if (temporizador !== null) {
+    clearTimeout(temporizador)
+    temporizador = null
+  }
+  if (abortController !== null) {
+    abortController.abort()
+    abortController = null
+  }
 }
 
 function limpiarBusqueda() {
@@ -203,6 +209,11 @@ function señalarCodigoEscrito() {
 }
 
 async function buscar() {
+  if (abortController !== null) {
+    abortController.abort()
+  }
+  const controller = new AbortController()
+  abortController = controller
   const peticion = ++ultimaPeticion
   const consulta = q.value
   loading.value = true
@@ -212,9 +223,11 @@ async function buscar() {
       params: {
         q: consulta,
         page: 1,
-        pageSize: 200,
+        pageSize: mostrarStock.value ? 100 : 200,
+        ...(mostrarStock.value ? { ligero: 1 } : {}),
         ...(mostrarStock.value && soloConStock.value ? { soloConStock: 1 } : {}),
       },
+      signal: controller.signal,
     })
     if (peticion !== ultimaPeticion) return
     consultaCargada.value = consulta
@@ -245,17 +258,22 @@ async function buscar() {
         etiqueta = String(item.nombre ?? item.razonSocial ?? item.descripcion ?? '')
       }
       if (mostrarStock.value) {
-        return { codigo, etiqueta, stock: calcularStockTotal(item.stock) }
+        const stock =
+          item.stockTotal !== undefined
+            ? Number(item.stockTotal) || 0
+            : calcularStockTotal(item.stock)
+        return { codigo, etiqueta, stock }
       }
       return { codigo, etiqueta }
     })
     indice.value = Math.min(indice.value, Math.max(0, items.value.length - 1))
     señalarCodigoEscrito()
   } catch {
-    if (peticion !== ultimaPeticion) return
+    if (controller.signal.aborted || peticion !== ultimaPeticion) return
     error.value = 'No se pudo cargar el listado'
     items.value = []
   } finally {
+    if (abortController === controller) abortController = null
     if (peticion === ultimaPeticion) loading.value = false
   }
 }
@@ -456,7 +474,7 @@ async function confirmarBusqueda() {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody v-memo="[itemsMostrados, indice, mostrarStock, loading]">
               <tr
                 v-for="(item, i) in itemsMostrados"
                 :key="item.codigo"

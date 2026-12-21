@@ -179,8 +179,98 @@ final class MantenimientoService
     return $this->columnExists($table, $soft['column']);
   }
 
+  /**
+   * Listado ligero de artículos para modales de búsqueda (solo código, descripción y stock total).
+   *
+   * @param array<string, mixed> $query
+   * @return array{items: list<array{codigo: string, descripcion: string, stockTotal: float}>, total: int, page: int, pageSize: int}
+   */
+  private function listArticulosLigero(array $query): array
+  {
+    $pageSize = min(200, max(1, (int) ($query['pageSize'] ?? 100)));
+    $q = trim((string) ($query['q'] ?? ''));
+    $soloConStock = filter_var($query['soloConStock'] ?? false, FILTER_VALIDATE_BOOL);
+
+    $where = [];
+    $params = [];
+
+    if ($q !== '') {
+      $where[] = '([Codigo] LIKE :qCod OR [Descripcion] LIKE :qDesc)';
+      $params['qCod'] = '%' . $q . '%';
+      $params['qDesc'] = '%' . $q . '%';
+    }
+
+    if ($soloConStock) {
+      $where[] = '(SELECT ISNULL(SUM(ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0) + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)), 0) FROM [Stock] s WHERE s.[Codigo] = [Articulos].[Codigo]) > 0.0001';
+    }
+
+    $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
+    $stmt = $this->pdo->prepare(
+      "SELECT TOP {$pageSize} [Codigo], [Descripcion] FROM [Articulos] {$whereSql} ORDER BY [Codigo]"
+    );
+    $stmt->execute($params);
+
+    $items = [];
+    $codigos = [];
+    while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+      $codigo = trim((string) ($row['Codigo'] ?? ''));
+      if ($codigo === '') {
+        continue;
+      }
+      $codigos[] = $codigo;
+      $items[] = [
+        'codigo' => $codigo,
+        'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
+        'stockTotal' => 0.0,
+      ];
+    }
+
+    if ($codigos !== []) {
+      $placeholders = [];
+      $sParams = [];
+      foreach ($codigos as $i => $codigo) {
+        $k = 'c' . $i;
+        $placeholders[] = ':' . $k;
+        $sParams[$k] = $codigo;
+      }
+      $stStock = $this->pdo->prepare(
+        'SELECT s.[Codigo] AS Codigo,
+                SUM(
+                  ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0)
+                  + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)
+                ) AS StockTotal
+         FROM [Stock] s
+         WHERE s.[Codigo] IN (' . implode(', ', $placeholders) . ')
+         GROUP BY s.[Codigo]'
+      );
+      $stStock->execute($sParams);
+      $stocks = [];
+      while ($r = $stStock->fetch(\PDO::FETCH_ASSOC)) {
+        $cod = trim((string) ($r['Codigo'] ?? ''));
+        if ($cod !== '') {
+          $stocks[$cod] = round((float) ($r['StockTotal'] ?? 0), 4);
+        }
+      }
+      foreach ($items as &$item) {
+        $item['stockTotal'] = $stocks[$item['codigo']] ?? 0.0;
+      }
+      unset($item);
+    }
+
+    return [
+      'items' => $items,
+      'total' => count($items),
+      'page' => 1,
+      'pageSize' => $pageSize,
+    ];
+  }
+
   public function list(string $entidad, array $query): array
   {
+    if ($entidad === 'articulos' && filter_var($query['ligero'] ?? false, FILTER_VALIDATE_BOOL)) {
+      return $this->listArticulosLigero($query);
+    }
+
     $config = EntityConfig::assertExists($entidad);
     $table = $config['table'];
     $pk = $config['primaryKey'];
@@ -244,7 +334,7 @@ final class MantenimientoService
     }
 
     if ($entidad === 'articulos' && filter_var($query['soloConStock'] ?? false, FILTER_VALIDATE_BOOL)) {
-      $where[] = "(SELECT ISNULL(SUM(ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0) + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)), 0) FROM [Stock] s WHERE LTRIM(RTRIM(s.[Codigo])) = LTRIM(RTRIM([{$table}].[Codigo]))) > 0.0001";
+      $where[] = "(SELECT ISNULL(SUM(ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0) + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)), 0) FROM [Stock] s WHERE s.[Codigo] = [{$table}].[Codigo]) > 0.0001";
     }
 
     $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);

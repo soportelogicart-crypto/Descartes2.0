@@ -378,6 +378,16 @@ final class TpvController
     }
   }
 
+  /** Listas ligeras de filtros (proveedores, macrofamilias, familias, subfamilias) para el buscador TPV. */
+  public function filtrosArticulos(Request $request, Response $response): Response
+  {
+    try {
+      return $this->json($response, 200, $this->articulos->listarFiltros());
+    } catch (\Throwable $e) {
+      return ErrorResponse::json($response, 500, $e->getMessage(), 'ERROR');
+    }
+  }
+
   /** Búsqueda por código, descripción o filtros para venta rápida y caja. */
   public function buscarArticulos(Request $request, Response $response): Response
   {

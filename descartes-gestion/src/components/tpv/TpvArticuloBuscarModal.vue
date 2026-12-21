@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { api } from '@/api/client'
-import { buscarArticulosTpv } from '@/api/tpv'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
+import {
+  buscarArticulosTpv,
+  obtenerFiltrosArticulosTpv,
+  type TpvFiltroOpcion,
+} from '@/api/tpv'
 import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
 import { miniaturaImagen } from '@/composables/imagenesTeclado'
@@ -20,12 +23,6 @@ const emit = defineEmits<{
   cancelar: []
 }>()
 
-type OpcionFiltro = {
-  codigo: string
-  nombre: string
-  padre?: string
-}
-
 const consulta = ref('')
 const proveedor = ref('')
 const macrofamilia = ref('')
@@ -33,13 +30,13 @@ const familia = ref('')
 const subfamilia = ref('')
 const soloConStock = ref(false)
 
-const proveedores = ref<OpcionFiltro[]>([])
-const macrofamilias = ref<OpcionFiltro[]>([])
-const familias = ref<OpcionFiltro[]>([])
-const subfamilias = ref<OpcionFiltro[]>([])
+const proveedores = shallowRef<TpvFiltroOpcion[]>([])
+const macrofamilias = shallowRef<TpvFiltroOpcion[]>([])
+const familias = shallowRef<TpvFiltroOpcion[]>([])
+const subfamilias = shallowRef<TpvFiltroOpcion[]>([])
 let filtrosCargados = false
 
-const resultados = ref<TpvArticuloPrecio[]>([])
+const resultados = shallowRef<TpvArticuloPrecio[]>([])
 const buscando = ref(false)
 const error = ref<string | null>(null)
 const buscado = ref(false)
@@ -72,68 +69,31 @@ const puedeBuscar = computed(() => consulta.value.trim().length >= MINIMO || hay
 
 const MINIMO = 2
 let temporizador: ReturnType<typeof setTimeout> | null = null
+let abortController: AbortController | null = null
 let ultimaPeticion = 0
 
 function cancelarPendiente() {
-  if (temporizador === null) return
-  clearTimeout(temporizador)
-  temporizador = null
+  if (temporizador !== null) {
+    clearTimeout(temporizador)
+    temporizador = null
+  }
+  if (abortController !== null) {
+    abortController.abort()
+    abortController = null
+  }
 }
 
 async function cargarFiltrosSiFalta() {
   if (filtrosCargados) return
   filtrosCargados = true
-  const [resProv, resMacro, resFam, resSub] = await Promise.allSettled([
-    api.get('/api/mantenimiento/proveedores', { params: { page: 1, pageSize: 500 } }),
-    api.get('/api/mantenimiento/macrofamilias', { params: { page: 1, pageSize: 500 } }),
-    api.get('/api/mantenimiento/familias', { params: { page: 1, pageSize: 500 } }),
-    api.get('/api/mantenimiento/subfamilias', { params: { page: 1, pageSize: 500 } }),
-  ])
-
-  if (resProv.status === 'fulfilled') {
-    const items = (resProv.value.data?.items ?? []) as Record<string, unknown>[]
-    proveedores.value = items
-      .map((r) => ({
-        codigo: String(r.codigo ?? '').trim(),
-        nombre: String(r.razonSocial ?? r.nombre ?? r.codigo ?? '').trim(),
-      }))
-      .filter((o) => o.codigo !== '')
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }
-
-  if (resMacro.status === 'fulfilled') {
-    const items = (resMacro.value.data?.items ?? []) as Record<string, unknown>[]
-    macrofamilias.value = items
-      .map((r) => ({
-        codigo: String(r.codigo ?? '').trim(),
-        nombre: String(r.descripcion ?? r.nombre ?? r.codigo ?? '').trim(),
-      }))
-      .filter((o) => o.codigo !== '')
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }
-
-  if (resFam.status === 'fulfilled') {
-    const items = (resFam.value.data?.items ?? []) as Record<string, unknown>[]
-    familias.value = items
-      .map((r) => ({
-        codigo: String(r.codigo ?? '').trim(),
-        nombre: String(r.descripcion ?? r.nombre ?? r.codigo ?? '').trim(),
-        padre: String(r.macroFamilia ?? r.macrofamilia ?? '').trim(),
-      }))
-      .filter((o) => o.codigo !== '')
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }
-
-  if (resSub.status === 'fulfilled') {
-    const items = (resSub.value.data?.items ?? []) as Record<string, unknown>[]
-    subfamilias.value = items
-      .map((r) => ({
-        codigo: String(r.subfamilia ?? r.codigo ?? '').trim(),
-        nombre: String(r.descripcion ?? r.nombre ?? r.subfamilia ?? r.codigo ?? '').trim(),
-        padre: String(r.familia ?? '').trim(),
-      }))
-      .filter((o) => o.codigo !== '')
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  try {
+    const data = await obtenerFiltrosArticulosTpv()
+    proveedores.value = data.proveedores
+    macrofamilias.value = data.macrofamilias
+    familias.value = data.familias
+    subfamilias.value = data.subfamilias
+  } catch {
+    filtrosCargados = false
   }
 }
 
@@ -203,7 +163,7 @@ watch(consulta, () => {
   temporizador = setTimeout(() => {
     temporizador = null
     void buscar()
-  }, 250)
+  }, 350)
 })
 
 watch([proveedor, macrofamilia, familia, subfamilia, soloConStock], () => {
@@ -222,6 +182,11 @@ onUnmounted(cancelarPendiente)
 
 async function buscar() {
   if (!puedeBuscar.value) return
+  if (abortController !== null) {
+    abortController.abort()
+  }
+  const controller = new AbortController()
+  abortController = controller
   const q = consulta.value.trim()
   const peticion = ++ultimaPeticion
   buscando.value = true
@@ -229,21 +194,23 @@ async function buscar() {
   try {
     const items = await buscarArticulosTpv(q, {
       tarifa: props.tarifa,
-      limite: 50,
-      ambito: 'todos',
+      limite: 30,
+      ambito: 'articulo',
       proveedor: proveedor.value || undefined,
       macrofamilia: macrofamilia.value || undefined,
       familia: familia.value || undefined,
       subfamilia: subfamilia.value || undefined,
       soloConStock: soloConStock.value || undefined,
+      signal: controller.signal,
     })
     if (peticion !== ultimaPeticion) return
     resultados.value = items
     buscado.value = true
   } catch (e: unknown) {
-    if (peticion !== ultimaPeticion) return
+    if (controller.signal.aborted || peticion !== ultimaPeticion) return
     error.value = extractApiError(e, 'No se pudo buscar el artículo')
   } finally {
+    if (abortController === controller) abortController = null
     if (peticion === ultimaPeticion) buscando.value = false
   }
 }
@@ -268,7 +235,7 @@ function resumenMeta(a: TpvArticuloPrecio): string {
 </script>
 
 <template>
-  <div v-if="open" class="overlay">
+  <div v-show="open" class="overlay">
     <section class="ventana" :class="{ ancha: tecladoVisible }" role="dialog" aria-modal="true">
       <header class="barra">
         <span>{{ traducir('BUSCAR ARTÍCULO') }}</span>
@@ -303,28 +270,28 @@ function resumenMeta(a: TpvArticuloPrecio): string {
         </div>
 
         <div class="filtros">
-          <select v-model="proveedor" aria-label="Proveedor">
+          <select v-model="proveedor" v-memo="[proveedor, proveedores]" aria-label="Proveedor">
             <option value="">{{ traducir('Todos los proveedores') }}</option>
             <option v-for="p in proveedores" :key="p.codigo" :value="p.codigo">
               {{ p.nombre }} ({{ p.codigo }})
             </option>
           </select>
 
-          <select v-model="macrofamilia" aria-label="Macrofamilia">
+          <select v-model="macrofamilia" v-memo="[macrofamilia, macrofamilias]" aria-label="Macrofamilia">
             <option value="">{{ traducir('Todas las macrofamilias') }}</option>
             <option v-for="m in macrofamilias" :key="m.codigo" :value="m.codigo">
               {{ m.nombre }}
             </option>
           </select>
 
-          <select v-model="familia" aria-label="Familia">
+          <select v-model="familia" v-memo="[familia, familiasVisibles]" aria-label="Familia">
             <option value="">{{ traducir('Todas las familias') }}</option>
             <option v-for="f in familiasVisibles" :key="f.codigo" :value="f.codigo">
               {{ f.nombre }}
             </option>
           </select>
 
-          <select v-model="subfamilia" aria-label="Subfamilia">
+          <select v-model="subfamilia" v-memo="[subfamilia, subfamiliasVisibles]" aria-label="Subfamilia">
             <option value="">{{ traducir('Todas las subfamilias') }}</option>
             <option v-for="sf in subfamiliasVisibles" :key="`${sf.padre}-${sf.codigo}`" :value="sf.codigo">
               {{ sf.nombre }}
@@ -350,7 +317,7 @@ function resumenMeta(a: TpvArticuloPrecio): string {
           {{ resultados.length }} resultado(s)
         </p>
 
-        <ul v-if="resultados.length" class="lista" :class="{ 'con-fotos': hayFotos }">
+        <ul v-if="resultados.length" v-memo="[resultados, hayFotos]" class="lista" :class="{ 'con-fotos': hayFotos }">
           <li v-for="a in resultados" :key="a.codigo">
             <button type="button" class="fila" @click="emit('seleccionar', a)">
               <span class="info">

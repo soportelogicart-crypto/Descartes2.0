@@ -138,6 +138,30 @@ export async function resolverArticuloTpv(
   }
 }
 
+export type TpvFiltroOpcion = {
+  codigo: string
+  nombre: string
+  padre?: string
+}
+
+export type TpvArticulosFiltros = {
+  proveedores: TpvFiltroOpcion[]
+  macrofamilias: TpvFiltroOpcion[]
+  familias: TpvFiltroOpcion[]
+  subfamilias: TpvFiltroOpcion[]
+}
+
+/** Listas ligeras de filtros para el buscador de artículos del TPV. */
+export async function obtenerFiltrosArticulosTpv(): Promise<TpvArticulosFiltros> {
+  const { data } = await api.get<TpvArticulosFiltros>('/api/tpv/articulos/filtros')
+  return {
+    proveedores: Array.isArray(data?.proveedores) ? data.proveedores : [],
+    macrofamilias: Array.isArray(data?.macrofamilias) ? data.macrofamilias : [],
+    familias: Array.isArray(data?.familias) ? data.familias : [],
+    subfamilias: Array.isArray(data?.subfamilias) ? data.subfamilias : [],
+  }
+}
+
 /** Búsqueda de artículos y de su clasificación para configurar teclas rápidas y caja. */
 export async function buscarArticulosTpv(
   query: string,
@@ -150,15 +174,17 @@ export async function buscarArticulosTpv(
     familia?: string
     subfamilia?: string
     soloConStock?: boolean
+    signal?: AbortSignal
   } = {}
 ): Promise<TpvArticuloPrecio[]> {
-  const { soloConStock, ...rest } = params
+  const { soloConStock, signal, ...rest } = params
   const { data } = await api.get<{ items: TpvArticuloPrecio[] }>('/api/tpv/articulos', {
     params: {
       q: query,
       ...rest,
       ...(soloConStock ? { soloConStock: 1 } : {}),
     },
+    signal,
   })
   return Array.isArray(data.items) ? data.items : []
 }

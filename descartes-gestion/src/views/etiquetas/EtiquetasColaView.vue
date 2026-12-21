@@ -642,7 +642,7 @@ onUnmounted(() => {
             <th class="col-acc"></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-memo="[items, seleccion, cantidadesEdit, imprimiendo, borrando]">
           <tr v-for="l in items" :key="clave(l)" :class="{ selected: seleccion.has(clave(l)) }">
             <td v-if="puedeImprimir" class="col-check">
               <input

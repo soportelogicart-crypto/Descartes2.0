@@ -50,6 +50,8 @@ return function (App $app): void {
       ->add($setPermiso('tpv', 'editar'));
     $group->get('/articulos/resolver', [TpvController::class, 'resolverArticulo'])
       ->add($setPermiso('tpv', 'ver'));
+    $group->get('/articulos/filtros', [TpvController::class, 'filtrosArticulos'])
+      ->add($setPermiso('tpv', 'ver'));
     $group->get('/articulos', [TpvController::class, 'buscarArticulos'])
       ->add($setPermiso('tpv', 'ver'));
     $group->get('/clientes', [TpvController::class, 'buscarClientes'])
