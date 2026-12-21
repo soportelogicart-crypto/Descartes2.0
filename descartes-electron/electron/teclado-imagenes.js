@@ -20,7 +20,29 @@ const MIME = {
 const LONGITUD_MAXIMA_RUTA = 100
 const TAMANO_MAXIMO = 5 * 1024 * 1024
 
-function leerImagen(ruta) {
+/**
+ * Reduce la imagen a un máximo de `lado` píxeles (listados con muchas fotos). Si el formato no
+ * lo admite `nativeImage` (gif, webp...) o ya es pequeña, devuelve null y se usa la original.
+ */
+function miniatura(buf, lado) {
+  try {
+    const { nativeImage } = require('electron')
+    const img = nativeImage.createFromBuffer(buf)
+    if (img.isEmpty()) return null
+    const { width, height } = img.getSize()
+    if (Math.max(width, height) <= lado) return null
+    const reducida = width >= height ? img.resize({ width: lado }) : img.resize({ height: lado })
+    return `data:image/png;base64,${reducida.toPNG().toString('base64')}`
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @param {string} ruta
+ * @param {{ miniatura?: number }} [opciones] miniatura: lado máximo en píxeles
+ */
+function leerImagen(ruta, opciones) {
   try {
     const file = String(ruta || '').trim()
     if (!file) return { ok: true, dataUrl: '' }
@@ -33,6 +55,11 @@ function leerImagen(ruta) {
     }
     const buf = fs.readFileSync(file)
     if (!buf.length) return { ok: true, dataUrl: '' }
+    const lado = Number(opciones && opciones.miniatura)
+    if (lado > 0) {
+      const pequena = miniatura(buf, Math.min(lado, 512))
+      if (pequena) return { ok: true, dataUrl: pequena }
+    }
     return { ok: true, dataUrl: `data:${mime};base64,${buf.toString('base64')}` }
   } catch (err) {
     return { ok: false, dataUrl: '', message: err instanceof Error ? err.message : String(err) }

@@ -115,6 +115,7 @@ final class TpvArticuloService
     // ODBC no permite reutilizar un parámetro con nombre en varias posiciones.
     $st = $this->pdo->prepare(
       "SELECT TOP {$limite} a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa{$colBase}, a.FechaBaja,
+              RTRIM(a.Imagen) AS Imagen,
               i.PjeIVA AS PjeIva,
               f.Codigo AS FamiliaCodigo, f.Descripcion AS FamiliaDescripcion,
               sf.Subfamilia AS SubfamiliaCodigo, sf.[Descripción] AS SubfamiliaDescripcion,
@@ -171,6 +172,8 @@ final class TpvArticuloService
         ),
         'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
         'bloqueado' => false,
+        // Ruta de la foto (Articulos.Imagen); '' si el artículo no tiene.
+        'imagen' => trim((string) ($row['Imagen'] ?? '')),
         'familiaCodigo' => trim((string) ($row['FamiliaCodigo'] ?? '')),
         'familiaDescripcion' => trim((string) ($row['FamiliaDescripcion'] ?? '')),
         'subfamiliaCodigo' => trim((string) ($row['SubfamiliaCodigo'] ?? '')),

@@ -773,6 +773,7 @@ export const textosEn: Record<string, string> = {
   "Idioma de los rótulos": "Label language",
   "Im․ artículos": "Items amt.",
   "Imagen": "Image",
+  "Foto": "Photo",
   "Imp": "Amt",
   "Imp․ + transporte": "Tax + transport",
   "Imp․ max․": "Max. amount",

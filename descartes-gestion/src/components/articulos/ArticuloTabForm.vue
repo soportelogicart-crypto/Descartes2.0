@@ -167,11 +167,39 @@ function abrirImagenGrande(valor: string) {
   if (imagenUrl(valor)) imagenGrande.value = valor.trim()
 }
 
-/** Busca el fichero en el disco (diálogo de Electron), lo asigna al artículo y lo muestra ampliado. */
+/** Electron (instaladores recientes) guarda las fotos en la unidad de red W:. */
+const puedeSubirFotos = computed(
+  () => typeof window !== 'undefined' && typeof window.descartes?.subirFotoArticulo === 'function'
+)
+
+/**
+ * Elige la foto en el disco, Electron la copia a la unidad de red W: con el código del artículo
+ * como nombre, y en el artículo se guarda esa ruta. Se muestra ampliada al terminar.
+ */
 async function buscarImagen(key: string) {
-  const elegir = window.descartes?.elegirImagenTeclado
-  if (!elegir) return
   imagenError.value = null
+  const puente = window.descartes
+  if (puente?.subirFotoArticulo) {
+    const codigo = String(props.modelValue.codigo ?? '').trim()
+    if (!codigo) {
+      imagenError.value = 'Indique primero el código del artículo: la foto se guarda con ese nombre.'
+      return
+    }
+    const res = await puente.subirFotoArticulo(codigo)
+    if (!res.ok) {
+      imagenError.value = res.message || 'No se pudo guardar la foto'
+      return
+    }
+    if (res.cancelado || !res.ruta) return
+    recordarImagenTeclado(res.ruta, res.dataUrl ?? '')
+    updateField(key, res.ruta)
+    imagenGrande.value = res.ruta
+    return
+  }
+
+  // Electron anterior: se guarda la ruta del fichero elegido tal cual (sin copiarlo).
+  const elegir = puente?.elegirImagenTeclado
+  if (!elegir) return
   const r = await elegir()
   if (!r.ok) {
     imagenError.value = r.message || 'No se pudo usar la imagen'
@@ -334,6 +362,9 @@ function sectionZoneClass(section: ArticuloSection) {
               <span v-if="!String(modelValue[field.key] ?? '').trim()" class="imagen-aviso">Sin imagen</span>
               <span v-else class="imagen-aviso">Sin vista previa</span>
             </div>
+            <p v-if="puedeSubirFotos && !isReadOnly(field)" class="imagen-carpeta">
+              La foto se guarda en la unidad de red W: con el código del artículo como nombre.
+            </p>
             <p v-if="imagenError" class="imagen-error" role="alert">{{ imagenError }}</p>
           </div>
 
@@ -777,6 +808,14 @@ select:disabled {
   color: #64748b;
   text-align: center;
   padding: 0.25rem;
+}
+
+.imagen-carpeta {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.7rem;
+  color: #64748b;
+  word-break: break-all;
 }
 
 .imagen-error {

@@ -756,6 +756,7 @@ export const textosEs: Record<string, string> = {
   "Idioma de los rótulos": "Idioma de los rótulos",
   "Im․ artículos": "Im. artículos",
   "Imagen": "Imagen",
+  "Foto": "Foto",
   "Imp": "Imp",
   "Imp․ + transporte": "Imp. + transporte",
   "Imp․ max․": "Imp. max.",

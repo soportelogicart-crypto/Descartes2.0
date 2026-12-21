@@ -33,8 +33,9 @@ contextBridge.exposeInMainWorld('descartes', {
     elegirLocal: () => ipcRenderer.invoke('carpeta:elegirLocal'),
     cliente: (ruta, codigo) => ipcRenderer.invoke('carpeta:cliente', ruta, codigo),
   },
-  imagenTeclado: (ruta) => ipcRenderer.invoke('teclado:imagen', ruta),
+  imagenTeclado: (ruta, opciones) => ipcRenderer.invoke('teclado:imagen', ruta, opciones),
   elegirImagenTeclado: () => ipcRenderer.invoke('teclado:elegirImagen'),
+  subirFotoArticulo: (codigo) => ipcRenderer.invoke('fotos-articulo:subir', codigo),
 
   listPrinters: () => ipcRenderer.invoke('peripheral:listPrinters'),
   printTicket: (payload) => ipcRenderer.invoke('peripheral:printTicket', payload),

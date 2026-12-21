@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { buscarArticulosTpv } from '@/api/tpv'
 import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
+import { miniaturaImagen } from '@/composables/imagenesTeclado'
 import type { TpvArticuloPrecio } from '@/types/tpv'
 
 const props = defineProps<{
@@ -25,6 +26,9 @@ const error = ref<string | null>(null)
 const buscado = ref(false)
 const tecladoVisible = ref(true)
 const input = ref<HTMLInputElement | null>(null)
+
+/** La columna de foto solo existe si algún resultado tiene imagen. */
+const hayFotos = computed(() => resultados.value.some((a) => String(a.imagen ?? '').trim() !== ''))
 
 const MINIMO = 2
 let temporizador: ReturnType<typeof setTimeout> | null = null
@@ -130,10 +134,13 @@ function euros(n: number): string {
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="buscando" class="estado">Buscando…</p>
 
-        <ul v-if="resultados.length" class="lista">
+        <ul v-if="resultados.length" class="lista" :class="{ 'con-fotos': hayFotos }">
           <li v-for="a in resultados" :key="a.codigo">
             <button type="button" class="fila" @click="emit('seleccionar', a)">
               <span class="nombre">{{ a.descripcion || a.codigo }}</span>
+              <span v-if="hayFotos" class="foto">
+                <img v-if="miniaturaImagen(a.imagen)" :src="miniaturaImagen(a.imagen)" alt="" />
+              </span>
               <span class="cod">{{ a.codigo }}</span>
               <span class="precio">{{ euros(a.precio) }}</span>
             </button>
@@ -249,9 +256,28 @@ input:focus {
   cursor: pointer;
 }
 
+.con-fotos .fila {
+  grid-template-columns: minmax(0, 1fr) 2.6rem auto auto;
+}
+
 .fila:hover {
   background: #f8fafc;
   border-color: #94a3b8;
+}
+
+.foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: -0.3rem 0;
+}
+
+.foto img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .nombre {

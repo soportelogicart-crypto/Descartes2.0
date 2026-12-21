@@ -214,10 +214,23 @@ export type DescartesBridge = {
   abrirCarpetaLogos: () => Promise<{ ok: boolean; carpeta?: string; message?: string }>
   getLogosDir: () => Promise<{ ok: boolean; carpeta?: string; message?: string }>
   /** Imagen de botón del teclado táctil (ruta local de H_ICON). Solo en instaladores recientes. */
-  imagenTeclado?: (ruta: string) => Promise<{ ok: boolean; dataUrl: string; noExiste?: boolean; message?: string }>
+  imagenTeclado?: (
+    ruta: string,
+    /** miniatura: lado máximo en píxeles (listados con muchas fotos). */
+    opciones?: { miniatura?: number }
+  ) => Promise<{ ok: boolean; dataUrl: string; noExiste?: boolean; message?: string }>
   elegirImagenTeclado?: () => Promise<{
     ok: boolean
     cancelado?: boolean
+    ruta?: string
+    dataUrl?: string
+    message?: string
+  }>
+  /** Elige una imagen y la copia a la unidad de red W: con el código del artículo como nombre. */
+  subirFotoArticulo?: (codigo: string) => Promise<{
+    ok: boolean
+    cancelado?: boolean
+    sinCarpeta?: boolean
     ruta?: string
     dataUrl?: string
     message?: string

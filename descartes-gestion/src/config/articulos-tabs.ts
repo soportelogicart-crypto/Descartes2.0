@@ -77,6 +77,14 @@ export const articuloTabs: ArticuloTab[] = [
         ],
       },
       {
+        // Foto del artículo (ruta de disco, como en el Descartes antiguo): vista previa en General.
+        title: 'Foto',
+        columns: 1,
+        labelWidth: '6.25rem',
+        inputWidth: '100%',
+        fields: [inline('imagen', 'Imagen', { inputWidth: '100%', type: 'imagen', maxLength: 100 })],
+      },
+      {
         title: 'Clasificacion',
         columns: 2,
         labelWidth: '6.25rem',
@@ -316,7 +324,6 @@ export const articuloTabs: ArticuloTab[] = [
           inline('literalPlanta2', 'Literal 2', { span: 2, inputWidth: '100%' }),
           inline('patron', 'Patron', { span: 2, inputWidth: '100%' }),
           inline('variedad', 'Variedad', { span: 2, inputWidth: '100%' }),
-          inline('imagen', 'Imagen', { span: 2, inputWidth: '100%', type: 'imagen' }),
           inline('imagen2', 'Imagen 2', { span: 2, inputWidth: '100%' }),
           inline('fichaPlantilla', 'Plantilla ficha'),
         ],

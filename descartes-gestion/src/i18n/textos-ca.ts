@@ -773,6 +773,7 @@ export const textosCa: Record<string, string> = {
   "Idioma de los rótulos": "Idioma dels rètols",
   "Im․ artículos": "Im. articles",
   "Imagen": "Imatge",
+  "Foto": "Foto",
   "Imp": "Imp.",
   "Imp․ + transporte": "Imp. + transport",
   "Imp․ max․": "Imp. màx.",

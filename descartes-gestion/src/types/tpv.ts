@@ -231,6 +231,8 @@ export type TpvArticuloPrecio = {
   origenPrecio?: TpvOrigenPrecio
   iva: number | null
   bloqueado: boolean
+  /** Ruta de la foto del artículo (Articulos.Imagen); vacía si no tiene. Solo en la búsqueda. */
+  imagen?: string
   familiaCodigo?: string
   familiaDescripcion?: string
   subfamiliaCodigo?: string
