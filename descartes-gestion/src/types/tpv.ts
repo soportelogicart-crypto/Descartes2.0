@@ -231,8 +231,12 @@ export type TpvArticuloPrecio = {
   origenPrecio?: TpvOrigenPrecio
   iva: number | null
   bloqueado: boolean
+  /** Stock total del artículo en todos los almacenes. */
+  stock?: number
   /** Ruta de la foto del artículo (Articulos.Imagen); vacía si no tiene. Solo en la búsqueda. */
   imagen?: string
+  proveedorCodigo?: string
+  proveedorNombre?: string
   familiaCodigo?: string
   familiaDescripcion?: string
   subfamiliaCodigo?: string

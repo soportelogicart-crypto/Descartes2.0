@@ -50,9 +50,11 @@ const emit = defineEmits<{
   cerrar: []
 }>()
 
-type Fila = { codigo: string; etiqueta: string }
+type Fila = { codigo: string; etiqueta: string; stock?: number }
 
 const q = ref('')
+const soloConStock = ref(false)
+const mostrarStock = computed(() => props.entidad === 'articulos')
 const inputBusqueda = ref<HTMLInputElement | null>(null)
 const gridWrap = ref<HTMLElement | null>(null)
 const loading = ref(false)
@@ -63,6 +65,23 @@ const { orden, clicarColumna, ordenarFilas } = useOrdenLista()
 const itemsMostrados = computed(() =>
   ordenarFilas(items.value, (fila, key) => fila[key as keyof Fila])
 )
+
+function calcularStockTotal(raw: unknown): number {
+  if (!Array.isArray(raw)) return 0
+  let total = 0
+  for (const s of raw) {
+    if (s && typeof s === 'object' && 'cantidad' in s) {
+      total += Number((s as { cantidad?: unknown }).cantidad) || 0
+    }
+  }
+  return Math.round(total * 10000) / 10000
+}
+
+function formatearStock(n: number): string {
+  return Number.isInteger(n)
+    ? String(n)
+    : n.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+}
 
 const tituloModal = () => {
   if (props.titulo) return props.titulo
@@ -124,6 +143,7 @@ watch(
     const inicial = props.busquedaInicial?.trim() ?? ''
     omitirBusquedaDeQ = inicial !== q.value
     q.value = inicial
+    soloConStock.value = false
     indice.value = 0
     error.value = null
     await buscar()
@@ -147,6 +167,13 @@ watch(q, () => {
     indice.value = 0
     void buscar()
   }, RETARDO_TECLEO)
+})
+
+watch(soloConStock, () => {
+  if (!props.open || !mostrarStock.value) return
+  cancelarBusquedaPendiente()
+  indice.value = 0
+  void buscar()
 })
 
 onUnmounted(cancelarBusquedaPendiente)
@@ -182,7 +209,12 @@ async function buscar() {
   error.value = null
   try {
     const { data } = await api.get(`/api/mantenimiento/${props.entidad}`, {
-      params: { q: consulta, page: 1, pageSize: 200 },
+      params: {
+        q: consulta,
+        page: 1,
+        pageSize: 200,
+        ...(mostrarStock.value && soloConStock.value ? { soloConStock: 1 } : {}),
+      },
     })
     if (peticion !== ultimaPeticion) return
     consultaCargada.value = consulta
@@ -211,6 +243,9 @@ async function buscar() {
         etiqueta = String(item.nombre ?? item.nombreFiscal ?? '')
       } else {
         etiqueta = String(item.nombre ?? item.razonSocial ?? item.descripcion ?? '')
+      }
+      if (mostrarStock.value) {
+        return { codigo, etiqueta, stock: calcularStockTotal(item.stock) }
       }
       return { codigo, etiqueta }
     })
@@ -356,6 +391,10 @@ async function confirmarBusqueda() {
               ×
             </button>
           </div>
+          <label v-if="mostrarStock" class="solo-stock-check">
+            <input v-model="soloConStock" type="checkbox" />
+            <span>{{ traducir('Solo con stock') }}</span>
+          </label>
         </div>
 
         <p v-if="error" class="error">{{ error }}</p>
@@ -404,6 +443,17 @@ async function confirmarBusqueda() {
                     orden.dir === 'asc' ? '▲' : '▼'
                   }}</span>
                 </th>
+                <th
+                  v-if="mostrarStock"
+                  class="ordenable col-stock"
+                  :title="traducir('Ordenar por stock')"
+                  @click="clicarColumna('stock')"
+                >
+                  {{ traducir('Stock') }}
+                  <span v-if="orden?.key === 'stock'" class="marca-orden">{{
+                    orden.dir === 'asc' ? '▲' : '▼'
+                  }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -417,9 +467,16 @@ async function confirmarBusqueda() {
                 <td class="col-ind">{{ i === indice ? '>' : '' }}</td>
                 <td>{{ item.codigo }}</td>
                 <td>{{ item.etiqueta }}</td>
+                <td
+                  v-if="mostrarStock"
+                  class="col-stock"
+                  :class="{ 'stock-cero': (item.stock ?? 0) <= 0 }"
+                >
+                  {{ formatearStock(item.stock ?? 0) }}
+                </td>
               </tr>
               <tr v-if="items.length === 0">
-                <td colspan="3">{{ loading ? 'Buscando...' : 'Sin resultados' }}</td>
+                <td :colspan="mostrarStock ? 4 : 3">{{ loading ? 'Buscando...' : 'Sin resultados' }}</td>
               </tr>
             </tbody>
           </table>
@@ -484,7 +541,36 @@ async function confirmarBusqueda() {
 
 .buscar-bar {
   display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.solo-stock-check {
+  display: inline-flex;
+  align-items: center;
   gap: 0.35rem;
+  font-size: 0.82rem;
+  color: #334155;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.solo-stock-check input {
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+
+.col-stock {
+  width: 5.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stock-cero {
+  color: #94a3b8;
 }
 
 .buscar-input-wrap {

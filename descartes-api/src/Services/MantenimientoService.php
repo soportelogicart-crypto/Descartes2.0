@@ -243,6 +243,10 @@ final class MantenimientoService
       $where[] = 'EXISTS (SELECT 1 FROM [Parametros] p WHERE RTRIM(p.[Empresa]) = RTRIM([Empresas_Ges].[Codigo]))';
     }
 
+    if ($entidad === 'articulos' && filter_var($query['soloConStock'] ?? false, FILTER_VALIDATE_BOOL)) {
+      $where[] = "(SELECT ISNULL(SUM(ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0) + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)), 0) FROM [Stock] s WHERE LTRIM(RTRIM(s.[Codigo])) = LTRIM(RTRIM([{$table}].[Codigo]))) > 0.0001";
+    }
+
     $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
 
     $countStmt = $this->pdo->prepare("SELECT COUNT(*) AS total FROM [{$table}] {$whereSql}");

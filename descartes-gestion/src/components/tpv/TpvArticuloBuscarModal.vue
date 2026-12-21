@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { api } from '@/api/client'
 import { buscarArticulosTpv } from '@/api/tpv'
 import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
@@ -19,16 +20,55 @@ const emit = defineEmits<{
   cancelar: []
 }>()
 
+type OpcionFiltro = {
+  codigo: string
+  nombre: string
+  padre?: string
+}
+
 const consulta = ref('')
+const proveedor = ref('')
+const macrofamilia = ref('')
+const familia = ref('')
+const subfamilia = ref('')
+const soloConStock = ref(false)
+
+const proveedores = ref<OpcionFiltro[]>([])
+const macrofamilias = ref<OpcionFiltro[]>([])
+const familias = ref<OpcionFiltro[]>([])
+const subfamilias = ref<OpcionFiltro[]>([])
+let filtrosCargados = false
+
 const resultados = ref<TpvArticuloPrecio[]>([])
 const buscando = ref(false)
 const error = ref<string | null>(null)
 const buscado = ref(false)
-const tecladoVisible = ref(true)
+const tecladoVisible = ref(false)
 const input = ref<HTMLInputElement | null>(null)
 
 /** La columna de foto solo existe si algún resultado tiene imagen. */
 const hayFotos = computed(() => resultados.value.some((a) => String(a.imagen ?? '').trim() !== ''))
+
+const familiasVisibles = computed(() => {
+  if (!macrofamilia.value) return familias.value
+  return familias.value.filter((f) => !f.padre || f.padre === macrofamilia.value)
+})
+
+const subfamiliasVisibles = computed(() => {
+  if (!familia.value) return subfamilias.value
+  return subfamilias.value.filter((sf) => !sf.padre || sf.padre === familia.value)
+})
+
+const hayFiltrosActivos = computed(
+  () =>
+    proveedor.value !== '' ||
+    macrofamilia.value !== '' ||
+    familia.value !== '' ||
+    subfamilia.value !== '' ||
+    soloConStock.value
+)
+
+const puedeBuscar = computed(() => consulta.value.trim().length >= MINIMO || hayFiltrosActivos.value)
 
 const MINIMO = 2
 let temporizador: ReturnType<typeof setTimeout> | null = null
@@ -40,24 +80,121 @@ function cancelarPendiente() {
   temporizador = null
 }
 
+async function cargarFiltrosSiFalta() {
+  if (filtrosCargados) return
+  filtrosCargados = true
+  const [resProv, resMacro, resFam, resSub] = await Promise.allSettled([
+    api.get('/api/mantenimiento/proveedores', { params: { page: 1, pageSize: 500 } }),
+    api.get('/api/mantenimiento/macrofamilias', { params: { page: 1, pageSize: 500 } }),
+    api.get('/api/mantenimiento/familias', { params: { page: 1, pageSize: 500 } }),
+    api.get('/api/mantenimiento/subfamilias', { params: { page: 1, pageSize: 500 } }),
+  ])
+
+  if (resProv.status === 'fulfilled') {
+    const items = (resProv.value.data?.items ?? []) as Record<string, unknown>[]
+    proveedores.value = items
+      .map((r) => ({
+        codigo: String(r.codigo ?? '').trim(),
+        nombre: String(r.razonSocial ?? r.nombre ?? r.codigo ?? '').trim(),
+      }))
+      .filter((o) => o.codigo !== '')
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }
+
+  if (resMacro.status === 'fulfilled') {
+    const items = (resMacro.value.data?.items ?? []) as Record<string, unknown>[]
+    macrofamilias.value = items
+      .map((r) => ({
+        codigo: String(r.codigo ?? '').trim(),
+        nombre: String(r.descripcion ?? r.nombre ?? r.codigo ?? '').trim(),
+      }))
+      .filter((o) => o.codigo !== '')
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }
+
+  if (resFam.status === 'fulfilled') {
+    const items = (resFam.value.data?.items ?? []) as Record<string, unknown>[]
+    familias.value = items
+      .map((r) => ({
+        codigo: String(r.codigo ?? '').trim(),
+        nombre: String(r.descripcion ?? r.nombre ?? r.codigo ?? '').trim(),
+        padre: String(r.macroFamilia ?? r.macrofamilia ?? '').trim(),
+      }))
+      .filter((o) => o.codigo !== '')
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }
+
+  if (resSub.status === 'fulfilled') {
+    const items = (resSub.value.data?.items ?? []) as Record<string, unknown>[]
+    subfamilias.value = items
+      .map((r) => ({
+        codigo: String(r.subfamilia ?? r.codigo ?? '').trim(),
+        nombre: String(r.descripcion ?? r.nombre ?? r.subfamilia ?? r.codigo ?? '').trim(),
+        padre: String(r.familia ?? '').trim(),
+      }))
+      .filter((o) => o.codigo !== '')
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }
+}
+
+function limpiarFiltros() {
+  cancelarPendiente()
+  consulta.value = ''
+  proveedor.value = ''
+  macrofamilia.value = ''
+  familia.value = ''
+  subfamilia.value = ''
+  soloConStock.value = false
+  resultados.value = []
+  buscado.value = false
+  error.value = null
+  void nextTick(() => input.value?.focus())
+}
+
 watch(
   () => props.open,
   async (abierto) => {
     cancelarPendiente()
     if (!abierto) return
+    void cargarFiltrosSiFalta()
     consulta.value = String(props.inicial ?? '').trim()
+    proveedor.value = ''
+    macrofamilia.value = ''
+    familia.value = ''
+    subfamilia.value = ''
+    soloConStock.value = false
     resultados.value = []
     error.value = null
     buscado.value = false
     await nextTick()
     input.value?.focus()
-    if (consulta.value.length >= MINIMO) void buscar()
+    if (puedeBuscar.value) void buscar()
   }
 )
 
-watch(consulta, (texto) => {
+watch(macrofamilia, (nuevo) => {
+  if (nuevo && familia.value) {
+    const f = familias.value.find((x) => x.codigo === familia.value)
+    if (f?.padre && f.padre !== nuevo) {
+      familia.value = ''
+      subfamilia.value = ''
+    }
+  }
+})
+
+watch(familia, (nueva) => {
+  if (nueva && subfamilia.value) {
+    const sf = subfamilias.value.find((x) => x.codigo === subfamilia.value)
+    if (sf?.padre && sf.padre !== nueva) {
+      subfamilia.value = ''
+    }
+  }
+})
+
+watch(consulta, () => {
+  if (!props.open) return
   cancelarPendiente()
-  if (texto.trim().length < MINIMO) {
+  if (!puedeBuscar.value) {
     ultimaPeticion++
     resultados.value = []
     buscado.value = false
@@ -69,19 +206,36 @@ watch(consulta, (texto) => {
   }, 250)
 })
 
+watch([proveedor, macrofamilia, familia, subfamilia, soloConStock], () => {
+  if (!props.open) return
+  cancelarPendiente()
+  if (!puedeBuscar.value) {
+    ultimaPeticion++
+    resultados.value = []
+    buscado.value = false
+    return
+  }
+  void buscar()
+})
+
 onUnmounted(cancelarPendiente)
 
 async function buscar() {
+  if (!puedeBuscar.value) return
   const q = consulta.value.trim()
-  if (q.length < MINIMO) return
   const peticion = ++ultimaPeticion
   buscando.value = true
   error.value = null
   try {
     const items = await buscarArticulosTpv(q, {
       tarifa: props.tarifa,
-      limite: 30,
-      ambito: 'articulo',
+      limite: 50,
+      ambito: 'todos',
+      proveedor: proveedor.value || undefined,
+      macrofamilia: macrofamilia.value || undefined,
+      familia: familia.value || undefined,
+      subfamilia: subfamilia.value || undefined,
+      soloConStock: soloConStock.value || undefined,
     })
     if (peticion !== ultimaPeticion) return
     resultados.value = items
@@ -97,12 +251,36 @@ async function buscar() {
 function euros(n: number): string {
   return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
 }
+
+function formatearStock(n: number | undefined): string {
+  const val = Number(n ?? 0)
+  return Number.isInteger(val)
+    ? String(val)
+    : val.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+}
+
+function resumenMeta(a: TpvArticuloPrecio): string {
+  const partes: string[] = []
+  if (a.familiaDescripcion) partes.push(a.familiaDescripcion)
+  if (a.proveedorNombre) partes.push(a.proveedorNombre)
+  return partes.join(' · ')
+}
 </script>
 
 <template>
   <div v-if="open" class="overlay">
     <section class="ventana" :class="{ ancha: tecladoVisible }" role="dialog" aria-modal="true">
-      <header class="barra">{{ traducir('BUSCAR ARTÍCULO') }}</header>
+      <header class="barra">
+        <span>{{ traducir('BUSCAR ARTÍCULO') }}</span>
+        <button
+          v-if="consulta || hayFiltrosActivos"
+          type="button"
+          class="btn-limpiar-top"
+          @click="limpiarFiltros"
+        >
+          {{ traducir('Limpiar filtros') }}
+        </button>
+      </header>
       <div class="cuerpo">
         <div class="buscador">
           <input
@@ -111,7 +289,7 @@ function euros(n: number): string {
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Descripción, código o EAN"
+            placeholder="Descripción, código, EAN, familia o proveedor…"
             @keydown.enter.prevent="buscar"
           />
           <button
@@ -124,6 +302,41 @@ function euros(n: number): string {
           </button>
         </div>
 
+        <div class="filtros">
+          <select v-model="proveedor" aria-label="Proveedor">
+            <option value="">{{ traducir('Todos los proveedores') }}</option>
+            <option v-for="p in proveedores" :key="p.codigo" :value="p.codigo">
+              {{ p.nombre }} ({{ p.codigo }})
+            </option>
+          </select>
+
+          <select v-model="macrofamilia" aria-label="Macrofamilia">
+            <option value="">{{ traducir('Todas las macrofamilias') }}</option>
+            <option v-for="m in macrofamilias" :key="m.codigo" :value="m.codigo">
+              {{ m.nombre }}
+            </option>
+          </select>
+
+          <select v-model="familia" aria-label="Familia">
+            <option value="">{{ traducir('Todas las familias') }}</option>
+            <option v-for="f in familiasVisibles" :key="f.codigo" :value="f.codigo">
+              {{ f.nombre }}
+            </option>
+          </select>
+
+          <select v-model="subfamilia" aria-label="Subfamilia">
+            <option value="">{{ traducir('Todas las subfamilias') }}</option>
+            <option v-for="sf in subfamiliasVisibles" :key="`${sf.padre}-${sf.codigo}`" :value="sf.codigo">
+              {{ sf.nombre }}
+            </option>
+          </select>
+
+          <label class="check-stock">
+            <input v-model="soloConStock" type="checkbox" />
+            <span>{{ traducir('Solo con stock') }}</span>
+          </label>
+        </div>
+
         <TpvTecladoAlfanumerico
           v-if="tecladoVisible"
           @tecla="consulta += $event"
@@ -133,22 +346,34 @@ function euros(n: number): string {
 
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="buscando" class="estado">Buscando…</p>
+        <p v-else-if="buscado && resultados.length" class="estado">
+          {{ resultados.length }} resultado(s)
+        </p>
 
         <ul v-if="resultados.length" class="lista" :class="{ 'con-fotos': hayFotos }">
           <li v-for="a in resultados" :key="a.codigo">
             <button type="button" class="fila" @click="emit('seleccionar', a)">
-              <span class="nombre">{{ a.descripcion || a.codigo }}</span>
+              <span class="info">
+                <span class="nombre">{{ a.descripcion || a.codigo }}</span>
+                <span v-if="resumenMeta(a)" class="meta">{{ resumenMeta(a) }}</span>
+              </span>
               <span v-if="hayFotos" class="foto">
                 <img v-if="miniaturaImagen(a.imagen)" :src="miniaturaImagen(a.imagen)" alt="" />
               </span>
               <span class="cod">{{ a.codigo }}</span>
+              <span
+                class="stock"
+                :class="{ 'stock-ok': (a.stock ?? 0) > 0, 'stock-cero': (a.stock ?? 0) <= 0 }"
+              >
+                Stock: {{ formatearStock(a.stock) }}
+              </span>
               <span class="precio">{{ euros(a.precio) }}</span>
             </button>
           </li>
         </ul>
         <p v-else-if="buscado && !buscando" class="estado">{{ traducir('Ningún artículo coincide') }}</p>
-        <p v-else-if="consulta.trim().length < MINIMO" class="estado">
-          Escriba al menos {{ MINIMO }} letras
+        <p v-else-if="!puedeBuscar" class="estado">
+          Escriba al menos {{ MINIMO }} letras o seleccione un filtro
         </p>
       </div>
       <footer class="pie">
@@ -172,7 +397,7 @@ function euros(n: number): string {
 .ventana {
   display: flex;
   flex-direction: column;
-  width: min(34rem, 96vw);
+  width: min(56rem, 96vw);
   max-height: 92vh;
   background: #fff;
   border-radius: 14px;
@@ -183,14 +408,34 @@ function euros(n: number): string {
 }
 
 .ventana.ancha {
-  width: min(52rem, 96vw);
+  width: min(62rem, 96vw);
 }
 
 .barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.6rem 0.85rem;
   background: linear-gradient(90deg, #0f172a, #1e293b);
   color: #f8fafc;
   font-weight: 600;
+}
+
+.btn-limpiar-top {
+  min-height: 1.9rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgb(248 250 252 / 35%);
+  border-radius: 8px;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-limpiar-top:hover {
+  background: rgb(255 255 255 / 12%);
 }
 
 .cuerpo {
@@ -205,22 +450,69 @@ function euros(n: number): string {
   gap: 0.4rem;
 }
 
-input,
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 780px) {
+  .filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+input[type='text'],
+select,
 button {
-  min-height: 2.6rem;
+  min-height: 2.5rem;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   font: inherit;
 }
 
-input {
+input[type='text'],
+select {
   padding: 0.35rem 0.6rem;
+  background: #fff;
+  color: #0f172a;
 }
 
-input:focus {
+select {
+  font-size: 0.85rem;
+}
+
+input[type='text']:focus,
+select:focus {
   outline: none;
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgb(37 99 235 / 18%);
+}
+
+.check-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-stock input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  cursor: pointer;
 }
 
 .teclado-btn {
@@ -239,30 +531,36 @@ input:focus {
 .lista {
   display: grid;
   gap: 4px;
-  margin: 0.6rem 0 0;
+  margin: 0.55rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .fila {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 0.65rem;
   align-items: center;
   width: 100%;
-  padding: 0.45rem 0.6rem;
+  padding: 0.45rem 0.65rem;
   background: #fff;
   text-align: left;
   cursor: pointer;
 }
 
 .con-fotos .fila {
-  grid-template-columns: minmax(0, 1fr) 2.6rem auto auto;
+  grid-template-columns: minmax(0, 1fr) 2.6rem auto auto auto;
 }
 
 .fila:hover {
   background: #f8fafc;
   border-color: #94a3b8;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .foto {
@@ -287,13 +585,42 @@ input:focus {
   white-space: nowrap;
 }
 
+.meta {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cod,
 .precio {
   color: #64748b;
   font-size: 0.85rem;
 }
 
+.stock {
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stock-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.stock-cero {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
 .precio {
+  font-weight: 600;
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
 }
 

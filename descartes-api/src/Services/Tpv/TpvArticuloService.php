@@ -49,20 +49,40 @@ final class TpvArticuloService
   }
 
   /**
-   * Búsqueda por código o descripción para configurar teclas de venta rápida.
+   * Búsqueda por código, descripción o filtros (proveedor, familias, stock).
    *
+   * @param array{
+   *   proveedor?: string,
+   *   macrofamilia?: string,
+   *   familia?: string,
+   *   subfamilia?: string,
+   *   soloConStock?: bool
+   * } $filtros
    * @return list<array<string, mixed>>
    */
   public function buscar(
     string $query,
     int $tarifa,
     int $limite = 30,
-    string $ambito = 'todos'
+    string $ambito = 'todos',
+    array $filtros = []
   ): array
   {
     $q = trim($query);
-    if ($q === '') {
-      throw new \InvalidArgumentException('Texto de búsqueda obligatorio');
+    $filtroProveedor = trim((string) ($filtros['proveedor'] ?? ''));
+    $filtroMacrofamilia = trim((string) ($filtros['macrofamilia'] ?? ''));
+    $filtroFamilia = trim((string) ($filtros['familia'] ?? ''));
+    $filtroSubfamilia = trim((string) ($filtros['subfamilia'] ?? ''));
+    $soloConStock = !empty($filtros['soloConStock']);
+
+    $hayFiltros = $filtroProveedor !== ''
+      || $filtroMacrofamilia !== ''
+      || $filtroFamilia !== ''
+      || $filtroSubfamilia !== ''
+      || $soloConStock;
+
+    if ($q === '' && !$hayFiltros) {
+      throw new \InvalidArgumentException('Texto de búsqueda o filtro obligatorio');
     }
 
     $tarifa = min(9, max(1, $tarifa > 0 ? $tarifa : 1));
@@ -76,7 +96,7 @@ final class TpvArticuloService
     }
 
     // Un texto de 4 a 18 dígitos también puede ser un EAN de ArtBarras (igual que en la entrada directa).
-    $ean = preg_match('/^\d{4,18}$/', $q) === 1 ? $q : null;
+    $ean = $q !== '' && preg_match('/^\d{4,18}$/', $q) === 1 ? $q : null;
 
     $campos = [
       'articulo' => [
@@ -107,9 +127,72 @@ final class TpvArticuloService
         WHERE LTRIM(RTRIM(b.Codigo)) = LTRIM(RTRIM(a.Codigo))
           AND LTRIM(RTRIM(STR(b.Ean, 18, 0))) = :artEan)";
     }
-    $condiciones = [];
-    foreach ($seleccion as $tipo) {
-      array_push($condiciones, ...$campos[$tipo]);
+
+    $where = ["(a.FechaBaja IS NULL OR LTRIM(RTRIM(CAST(a.FechaBaja AS NVARCHAR(30)))) = '')"];
+    $params = [];
+
+    if ($q !== '') {
+      $condiciones = [];
+      foreach ($seleccion as $tipo) {
+        array_push($condiciones, ...$campos[$tipo]);
+      }
+      if ($ambito === 'todos') {
+        $condiciones[] = "p.Codigo LIKE :provCodigo";
+        $condiciones[] = "ISNULL(p.RazonSocial, '') LIKE :provNombre";
+        $params['provCodigo'] = $q . '%';
+        $params['provNombre'] = '%' . $q . '%';
+      }
+      $where[] = '(' . implode(' OR ', $condiciones) . ')';
+
+      if (in_array('articulo', $seleccion, true)) {
+        $params += [
+          'artExacto' => $q,
+          'artCodigo' => $q . '%',
+          'artDescripcion' => '%' . $q . '%',
+        ];
+        if ($ean !== null) {
+          $params['artEan'] = $ean;
+        }
+      }
+      foreach ([
+        'macro' => 'macrofamilia',
+        'familia' => 'familia',
+        'subfamilia' => 'subfamilia',
+        'agrupacion' => 'agrupacion',
+      ] as $prefijo => $tipo) {
+        if (!in_array($tipo, $seleccion, true)) {
+          continue;
+        }
+        $params[$prefijo . 'Codigo'] = $q . '%';
+        $params[$prefijo . 'Descripcion'] = '%' . $q . '%';
+      }
+    }
+
+    if ($filtroProveedor !== '') {
+      $where[] = 'LTRIM(RTRIM(a.UltProveedor)) = :filtroProveedor';
+      $params['filtroProveedor'] = $filtroProveedor;
+    }
+    if ($filtroMacrofamilia !== '') {
+      $where[] = 'LTRIM(RTRIM(f.MacroFamilia)) = :filtroMacrofamilia';
+      $params['filtroMacrofamilia'] = $filtroMacrofamilia;
+    }
+    if ($filtroFamilia !== '') {
+      $where[] = 'LTRIM(RTRIM(a.Familia)) = :filtroFamilia';
+      $params['filtroFamilia'] = $filtroFamilia;
+    }
+    if ($filtroSubfamilia !== '') {
+      $where[] = 'LTRIM(RTRIM(a.Subfamilia)) = :filtroSubfamilia';
+      $params['filtroSubfamilia'] = $filtroSubfamilia;
+    }
+    if ($soloConStock) {
+      $where[] = 'ISNULL(st.StockTotal, 0) > 0.0001';
+    }
+
+    $orderBy = $q !== ''
+      ? 'CASE WHEN LTRIM(RTRIM(a.Codigo)) = :ordenExacto THEN 0 ELSE 1 END, a.Descripcion'
+      : 'a.Descripcion';
+    if ($q !== '') {
+      $params['ordenExacto'] = $q;
     }
 
     // ODBC no permite reutilizar un parámetro con nombre en varias posiciones.
@@ -117,12 +200,15 @@ final class TpvArticuloService
       "SELECT TOP {$limite} a.Codigo, a.Descripcion, a.{$col} AS PrecioTarifa{$colBase}, a.FechaBaja,
               RTRIM(a.Imagen) AS Imagen,
               i.PjeIVA AS PjeIva,
+              ISNULL(st.StockTotal, 0) AS Stock,
+              p.Codigo AS ProveedorCodigo, p.RazonSocial AS ProveedorNombre,
               f.Codigo AS FamiliaCodigo, f.Descripcion AS FamiliaDescripcion,
               sf.Subfamilia AS SubfamiliaCodigo, sf.[Descripción] AS SubfamiliaDescripcion,
               mf.Codigo AS MacroFamiliaCodigo, mf.Descripcion AS MacroFamiliaDescripcion,
               ag.Codigo AS AgrupacionCodigo, ag.Descripcion AS AgrupacionDescripcion
        FROM Articulos a
        LEFT JOIN Impuestos i ON a.Impuesto = i.Codigo
+       LEFT JOIN Proveedores p ON LTRIM(RTRIM(p.Codigo)) = LTRIM(RTRIM(a.UltProveedor))
        LEFT JOIN Familias f ON LTRIM(RTRIM(f.Codigo)) = LTRIM(RTRIM(a.Familia))
        LEFT JOIN Subfamilias sf
          ON LTRIM(RTRIM(sf.Subfamilia)) = LTRIM(RTRIM(a.Subfamilia))
@@ -131,33 +217,18 @@ final class TpvArticuloService
        LEFT JOIN Agrupaciones ag
          ON LTRIM(RTRIM(CAST(ag.Codigo AS NVARCHAR(30)))) =
             LTRIM(RTRIM(CAST(a.Agrupacion AS NVARCHAR(30))))
-       WHERE (a.FechaBaja IS NULL OR LTRIM(RTRIM(CAST(a.FechaBaja AS NVARCHAR(30)))) = '')
-         AND (" . implode(' OR ', $condiciones) . ")
-       ORDER BY CASE WHEN LTRIM(RTRIM(a.Codigo)) = :ordenExacto THEN 0 ELSE 1 END, a.Descripcion"
+       LEFT JOIN (
+         SELECT LTRIM(RTRIM(s.[Codigo])) AS Codigo,
+                SUM(
+                  ISNULL(s.[Entradas], 0) - ISNULL(s.[Salidas], 0) - ISNULL(s.[Ventas], 0)
+                  + ISNULL(s.[TraspasosEntradas], 0) - ISNULL(s.[TraspasosSalidas], 0)
+                ) AS StockTotal
+         FROM [Stock] s
+         GROUP BY LTRIM(RTRIM(s.[Codigo]))
+       ) st ON st.Codigo = LTRIM(RTRIM(a.Codigo))
+       WHERE " . implode(' AND ', $where) . "
+       ORDER BY {$orderBy}"
     );
-    $params = ['ordenExacto' => $q];
-    if (in_array('articulo', $seleccion, true)) {
-      $params += [
-        'artExacto' => $q,
-        'artCodigo' => $q . '%',
-        'artDescripcion' => '%' . $q . '%',
-      ];
-      if ($ean !== null) {
-        $params['artEan'] = $ean;
-      }
-    }
-    foreach ([
-      'macro' => 'macrofamilia',
-      'familia' => 'familia',
-      'subfamilia' => 'subfamilia',
-      'agrupacion' => 'agrupacion',
-    ] as $prefijo => $tipo) {
-      if (!in_array($tipo, $seleccion, true)) {
-        continue;
-      }
-      $params[$prefijo . 'Codigo'] = $q . '%';
-      $params[$prefijo . 'Descripcion'] = '%' . $q . '%';
-    }
     $st->execute($params);
 
     $items = [];
@@ -172,8 +243,11 @@ final class TpvArticuloService
         ),
         'iva' => isset($row['PjeIva']) && (float) $row['PjeIva'] > 0 ? (float) $row['PjeIva'] : 21.0,
         'bloqueado' => false,
+        'stock' => round((float) ($row['Stock'] ?? 0), 4),
         // Ruta de la foto (Articulos.Imagen); '' si el artículo no tiene.
         'imagen' => trim((string) ($row['Imagen'] ?? '')),
+        'proveedorCodigo' => trim((string) ($row['ProveedorCodigo'] ?? '')),
+        'proveedorNombre' => trim((string) ($row['ProveedorNombre'] ?? '')),
         'familiaCodigo' => trim((string) ($row['FamiliaCodigo'] ?? '')),
         'familiaDescripcion' => trim((string) ($row['FamiliaDescripcion'] ?? '')),
         'subfamiliaCodigo' => trim((string) ($row['SubfamiliaCodigo'] ?? '')),

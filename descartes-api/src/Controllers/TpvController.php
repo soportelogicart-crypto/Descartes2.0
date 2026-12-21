@@ -378,7 +378,7 @@ final class TpvController
     }
   }
 
-  /** Búsqueda por código o descripción para asignar teclas de venta rápida. */
+  /** Búsqueda por código, descripción o filtros para venta rápida y caja. */
   public function buscarArticulos(Request $request, Response $response): Response
   {
     $q = $request->getQueryParams();
@@ -386,10 +386,17 @@ final class TpvController
     $tarifa = isset($q['tarifa']) ? (int) $q['tarifa'] : 1;
     $limite = isset($q['limite']) ? (int) $q['limite'] : 30;
     $ambito = trim((string) ($q['ambito'] ?? 'todos'));
+    $filtros = [
+      'proveedor' => trim((string) ($q['proveedor'] ?? '')),
+      'macrofamilia' => trim((string) ($q['macrofamilia'] ?? '')),
+      'familia' => trim((string) ($q['familia'] ?? '')),
+      'subfamilia' => trim((string) ($q['subfamilia'] ?? '')),
+      'soloConStock' => filter_var($q['soloConStock'] ?? false, FILTER_VALIDATE_BOOL),
+    ];
 
     try {
       return $this->json($response, 200, [
-        'items' => $this->articulos->buscar($query, $tarifa, $limite, $ambito),
+        'items' => $this->articulos->buscar($query, $tarifa, $limite, $ambito, $filtros),
       ]);
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');

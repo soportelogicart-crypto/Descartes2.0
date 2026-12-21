@@ -138,17 +138,27 @@ export async function resolverArticuloTpv(
   }
 }
 
-/** Búsqueda de artículos y de su clasificación para configurar teclas rápidas. */
+/** Búsqueda de artículos y de su clasificación para configurar teclas rápidas y caja. */
 export async function buscarArticulosTpv(
   query: string,
   params: {
     tarifa?: number
     limite?: number
     ambito?: 'todos' | 'articulo' | 'macrofamilia' | 'familia' | 'subfamilia' | 'agrupacion'
+    proveedor?: string
+    macrofamilia?: string
+    familia?: string
+    subfamilia?: string
+    soloConStock?: boolean
   } = {}
 ): Promise<TpvArticuloPrecio[]> {
+  const { soloConStock, ...rest } = params
   const { data } = await api.get<{ items: TpvArticuloPrecio[] }>('/api/tpv/articulos', {
-    params: { q: query, ...params },
+    params: {
+      q: query,
+      ...rest,
+      ...(soloConStock ? { soloConStock: 1 } : {}),
+    },
   })
   return Array.isArray(data.items) ? data.items : []
 }
