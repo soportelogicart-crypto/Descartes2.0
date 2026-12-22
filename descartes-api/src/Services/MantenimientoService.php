@@ -25,6 +25,7 @@ final class MantenimientoService
   private ClientesRiesgoRepository $clientesRiesgoRepository;
   private ?ArticuloGeneracionCodigosService $articuloGeneracionCodigos = null;
   private ?FidelizacionValesSemestreService $fidelizacionVales = null;
+  private ?ArticuloPvpHistoricoService $pvpHistorico = null;
 
   public function __construct(
     PDO $pdo,
@@ -180,24 +181,41 @@ final class MantenimientoService
   }
 
   /**
-   * Listado ligero de artículos para modales de búsqueda (solo código, descripción y stock total).
+   * Listado ligero de artículos para modales de búsqueda (código, descripción y stock total; con
+   * precios=1 también el PVP y los precios de compra y venta anteriores).
+   * Busca por código, alternativo, descripción, familia y proveedor habitual.
    *
    * @param array<string, mixed> $query
-   * @return array{items: list<array{codigo: string, descripcion: string, stockTotal: float}>, total: int, page: int, pageSize: int}
+   * @param bool $verCompras el usuario puede ver precios de compra y margen
+   * @return array{items: list<array<string, mixed>>, total: int, page: int, pageSize: int}
    */
-  private function listArticulosLigero(array $query): array
+  private function listArticulosLigero(array $query, bool $verCompras): array
   {
     $pageSize = min(200, max(1, (int) ($query['pageSize'] ?? 100)));
     $q = trim((string) ($query['q'] ?? ''));
     $soloConStock = filter_var($query['soloConStock'] ?? false, FILTER_VALIDATE_BOOL);
+    $conPrecios = filter_var($query['precios'] ?? false, FILTER_VALIDATE_BOOL);
 
     $where = [];
     $params = [];
+    $orden = '[Codigo]';
 
     if ($q !== '') {
-      $where[] = '([Codigo] LIKE :qCod OR [Descripcion] LIKE :qDesc)';
-      $params['qCod'] = '%' . $q . '%';
-      $params['qDesc'] = '%' . $q . '%';
+      $like = '%' . $q . '%';
+      $where[] = '([Codigo] LIKE :qCod OR [Descripcion] LIKE :qDesc OR [Alternativo] LIKE :qAlt
+        OR [Familia] IN (SELECT f.[Codigo] FROM [Familias] f WHERE f.[Codigo] LIKE :qFamCod OR f.[Descripcion] LIKE :qFamDesc)
+        OR [UltProveedor] IN (SELECT p.[Codigo] FROM [Proveedores] p WHERE p.[Codigo] LIKE :qProvCod OR p.[RazonSocial] LIKE :qProvNom))';
+      foreach (['qCod', 'qDesc', 'qAlt', 'qFamCod', 'qFamDesc', 'qProvCod', 'qProvNom'] as $clave) {
+        $params[$clave] = $like;
+      }
+      // La lista se corta en pageSize: lo que coincide por familia o proveedor no debe dejar fuera al artículo escrito.
+      $orden = 'CASE WHEN [Codigo] = :oExacto THEN 0
+        WHEN [Codigo] LIKE :oCod OR [Descripcion] LIKE :oDesc OR [Alternativo] LIKE :oAlt THEN 1
+        ELSE 2 END, [Codigo]';
+      $params['oExacto'] = $q;
+      foreach (['oCod', 'oDesc', 'oAlt'] as $clave) {
+        $params[$clave] = $like;
+      }
     }
 
     if ($soloConStock) {
@@ -206,7 +224,7 @@ final class MantenimientoService
 
     $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
     $stmt = $this->pdo->prepare(
-      "SELECT TOP {$pageSize} [Codigo], [Descripcion] FROM [Articulos] {$whereSql} ORDER BY [Codigo]"
+      "SELECT TOP {$pageSize} [Codigo], [Descripcion], [PrecioVen1] FROM [Articulos] {$whereSql} ORDER BY {$orden}"
     );
     $stmt->execute($params);
 
@@ -222,7 +240,7 @@ final class MantenimientoService
         'codigo' => $codigo,
         'descripcion' => trim((string) ($row['Descripcion'] ?? '')),
         'stockTotal' => 0.0,
-      ];
+      ] + ($conPrecios ? ['pvp' => round((float) ($row['PrecioVen1'] ?? 0), 4)] : []);
     }
 
     if ($codigos !== []) {
@@ -257,6 +275,14 @@ final class MantenimientoService
       unset($item);
     }
 
+    if ($conPrecios) {
+      $items = (new ArticuloPreciosConsultaService($this->pdo))->anexar(
+        $items,
+        static fn (array $item): array => [1, (float) $item['pvp']],
+        $verCompras
+      );
+    }
+
     return [
       'items' => $items,
       'total' => count($items),
@@ -265,10 +291,14 @@ final class MantenimientoService
     ];
   }
 
-  public function list(string $entidad, array $query): array
+  /**
+   * @param array<string, mixed> $query
+   * @param bool $verCompras solo para el buscador de artículos con precios: incluir compra y margen
+   */
+  public function list(string $entidad, array $query, bool $verCompras = false): array
   {
     if ($entidad === 'articulos' && filter_var($query['ligero'] ?? false, FILTER_VALIDATE_BOOL)) {
-      return $this->listArticulosLigero($query);
+      return $this->listArticulosLigero($query, $verCompras);
     }
 
     $config = EntityConfig::assertExists($entidad);
@@ -663,6 +693,11 @@ final class MantenimientoService
     return $this->articuloGeneracionCodigos;
   }
 
+  private function pvpHistorico(): ArticuloPvpHistoricoService
+  {
+    return $this->pvpHistorico ??= new ArticuloPvpHistoricoService($this->pdo);
+  }
+
   private function fidelizacionVales(): FidelizacionValesSemestreService
   {
     if ($this->fidelizacionVales === null) {
@@ -674,7 +709,11 @@ final class MantenimientoService
     return $this->fidelizacionVales;
   }
 
-  public function update(string $entidad, string $codigo, array $data): ?array
+  /**
+   * @param array<string, mixed> $data
+   * @param string $origenPvp de dónde viene el cambio, para el histórico de PVP (FICHA o EXCEL)
+   */
+  public function update(string $entidad, string $codigo, array $data, string $origenPvp = 'FICHA'): ?array
   {
     if ($entidad === 'puestos-trabajo') {
       $this->ensurePuestosFormatoPlantillas();
@@ -687,6 +726,7 @@ final class MantenimientoService
     }
     if ($entidad === 'articulos') {
       $this->ensureArticulosRegistroSanitario();
+      $this->pvpHistorico()->asegurar();
       $this->validarArticulo($data, $codigo);
     }
     if ($entidad === 'clientes') {
@@ -752,11 +792,19 @@ final class MantenimientoService
       $i++;
     }
 
+    $tocaPvp = $entidad === 'articulos'
+      && preg_grep('/^PrecioVen[1-9]$/i', array_map('strval', array_keys($mapped))) !== [];
+    $pvpAntes = $tocaPvp ? $this->pvpHistorico()->precios($codigo) : [];
+
     $sql = sprintf('UPDATE [%s] SET %s WHERE [%s] = :pk', $table, implode(', ', $sets), $pk);
     $stmt = $this->pdo->prepare($sql);
     $this->bindPlaceholderValues($stmt, array_values($mapped));
     $this->bindPrimaryKey($stmt, ':pk', $codigo, $config);
     $stmt->execute();
+
+    if ($tocaPvp) {
+      $this->pvpHistorico()->registrarCambios($codigo, $pvpAntes, $origenPvp);
+    }
 
     if ($entidad === 'tiendas') {
       $this->syncParametrosNombreTienda($codigo, $data);

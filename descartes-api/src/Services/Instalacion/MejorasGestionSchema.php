@@ -131,6 +131,7 @@ final class MejorasGestionSchema
     self::asegurarPagosACuenta($pdo, $driver);
     self::asegurarPagosACuentaPedido($pdo, $driver);
     self::asegurarConfigInstalacion($pdo, $driver);
+    self::asegurarPvpHistorico($pdo);
     self::asegurarCodigosJerarquiaTexto($pdo, $driver);
     self::ampliarCorreos($pdo, $driver);
     if ($marca !== null) {
@@ -540,6 +541,59 @@ final class MejorasGestionSchema
         [Detalle] NVARCHAR(200) NULL,
         CONSTRAINT [PK_InventarioAuditoria] PRIMARY KEY ([Id])
       )'
+    );
+  }
+
+  /**
+   * Histórico de cambios de PVP por artículo y tarifa (migración 042).
+   * Origen: FICHA, TPV o EXCEL si lo registró la aplicación; VENTAS si se dedujo de las ventas antiguas.
+   */
+  public static function asegurarPvpHistorico(PDO $pdo): void
+  {
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if (self::existeTabla($pdo, $driver, 'ArticulosPvpHistorico')) {
+      return;
+    }
+    // En MySQL un CREATE TABLE confirma la transacción abierta: se deja para la siguiente vez.
+    if ($pdo->inTransaction()) {
+      return;
+    }
+    if ($driver === 'mysql') {
+      // Misma colación que Articulos para poder comparar los códigos entre las dos tablas.
+      $colacion = self::colacionTablaMysql($pdo, 'Articulos');
+      $sufijo = str_starts_with($colacion, 'utf8mb4') ? " DEFAULT CHARSET=utf8mb4 COLLATE={$colacion}" : '';
+      $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS `ArticulosPvpHistorico` (
+          `Id` INT NOT NULL AUTO_INCREMENT,
+          `Articulo` VARCHAR(18) NOT NULL,
+          `Tarifa` SMALLINT NOT NULL,
+          `PvpAnterior` DECIMAL(18,4) NOT NULL,
+          `PvpNuevo` DECIMAL(18,4) NOT NULL,
+          `Fecha` DATETIME NOT NULL,
+          `Usuario` VARCHAR(20) NULL,
+          `Origen` VARCHAR(10) NOT NULL,
+          PRIMARY KEY (`Id`),
+          KEY `IX_ArticulosPvpHistorico_Articulo` (`Articulo`, `Tarifa`, `Id`)
+        )' . $sufijo
+      );
+      return;
+    }
+    $pdo->exec(
+      'CREATE TABLE [ArticulosPvpHistorico] (
+        [Id] INT IDENTITY(1,1) NOT NULL,
+        [Articulo] NVARCHAR(18) NOT NULL,
+        [Tarifa] SMALLINT NOT NULL,
+        [PvpAnterior] DECIMAL(18,4) NOT NULL,
+        [PvpNuevo] DECIMAL(18,4) NOT NULL,
+        [Fecha] DATETIME NOT NULL,
+        [Usuario] NVARCHAR(20) NULL,
+        [Origen] NVARCHAR(10) NOT NULL,
+        CONSTRAINT [PK_ArticulosPvpHistorico] PRIMARY KEY ([Id])
+      )'
+    );
+    $pdo->exec(
+      'CREATE INDEX [IX_ArticulosPvpHistorico_Articulo]
+       ON [ArticulosPvpHistorico] ([Articulo], [Tarifa], [Id])'
     );
   }
 

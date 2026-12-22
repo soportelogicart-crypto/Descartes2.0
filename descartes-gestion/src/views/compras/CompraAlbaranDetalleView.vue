@@ -2892,6 +2892,7 @@ watch(
       :open="buscarArticuloOpen"
       entidad="articulos"
       titulo="Buscar artículo"
+      mostrar-precios
       :busqueda-inicial="articuloBusquedaInicial"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarArticuloOpen = false"

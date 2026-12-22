@@ -8,6 +8,7 @@ use Descartes\Api\Config\EntityConfig;
 use Descartes\Api\Http\ErrorResponse;
 use Descartes\Api\Services\DependencyException;
 use Descartes\Api\Services\MantenimientoService;
+use Descartes\Api\Services\PermissionService;
 use Descartes\Api\Services\Ventas\TiendaArticuloEncargoService;
 use Descartes\Api\Services\Ventas\TiendaLogoEncargoService;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -17,10 +18,12 @@ use Slim\Psr7\Response as SlimResponse;
 final class MantenimientoController
 {
   private MantenimientoService $service;
+  private PermissionService $permisos;
 
-  public function __construct(MantenimientoService $service)
+  public function __construct(MantenimientoService $service, PermissionService $permisos)
   {
     $this->service = $service;
+    $this->permisos = $permisos;
   }
 
   public function list(Request $request, Response $response, array $args): Response
@@ -31,7 +34,12 @@ final class MantenimientoController
     }
 
     $query = $request->getQueryParams();
-    $payload = $this->service->list($entidad, $query);
+    // Buscador de artículos con precios: compra y margen solo para quien puede ver compras.
+    $usuario = $request->getAttribute('usuario') ?? $_SESSION['usuario'] ?? [];
+    $verCompras = $entidad === 'articulos'
+      && filter_var($query['precios'] ?? false, FILTER_VALIDATE_BOOL)
+      && $this->permisos->puede((array) $usuario, 'compras', 'ver');
+    $payload = $this->service->list($entidad, $query, $verCompras);
     return $this->json($response, 200, $payload);
   }
 

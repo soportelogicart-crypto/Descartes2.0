@@ -715,6 +715,7 @@ onUnmounted(() => {
       :open="buscarOpen"
       entidad="articulos"
       titulo="Buscar artículo"
+      mostrar-precios
       :busqueda-inicial="referencia"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarOpen = false"

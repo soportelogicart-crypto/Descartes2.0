@@ -1641,4 +1641,11 @@ export const textosEs: Record<string, string> = {
   "Total comisiones": "Total comisiones",
   "Trabajador": "Trabajador",
   "Vienen del pedido. Cambiarlas aquí no modifica el pedido ni otros albaranes.": "Vienen del pedido. Cambiarlas aquí no modifica el pedido ni otros albaranes.",
+  "Compra ant․": "Compra ant.",
+  "Últ․ compra": "Últ. compra",
+  "PVP ant․": "PVP ant.",
+  "PVP actual": "PVP actual",
+  "aprox․": "aprox.",
+  "Neta de descuentos": "Neta de descuentos",
+  "(PVP − última compra) / PVP, sin descontar el IVA": "(PVP − última compra) / PVP, sin descontar el IVA",
 }

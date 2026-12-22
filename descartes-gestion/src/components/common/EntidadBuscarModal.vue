@@ -3,6 +3,13 @@ import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { api } from '@/api/client'
 import { useOrdenLista } from '@/composables/useOrdenCabeceraGrid'
+import {
+  formatearFechaCorta,
+  formatearPorcentaje,
+  formatearPrecio,
+  incluyeCompras,
+  type PreciosArticulo,
+} from '@/utils/preciosArticulo'
 
 export type EntidadBuscarResultado = {
   codigo: string
@@ -43,6 +50,8 @@ const props = defineProps<{
   codigoActual?: string
   /** Solo formas de pago con cobro de arqueo. */
   soloCobroDeArqueo?: boolean
+  /** Solo artículos: columnas de compra anterior y última, PVP anterior y actual, y margen. */
+  mostrarPrecios?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -50,11 +59,48 @@ const emit = defineEmits<{
   cerrar: []
 }>()
 
-type Fila = { codigo: string; etiqueta: string; stock?: number }
+type Fila = Partial<PreciosArticulo> & {
+  codigo: string
+  etiqueta: string
+  stock?: number
+  pvp?: number | null
+}
 
 const q = ref('')
 const soloConStock = ref(false)
 const mostrarStock = computed(() => props.entidad === 'articulos')
+const conPrecios = computed(() => mostrarStock.value && props.mostrarPrecios === true)
+/** La API solo envía compra y margen a quien tiene permiso: sin ellos no se pintan las columnas. */
+const conCompras = ref(false)
+type ColumnaPrecio = { key: keyof Fila; titulo: string; ayuda?: string }
+const columnasPrecio = computed<ColumnaPrecio[]>(() => {
+  if (!conPrecios.value) return []
+  const pvp: ColumnaPrecio[] = [
+    { key: 'pvpAnterior', titulo: 'PVP ant.' },
+    { key: 'pvp', titulo: 'PVP actual' },
+  ]
+  if (!conCompras.value) return pvp
+  return [
+    { key: 'compraAnterior', titulo: 'Compra ant.', ayuda: 'Neta de descuentos' },
+    { key: 'compraUltima', titulo: 'Últ. compra', ayuda: 'Neta de descuentos' },
+    ...pvp,
+    { key: 'margen', titulo: 'Margen', ayuda: '(PVP − última compra) / PVP, sin descontar el IVA' },
+  ]
+})
+const totalColumnas = computed(() => (mostrarStock.value ? 4 : 3) + columnasPrecio.value.length)
+
+function textoPrecio(fila: Fila, key: keyof Fila): string {
+  const valor = fila[key] as number | null | undefined
+  return key === 'margen' ? formatearPorcentaje(valor) : formatearPrecio(valor)
+}
+
+/** Fecha del precio y, en el PVP anterior, si es aproximado. */
+function detallePrecio(fila: Fila, key: keyof Fila): string {
+  if (key === 'compraAnterior') return formatearFechaCorta(fila.compraAnteriorFecha)
+  if (key === 'compraUltima') return formatearFechaCorta(fila.compraUltimaFecha)
+  if (key !== 'pvpAnterior') return ''
+  return [formatearFechaCorta(fila.pvpFecha), fila.pvpAprox ? traducir('aprox.') : ''].filter(Boolean).join(' ')
+}
 const inputBusqueda = ref<HTMLInputElement | null>(null)
 const gridWrap = ref<HTMLElement | null>(null)
 const loading = ref(false)
@@ -226,6 +272,7 @@ async function buscar() {
         pageSize: mostrarStock.value ? 100 : 200,
         ...(mostrarStock.value ? { ligero: 1 } : {}),
         ...(mostrarStock.value && soloConStock.value ? { soloConStock: 1 } : {}),
+        ...(conPrecios.value ? { precios: 1 } : {}),
       },
       signal: controller.signal,
     })
@@ -241,6 +288,9 @@ async function buscar() {
     const filas = props.soloCobroDeArqueo
       ? crudos.filter((item) => Boolean(item.cobroDeArqueo))
       : crudos
+    if (filas.length > 0) {
+      conCompras.value = incluyeCompras(filas[0].precios as PreciosArticulo | undefined)
+    }
     items.value = filas.map((item: Record<string, unknown>) => {
       const codigo = String(item.codigo ?? item.puesto ?? '').trim()
       let etiqueta = ''
@@ -262,7 +312,9 @@ async function buscar() {
           item.stockTotal !== undefined
             ? Number(item.stockTotal) || 0
             : calcularStockTotal(item.stock)
-        return { codigo, etiqueta, stock }
+        if (!conPrecios.value) return { codigo, etiqueta, stock }
+        const pvp = Number(item.pvp) || null
+        return { codigo, etiqueta, stock, pvp, ...(item.precios as PreciosArticulo | undefined) }
       }
       return { codigo, etiqueta }
     })
@@ -374,7 +426,7 @@ async function confirmarBusqueda() {
 <template>
   <Teleport to="body">
     <div v-if="open" class="overlay" role="dialog" aria-modal="true" @click.self="emit('cerrar')">
-      <div class="modal">
+      <div class="modal" :class="{ 'con-precios': conPrecios }">
         <header class="modal-header">
           <h3>{{ tituloModal() }}</h3>
           <button type="button" class="btn-cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
@@ -472,9 +524,21 @@ async function confirmarBusqueda() {
                     orden.dir === 'asc' ? '▲' : '▼'
                   }}</span>
                 </th>
+                <th
+                  v-for="col in columnasPrecio"
+                  :key="col.key"
+                  class="ordenable col-precio"
+                  :title="traducir(col.ayuda ?? 'Ordenar')"
+                  @click="clicarColumna(col.key)"
+                >
+                  {{ traducir(col.titulo) }}
+                  <span v-if="orden?.key === col.key" class="marca-orden">{{
+                    orden.dir === 'asc' ? '▲' : '▼'
+                  }}</span>
+                </th>
               </tr>
             </thead>
-            <tbody v-memo="[itemsMostrados, indice, mostrarStock, loading]">
+            <tbody v-memo="[itemsMostrados, indice, mostrarStock, columnasPrecio, loading]">
               <tr
                 v-for="(item, i) in itemsMostrados"
                 :key="item.codigo"
@@ -492,9 +556,17 @@ async function confirmarBusqueda() {
                 >
                   {{ formatearStock(item.stock ?? 0) }}
                 </td>
+                <td v-for="col in columnasPrecio" :key="col.key" class="col-precio">
+                  {{ textoPrecio(item, col.key) }}
+                  <span
+                    v-if="col.key === 'compraUltima' && item.compraVariacion"
+                    :class="item.compraVariacion > 0 ? 'sube' : 'baja'"
+                  >{{ formatearPorcentaje(item.compraVariacion, true) }}</span>
+                  <small v-if="detallePrecio(item, col.key)">{{ detallePrecio(item, col.key) }}</small>
+                </td>
               </tr>
               <tr v-if="items.length === 0">
-                <td :colspan="mostrarStock ? 4 : 3">{{ loading ? 'Buscando...' : 'Sin resultados' }}</td>
+                <td :colspan="totalColumnas">{{ loading ? 'Buscando...' : 'Sin resultados' }}</td>
               </tr>
             </tbody>
           </table>
@@ -534,6 +606,10 @@ async function confirmarBusqueda() {
   border-radius: 8px;
   padding: 0.75rem;
   box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
+}
+
+.modal.con-precios {
+  width: min(1080px, 100%);
 }
 
 .modal-header {
@@ -589,6 +665,26 @@ async function confirmarBusqueda() {
 
 .stock-cero {
   color: #94a3b8;
+}
+
+.col-precio {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.col-precio small {
+  display: block;
+  color: #64748b;
+  font-size: 0.7rem;
+}
+
+.col-precio .sube {
+  color: #b91c1c;
+}
+
+.col-precio .baja {
+  color: #166534;
 }
 
 .buscar-input-wrap {

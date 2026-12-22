@@ -1712,4 +1712,11 @@ export const textosCa: Record<string, string> = {
   "Total comisiones": "Total comissions",
   "Trabajador": "Treballador",
   "Vienen del pedido. Cambiarlas aquí no modifica el pedido ni otros albaranes.": "Vénen de la comanda. Canviar-les aquí no modifica la comanda ni altres albarans.",
+  "Compra ant․": "Compra ant.",
+  "Últ․ compra": "Darr. compra",
+  "PVP ant․": "PVP ant.",
+  "PVP actual": "PVP actual",
+  "aprox․": "aprox.",
+  "Neta de descuentos": "Neta de descomptes",
+  "(PVP − última compra) / PVP, sin descontar el IVA": "(PVP − darrera compra) / PVP, sense descomptar l'IVA",
 }

@@ -174,15 +174,18 @@ export async function buscarArticulosTpv(
     familia?: string
     subfamilia?: string
     soloConStock?: boolean
+    /** Pide también compras y PVP anteriores de cada artículo. */
+    precios?: boolean
     signal?: AbortSignal
   } = {}
 ): Promise<TpvArticuloPrecio[]> {
-  const { soloConStock, signal, ...rest } = params
+  const { soloConStock, precios, signal, ...rest } = params
   const { data } = await api.get<{ items: TpvArticuloPrecio[] }>('/api/tpv/articulos', {
     params: {
       q: query,
       ...rest,
       ...(soloConStock ? { soloConStock: 1 } : {}),
+      ...(precios ? { precios: 1 } : {}),
     },
     signal,
   })

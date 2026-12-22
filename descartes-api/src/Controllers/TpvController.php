@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Descartes\Api\Controllers;
 
 use Descartes\Api\Http\ErrorResponse;
+use Descartes\Api\Services\PermissionService;
 use Descartes\Api\Services\Tpv\TpvArticuloService;
 use Descartes\Api\Services\Tpv\TpvClienteService;
 use Descartes\Api\Services\Tpv\TpvContextoService;
@@ -28,6 +29,7 @@ final class TpvController
   private VentaEmailService $ventaEmail;
   private VentaConsultaService $ventas;
   private ArqueoService $arqueos;
+  private PermissionService $permisos;
 
   public function __construct(
     TpvContextoService $contexto,
@@ -37,8 +39,10 @@ final class TpvController
     TpvTicketEsperaService $ticketsEspera,
     VentaEmailService $ventaEmail,
     VentaConsultaService $ventas,
-    ArqueoService $arqueos
+    ArqueoService $arqueos,
+    PermissionService $permisos
   ) {
+    $this->permisos = $permisos;
     $this->contexto = $contexto;
     $this->teclado = $teclado;
     $this->articulos = $articulos;
@@ -404,9 +408,14 @@ final class TpvController
       'soloConStock' => filter_var($q['soloConStock'] ?? false, FILTER_VALIDATE_BOOL),
     ];
 
+    $conPrecios = filter_var($q['precios'] ?? false, FILTER_VALIDATE_BOOL);
+
     try {
+      // Compra y margen solo para quien puede ver compras: la caja puede quedar a la vista del cliente.
+      $usuario = $request->getAttribute('usuario') ?? $_SESSION['usuario'] ?? [];
+      $verCompras = $conPrecios && $this->permisos->puede((array) $usuario, 'compras', 'ver');
       return $this->json($response, 200, [
-        'items' => $this->articulos->buscar($query, $tarifa, $limite, $ambito, $filtros),
+        'items' => $this->articulos->buscar($query, $tarifa, $limite, $ambito, $filtros, $conPrecios, $verCompras),
       ]);
     } catch (\InvalidArgumentException $e) {
       return ErrorResponse::json($response, 400, $e->getMessage(), 'VALIDACION');

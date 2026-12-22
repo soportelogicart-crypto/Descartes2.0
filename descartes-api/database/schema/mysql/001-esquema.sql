@@ -209,7 +209,8 @@ CREATE TABLE IF NOT EXISTS `AlbaranesComprasLin` (
   `Lote` varchar(30),
   `Almacen` smallint DEFAULT 0,
   PRIMARY KEY (`Empresa`, `Albaran`, `NroLin`),
-  KEY `ix_AlbaranesComprasLin_NroLin` (`NroLin`)
+  KEY `ix_AlbaranesComprasLin_NroLin` (`NroLin`),
+  KEY `IX_AlbaranesComprasLin_Articulo` (`Articulo`)
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `AlbaranesPeriodicos` (
@@ -1229,6 +1230,19 @@ CREATE TABLE IF NOT EXISTS `ArticulosBloqueadosDto` (
 CREATE TABLE IF NOT EXISTS `ArticulosMiniBar` (
   `Articulo` varchar(18) NOT NULL,
   PRIMARY KEY (`Articulo`)
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ArticulosPvpHistorico` (
+  `Id` int NOT NULL AUTO_INCREMENT,
+  `Articulo` varchar(18) NOT NULL,
+  `Tarifa` smallint NOT NULL,
+  `PvpAnterior` decimal(18,4) NOT NULL,
+  `PvpNuevo` decimal(18,4) NOT NULL,
+  `Fecha` datetime NOT NULL,
+  `Usuario` varchar(20),
+  `Origen` varchar(10) NOT NULL,
+  PRIMARY KEY (`Id`),
+  KEY `IX_ArticulosPvpHistorico_Articulo` (`Articulo`, `Tarifa`, `Id`)
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `ArticulosUbicaciones` (

@@ -10,6 +10,12 @@ import TpvTecladoAlfanumerico from '@/components/tpv/TpvTecladoAlfanumerico.vue'
 import { extractApiError } from '@/composables/extractApiError'
 import { miniaturaImagen } from '@/composables/imagenesTeclado'
 import type { TpvArticuloPrecio } from '@/types/tpv'
+import {
+  formatearFechaCorta,
+  formatearPorcentaje,
+  formatearPrecio,
+  incluyeCompras,
+} from '@/utils/preciosArticulo'
 
 const props = defineProps<{
   open: boolean
@@ -201,6 +207,7 @@ async function buscar() {
       familia: familia.value || undefined,
       subfamilia: subfamilia.value || undefined,
       soloConStock: soloConStock.value || undefined,
+      precios: true,
       signal: controller.signal,
     })
     if (peticion !== ultimaPeticion) return
@@ -335,6 +342,30 @@ function resumenMeta(a: TpvArticuloPrecio): string {
                 Stock: {{ formatearStock(a.stock) }}
               </span>
               <span class="precio">{{ euros(a.precio) }}</span>
+              <span v-if="a.precios" class="precios">
+                <template v-if="incluyeCompras(a.precios)">
+                  <span>
+                    {{ traducir('Compra ant.') }} <b>{{ formatearPrecio(a.precios.compraAnterior) }}</b>
+                    {{ formatearFechaCorta(a.precios.compraAnteriorFecha) }}
+                  </span>
+                  <span>
+                    {{ traducir('Últ. compra') }} <b>{{ formatearPrecio(a.precios.compraUltima) }}</b>
+                    {{ formatearFechaCorta(a.precios.compraUltimaFecha) }}
+                    <b
+                      v-if="a.precios.compraVariacion"
+                      :class="a.precios.compraVariacion > 0 ? 'sube' : 'baja'"
+                    >{{ formatearPorcentaje(a.precios.compraVariacion, true) }}</b>
+                  </span>
+                </template>
+                <span>
+                  {{ traducir('PVP ant.') }} <b>{{ formatearPrecio(a.precios.pvpAnterior) }}</b>
+                  {{ formatearFechaCorta(a.precios.pvpFecha) }}
+                  <template v-if="a.precios.pvpAprox">{{ traducir('aprox.') }}</template>
+                </span>
+                <span v-if="incluyeCompras(a.precios)" :title="traducir('(PVP − última compra) / PVP, sin descontar el IVA')">
+                  {{ traducir('Margen') }} <b>{{ formatearPorcentaje(a.precios.margen) }}</b>
+                </span>
+              </span>
             </button>
           </li>
         </ul>
@@ -589,6 +620,31 @@ select:focus {
   font-weight: 600;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
+}
+
+/* Segunda línea del resultado, a todo el ancho. */
+.precios {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
+  margin-top: -0.35rem;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.precios b {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.precios b.sube {
+  color: #b91c1c;
+}
+
+.precios b.baja {
+  color: #166534;
 }
 
 .estado,

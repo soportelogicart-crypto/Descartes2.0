@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Descartes\Api\Services\Tpv;
 
 use Descartes\Api\Repositories\ArtBarrasRepository;
+use Descartes\Api\Services\ArticuloPreciosConsultaService;
+use Descartes\Api\Services\ArticuloPvpHistoricoService;
 use PDO;
 
 /** Precio de artículo para TPV según tarifa del puesto (006 US2). */
@@ -58,6 +60,7 @@ final class TpvArticuloService
    *   subfamilia?: string,
    *   soloConStock?: bool
    * } $filtros
+   * @param bool $conPrecios añade a cada artículo el PVP anterior y, con $verCompras, compras y margen
    * @return list<array<string, mixed>>
    */
   public function buscar(
@@ -65,7 +68,9 @@ final class TpvArticuloService
     int $tarifa,
     int $limite = 30,
     string $ambito = 'todos',
-    array $filtros = []
+    array $filtros = [],
+    bool $conPrecios = false,
+    bool $verCompras = false
   ): array
   {
     $q = trim($query);
@@ -263,6 +268,18 @@ final class TpvArticuloService
         $item['stock'] = $stocks[$item['codigo']] ?? 0.0;
       }
       unset($item);
+    }
+
+    if ($conPrecios) {
+      // Si la tarifa del puesto está a cero se vende a la 1: el anterior debe ser el de esa misma tarifa.
+      $items = (new ArticuloPreciosConsultaService($this->pdo))->anexar(
+        $items,
+        static fn (array $item): array => [
+          $item['origenPrecio'] === 'tarifa1' ? 1 : (int) $item['tarifa'],
+          (float) $item['precio'],
+        ],
+        $verCompras
+      );
     }
 
     return $items;
@@ -465,8 +482,11 @@ final class TpvArticuloService
     }
 
     $col = 'PrecioVen' . $tarifa;
+    $historico = new ArticuloPvpHistoricoService($this->pdo);
+    $antes = $historico->precios($codigo);
     $st = $this->pdo->prepare("UPDATE Articulos SET {$col} = :p, LUpdate = :f WHERE Codigo = :c");
     $st->execute(['p' => $precio, 'f' => date('Y-m-d H:i:s'), 'c' => $codigo]);
+    $historico->registrarCambios($codigo, $antes, 'TPV');
 
     return $this->obtenerPrecio($codigo, $tarifa) ?? [];
   }

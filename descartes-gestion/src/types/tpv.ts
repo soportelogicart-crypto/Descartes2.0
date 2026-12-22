@@ -1,3 +1,5 @@
+import type { PreciosArticulo } from '@/utils/preciosArticulo'
+
 /**
  * `grupo` / `grupoVuelta` abren otro nivel (DefPlus M / F). Con F, tras vender
  * el teclado vuelve a ese grupo en lugar de al último abierto.
@@ -233,6 +235,8 @@ export type TpvArticuloPrecio = {
   bloqueado: boolean
   /** Stock total del artículo en todos los almacenes. */
   stock?: number
+  /** Compras y PVP anteriores. Solo en la búsqueda. */
+  precios?: PreciosArticulo
   /** Ruta de la foto del artículo (Articulos.Imagen); vacía si no tiene. Solo en la búsqueda. */
   imagen?: string
   proveedorCodigo?: string

@@ -542,7 +542,7 @@ final class CatalogoExcelService
           $cambios = $data;
           unset($cambios['codigo']);
           if ($cambios !== []) {
-            $this->mantenimiento->update($entidad, $codigo, $cambios);
+            $this->mantenimiento->update($entidad, $codigo, $cambios, 'EXCEL');
           }
           $res['actualizados']++;
         } else {
