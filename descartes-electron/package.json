@@ -1,6 +1,6 @@
 {
   "name": "descartes-electron",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "private": true,
   "description": "Shell Electron fino para Descartes 2.0 (UI en servidor + perifericos locales)",
   "author": "Descartes",

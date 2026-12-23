@@ -14,7 +14,12 @@ const CARPETA_FOTOS = process.env.DESCARTES_CARPETA_FOTOS || 'W:\\'
 const EXTENSIONES = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']
 /** Articulos.Imagen es varchar(100). */
 const LONGITUD_MAXIMA_RUTA = 100
-const TAMANO_MAXIMO = 5 * 1024 * 1024
+/** Límite del fichero original antes de reducirlo (las fotos de móvil pueden superar 5 MB). */
+const TAMANO_MAXIMO = 15 * 1024 * 1024
+/** Medidas máximas en W: (como las fotos actuales de Descartes). */
+const ANCHO_MAX = 250
+const ALTO_MAX = 320
+const CALIDAD_JPEG = 82
 
 function error(message, extra = {}) {
   return { ok: false, message, ...extra }
@@ -40,22 +45,63 @@ function mensajeDeFs(carpeta, err) {
 }
 
 /**
- * Copia `origen` a `carpeta` con el nombre `{codigo}{extensión}` (sustituye la foto
- * anterior del artículo, incluida la de otra extensión) y devuelve la ruta resultante.
+ * Calcula las medidas finales dentro de `maxAncho x maxAlto` manteniendo la proporción
+ * (sin deformar la foto). Si ya cabe, conserva sus dimensiones.
  */
-function copiarFoto({ origen, carpeta, codigo }) {
+function calcularTamano(width, height, maxAncho = ANCHO_MAX, maxAlto = ALTO_MAX) {
+  if (!width || !height || width <= 0 || height <= 0) return null
+  if (width <= maxAncho && height <= maxAlto) return { width, height }
+  const escala = Math.min(maxAncho / width, maxAlto / height)
+  return {
+    width: Math.max(1, Math.round(width * escala)),
+    height: Math.max(1, Math.round(height * escala)),
+  }
+}
+
+/**
+ * Reduce la imagen a como máximo 250x320 px y la comprime en JPEG para bajar el peso.
+ * Si Electron no está disponible o el formato no lo admite `nativeImage`, devuelve null
+ * y se copia el fichero original tal cual.
+ */
+function optimizarFoto(origen) {
+  try {
+    const { nativeImage } = require('electron')
+    if (!nativeImage || typeof nativeImage.createFromBuffer !== 'function') return null
+    const img = nativeImage.createFromBuffer(fs.readFileSync(origen))
+    if (img.isEmpty()) return null
+    const { width, height } = img.getSize()
+    const tam = calcularTamano(width, height)
+    if (!tam) return null
+    const finalImg =
+      tam.width === width && tam.height === height
+        ? img
+        : img.resize({ width: tam.width, height: tam.height, quality: 'best' })
+    const buffer = finalImg.toJPEG(CALIDAD_JPEG)
+    if (!buffer || buffer.length === 0) return null
+    return { buffer, ext: '.jpg' }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Copia `origen` a `carpeta` con el nombre `{codigo}{extensión}` (por defecto reducida a
+ * 250x320 px en JPEG; sustituye la foto anterior del artículo, incluida la de otra extensión)
+ * y devuelve la ruta resultante.
+ */
+function copiarFoto({ origen, carpeta, codigo, optimizar = optimizarFoto }) {
   const nombre = nombreFoto(codigo)
   if (!nombre) return error('Indique el código del artículo: la foto se guarda con ese nombre.')
   const dir = String(carpeta ?? '').trim()
   if (!dir) return error('Falta la carpeta de fotos.')
 
-  const ext = path.extname(String(origen ?? '')).toLowerCase()
-  if (!EXTENSIONES.includes(ext)) return error('Formato de imagen no admitido (png, jpg, gif, webp o bmp).')
+  const extOrigen = path.extname(String(origen ?? '')).toLowerCase()
+  if (!EXTENSIONES.includes(extOrigen)) return error('Formato de imagen no admitido (png, jpg, gif, webp o bmp).')
 
   try {
     const st = fs.statSync(origen)
     if (!st.isFile() || st.size === 0 || st.size > TAMANO_MAXIMO) {
-      return error('La imagen no es válida o supera 5 MB.')
+      return error('La imagen no es válida o supera 15 MB.')
     }
   } catch (err) {
     return error((err && err.message) || 'No se puede leer la imagen elegida.')
@@ -67,6 +113,8 @@ function copiarFoto({ origen, carpeta, codigo }) {
     return error(mensajeDeFs(dir, err))
   }
 
+  const optimizada = typeof optimizar === 'function' ? optimizar(origen) : null
+  const ext = optimizada ? optimizada.ext : extOrigen
   const destino = path.join(dir, nombre + ext)
   if (destino.length > LONGITUD_MAXIMA_RUTA) {
     return error(
@@ -76,7 +124,9 @@ function copiarFoto({ origen, carpeta, codigo }) {
   }
 
   try {
-    if (path.resolve(origen).toLowerCase() !== path.resolve(destino).toLowerCase()) {
+    if (optimizada) {
+      fs.writeFileSync(destino, optimizada.buffer)
+    } else if (path.resolve(origen).toLowerCase() !== path.resolve(destino).toLowerCase()) {
       fs.copyFileSync(origen, destino)
     }
     // La foto anterior del mismo artículo con otra extensión ya no vale.
@@ -128,4 +178,4 @@ async function subir(codigo, parentWin) {
   }
 }
 
-module.exports = { CARPETA_FOTOS, nombreFoto, copiarFoto, subir }
+module.exports = { CARPETA_FOTOS, ANCHO_MAX, ALTO_MAX, nombreFoto, calcularTamano, copiarFoto, subir }
