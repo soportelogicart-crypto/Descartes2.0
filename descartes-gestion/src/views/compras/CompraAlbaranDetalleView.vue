@@ -2080,7 +2080,7 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
     } catch (e: unknown) {
       const codigo = extractApiCodigo(e)
       const msg = extractApiError(e, 'No se pudo importar el PDF')
-      if (codigo === 'PDF_ESCANEO' || /PDF_ESCANEO|escaneo/i.test(msg)) {
+      if (codigo === 'PDF_ESCANEO' || msg.includes('PDF_ESCANEO')) {
         error.value =
           'Este PDF no tiene texto seleccionable (es un escaneo o foto). ' +
           'Use un PDF digital exportado desde el ERP del proveedor, un CSV, o introduzca las líneas a mano. ' +

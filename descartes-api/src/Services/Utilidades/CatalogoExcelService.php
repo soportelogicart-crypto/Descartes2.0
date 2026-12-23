@@ -546,7 +546,7 @@ final class CatalogoExcelService
           }
           $res['actualizados']++;
         } else {
-          $this->mantenimiento->create($entidad, $data, true);
+          $this->mantenimiento->create($entidad, $data, ['importacion' => true]);
           $res['creados']++;
         }
         if ($raw !== []) {

@@ -253,7 +253,10 @@ final class AlbaranCompraPdfImportService
    */
   private function extraerFilasHeuristica(string $texto): array
   {
-    $filas = [];
+    $filas = $this->extraerFilasUnidadesPrecioDto($texto);
+    if ($filas !== []) {
+      return $filas;
+    }
     foreach (preg_split('/\R/u', $texto) ?: [] as $line) {
       $line = trim($line);
       if ($line === '' || $this->esLineaCabecera($line)) {
@@ -306,6 +309,73 @@ final class AlbaranCompraPdfImportService
 
     $filas = $this->deduplicarFilas(array_merge($filas, $this->extraerFilasPatronGlobal($texto)));
 
+    return $filas !== [] ? $filas : $this->extraerFilasCodigoSuelto($texto);
+  }
+
+  /**
+   * Tabla con cabecera «Unidades Precio Dto Importe»: el orden de las columnas es conocido y el código puede llevar letras.
+   * Solo se acepta la línea si unidades × precio − dto cuadra con el importe.
+   *
+   * @return list<array{codigo: string, cantidad: float, precio: float, descripcion: string, dto: float}>
+   */
+  private function extraerFilasUnidadesPrecioDto(string $texto): array
+  {
+    if (!preg_match('/Unidades\s+Precio\s+Dto\.?\s+Importe/iu', $texto)) {
+      return [];
+    }
+    $filas = [];
+    $num = '(\d[\d.]*,\d+)';
+    foreach (preg_split('/\R/u', $texto) ?: [] as $line) {
+      if (!preg_match("/^(\S*\d\S*)\s+(.+?)\s+{$num}\s+{$num}(?:\s+{$num})?\s+{$num}$/u", trim($line), $m)) {
+        continue;
+      }
+      $cantidad = $this->numeroEs($m[3]);
+      $dto = $this->numeroEs($m[5]);
+      $importe = $cantidad * $this->numeroEs($m[4]) * (1 - $dto / 100);
+      if ($cantidad <= 0 || abs($importe - $this->numeroEs($m[6])) > $cantidad * 0.005 + 0.01) {
+        continue;
+      }
+      $fila = $this->filaDesdeMatch($m[1], $m[3], $m[4], $m[2]);
+      if ($fila !== null) {
+        $filas[] = ['dto' => $dto] + $fila;
+      }
+    }
+    return $filas;
+  }
+
+  /**
+   * Código solo en una línea, importes en la siguiente (importe, unidades, precio, % IVA, PVP) y descripción debajo.
+   * Solo se acepta si unidades × precio cuadra con el importe, salvo el redondeo del precio impreso.
+   *
+   * @return list<array{codigo: string, cantidad: float, precio: float, descripcion: string, dto: float}>
+   */
+  private function extraerFilasCodigoSuelto(string $texto): array
+  {
+    $filas = [];
+    $lineas = array_map('trim', preg_split('/\R/u', $texto) ?: []);
+    foreach ($lineas as $i => $codigo) {
+      if (!preg_match('/^\d{3,14}$/', $codigo)) {
+        continue;
+      }
+      $numeros = preg_split('/\s+/', $lineas[$i + 1] ?? '') ?: [];
+      if (count($numeros) !== 5 || preg_grep('/^-?[\d.]*\d,\d+$/', $numeros, PREG_GREP_INVERT) !== []) {
+        continue;
+      }
+      [$importe, $cantidad, $precio] = array_map(fn (string $n): float => $this->numeroEs($n), $numeros);
+      if ($cantidad <= 0 || abs($cantidad * $precio - $importe) > $cantidad * 0.005 + 0.01) {
+        continue;
+      }
+      $descripcion = $lineas[$i + 2] ?? '';
+      $fila = $this->filaDesdeMatch(
+        $codigo,
+        $numeros[1],
+        $numeros[2],
+        preg_match('/\p{L}{2,}/u', $descripcion) ? $descripcion : ''
+      );
+      if ($fila !== null) {
+        $filas[] = $fila;
+      }
+    }
     return $filas;
   }
 
@@ -340,7 +410,7 @@ final class AlbaranCompraPdfImportService
     }
 
     if (!preg_match_all(
-      '/(?<![\d])(\d{3,14})\s+(.+?)\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)(?:\s+-?\d+[.,]\d+)?/u',
+      '/(?<![\p{L}\d])(\d{3,14})\s+(.+?)\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)(?:\s+-?\d+[.,]\d+)?/u',
       $texto,
       $inline,
       PREG_SET_ORDER

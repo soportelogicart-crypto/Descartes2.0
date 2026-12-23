@@ -61,16 +61,8 @@ final class AlbaranCompraImportService
       $hit = $this->barras->resolverReferencia($codigoLeido);
       $sugerencias = [];
       if ($hit === null) {
+        // Un parecido nunca se da por bueno solo: lo elige el usuario en la revisión.
         $sugerencias = $this->sugerirArticulos($proveedor, $codigoLeido, $descripcionLeida);
-        if (count($sugerencias) === 1 && ($sugerencias[0]['score'] ?? 0) >= 0.85) {
-          $hit = [
-            'codigo' => (string) $sugerencias[0]['codigo'],
-            'matchPor' => 'sugerencia',
-            'unidadesPaquete' => 1.0,
-          ];
-          $avisos[] = 'Fila ' . ($i + 1) . ': «' . $codigoLeido . '» resuelto por sugerencia → '
-            . $hit['codigo'];
-        }
       }
       if ($hit === null) {
         $lineas[] = array_merge(
@@ -276,7 +268,11 @@ final class AlbaranCompraImportService
     if ($codigoNorm !== '' && $codCand !== '') {
       if ($codigoNorm === $codCand) {
         $score += 1.0;
-      } elseif (str_contains($codCand, $codigoNorm) || str_contains($codigoNorm, $codCand)) {
+      } elseif (
+        // Con menos de 4 caracteres casi cualquier código contiene al otro («0020002257» contiene «2»).
+        min(strlen($codCand), strlen($codigoNorm)) >= 4
+        && (str_contains($codCand, $codigoNorm) || str_contains($codigoNorm, $codCand))
+      ) {
         $score += 0.7;
       } elseif (levenshtein(mb_substr($codigoNorm, 0, 18), mb_substr($codCand, 0, 18)) <= 2) {
         $score += 0.55;
