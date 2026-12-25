@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
@@ -49,7 +50,7 @@ const ACCION: Record<RestComandaEstado, string> = {
 }
 
 const visibles = computed(() => comandas.value.filter((c) => c.estado !== 'servido'))
-const titulo = computed(() => cocina.value?.descripcion || `Cocina ${cocinaCodigo.value}`)
+const titulo = computed(() => cocina.value?.descripcion || traducir('Cocina {cocina}', { cocina: cocinaCodigo.value }))
 
 function hora(fecha: string): string {
   // La fecha viene de MySQL en hora del servidor: se muestra la hora tal cual, sin convertirla.
@@ -62,8 +63,8 @@ function cantidad(n: number): string {
 }
 
 function etiquetaOrigen(c: RestComanda): string {
-  if (c.mesa !== null && c.mesa > 0) return c.mesaNombre ? c.mesaNombre : `Mesa ${c.mesa}`
-  return 'Sin mesa'
+  if (c.mesa !== null && c.mesa > 0) return c.mesaNombre ? c.mesaNombre : traducir('Mesa {mesa}', { mesa: c.mesa })
+  return traducir('Sin mesa')
 }
 
 let temporizador: ReturnType<typeof setInterval> | null = null
@@ -83,7 +84,7 @@ async function cargarCocina() {
 async function cargar() {
   if (cargando) return
   if (!empresa.value || !Number.isFinite(cocinaCodigo.value)) {
-    error.value = 'Configure la tienda del equipo para ver las comandas.'
+    error.value = traducir('Configure la tienda del equipo para ver las comandas.')
     return
   }
   cargando = true
@@ -92,7 +93,7 @@ async function cargar() {
     error.value = null
     cargadoEn.value = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las comandas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las comandas'))
   } finally {
     cargando = false
   }
@@ -106,7 +107,7 @@ async function avanzar(c: RestComanda) {
     await cambiarEstadoComanda(empresa.value, c.id, siguiente)
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cambiar el estado')
+    error.value = extractApiError(e, traducir('No se pudo cambiar el estado'))
   } finally {
     cambiando.value = null
   }
@@ -146,16 +147,16 @@ onUnmounted(parar)
       <div>
         <h1>{{ titulo }}</h1>
         <p class="cocina-sub">
-          {{ visibles.length }} {{ visibles.length === 1 ? 'comanda abierta' : 'comandas abiertas' }}
-          <span v-if="cargadoEn"> · actualizado {{ cargadoEn }}</span>
+          {{ visibles.length }} {{ visibles.length === 1 ? traducir('comanda abierta') : traducir('comandas abiertas') }}
+          <span v-if="cargadoEn"> {{ traducir('· actualizado') }} {{ cargadoEn }}</span>
         </p>
       </div>
-      <RouterLink class="cocina-volver" to="/restaurante/configuracion">Configuración</RouterLink>
+      <RouterLink class="cocina-volver" to="/restaurante/configuracion">{{ traducir('Configuración') }}</RouterLink>
     </header>
 
     <p v-if="error" class="cocina-error" role="alert">{{ error }}</p>
 
-    <p v-if="!visibles.length && !error" class="cocina-vacio">No hay comandas pendientes en esta cocina.</p>
+    <p v-if="!visibles.length && !error" class="cocina-vacio">{{ traducir('No hay comandas pendientes en esta cocina.') }}</p>
 
     <div class="cocina-grid">
       <article
@@ -169,28 +170,28 @@ onUnmounted(parar)
           <span class="cocina-hora">{{ hora(c.creado) }}</span>
         </header>
         <p class="cocina-meta">
-          <span v-if="c.albaran">Cuenta {{ c.albaran }}</span>
-          <span v-if="c.puesto"> · Puesto {{ c.puesto }}</span>
-          <span class="cocina-chip" :class="'cocina-chip--' + c.estado">{{ ETIQUETA[c.estado] }}</span>
+          <span v-if="c.albaran">{{ traducir('Cuenta') }} {{ c.albaran }}</span>
+          <span v-if="c.puesto"> {{ traducir('· Puesto') }} {{ c.puesto }}</span>
+          <span class="cocina-chip" :class="'cocina-chip--' + c.estado">{{ traducir(ETIQUETA[c.estado]) }}</span>
         </p>
 
-        <p v-if="c.tipo === 'anulacion'" class="cocina-anulacion">ANULAR · no preparar estas unidades</p>
+        <p v-if="c.tipo === 'anulacion'" class="cocina-anulacion">{{ traducir('ANULAR · no preparar estas unidades') }}</p>
 
         <p v-if="c.tipo === 'mensaje'" class="cocina-mensaje cocina-mensaje--grande">
-          MENSAJE: {{ c.mensaje }}
+          {{ traducir('MENSAJE:') }} {{ traducir(c.mensaje) }}
         </p>
 
         <ul v-else class="cocina-lineas">
           <li v-for="l in c.lineas" :key="l.nroLin" :class="{ 'cocina-apartado': esApartado(l) }">
             <template v-if="esApartado(l)">{{ l.descripcion }}</template>
             <template v-else>
-            <span v-if="l.comensal" class="cocina-comensal">C{{ l.comensal }}</span>
+            <span v-if="l.comensal" class="cocina-comensal">{{ traducir('C') }}{{ l.comensal }}</span>
             <strong>{{ cantidad(l.cantidad) }}</strong> × {{ l.descripcion || l.articulo }}
             <span v-for="(nota, n) in dividirNotas(l.anotacion)" :key="n" class="nota-linea">» {{ nota }}</span>
             </template>
           </li>
         </ul>
-        <p v-if="c.tipo !== 'mensaje' && c.mensaje" class="cocina-mensaje">{{ c.mensaje }}</p>
+        <p v-if="c.tipo !== 'mensaje' && c.mensaje" class="cocina-mensaje">{{ traducir(c.mensaje) }}</p>
 
         <button
           v-if="SIGUIENTE[c.estado]"
@@ -199,7 +200,7 @@ onUnmounted(parar)
           :disabled="cambiando !== null"
           @click="avanzar(c)"
         >
-          {{ cambiando === c.id ? 'Guardando…' : ACCION[c.estado] }}
+          {{ cambiando === c.id ? traducir('Guardando…') : traducir(ACCION[c.estado]) }}
         </button>
       </article>
     </div>

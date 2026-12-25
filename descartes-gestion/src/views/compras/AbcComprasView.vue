@@ -243,8 +243,8 @@ function pjeSobreTotalGrupo(g: AbcComprasGrupo): string {
 function exportarExcel() {
   if (!data.value || !defListado.value) return
   const slug = dimensionEfectiva.value || data.value.dimension || 'abc'
-  exportarAbcComprasExcel(data.value, `abc-compras-${slug}.csv`)
-  mensaje.value = 'Excel (CSV) generado'
+  exportarAbcComprasExcel(data.value, traducir('abc-compras-{slug}.csv', { slug: slug }))
+  mensaje.value = traducir('Excel (CSV) generado')
 }
 
 async function imprimir() {
@@ -276,7 +276,7 @@ async function imprimir() {
     <div class="head head-compact no-print">
       <div>
         <button type="button" class="volver-hub" @click="volverAlSelector">{{ traducir('← ABC de compras') }}</button>
-        <h2>{{ defListado.titulo }}</h2>
+        <h2>{{ traducir(defListado.titulo) }}</h2>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">
@@ -295,7 +295,7 @@ async function imprimir() {
         <label>
           <span>{{ traducir('Orden') }}</span>
           <select v-model="form.orden">
-            <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
           </select>
         </label>
         <label>
@@ -303,7 +303,7 @@ async function imprimir() {
           <select v-model="form.divisa">
             <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
             <option v-for="o in divisasTienda" :key="o.value" :value="o.value">
-              {{ o.label }}
+              {{ traducir(o.label) }}
             </option>
           </select>
         </label>
@@ -311,7 +311,7 @@ async function imprimir() {
           <span>{{ traducir('Im. artículos') }}</span>
           <select v-model="form.imArticulos">
             <option v-for="o in ABC_COMPRAS_IM_ARTICULOS" :key="o.value" :value="o.value">
-              {{ o.label }}
+              {{ traducir(o.label) }}
             </option>
           </select>
         </label>
@@ -319,14 +319,14 @@ async function imprimir() {
           <span>{{ traducir('Formato') }}</span>
           <select v-model="form.formatoJerarquia">
             <option v-for="o in opcionesFormato" :key="o.value" :value="o.value">
-              {{ o.label }}
+              {{ traducir(o.label) }}
             </option>
           </select>
         </label>
         <label v-if="!ocultaValorYSoloActualizado">
           <span>{{ traducir('Valor') }}</span>
           <select v-model="form.valor">
-            <option v-for="o in ABC_COMPRAS_VALOR" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option v-for="o in ABC_COMPRAS_VALOR" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
           </select>
         </label>
         <label v-if="!ocultaValorYSoloActualizado">
@@ -361,7 +361,7 @@ async function imprimir() {
             class="rango-row"
             :class="{ 'fila-fecha': r.modo === 1 }"
           >
-            <span class="rango-label">{{ r.label }}</span>
+            <span class="rango-label">{{ traducir(r.label) }}</span>
             <div class="celda-intervalo" :class="{ 'celda-fecha': r.modo === 1 }">
               <input
                 v-if="r.modo === 1"
@@ -423,7 +423,7 @@ async function imprimir() {
       </fieldset>
 
         <button type="submit" class="btn-buscar btn-buscar-compact" :disabled="loading">
-          {{ loading ? 'Generando…' : 'Generar' }}
+          {{ loading ? traducir('Generando…') : traducir('Generar') }}
         </button>
       </form>
 
@@ -432,7 +432,7 @@ async function imprimir() {
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
         <p v-if="loading" class="msg">{{ traducir('Generando listado…') }}</p>
         <p v-else-if="!data" class="hint">{{ traducir('Pulse Generar (fechas vacías = sin límite).') }}</p>
-        <p v-else-if="data.grupos.length === 0" class="hint">Sin datos para los filtros indicados.</p>
+        <p v-else-if="data.grupos.length === 0" class="hint">{{ traducir('Sin datos para los filtros indicados.') }}</p>
 
       <div v-if="data && data.grupos.length" class="informe-wrap">
         <div class="informe" :class="{ 'abc-legacy-informe': usaTablaPlana }">
@@ -448,7 +448,7 @@ async function imprimir() {
                     <th class="col-num">{{ traducir('Importe') }}</th>
                     <th class="col-num">{{ traducir('Coste') }}</th>
                     <th class="col-num">{{ traducir('Margen') }}</th>
-                    <th class="col-pct">% Marg</th>
+                    <th class="col-pct">{{ traducir('% Marg') }}</th>
                     <th class="col-pct">{{ traducir('% Sob.Tot') }}</th>
                   </tr>
                 </thead>
@@ -461,10 +461,10 @@ async function imprimir() {
                         v-if="formatoExtendidoSubfamilias && data.dimension === 'articulos'"
                       >
                         <div class="abc-meta-line">
-                          Fam. {{ g.metaFamiliaCodigo || '-' }} {{ g.metaFamiliaNombre || '' }}
+                          {{ traducir('Fam.') }} {{ g.metaFamiliaCodigo || '-' }} {{ g.metaFamiliaNombre || '' }}
                         </div>
                         <div class="abc-meta-line">
-                          Macro {{ g.metaMacroCodigo || '-' }} {{ g.metaMacroNombre || '' }}
+                          {{ traducir('Macro') }} {{ g.metaMacroCodigo || '-' }} {{ g.metaMacroNombre || '' }}
                         </div>
                       </template>
                     </td>
@@ -519,7 +519,7 @@ async function imprimir() {
                       <th class="col-num">{{ traducir('Importe') }}</th>
                       <th class="col-num">{{ traducir('Coste') }}</th>
                       <th class="col-num">{{ traducir('Margen') }}</th>
-                      <th class="col-pct">% Marg</th>
+                      <th class="col-pct">{{ traducir('% Marg') }}</th>
                       <th class="col-pct">{{ traducir('% Sob.Tot') }}</th>
                       <th class="col-num">{{ traducir('M.Agr.') }}</th>
                     </tr>

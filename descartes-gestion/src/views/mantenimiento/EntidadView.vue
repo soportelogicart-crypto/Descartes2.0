@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { getEntidadConfig } from '@/config/entidades'
@@ -32,5 +33,5 @@ const config = computed(() => getEntidadConfig(entidad))
   <div v-else-if="config">
     <MantenimientoCrud :key="entidad" :entidad="entidad" :config="config" />
   </div>
-  <p v-else>Entidad no configurada: {{ entidad }}</p>
+  <p v-else>{{ traducir('Entidad no configurada:') }} {{ entidad }}</p>
 </template>

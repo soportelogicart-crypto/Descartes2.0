@@ -190,7 +190,7 @@ async function cargarOpciones() {
       form.value.empresaHasta = emp
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar opciones'))
   } finally {
     loadingOpts.value = false
   }
@@ -198,11 +198,11 @@ async function cargarOpciones() {
 
 async function buscar() {
   if (!puede('facturacion-albaranes-pendientes', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!form.value.empresaDesde.trim()) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   loading.value = true
@@ -212,9 +212,9 @@ async function buscar() {
     const data = await listarAlbaranesPendientesFacturar(paramsConsulta())
     items.value = data.items ?? []
     totalesListado.value = data.totales ?? { albaranes: 0, importe: 0 }
-    mensaje.value = `${data.totales.albaranes} albaranes · ${data.totales.importe.toFixed(2)} €`
+    mensaje.value = traducir('{albaranes} albaranes · {toFixed} €', { albaranes: data.totales.albaranes, toFixed: data.totales.importe.toFixed(2) })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar albaranes pendientes')
+    error.value = extractApiError(e, traducir('No se pudieron cargar albaranes pendientes'))
     items.value = []
   } finally {
     loading.value = false
@@ -266,7 +266,7 @@ async function abrirDetalle(r: FacturaManualPendiente) {
   try {
     detalle.value = await obtenerAlbaranPendiente(r.empresa, r.tipo, r.albaran)
   } catch (e: unknown) {
-    detalleError.value = extractApiError(e, 'No se pudo cargar el albarán')
+    detalleError.value = extractApiError(e, traducir('No se pudo cargar el albarán'))
   } finally {
     detalleLoading.value = false
   }
@@ -286,7 +286,7 @@ async function completarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -294,9 +294,9 @@ async function completarPreviewA4(prep: PrepImpresionA4) {
 async function imprimirAlbaran() {
   const venta = detalle.value
   if (!venta) return
-  const titulo = `Albarán · Alb. ${venta.albaran}`
+  const titulo = traducir('Albarán · Alb. {albaran}', { albaran: venta.albaran })
   if (!preview.abrir(titulo)) {
-    detalleError.value = 'Permita las ventanas emergentes para previsualizar el documento'
+    detalleError.value = traducir('Permita las ventanas emergentes para previsualizar el documento')
     return
   }
   imprimiendo.value = true
@@ -314,7 +314,7 @@ async function imprimirAlbaran() {
     await completarPreviewA4(res.prep)
   } catch (e: unknown) {
     preview.cerrar()
-    detalleError.value = extractApiError(e, 'No se pudo preparar el albarán')
+    detalleError.value = extractApiError(e, traducir('No se pudo preparar el albarán'))
   } finally {
     imprimiendo.value = false
   }
@@ -332,7 +332,7 @@ async function confirmarImpresionAlbaran() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el documento')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el documento'))
     detalleError.value = msg
     preview.notificarError(msg)
   } finally {
@@ -348,16 +348,16 @@ function num(valor: number | null | undefined): string {
 
 async function pdf() {
   if (!puede('facturacion-albaranes-pendientes', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!form.value.empresaDesde.trim()) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   const filas = itemsFiltrados.value
   if (!filas.length) {
-    error.value = 'Busque primero o no hay filas con los filtros actuales'
+    error.value = traducir('Busque primero o no hay filas con los filtros actuales')
     return
   }
   saving.value = true
@@ -397,7 +397,7 @@ async function pdf() {
     })
     mensaje.value = res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la previsualización')
+    error.value = extractApiError(e, traducir('No se pudo preparar la previsualización'))
   } finally {
     saving.value = false
   }
@@ -415,15 +415,15 @@ onMounted(async () => {
       <div class="toolbar-title">
         <h2>{{ traducir('Albaranes pendientes de facturar') }}</h2>
         <p class="hint">
-          Informe de crédito pendiente (solo consulta). Pulse una línea para ver el albarán.
+          {{ traducir('Informe de crédito pendiente (solo consulta). Pulse una línea para ver el albarán.') }}
         </p>
       </div>
       <div class="toolbar-actions">
         <button type="button" class="btn" :disabled="loading || loadingOpts" @click="buscar">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
+          {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
         </button>
         <button type="button" class="btn primary" :disabled="saving || !items.length" @click="pdf">
-          {{ saving ? 'Preparando…' : 'Previsualizar listado' }}
+          {{ saving ? traducir('Preparando…') : traducir('Previsualizar listado') }}
         </button>
       </div>
     </div>
@@ -533,10 +533,10 @@ onMounted(async () => {
                   <span
                     class="th-titulo"
                     :class="{ num: c.num }"
-                    :title="`Ordenar por ${c.label}`"
+                    :title="traducir('Ordenar por {label}', { label: c.label })"
                     @click="clicarColumna(c.key)"
                   >
-                    {{ c.label }}
+                    {{ traducir(c.label) }}
                     <span v-if="orden?.key === c.key" class="marca-orden">{{
                       orden.dir === 'asc' ? '▲' : '▼'
                     }}</span>
@@ -545,8 +545,8 @@ onMounted(async () => {
                     v-model="filtrosColumna[c.key]"
                     type="search"
                     class="filtro-col"
-                    :title="`Filtrar por ${c.label}`"
-                    :aria-label="`Filtrar por ${c.label}`"
+                    :title="traducir('Filtrar por {label}', { label: c.label })"
+                    :aria-label="traducir('Filtrar por {label}', { label: c.label })"
                   />
                 </th>
               </tr>
@@ -566,7 +566,7 @@ onMounted(async () => {
                 <td class="clip">{{ r.razonSocial }}</td>
                 <td>{{ r.nif }}</td>
                 <td class="num">{{ r.importe.toFixed(2) }}</td>
-                <td>{{ r.prefactura ? 'Sí' : '' }}</td>
+                <td>{{ r.prefactura ? traducir('Sí') : '' }}</td>
               </tr>
               <tr v-if="!itemsFiltrados.length">
                 <td :colspan="COLUMNAS.length" class="empty">{{ traducir('Ningún albarán con esos filtros') }}</td>
@@ -575,10 +575,10 @@ onMounted(async () => {
           </table>
         </div>
         <p v-else-if="!loading && !error" class="empty">
-          No hay albaranes pendientes con estas opciones e intervalos.
+          {{ traducir('No hay albaranes pendientes con estas opciones e intervalos.') }}
         </p>
         <div v-if="hayFiltroColumna" class="pie-grid">
-          <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
+          <span class="listadas">{{ itemsFiltrados.length }} {{ traducir('de') }} {{ items.length }}</span>
           <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </div>
@@ -589,8 +589,8 @@ onMounted(async () => {
         <div class="alb-modal" role="dialog" aria-modal="true" :aria-label="traducir('Albarán')">
           <header class="alb-head">
             <h3>
-              Albarán {{ detalleRef?.tipo }}/{{ detalleRef?.albaran }}
-              <span class="alb-sub">Tienda {{ detalleRef?.empresa }}</span>
+              {{ traducir('Albarán') }} {{ detalleRef?.tipo }}/{{ detalleRef?.albaran }}
+              <span class="alb-sub">{{ traducir('Tienda') }} {{ detalleRef?.empresa }}</span>
             </h3>
             <div class="alb-acciones">
               <button
@@ -599,7 +599,7 @@ onMounted(async () => {
                 :disabled="imprimiendo || detalleLoading || !detalle"
                 @click="imprimirAlbaran"
               >
-                {{ imprimiendo ? 'Preparando…' : 'Ver / imprimir' }}
+                {{ imprimiendo ? traducir('Preparando…') : traducir('Ver / imprimir') }}
               </button>
               <button type="button" class="btn" @click="cerrarDetalle">{{ traducir('Cerrar') }}</button>
             </div>
@@ -623,7 +623,7 @@ onMounted(async () => {
                   <dt>{{ traducir('Población') }}</dt>
                   <dd>{{ detalle.codigoPostalEnvio }} {{ detalle.poblacionEnvio }}</dd>
                 </div>
-                <div><dt>{{ traducir('Prefactura') }}</dt><dd>{{ detalleRef?.prefactura ? 'Sí' : 'No' }}</dd></div>
+                <div><dt>{{ traducir('Prefactura') }}</dt><dd>{{ detalleRef?.prefactura ? traducir('Sí') : traducir('No') }}</dd></div>
               </dl>
 
               <div class="alb-lineas">
@@ -656,9 +656,9 @@ onMounted(async () => {
 
               <div class="alb-totales">
                 <span v-for="(iva, i) in detalle.importesIva" :key="i" class="tag">
-                  Base {{ num(iva.base) }} · IVA {{ num(iva.pjeIva) }}% · {{ num(iva.iva) }}
+                  {{ traducir('Base') }} {{ num(iva.base) }} {{ traducir('· IVA') }} {{ num(iva.pjeIva) }}% · {{ num(iva.iva) }}
                 </span>
-                <strong>Total {{ num(detalle.importe) }} €</strong>
+                <strong>{{ traducir('Total') }} {{ num(detalle.importe) }} €</strong>
               </div>
             </template>
           </div>
@@ -669,7 +669,7 @@ onMounted(async () => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      :titulo="buscarClienteCampo === 'desde' ? 'Buscar cliente desde' : 'Buscar cliente hasta'"
+      :titulo="buscarClienteCampo === 'desde' ? traducir('Buscar cliente desde') : traducir('Buscar cliente hasta')"
       :busqueda-inicial="buscarClienteInicial"
       @seleccionar="onClienteSeleccionado"
       @cerrar="buscarClienteOpen = false"
@@ -678,7 +678,7 @@ onMounted(async () => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Albarán'"
+      :titulo="a4Prep?.titulo || traducir('Albarán')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"

@@ -107,7 +107,7 @@ async function cargarCodigo() {
       codigoAutomatico.value = true
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo obtener el código de cliente')
+    error.value = extractApiError(e, traducir('No se pudo obtener el código de cliente'))
   }
 }
 
@@ -135,19 +135,19 @@ async function guardar() {
   const formaPago = form.value.formaPago.trim()
   const codigo = form.value.codigo.trim()
   if (!codigo) {
-    error.value = 'El código de cliente es obligatorio.'
+    error.value = traducir('El código de cliente es obligatorio.')
     return
   }
   if (!nombre) {
-    error.value = 'La razón social es obligatoria.'
+    error.value = traducir('La razón social es obligatoria.')
     return
   }
   if (!nif) {
-    error.value = 'El NIF es obligatorio.'
+    error.value = traducir('El NIF es obligatorio.')
     return
   }
   if (!formaPago) {
-    error.value = 'Debe asignar una forma de pago al cliente.'
+    error.value = traducir('Debe asignar una forma de pago al cliente.')
     return
   }
   const direccion = form.value.direccion.trim()
@@ -175,7 +175,7 @@ async function guardar() {
     const creado = String(data?.codigo ?? codigo).trim()
     emit('creado', creado)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el cliente')
+    error.value = extractApiError(e, traducir('No se pudo crear el cliente'))
   } finally {
     guardando.value = false
   }
@@ -192,7 +192,7 @@ async function guardar() {
             type="button"
             class="teclado-btn"
             :class="{ activo: tecladoVisible }"
-            title="Teclado en pantalla"
+            :title="traducir('Teclado en pantalla')"
             @click="tecladoVisible = !tecladoVisible"
           >
             {{ traducir('TECLADO') }}
@@ -200,7 +200,7 @@ async function guardar() {
           <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
         </div>
       </header>
-      <p class="nota">Alta corta. El NIF es obligatorio. El resto de la ficha se completa después en Mantenimiento.</p>
+      <p class="nota">{{ traducir('Alta corta. El NIF es obligatorio. El resto de la ficha se completa después en Mantenimiento.') }}</p>
       <p v-if="error" class="error">{{ error }}</p>
       <div class="campos">
         <label v-if="!codigoAutomatico">
@@ -254,7 +254,7 @@ async function guardar() {
       <footer>
         <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
         <button type="submit" class="primary" :disabled="guardando">
-          {{ guardando ? 'Guardando…' : 'Crear y usar en la venta' }}
+          {{ guardando ? traducir('Guardando…') : traducir('Crear y usar en la venta') }}
         </button>
       </footer>
     </form>

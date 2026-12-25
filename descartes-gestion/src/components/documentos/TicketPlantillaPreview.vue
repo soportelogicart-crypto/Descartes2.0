@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { traducir } from '@/i18n/traducir'
 import type { DocumentoPlantilla } from '@/config/documentos-plantillas'
 import {
   datosPreviewPorTipo,
@@ -55,8 +56,7 @@ function srcEmblema(): string {
 <template>
   <div class="ticket-preview">
     <p class="hint">
-      Vista previa 80 mm. El logo sale de la carpeta <code>logos</code> de la empresa (bloque
-      Emblema). El comprobante de tarjeta solo se imprime tras un cobro o devolución con datáfono.
+      {{ traducir('Vista previa 80 mm. El logo sale de la carpeta') }} <code>logos</code> {{ traducir('de la empresa (bloque Emblema). El comprobante de tarjeta solo se imprime tras un cobro o devolución con datáfono.') }}
     </p>
 
     <div class="desk">
@@ -65,7 +65,7 @@ function srcEmblema(): string {
           <template v-if="b.type === 'emblema'">
             <div class="center">
               <img v-if="srcEmblema()" class="emblema" :src="srcEmblema()" alt="Logo" />
-              <span v-else class="muted small">(sin logo)</span>
+              <span v-else class="muted small">{{ traducir('(sin logo)') }}</span>
             </div>
           </template>
 
@@ -100,7 +100,7 @@ function srcEmblema(): string {
 
           <template v-else-if="b.type === 'literales-puesto'">
             <div v-for="(lit, i) in literales()" :key="i" class="center small lit">{{ lit }}</div>
-            <div v-if="!literales().length" class="muted center small">(sin literales)</div>
+            <div v-if="!literales().length" class="muted center small">{{ traducir('(sin literales)') }}</div>
           </template>
 
           <template v-else-if="b.type === 'codigo-barras'">
@@ -113,7 +113,7 @@ function srcEmblema(): string {
               <div class="sep small">--------------------------------</div>
               <div v-for="(linea, i) in lineasComprobante()" :key="i" class="mono">{{ linea }}</div>
             </template>
-            <div v-else class="muted center small">(solo con cobro datáfono)</div>
+            <div v-else class="muted center small">{{ traducir('(solo con cobro datáfono)') }}</div>
           </template>
 
           <template v-else-if="b.type === 'separador'">
@@ -136,14 +136,13 @@ function srcEmblema(): string {
     </div>
 
     <aside class="ref-tienda">
-      <h4>Textos de la tienda (referencia)</h4>
-      <p><strong>Pie Fra. diferida:</strong> {{ datos.tienda.literalFacturaDiferida || '—' }}</p>
-      <p><strong>Pie Fra. contado:</strong> {{ datos.tienda.literalFacturaContado || '—' }}</p>
-      <p><strong>Pie presupuesto:</strong> {{ datos.tienda.literalPresupuesto || '—' }}</p>
-      <p><strong>Pie vale:</strong> {{ datos.tienda.literalVale || '—' }}</p>
+      <h4>{{ traducir('Textos de la tienda (referencia)') }}</h4>
+      <p><strong>{{ traducir('Pie Fra. diferida:') }}</strong> {{ datos.tienda.literalFacturaDiferida || '—' }}</p>
+      <p><strong>{{ traducir('Pie Fra. contado:') }}</strong> {{ datos.tienda.literalFacturaContado || '—' }}</p>
+      <p><strong>{{ traducir('Pie presupuesto:') }}</strong> {{ datos.tienda.literalPresupuesto || '—' }}</p>
+      <p><strong>{{ traducir('Pie vale:') }}</strong> {{ datos.tienda.literalVale || '—' }}</p>
       <p>
-        <strong>Literales ticket (nº):</strong> {{ datos.tienda.literalTicket }} → se imprimen del
-        puesto
+        <strong>{{ traducir('Literales ticket (nº):') }}</strong> {{ datos.tienda.literalTicket }} {{ traducir('→ se imprimen del puesto') }}
       </p>
     </aside>
   </div>

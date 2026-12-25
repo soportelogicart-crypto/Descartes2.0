@@ -55,8 +55,8 @@ const copias = computed(() => Math.max(1, Math.trunc(Number(lineaActual.value?.c
 
 const titulo = computed(() => {
   const l = lineaActual.value
-  if (!l) return 'Vista previa etiqueta'
-  return `Vista previa · ${l.articulo}`
+  if (!l) return traducir('Vista previa etiqueta')
+  return traducir('Vista previa · {articulo}', { articulo: l.articulo })
 })
 
 const iframeStyle = computed(() => {
@@ -114,7 +114,7 @@ async function cargarPreview() {
     fitScale()
   } catch (e: unknown) {
     html.value = ''
-    error.value = extractApiError(e, 'No se pudo generar la vista previa')
+    error.value = extractApiError(e, traducir('No se pudo generar la vista previa'))
   } finally {
     loading.value = false
   }
@@ -166,12 +166,12 @@ watch(
           <div>
             <h3>{{ titulo }}</h3>
             <p class="meta">
-              {{ plantillaNombre }} · {{ pageWidthMm }}×{{ pageHeightMm }} mm
+              {{ plantillaNombre }} · {{ pageWidthMm }}×{{ pageHeightMm }} {{ traducir('mm') }}
               <template v-if="lineaActual">
-                · Copias: <strong>{{ copias }}</strong>
+                {{ traducir('· Copias:') }} <strong>{{ copias }}</strong>
               </template>
               <template v-if="impresoraNombre">
-                · Impresora: <strong>{{ impresoraNombre }}</strong>
+                {{ traducir('· Impresora:') }} <strong>{{ impresoraNombre }}</strong>
               </template>
             </p>
           </div>
@@ -192,16 +192,16 @@ watch(
         </header>
 
         <div class="body">
-          <p v-if="loading" class="msg">Generando preview…</p>
+          <p v-if="loading" class="msg">{{ traducir('Generando preview…') }}</p>
           <p v-else-if="error" class="error">{{ error }}</p>
-          <p v-else-if="!lineaActual" class="msg">No hay líneas para previsualizar.</p>
+          <p v-else-if="!lineaActual" class="msg">{{ traducir('No hay líneas para previsualizar.') }}</p>
           <div v-else ref="stageRef" class="stage-wrap">
             <div class="stage" :style="stageSize">
               <iframe
                 class="folio"
                 :srcdoc="html"
                 :style="iframeStyle"
-                title="Preview etiqueta"
+                :title="traducir('Preview etiqueta')"
               />
             </div>
           </div>
@@ -215,7 +215,7 @@ watch(
               <dd>{{ lineaActual.descripcion || '—' }}</dd>
             </div>
             <div>
-              <dt>EAN</dt>
+              <dt>{{ traducir('EAN') }}</dt>
               <dd>{{ lineaActual.ean || '—' }}</dd>
             </div>
             <div>
@@ -238,10 +238,10 @@ watch(
           >
             {{
               imprimiendo
-                ? 'Imprimiendo…'
+                ? traducir('Imprimiendo…')
                 : total > 1
-                  ? `Imprimir ${total} línea(s)`
-                  : 'Imprimir'
+                  ? traducir('Imprimir {total} línea(s)', { total: total })
+                  : traducir('Imprimir')
             }}
           </button>
         </footer>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -286,7 +287,7 @@ onMounted(() => {
         <span>{{ t('listado.tienda') }}</span>
         <select v-model="form.tienda" :disabled="loadingOpts">
           <option value="">{{ t('listado.todas') }}</option>
-          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
         </select>
       </label>
     </template>

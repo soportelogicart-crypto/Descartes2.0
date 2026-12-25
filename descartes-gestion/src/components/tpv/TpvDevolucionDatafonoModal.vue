@@ -120,7 +120,7 @@ watch(
     try {
       original.value = await obtenerAutorizacionTarjetaAlbaran(props.empresa, props.albaranOrigen)
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo consultar el cobro del ticket original')
+      error.value = extractApiError(e, traducir('No se pudo consultar el cobro del ticket original'))
     } finally {
       loading.value = false
     }
@@ -152,14 +152,14 @@ async function continuar() {
       }
       if (!item) {
         error.value =
-          'El AUT o el CLR no coinciden con el cobro original. Revise el ticket del cliente y la tarjeta.'
+          traducir('El AUT o el CLR no coinciden con el cobro original. Revise el ticket del cliente y la tarjeta.')
         return
       }
       pedido = String(item.pedidoRedsys ?? '').trim() || pedido
       rtsVal = String(item.identificadorRts ?? '').trim() || rtsVal
       if (!pedido && !rtsVal) {
         error.value =
-          'No se encontró la operación Redsys del cobro original. Use las opciones avanzadas o haga la devolución desde el TPV antiguo.'
+          traducir('No se encontró la operación Redsys del cobro original. Use las opciones avanzadas o haga la devolución desde el TPV antiguo.')
         return
       }
     }
@@ -173,7 +173,7 @@ async function continuar() {
       modoLegacyRts: Boolean(rtsVal) && !pedido,
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo comprobar el cobro original')
+    error.value = extractApiError(e, traducir('No se pudo comprobar el cobro original'))
   } finally {
     procesando.value = false
   }
@@ -200,29 +200,29 @@ function confirmar() {
             <span>{{ traducir('Importe a devolver') }}</span>
             <strong>{{ importeTexto }} €</strong>
             <span>{{ traducir('Tarjeta terminada en') }} <strong>{{ verificado.clr }}</strong></span>
-            <span v-if="albaranOrigen">Ticket origen: albarán {{ albaranOrigen }}</span>
+            <span v-if="albaranOrigen">{{ traducir('Ticket origen: albarán') }} {{ albaranOrigen }}</span>
           </div>
           <p class="aviso">
             <template v-if="verificado.devolucionPinpad">
-              Al confirmar, pida al cliente que <strong>pase la tarjeta</strong> por el datáfono.
+              {{ traducir('Al confirmar, pida al cliente que') }} <strong>{{ traducir('pase la tarjeta') }}</strong> {{ traducir('por el datáfono.') }}
             </template>
             <template v-else>
-              Al confirmar, la devolución se enviará directamente a Redsys.
+              {{ traducir('Al confirmar, la devolución se enviará directamente a Redsys.') }}
             </template>
           </p>
         </div>
 
         <div v-else class="cuerpo">
           <p class="hint">
-            Teclee el <strong>AUT</strong> del ticket del cliente (no el OPE) y los
-            <strong>{{ traducir('4 últimos dígitos') }}</strong> de su tarjeta. Deben coincidir con el cobro original.
+            {{ traducir('Teclee el') }} <strong>{{ traducir('AUT') }}</strong> {{ traducir('del ticket del cliente (no el OPE) y los') }}
+            <strong>{{ traducir('4 últimos dígitos') }}</strong> {{ traducir('de su tarjeta. Deben coincidir con el cobro original.') }}
           </p>
           <p v-if="albaranOrigen" class="hint">
             {{ traducir('Ticket origen: albarán interno') }} <strong>{{ albaranOrigen }}</strong>
           </p>
-          <p v-if="loading" class="estado">Cargando cobro original…</p>
+          <p v-if="loading" class="estado">{{ traducir('Cargando cobro original…') }}</p>
           <p v-if="error" class="error">{{ error }}</p>
-          <p v-if="procesando" class="estado strong">Comprobando…</p>
+          <p v-if="procesando" class="estado strong">{{ traducir('Comprobando…') }}</p>
 
           <label :class="{ activo: campo === 'aut' }" @pointerdown="campo = 'aut'">
             {{ traducir('Código autorización (AUT)') }}
@@ -255,12 +255,12 @@ function confirmar() {
           />
 
           <button type="button" class="link-avanzado" @click="mostrarAvanzado = !mostrarAvanzado">
-            {{ mostrarAvanzado ? 'Ocultar opciones avanzadas' : 'Opciones avanzadas' }}
+            {{ mostrarAvanzado ? traducir('Ocultar opciones avanzadas') : traducir('Opciones avanzadas') }}
           </button>
 
           <template v-if="mostrarAvanzado">
             <label>
-              Pedido Redsys (solo si no está guardado en el ticket)
+              {{ traducir('Pedido Redsys (solo si no está guardado en el ticket)') }}
               <input v-model="pedidoRedsys" type="text" inputmode="numeric" autocomplete="off" />
             </label>
             <label>
@@ -273,7 +273,7 @@ function confirmar() {
             </label>
             <label class="check">
               <input v-model="sinOriginal" type="checkbox" />
-              Devolución sin operación original (solo si Redsys lo tiene activo)
+              {{ traducir('Devolución sin operación original (solo si Redsys lo tiene activo)') }}
             </label>
           </template>
         </div>

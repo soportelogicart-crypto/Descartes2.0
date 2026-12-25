@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import ListadoInformeLayout from '@/components/listados/ListadoInformeLayout.vue'
@@ -72,8 +73,8 @@ const ETIQUETAS: Record<string, Record<string, string>> = {
 function filtrosActivos(): [string, string][] {
   const f = form.value
   const lineas: [string, string][] = [
-    ['Estado', ETIQUETAS.estado[f.estado] ?? f.estado],
-    ['Fidelización', ETIQUETAS.fidelizacion[f.fidelizacion] ?? f.fidelizacion],
+     [traducir('Estado'), traducir(ETIQUETAS.estado[f.estado] ?? f.estado)],
+     [traducir('Fidelización'), traducir(ETIQUETAS.fidelizacion[f.fidelizacion] ?? f.fidelizacion)],
   ]
   const textos: [string, string][] = [
     ['Búsqueda', f.texto],
@@ -100,21 +101,21 @@ function filtrosActivos(): [string, string][] {
     ['Alta fidelización desde', f.fidelAltaDesde],
     ['Alta fidelización hasta', f.fidelAltaHasta],
   ]
-  for (const [k, v] of textos) if (v.trim()) lineas.push([k, v.trim()])
+  for (const [k, v] of textos) if (v.trim()) lineas.push([traducir(k), v.trim()])
   const siNo: [string, string][] = [
     ['Acepta publicidad', f.propaganda],
     ['Con email', f.conEmail],
     ['Con teléfono', f.conTelefono],
   ]
-  for (const [k, v] of siNo) if (v !== 'todos') lineas.push([k, ETIQUETAS.siNo[v] ?? v])
+  for (const [k, v] of siNo) if (v !== 'todos') lineas.push([traducir(k), traducir(ETIQUETAS.siNo[v] ?? v)])
   return lineas
 }
 
 function metaImpresion(): string[] {
   const lines = [filtrosActivos().map(([k, v]) => `${k}: ${v}`).join(' · ')]
   const u = auth.usuario?.nombre
-  if (u) lines.push(`Usuario: ${u}`)
-  lines.push(`Generado: ${new Date().toLocaleString('es-ES')}`)
+  if (u) lines.push(traducir('Usuario: {usuario}', { usuario: u }))
+  lines.push(traducir('Generado: {cuando}', { cuando: new Date().toLocaleString('es-ES') }))
   return lines
 }
 
@@ -154,7 +155,7 @@ async function generar() {
     [f.fidelAltaDesde, f.fidelAltaHasta],
   ]) {
     if (a && b && a > b) {
-      error.value = 'Una fecha desde no puede ser posterior a su fecha hasta.'
+      error.value = traducir('Una fecha desde no puede ser posterior a su fecha hasta.')
       return
     }
   }
@@ -174,15 +175,15 @@ async function generar() {
     resultado.value = data
     const t = data.totales
     if (!data.items.length) {
-      mensaje.value = 'Ningún cliente cumple los filtros.'
+      mensaje.value = traducir('Ningún cliente cumple los filtros.')
     } else if (data.truncado) {
-      mensaje.value = `Se muestran los primeros ${data.limite} clientes. Acote la búsqueda.`
+      mensaje.value = traducir('Se muestran los primeros {limite} clientes. Acote la búsqueda.', { limite: data.limite })
     } else {
-      mensaje.value = `${t.clientes} cliente(s), ${t.conFidelizacion} con fidelización.`
+      mensaje.value = traducir('{clientes} cliente(s), {conFidelizacion} con fidelización.', { clientes: t.clientes, conFidelizacion: t.conFidelizacion })
     }
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el informe de clientes')
+    error.value = extractApiError(e, traducir('No se pudo generar el informe de clientes'))
     resultado.value = null
   } finally {
     if (id === seq) generando.value = false
@@ -193,17 +194,17 @@ function exportarExcel() {
   const filas = filasListado.value
   if (!filas.length) return
   const cab = [
-    'Código', 'Nombre', 'NIF', 'Teléfono', 'Email', 'Dirección', 'C. postal', 'Población', 'Provincia',
+    'Código', traducir('Nombre'), 'NIF', 'Teléfono', 'Email', 'Dirección', 'C. postal', 'Población', 'Provincia',
     'Tienda', 'Vendedor', 'Alta', 'Última compra', 'Baja', 'Acepta publicidad',
     'Tarjeta fidelización', 'Alta fidelización', 'Puntos', 'Acumulado fidelización',
   ]
-  const lines = [cab.map(escCsv).join(';')]
+  const lines = [cab.map((c) => traducir(c)).map(escCsv).join(';')]
   for (const r of filas) {
     lines.push(
       [
         r.codigo, r.nombre, r.nif, r.telefono, r.email, r.direccion, r.codigoPostal, r.poblacion,
         r.provincia, r.empresa, r.vendedor, fechaEs(r.fechaAlta), fechaEs(r.ultimaCompra),
-        r.baja ? 'Sí' : 'No', r.propaganda ? 'Sí' : 'No', r.tarjeta, fechaEs(r.fidelAlta),
+        r.baja ? traducir('Sí') : traducir('No'), r.propaganda ? traducir('Sí') : traducir('No'), r.tarjeta, fechaEs(r.fidelAlta),
         numCsv(r.puntos), numCsv(r.acumuladoFidelizacion),
       ]
         .map(escCsv)
@@ -211,7 +212,7 @@ function exportarExcel() {
     )
   }
   descargarCsv('informe-clientes.csv', lines)
-  mensaje.value = 'Excel (CSV) exportado'
+  mensaje.value = traducir('Excel (CSV) exportado')
 }
 
 async function imprimir() {
@@ -219,10 +220,10 @@ async function imprimir() {
   if (!filas.length) return
   const t = resultado.value!.totales
   const res = await imprimirListadoHtml({
-    titulo: 'Informe de clientes',
+    titulo: traducir('Informe de clientes'),
     metaLineas: metaImpresion(),
     orientacion: 'horizontal',
-    thead: ['Código', 'Nombre', 'NIF', 'Teléfono', 'Población', 'Últ. compra', 'Tarjeta', 'Puntos'],
+    thead: ['Código', 'Nombre', 'NIF', 'Teléfono', 'Población', 'Últ. compra', 'Tarjeta', 'Puntos'].map((c) => traducir(c)),
     columnas: [
       { ancho: '8%', alineacion: 'left' },
       { ancho: '28%', alineacion: 'left' },
@@ -235,7 +236,7 @@ async function imprimir() {
     ],
     filas: filas.map((r) => [
       r.codigo,
-      r.baja ? `${r.nombre} (baja)` : r.nombre,
+      r.baja ? traducir('{nombre} (baja)', { nombre: r.nombre }) : r.nombre,
       r.nif,
       r.telefono,
       r.poblacion,
@@ -244,9 +245,9 @@ async function imprimir() {
       r.fidelizacion ? numCsv(r.puntos) : '',
     ]),
     pie: [
-      `Clientes: ${t.clientes}`,
-      `Con fidelización: ${t.conFidelizacion}`,
-      `Puntos acumulados: ${numCsv(t.puntos)}`,
+      traducir('Clientes: {n}', { n: t.clientes }),
+      traducir('Con fidelización: {n}', { n: t.conFidelizacion }),
+      traducir('Puntos acumulados: {n}', { n: numCsv(t.puntos) }),
     ],
     filenameFallback: 'informe-clientes.html',
   })
@@ -261,8 +262,8 @@ onMounted(() => {
 
 <template>
   <ListadoInformeLayout
-    titulo="Informe de clientes"
-    descripcion="Busque clientes por varios parámetros. «Con fidelización» significa que el cliente tiene número de tarjeta de fidelización."
+    :titulo="traducir('Informe de clientes')"
+    :descripcion="traducir('Busque clientes por varios parámetros. «Con fidelización» significa que el cliente tiene número de tarjeta de fidelización.')"
     :generando="generando"
     :tiene-datos="tieneDatos"
     @generar="generar"
@@ -271,152 +272,152 @@ onMounted(() => {
   >
     <template #filtros>
       <label class="campo-texto">
-        <span>Buscar (código, nombre, NIF, teléfono, email, tarjeta…)</span>
+        <span>{{ traducir('Buscar (código, nombre, NIF, teléfono, email, tarjeta…)') }}</span>
         <input v-model="form.texto" type="text" @keyup.enter="generar" />
       </label>
       <label>
-        <span>Fidelización</span>
+        <span>{{ traducir('Fidelización') }}</span>
         <select v-model="form.fidelizacion">
-          <option value="todos">Todos</option>
-          <option value="con">Con fidelización</option>
-          <option value="sin">Sin fidelización</option>
+          <option value="todos">{{ traducir('Todos') }}</option>
+          <option value="con">{{ traducir('Con fidelización') }}</option>
+          <option value="sin">{{ traducir('Sin fidelización') }}</option>
         </select>
       </label>
       <label>
-        <span>Estado</span>
+        <span>{{ traducir('Estado') }}</span>
         <select v-model="form.estado">
-          <option value="activos">Activos</option>
-          <option value="baja">De baja</option>
-          <option value="todos">Todos</option>
+          <option value="activos">{{ traducir('Activos') }}</option>
+          <option value="baja">{{ traducir('De baja') }}</option>
+          <option value="todos">{{ traducir('Todos') }}</option>
         </select>
       </label>
       <label>
-        <span>Tienda</span>
+        <span>{{ traducir('Tienda') }}</span>
         <select v-model="form.empresa" :disabled="loadingOpts">
-          <option value="">Todas</option>
-          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          <option value="">{{ traducir('Todas') }}</option>
+          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
         </select>
       </label>
       <label>
-        <span>Ordenar por</span>
+        <span>{{ traducir('Ordenar por') }}</span>
         <select v-model="form.orden">
-          <option value="nombre">Nombre</option>
-          <option value="codigo">Código</option>
-          <option value="poblacion">Población</option>
-          <option value="ultimaCompra">Última compra</option>
-          <option value="puntos">Puntos</option>
+          <option value="nombre">{{ traducir('Nombre') }}</option>
+          <option value="codigo">{{ traducir('Código') }}</option>
+          <option value="poblacion">{{ traducir('Población') }}</option>
+          <option value="ultimaCompra">{{ traducir('Última compra') }}</option>
+          <option value="puntos">{{ traducir('Puntos') }}</option>
         </select>
       </label>
-      <button type="button" class="btn-limpiar" @click="limpiar">Limpiar filtros</button>
+      <button type="button" class="btn-limpiar" @click="limpiar">{{ traducir('Limpiar filtros') }}</button>
     </template>
 
     <template #mas-filtros>
       <label>
-        <span>Nombre / razón social</span>
+        <span>{{ traducir('Nombre / razón social') }}</span>
         <input v-model="form.nombre" type="text" />
       </label>
       <label>
-        <span>NIF</span>
+        <span>{{ traducir('NIF') }}</span>
         <input v-model="form.nif" type="text" />
       </label>
       <label>
-        <span>Teléfono</span>
+        <span>{{ traducir('Teléfono') }}</span>
         <input v-model="form.telefono" type="text" />
       </label>
       <label>
-        <span>Email</span>
+        <span>{{ traducir('Email') }}</span>
         <input v-model="form.email" type="text" />
       </label>
       <label>
-        <span>Población</span>
+        <span>{{ traducir('Población') }}</span>
         <input v-model="form.poblacion" type="text" />
       </label>
       <label>
-        <span>Provincia</span>
+        <span>{{ traducir('Provincia') }}</span>
         <input v-model="form.provincia" type="text" />
       </label>
       <label>
-        <span>C. postal (empieza por)</span>
+        <span>{{ traducir('C. postal (empieza por)') }}</span>
         <input v-model="form.codigoPostal" type="text" />
       </label>
       <label>
-        <span>País</span>
+        <span>{{ traducir('País') }}</span>
         <input v-model="form.pais" type="text" />
       </label>
       <label class="campo-lookup">
-        <span>Vendedor</span>
-        <EntidadLookupField v-model="form.vendedor" entidad="trabajadores" titulo-modal="Buscar vendedor" />
+        <span>{{ traducir('Vendedor') }}</span>
+        <EntidadLookupField v-model="form.vendedor" entidad="trabajadores" :titulo-modal="traducir('Buscar vendedor')" />
       </label>
       <label class="campo-lookup">
-        <span>Actividad</span>
-        <EntidadLookupField v-model="form.actividad" entidad="actividades" titulo-modal="Buscar actividad" />
+        <span>{{ traducir('Actividad') }}</span>
+        <EntidadLookupField v-model="form.actividad" entidad="actividades" :titulo-modal="traducir('Buscar actividad')" />
       </label>
       <label class="campo-lookup">
-        <span>Forma de pago</span>
-        <EntidadLookupField v-model="form.formaPago" entidad="formas-pago" titulo-modal="Buscar forma de pago" />
+        <span>{{ traducir('Forma de pago') }}</span>
+        <EntidadLookupField v-model="form.formaPago" entidad="formas-pago" :titulo-modal="traducir('Buscar forma de pago')" />
       </label>
       <label>
-        <span>Tipología</span>
+        <span>{{ traducir('Tipología') }}</span>
         <input v-model="form.tipologia" type="text" />
       </label>
       <label>
-        <span>Alta desde</span>
+        <span>{{ traducir('Alta desde') }}</span>
         <input v-model="form.altaDesde" type="date" />
       </label>
       <label>
-        <span>Alta hasta</span>
+        <span>{{ traducir('Alta hasta') }}</span>
         <input v-model="form.altaHasta" type="date" />
       </label>
       <label>
-        <span>Última compra desde</span>
+        <span>{{ traducir('Última compra desde') }}</span>
         <input v-model="form.ultimaCompraDesde" type="date" />
       </label>
       <label>
-        <span>Última compra hasta</span>
+        <span>{{ traducir('Última compra hasta') }}</span>
         <input v-model="form.ultimaCompraHasta" type="date" />
       </label>
       <label>
-        <span>Sin comprar desde</span>
+        <span>{{ traducir('Sin comprar desde') }}</span>
         <input v-model="form.sinCompraDesde" type="date" />
       </label>
       <label>
-        <span>Nº tarjeta fidelización</span>
+        <span>{{ traducir('Nº tarjeta fidelización') }}</span>
         <input v-model="form.tarjeta" type="text" />
       </label>
       <label>
-        <span>Puntos mínimos</span>
+        <span>{{ traducir('Puntos mínimos') }}</span>
         <input v-model="form.puntosMin" type="text" inputmode="decimal" />
       </label>
       <label>
-        <span>Alta fidelización desde</span>
+        <span>{{ traducir('Alta fidelización desde') }}</span>
         <input v-model="form.fidelAltaDesde" type="date" />
       </label>
       <label>
-        <span>Alta fidelización hasta</span>
+        <span>{{ traducir('Alta fidelización hasta') }}</span>
         <input v-model="form.fidelAltaHasta" type="date" />
       </label>
       <label>
-        <span>Acepta publicidad</span>
+        <span>{{ traducir('Acepta publicidad') }}</span>
         <select v-model="form.propaganda">
-          <option value="todos">Todos</option>
-          <option value="si">Sí</option>
-          <option value="no">No</option>
+          <option value="todos">{{ traducir('Todos') }}</option>
+          <option value="si">{{ traducir('Sí') }}</option>
+          <option value="no">{{ traducir('No') }}</option>
         </select>
       </label>
       <label>
-        <span>Con email</span>
+        <span>{{ traducir('Con email') }}</span>
         <select v-model="form.conEmail">
-          <option value="todos">Todos</option>
-          <option value="si">Sí</option>
-          <option value="no">No</option>
+          <option value="todos">{{ traducir('Todos') }}</option>
+          <option value="si">{{ traducir('Sí') }}</option>
+          <option value="no">{{ traducir('No') }}</option>
         </select>
       </label>
       <label>
-        <span>Con teléfono</span>
+        <span>{{ traducir('Con teléfono') }}</span>
         <select v-model="form.conTelefono">
-          <option value="todos">Todos</option>
-          <option value="si">Sí</option>
-          <option value="no">No</option>
+          <option value="todos">{{ traducir('Todos') }}</option>
+          <option value="si">{{ traducir('Sí') }}</option>
+          <option value="no">{{ traducir('No') }}</option>
         </select>
       </label>
     </template>
@@ -427,34 +428,34 @@ onMounted(() => {
     </template>
 
     <div v-if="resultado && tieneDatos && !generando" class="resumen">
-      <span><strong>Clientes:</strong> {{ resultado.totales.clientes }}</span>
-      <span><strong>Con fidelización:</strong> {{ resultado.totales.conFidelizacion }}</span>
-      <span><strong>Puntos:</strong> {{ numCsv(resultado.totales.puntos) }}</span>
+      <span><strong>{{ traducir('Clientes:') }}</strong> {{ resultado.totales.clientes }}</span>
+      <span><strong>{{ traducir('Con fidelización:') }}</strong> {{ resultado.totales.conFidelizacion }}</span>
+      <span><strong>{{ traducir('Puntos:') }}</strong> {{ numCsv(resultado.totales.puntos) }}</span>
     </div>
 
     <div v-if="tieneDatos" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
       <table class="grid">
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Nombre</th>
-            <th>NIF</th>
-            <th>Teléfono</th>
-            <th>Email</th>
-            <th>Población</th>
-            <th>Tienda</th>
-            <th>Alta</th>
-            <th>Últ. compra</th>
-            <th>Tarjeta</th>
-            <th>Alta fidel.</th>
-            <th class="num">Puntos</th>
-            <th class="num">Acum. fidel.</th>
+            <th>{{ traducir('Código') }}</th>
+            <th>{{ traducir('Nombre') }}</th>
+            <th>{{ traducir('NIF') }}</th>
+            <th>{{ traducir('Teléfono') }}</th>
+            <th>{{ traducir('Email') }}</th>
+            <th>{{ traducir('Población') }}</th>
+            <th>{{ traducir('Tienda') }}</th>
+            <th>{{ traducir('Alta') }}</th>
+            <th>{{ traducir('Últ. compra') }}</th>
+            <th>{{ traducir('Tarjeta') }}</th>
+            <th>{{ traducir('Alta fidel.') }}</th>
+            <th class="num">{{ traducir('Puntos') }}</th>
+            <th class="num">{{ traducir('Acum. fidel.') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="r in visibles" :key="r.codigo" :class="{ baja: r.baja }">
             <td>{{ r.codigo }}</td>
-            <td>{{ r.nombre }}<span v-if="r.baja" class="tag-baja">baja</span></td>
+            <td>{{ r.nombre }}<span v-if="r.baja" class="tag-baja">{{ traducir('baja') }}</span></td>
             <td>{{ r.nif }}</td>
             <td>{{ r.telefono }}</td>
             <td>{{ r.email }}</td>
@@ -470,7 +471,7 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
-    <p v-else-if="resultado && !generando" class="sin-datos">Ningún cliente cumple los filtros.</p>
+    <p v-else-if="resultado && !generando" class="sin-datos">{{ traducir('Ningún cliente cumple los filtros.') }}</p>
   </ListadoInformeLayout>
 </template>
 

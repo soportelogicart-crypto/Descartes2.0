@@ -65,31 +65,31 @@ const itemsMostrados = computed(() =>
 
 const tituloModal = () => {
   if (props.titulo) return props.titulo
-  if (props.entidad === 'articulos') return 'Buscar articulo'
-  if (props.entidad === 'clientes') return 'Buscar cliente'
-  if (props.entidad === 'trabajadores') return 'Buscar vendedor'
-  if (props.entidad === 'puestos-trabajo') return 'Buscar puesto'
-  if (props.entidad === 'tiendas') return 'Buscar empresa'
-  if (props.entidad === 'familias') return 'Buscar familia'
-  if (props.entidad === 'macrofamilias') return 'Buscar macrofamilia'
-  if (props.entidad === 'subfamilias') return 'Buscar subfamilia'
-  if (props.entidad === 'secciones') return 'Buscar seccion'
-  if (props.entidad === 'subsecciones') return 'Buscar subseccion'
-  if (props.entidad === 'agrupaciones') return 'Buscar agrupacion'
-  if (props.entidad === 'impuestos') return 'Buscar impuesto'
-  if (props.entidad === 'actividades') return 'Buscar actividad'
-  if (props.entidad === 'centros-coste') return 'Buscar centro de coste'
-  if (props.entidad === 'almacenes') return 'Buscar almacen'
-  if (props.entidad === 'roles') return 'Buscar rol'
-  if (props.entidad === 'usuarios') return 'Buscar usuario'
-  if (props.entidad === 'tipos-calculo-fidelizacion') return 'Buscar tipo fidelizacion'
-  if (props.entidad === 'tipos-descuento') return 'Buscar tipo de descuento'
-  if (props.entidad === 'formas-pago') return 'Buscar forma de pago'
-  if (props.entidad === 'bancos') return 'Buscar banco'
-  if (props.entidad === 'cuentas') return 'Buscar cuenta'
-  if (props.entidad === 'cuentas-ultimo-nivel') return 'Buscar cuenta contable'
-  if (props.entidad === 'cuentas-banco') return 'Buscar banco'
-  return 'Buscar proveedor'
+  if (props.entidad === 'articulos') return traducir('Buscar articulo')
+  if (props.entidad === 'clientes') return traducir('Buscar cliente')
+  if (props.entidad === 'trabajadores') return traducir('Buscar vendedor')
+  if (props.entidad === 'puestos-trabajo') return traducir('Buscar puesto')
+  if (props.entidad === 'tiendas') return traducir('Buscar empresa')
+  if (props.entidad === 'familias') return traducir('Buscar familia')
+  if (props.entidad === 'macrofamilias') return traducir('Buscar macrofamilia')
+  if (props.entidad === 'subfamilias') return traducir('Buscar subfamilia')
+  if (props.entidad === 'secciones') return traducir('Buscar seccion')
+  if (props.entidad === 'subsecciones') return traducir('Buscar subseccion')
+  if (props.entidad === 'agrupaciones') return traducir('Buscar agrupacion')
+  if (props.entidad === 'impuestos') return traducir('Buscar impuesto')
+  if (props.entidad === 'actividades') return traducir('Buscar actividad')
+  if (props.entidad === 'centros-coste') return traducir('Buscar centro de coste')
+  if (props.entidad === 'almacenes') return traducir('Buscar almacen')
+  if (props.entidad === 'roles') return traducir('Buscar rol')
+  if (props.entidad === 'usuarios') return traducir('Buscar usuario')
+  if (props.entidad === 'tipos-calculo-fidelizacion') return traducir('Buscar tipo fidelizacion')
+  if (props.entidad === 'tipos-descuento') return traducir('Buscar tipo de descuento')
+  if (props.entidad === 'formas-pago') return traducir('Buscar forma de pago')
+  if (props.entidad === 'bancos') return traducir('Buscar banco')
+  if (props.entidad === 'cuentas') return traducir('Buscar cuenta')
+  if (props.entidad === 'cuentas-ultimo-nivel') return traducir('Buscar cuenta contable')
+  if (props.entidad === 'cuentas-banco') return traducir('Buscar banco')
+  return traducir('Buscar proveedor')
 }
 
 /** Espera entre pulsaciones antes de consultar, para no lanzar una peticion por tecla. */
@@ -216,7 +216,7 @@ async function buscar() {
     señalarCodigoEscrito()
   } catch {
     if (peticion !== ultimaPeticion) return
-    error.value = 'No se pudo cargar el listado'
+    error.value = traducir('No se pudo cargar el listado')
     items.value = []
   } finally {
     if (peticion === ultimaPeticion) loading.value = false
@@ -333,12 +333,12 @@ async function confirmarBusqueda() {
               type="search"
               :placeholder="
                 entidad === 'clientes'
-                  ? 'Codigo o razon social...'
+                  ? traducir('Codigo o razon social...')
                   : entidad === 'proveedores'
-                    ? 'Codigo o razon social...'
+                    ? traducir('Codigo o razon social...')
                     : entidad === 'trabajadores' || entidad === 'tiendas'
-                      ? 'Codigo o nombre...'
-                      : 'Codigo o descripcion...'
+                      ? traducir('Codigo o nombre...')
+                      : traducir('Codigo o descripcion...')
               "
               autofocus
               @keydown="onBusquedaKeydown"
@@ -347,7 +347,7 @@ async function confirmarBusqueda() {
               v-if="q.trim()"
               type="button"
               class="btn-limpiar-busqueda"
-              title="Limpiar busqueda"
+              :title="traducir('Limpiar busqueda')"
               tabindex="-1"
               @click="limpiarBusqueda"
             >
@@ -357,7 +357,7 @@ async function confirmarBusqueda() {
         </div>
 
         <p v-if="error" class="error">{{ error }}</p>
-        <p v-else class="hint">{{ loading ? 'Buscando...' : `${items.length} resultado(s)` }}</p>
+        <p v-else class="hint">{{ loading ? traducir('Buscando...') : traducir('{valor} resultado(s)', { valor: items.length }) }}</p>
 
         <div ref="gridWrap" class="grid-wrap">
           <table class="entidad-grid">
@@ -370,10 +370,10 @@ async function confirmarBusqueda() {
                     orden.dir === 'asc' ? '▲' : '▼'
                   }}</span>
                 </th>
-                <th class="ordenable" title="Ordenar" @click="clicarColumna('etiqueta')">
+                <th class="ordenable" :title="traducir('Ordenar')" @click="clicarColumna('etiqueta')">
                   {{
                     entidad === 'articulos' || entidad === 'puestos-trabajo'
-                      ? 'Descripcion'
+                      ? traducir('Descripcion')
                       : entidad === 'formas-pago' ||
                           entidad === 'macrofamilias' ||
                           entidad === 'familias' ||
@@ -393,10 +393,10 @@ async function confirmarBusqueda() {
                           entidad === 'cuentas-ultimo-nivel' ||
                           entidad === 'cuentas-banco' ||
                           entidad === 'bancos'
-                        ? 'Descripcion'
+                        ? traducir('Descripcion')
                       : entidad === 'trabajadores'
-                        ? 'Nombre'
-                        : 'Razon social'
+                        ? traducir('Nombre')
+                        : traducir('Razon social')
                   }}
                   <span v-if="orden?.key === 'etiqueta'" class="marca-orden">{{
                     orden.dir === 'asc' ? '▲' : '▼'
@@ -414,10 +414,10 @@ async function confirmarBusqueda() {
               >
                 <td class="col-ind">{{ i === indice ? '>' : '' }}</td>
                 <td>{{ item.codigo }}</td>
-                <td>{{ item.etiqueta }}</td>
+                <td>{{ traducir(item.etiqueta) }}</td>
               </tr>
               <tr v-if="items.length === 0">
-                <td colspan="3">{{ loading ? 'Buscando...' : 'Sin resultados' }}</td>
+                <td colspan="3">{{ loading ? traducir('Buscando...') : traducir('Sin resultados') }}</td>
               </tr>
             </tbody>
           </table>

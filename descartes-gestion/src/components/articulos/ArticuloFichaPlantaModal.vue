@@ -119,7 +119,7 @@ async function cargar() {
     grupos.value = data.grupos ?? []
     ficha.value = data.ficha ? { ...vacia(), ...data.ficha } : vacia()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar la ficha botanica')
+    error.value = extractApiError(e, traducir('No se pudo cargar la ficha botanica'))
     ficha.value = vacia()
   } finally {
     loading.value = false
@@ -130,7 +130,7 @@ function onNuevo() {
   if (props.readonly) return
   ficha.value = vacia()
   modoEdicion.value = true
-  mensaje.value = 'Nueva ficha: complete los datos y pulse Guardar'
+  mensaje.value = traducir('Nueva ficha: complete los datos y pulse Guardar')
 }
 
 function onModificar() {
@@ -140,17 +140,17 @@ function onModificar() {
 
 async function onBorrar() {
   if (props.readonly || !ficha.value.codigo) return
-  if (!confirm('Borrar la ficha botanica vinculada a este articulo?')) return
+  if (!confirm(traducir('Borrar la ficha botanica vinculada a este articulo?'))) return
   try {
     await api.delete(
       `/api/mantenimiento/articulos/${encodeURIComponent(props.articuloCodigo)}/ficha-botanica`
     )
     ficha.value = vacia()
     modoEdicion.value = false
-    mensaje.value = 'Ficha eliminada'
+    mensaje.value = traducir('Ficha eliminada')
     emit('guardado')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo borrar la ficha')
+    error.value = extractApiError(e, traducir('No se pudo borrar la ficha'))
   }
 }
 
@@ -165,10 +165,10 @@ async function onGuardar() {
     )
     ficha.value = data.ficha ? { ...vacia(), ...data.ficha } : ficha.value
     modoEdicion.value = false
-    mensaje.value = 'Ficha guardada (GardenDocumental.Plantas)'
+    mensaje.value = traducir('Ficha guardada (GardenDocumental.Plantas)')
     emit('guardado')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la ficha')
+    error.value = extractApiError(e, traducir('No se pudo guardar la ficha'))
   } finally {
     saving.value = false
   }
@@ -192,7 +192,7 @@ async function seleccionarBusqueda(codigo: number) {
   ficha.value = { ...vacia(), ...data }
   mostrarBuscar.value = false
   modoEdicion.value = !props.readonly
-  mensaje.value = `Ficha ${codigo} cargada. Guarde para vincularla al articulo.`
+  mensaje.value = traducir('Ficha {codigo} cargada. Guarde para vincularla al articulo.', { codigo: codigo })
 }
 
 function imprimir() {
@@ -228,8 +228,8 @@ function imprimir() {
       </header>
 
       <p class="sub no-print">
-        Articulo {{ articuloCodigo }} — {{ articuloDescripcion }}
-        <span v-if="ficha.codigo"> · Ficha #{{ ficha.codigo }}</span>
+        {{ traducir('Articulo') }} {{ articuloCodigo }} — {{ articuloDescripcion }}
+        <span v-if="ficha.codigo"> {{ traducir('· Ficha #') }}{{ ficha.codigo }}</span>
       </p>
       <p v-if="error" class="error no-print">{{ error }}</p>
       <p v-else-if="mensaje" class="ok no-print">{{ mensaje }}</p>
@@ -276,7 +276,7 @@ function imprimir() {
                 v-if="puedeEditarAhora"
                 v-model="ficha.imagen"
                 class="path"
-                placeholder="Ruta Imagen"
+                :placeholder="traducir('Ruta Imagen')"
               />
             </div>
             <div class="foto">
@@ -286,7 +286,7 @@ function imprimir() {
                 v-if="puedeEditarAhora"
                 v-model="ficha.imagen2"
                 class="path"
-                placeholder="Ruta Imagen 2"
+                :placeholder="traducir('Ruta Imagen 2')"
               />
             </div>
           </div>
@@ -320,13 +320,13 @@ function imprimir() {
               </select>
             </label>
             <select v-model.number="ficha.riego" :disabled="!puedeEditarAhora">
-              <option :value="null">Riego</option>
+              <option :value="null">{{ traducir('Riego') }}</option>
               <option v-for="g in opciones('R')" :key="'r' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
             </select>
             <select v-model.number="ficha.riego2" :disabled="!puedeEditarAhora">
-              <option :value="null">Riego 2</option>
+              <option :value="null">{{ traducir('Riego 2') }}</option>
               <option v-for="g in opciones('R')" :key="'r2' + g.codigo" :value="g.codigo">
                 {{ g.descripcion }}
               </option>
@@ -335,11 +335,11 @@ function imprimir() {
 
           <div class="row2">
             <label>
-              <span>Floracion</span>
+              <span>{{ traducir('Floracion') }}</span>
               <input v-model="ficha.floracion" :readonly="!puedeEditarAhora" />
             </label>
             <label>
-              <span>Poda</span>
+              <span>{{ traducir('Poda') }}</span>
               <input v-model="ficha.poda" :readonly="!puedeEditarAhora" />
             </label>
           </div>
@@ -374,7 +374,7 @@ function imprimir() {
               </select>
             </label>
             <label>
-              <span>Aromaticas</span>
+              <span>{{ traducir('Aromaticas') }}</span>
               <select v-model.number="ficha.aromaticas" :disabled="!puedeEditarAhora">
                 <option :value="null">--</option>
                 <option v-for="g in opciones('A')" :key="'a' + g.codigo" :value="g.codigo">
@@ -408,7 +408,7 @@ function imprimir() {
           <button type="button" @click="mostrarBuscar = false">×</button>
         </header>
         <div class="buscar-bar">
-          <input v-model="buscarQ" placeholder="Codigo / nombre..." @keydown.enter.prevent="buscarFichas" />
+          <input v-model="buscarQ" :placeholder="traducir('Codigo / nombre...')" @keydown.enter.prevent="buscarFichas" />
           <button type="button" @click="buscarFichas">{{ traducir('Buscar') }}</button>
         </div>
         <ul>

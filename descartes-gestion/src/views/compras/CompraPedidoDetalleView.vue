@@ -112,9 +112,9 @@ const form = ref({
 })
 
 const titulo = computed(() => {
-  if (esNuevo.value) return 'Nuevo pedido a proveedor'
-  if (!ficha.value) return 'Pedido a proveedor'
-  return `Pedido ${ficha.value.empresa}-${ficha.value.pedido}`
+  if (esNuevo.value) return traducir('Nuevo pedido a proveedor')
+  if (!ficha.value) return traducir('Pedido a proveedor')
+  return traducir('Pedido {empresa}-{pedido}', { empresa: ficha.value.empresa, pedido: ficha.value.pedido })
 })
 
 const bloqueado = computed(() => {
@@ -125,8 +125,8 @@ const bloqueado = computed(() => {
 
 const soloLecturaMotivo = computed(() => {
   if (!ficha.value || esNuevo.value) return null
-  if (ficha.value.situacionLabel === 'servido') return 'Pedido completamente servido'
-  if (ficha.value.editable === false) return 'Documento no editable'
+  if (ficha.value.situacionLabel === 'servido') return traducir('Pedido completamente servido')
+  if (ficha.value.editable === false) return traducir('Documento no editable')
   return null
 })
 
@@ -341,7 +341,7 @@ async function cargar(rutaAnterior?: string) {
   const empresa = String(route.params.empresa ?? '').trim()
   const pedido = Number(route.params.pedido ?? 0)
   if (!empresa || !Number.isFinite(pedido) || pedido <= 0) {
-    error.value = 'Pedido no válido'
+    error.value = traducir('Pedido no válido')
     ficha.value = null
     return
   }
@@ -356,7 +356,7 @@ async function cargar(rutaAnterior?: string) {
     pasoAlta.value = 'listo'
   } catch (e: unknown) {
     ficha.value = null
-    error.value = extractApiError(e, 'No se pudo cargar el pedido a proveedor')
+    error.value = extractApiError(e, traducir('No se pudo cargar el pedido a proveedor'))
   } finally {
     loading.value = false
   }
@@ -445,11 +445,11 @@ async function onIntroCabecera() {
 
   if (pasoAlta.value === 'tienda') {
     if (!form.value.empresa.trim()) {
-      error.value = 'Seleccione la tienda'
+      error.value = traducir('Seleccione la tienda')
       return
     }
     if (!puedeCrear.value) {
-      error.value = 'No tiene permiso para crear pedidos a proveedor'
+      error.value = traducir('No tiene permiso para crear pedidos a proveedor')
       return
     }
     loading.value = true
@@ -459,7 +459,7 @@ async function onIntroCabecera() {
       mensaje.value = null
       await focusProveedorCabecera()
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo preparar el pedido')
+      error.value = extractApiError(e, traducir('No se pudo preparar el pedido'))
     } finally {
       loading.value = false
     }
@@ -537,15 +537,15 @@ async function onGuardar() {
   if (!camposEditables.value) return
   const payload = buildPayload()
   if (!payload.empresa) {
-    error.value = 'Seleccione tienda'
+    error.value = traducir('Seleccione tienda')
     return
   }
   if (!payload.proveedor) {
-    error.value = 'Indique proveedor'
+    error.value = traducir('Indique proveedor')
     return
   }
   if (!payload.lineas.length) {
-    error.value = 'Añada al menos una línea con artículo'
+    error.value = traducir('Añada al menos una línea con artículo')
     return
   }
 
@@ -556,7 +556,7 @@ async function onGuardar() {
   try {
     if (esNuevo.value) {
       const created = await crearPedidoProveedor(payload)
-      mensaje.value = 'Pedido creado'
+      mensaje.value = traducir('Pedido creado')
       await router.replace({
         name: 'compras-pedido-detalle',
         params: { empresa: created.empresa, pedido: String(created.pedido) },
@@ -574,10 +574,10 @@ async function onGuardar() {
       )
       aplicarFicha(updated)
       modoEdicion.value = false
-      mensaje.value = 'Pedido guardado'
+      mensaje.value = traducir('Pedido guardado')
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el pedido')
+    error.value = extractApiError(e, traducir('No se pudo guardar el pedido'))
   } finally {
     saving.value = false
     loading.value = false
@@ -587,7 +587,7 @@ async function onGuardar() {
 function abrirBuscarProveedor() {
   if (!proveedorBusquedaHabilitada.value) return
   if (esNuevo.value && pasoAlta.value === 'tienda') {
-    error.value = 'Primero confirme la tienda.'
+    error.value = traducir('Primero confirme la tienda.')
     void nextTick(() => tiendaSelectRef.value?.focus())
     return
   }
@@ -609,7 +609,7 @@ async function confirmarProveedorPorCodigo(codigo: string) {
       etiqueta: String(data.nombre ?? data.razonSocial ?? ''),
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Proveedor no encontrado. Selecciónelo en la búsqueda.')
+    error.value = extractApiError(e, traducir('Proveedor no encontrado. Selecciónelo en la búsqueda.'))
     abrirBuscarProveedor()
   } finally {
     loading.value = false
@@ -707,7 +707,7 @@ async function onArticuloSeleccionado(r: EntidadBuscarResultado) {
     const art = await resolverArticulo(r.codigo)
     await aplicarArticuloResuelto(idx, art)
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'Artículo no encontrado')
+    error.value = extractApiError(err, traducir('Artículo no encontrado'))
   }
 }
 
@@ -770,7 +770,7 @@ async function resolverArticuloEnLinea(idx: number, q: string) {
       pedirAltaArticulo(idx, codigo)
       return
     }
-    error.value = extractApiError(err, 'Artículo no encontrado')
+    error.value = extractApiError(err, traducir('Artículo no encontrado'))
     abrirBuscarArticulo(idx)
   }
 }
@@ -809,9 +809,9 @@ async function onArticuloCreadoDesdeAlta(creado: Record<string, unknown>) {
     const codigo = String(creado.codigo ?? '').trim()
     const art = await resolverArticulo(codigo)
     await aplicarArticuloResuelto(idx, art)
-    mensaje.value = `Artículo ${codigo} creado y aplicado a la línea`
+    mensaje.value = traducir('Artículo {codigo} creado y aplicado a la línea', { codigo: codigo })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Artículo creado pero no se pudo cargar en la línea')
+    error.value = extractApiError(e, traducir('Artículo creado pero no se pudo cargar en la línea'))
   }
 }
 
@@ -825,7 +825,7 @@ function quitarLinea(idx: number) {
   if (!lineasEditables.value) return
   const linea = form.value.lineas[idx]
   if (linea && Number(linea.cantidadSer) > 0) {
-    error.value = `No se puede quitar la línea ${linea.articulo}: ya tiene cantidad servida`
+    error.value = traducir('No se puede quitar la línea {articulo}: ya tiene cantidad servida', { articulo: linea.articulo })
     return
   }
   if (form.value.lineas.length <= 1) {
@@ -861,7 +861,7 @@ async function onRecepcionConfirmar(payload: {
     })
     recepcionOpen.value = false
     aplicarFicha(result.pedido)
-    mensaje.value = `Albarán ${result.albaran.empresa}-${result.albaran.albaran} creado`
+    mensaje.value = traducir('Albarán {empresa}-{albaran} creado', { empresa: result.albaran.empresa, albaran: result.albaran.albaran })
     await router.push({
       name: 'compras-albaran-detalle',
       params: {
@@ -870,7 +870,7 @@ async function onRecepcionConfirmar(payload: {
       },
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo recibir el pedido')
+    error.value = extractApiError(e, traducir('No se pudo recibir el pedido'))
   } finally {
     recibiendo.value = false
   }
@@ -888,7 +888,7 @@ async function onImprimir() {
       })
     )
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la impresión A4')
+    error.value = extractApiError(e, traducir('No se pudo preparar la impresión A4'))
   } finally {
     loading.value = false
   }
@@ -897,7 +897,7 @@ async function onImprimir() {
 /** Previsualización en ventana aparte: el modal solo renderiza el folio oculto. */
 async function mostrarPreviewA4(prep: PrepImpresionA4) {
   if (!preview.abrir(prep.titulo)) {
-    throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+    throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
   }
   a4Prep.value = prep
   a4Open.value = true
@@ -905,7 +905,7 @@ async function mostrarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -920,7 +920,7 @@ async function onImprimirA4Confirmado() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el pedido a proveedor')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el pedido a proveedor'))
     error.value = msg
     preview.notificarError(msg)
   } finally {
@@ -974,8 +974,8 @@ watch(lineasEnPantalla, (visibles, antes) => {
       :mostrar-finalizar="false"
       :puede-abonar="false"
       :puede-buscar="true"
-      buscar-label="Listado"
-      buscar-title="Volver al listado de pedidos"
+      :buscar-label="traducir('Listado')"
+      :buscar-title="traducir('Volver al listado de pedidos')"
       :puede-navegar="false"
       :modo-edicion="modoEdicion || esNuevo"
       :bloqueado="bloqueado"
@@ -996,41 +996,40 @@ watch(lineasEnPantalla, (visibles, antes) => {
       <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">{{ traducir('2. Proveedor') }}</li>
       <li :class="{ activo: pasoAlta === 'listo' }">{{ traducir('3. Líneas') }}</li>
     </ol>
-    <ol v-else-if="modoEdicion && ficha" class="pasos-alta" aria-label="Pasos pedido">
+    <ol v-else-if="modoEdicion && ficha" class="pasos-alta" :aria-label="traducir('Pasos pedido')">
       <li class="hecho">{{ traducir('1. Tienda') }}</li>
       <li class="hecho">{{ traducir('2. Proveedor') }}</li>
       <li class="activo">{{ traducir('3. Líneas · Guardar') }}</li>
     </ol>
 
-    <p v-if="soloLecturaMotivo" class="banner-doc">Solo lectura — {{ soloLecturaMotivo }}</p>
+    <p v-if="soloLecturaMotivo" class="banner-doc">{{ traducir('Solo lectura —') }} {{ soloLecturaMotivo }}</p>
     <div v-if="esNuevo && pasoAlta === 'tienda'" class="paso-accion">
-      <span>Confirme la <strong>{{ traducir('tienda') }}</strong> para comenzar.</span>
+      <span>{{ traducir('Confirme la') }} <strong>{{ traducir('tienda') }}</strong> {{ traducir('para comenzar.') }}</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="onIntroCabecera">
         {{ traducir('Continuar') }}
       </button>
     </div>
     <div v-else-if="esNuevo && pasoAlta === 'proveedor'" class="paso-accion">
-      <span>¿A qué proveedor se hace el pedido?</span>
+      <span>{{ traducir('¿A qué proveedor se hace el pedido?') }}</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="abrirBuscarProveedor">
         {{ traducir('Buscar proveedor') }}
       </button>
     </div>
     <p v-else-if="esNuevo && pasoAlta === 'listo'" class="ok">
-      Introduzca los artículos: código + <strong>{{ traducir('Intro') }}</strong> (o F4 / … para buscar). El número de
-      pedido se asigna al pulsar <strong>{{ traducir('Guardar') }}</strong>.
+      {{ traducir('Introduzca los artículos: código +') }} <strong>{{ traducir('Intro') }}</strong> {{ traducir('(o F4 / … para buscar). El número de pedido se asigna al pulsar') }} <strong>{{ traducir('Guardar') }}</strong>.
     </p>
-    <p v-else-if="modoEdicion && !esNuevo" class="ok">Editando. <strong>{{ traducir('Guardar') }}</strong> actualiza cabecera y líneas.</p>
+    <p v-else-if="modoEdicion && !esNuevo" class="ok">{{ traducir('Editando.') }} <strong>{{ traducir('Guardar') }}</strong> {{ traducir('actualiza cabecera y líneas.') }}</p>
     <p v-else-if="!esNuevo && !modoEdicion && ficha && puedeRecibir" class="ok">
-      Pedido {{ situacionBadge.text.toLowerCase() }}. Puede <strong>{{ traducir('Recibir') }}</strong> mercancía o
+      {{ traducir('Pedido') }} {{ situacionBadge.text.toLowerCase() }}{{ traducir('. Puede') }} <strong>{{ traducir('Recibir') }}</strong> {{ traducir('mercancía o') }}
       <strong>{{ traducir('Imprimir') }}</strong>.
     </p>
     <div v-if="puedeRecibir" class="paso-accion recibir-bar">
-      <span>Reciba mercancía y genere el albarán de compra.</span>
+      <span>{{ traducir('Reciba mercancía y genere el albarán de compra.') }}</span>
       <button
         type="button"
         class="btn-recibir"
         :disabled="loading || saving || recibiendo"
-        title="Recibir mercancía del proveedor (albarán de compra)"
+        :title="traducir('Recibir mercancía del proveedor (albarán de compra)')"
         @click="abrirRecepcion"
       >
         {{ traducir('Recibir') }}
@@ -1045,7 +1044,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
       <div class="ficha-compra-body" :class="{ 'con-lineas-amplias': cabeceraOculta }">
       <div v-if="cabeceraOculta" class="cabecera-resumen">
         <span>{{ form.empresa || '—' }}</span>
-        <span>{{ esNuevo ? 'Pedido nuevo' : `Pedido ${ficha?.pedido ?? ''}` }}</span>
+        <span>{{ esNuevo ? traducir('Pedido nuevo') : traducir('Pedido {pedido}', { pedido: ficha?.pedido ?? '' }) }}</span>
         <span class="resumen-prov" :title="form.razonSocial">
           {{ form.proveedor }} {{ form.razonSocial }}
         </span>
@@ -1067,7 +1066,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                   @change="onEmpresaNuevoChange"
                 >
                   <option value="">—</option>
-                  <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+                  <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
                 </select>
                 <input v-else :value="form.empresa" readonly />
               </label>
@@ -1077,7 +1076,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                   ref="pedidoInputRef"
                   :value="esNuevo ? '—' : ficha?.pedido"
                   readonly
-                  title="Número de pedido (se asigna al Guardar)"
+                  :title="traducir('Número de pedido (se asigna al Guardar)')"
                 />
               </label>
               <label class="field">
@@ -1085,12 +1084,12 @@ watch(lineasEnPantalla, (visibles, antes) => {
                 <input v-model="form.fechaPedido" type="date" :readonly="!camposEditables" />
               </label>
               <label class="field">
-                <span class="label">F. máx. recep.</span>
+                <span class="label">{{ traducir('F. máx. recep.') }}</span>
                 <input
                   v-model="form.fechaMaxRecepcion"
                   type="date"
                   :readonly="!camposEditables"
-                  title="Fecha máxima de recepción"
+                  :title="traducir('Fecha máxima de recepción')"
                 />
               </label>
               <label class="field">
@@ -1101,7 +1100,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                   :title="traducir('Almacén')"
                 >
                   <option :value="null">—</option>
-                  <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
+                  <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ traducir(a.label) }}</option>
                 </select>
                 <input
                   v-else
@@ -1139,7 +1138,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                     maxlength="6"
                     :placeholder="traducir('Cód.')"
                     :readonly="proveedorBloqueado"
-                    :title="form.razonSocial || 'Proveedor. Intro / F4 para buscar.'"
+                    :title="form.razonSocial || traducir('Proveedor. Intro / F4 para buscar.')"
                     @keydown.f4.prevent="abrirBuscarProveedor"
                   />
                   <span class="combo-nombre" :title="form.razonSocial">{{ form.razonSocial }}</span>
@@ -1147,7 +1146,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                     type="button"
                     class="btn-buscar"
                     :disabled="!proveedorBusquedaHabilitada"
-                    :title="form.razonSocial ? `Buscar proveedor — ${form.razonSocial}` : 'Buscar proveedor (Intro / F4)'"
+                    :title="form.razonSocial ? traducir('Buscar proveedor — {razonSocial}', { razonSocial: form.razonSocial }) : traducir('Buscar proveedor (Intro / F4)')"
                     @click="abrirBuscarProveedor"
                   >
                     ...
@@ -1169,7 +1168,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                   v-model="form.vendedor"
                   maxlength="4"
                   :readonly="!camposEditables"
-                  title="Vendedor del proveedor"
+                  :title="traducir('Vendedor del proveedor')"
                   @keydown.enter="onEnterVendedor"
                 />
               </label>
@@ -1258,7 +1257,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
                     <button
                       type="button"
                       class="btn-lupa"
-                      title="Buscar artículo"
+                      :title="traducir('Buscar artículo')"
                       @click="abrirBuscarArticulo(idx)"
                     >
                       <ToolIcon name="buscar" />
@@ -1319,7 +1318,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
           </table>
         </div>
         <p v-if="lineasEditables" class="lineas-hint">
-          Código + Intro o F4 para buscar. La cantidad servida solo cambia al Recibir.
+          {{ traducir('Código + Intro o F4 para buscar. La cantidad servida solo cambia al Recibir.') }}
         </p>
       </div>
       </div>
@@ -1328,7 +1327,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
     <EntidadBuscarModal
       :open="buscarProveedorOpen"
       entidad="proveedores"
-      titulo="Buscar proveedor"
+      :titulo="traducir('Buscar proveedor')"
       :busqueda-inicial="form.proveedor"
       @seleccionar="onProveedorSeleccionado"
       @cerrar="buscarProveedorOpen = false"
@@ -1336,17 +1335,17 @@ watch(lineasEnPantalla, (visibles, antes) => {
     <EntidadBuscarModal
       :open="buscarArticuloOpen"
       entidad="articulos"
-      titulo="Buscar artículo"
+      :titulo="traducir('Buscar artículo')"
       :busqueda-inicial="articuloBusquedaInicial"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarArticuloOpen = false"
     />
     <ConfirmDialog
       :open="confirmAltaArticulo"
-      title="Artículo inexistente"
-      message="Código de artículo inexistente, ¿desea darlo de alta?"
-      confirm-label="Sí"
-      cancel-label="No"
+      :title="traducir('Artículo inexistente')"
+      :message="traducir('Código de artículo inexistente, ¿desea darlo de alta?')"
+      :confirm-label="traducir('Sí')"
+      :cancel-label="traducir('No')"
       :danger="false"
       @confirm="onConfirmAltaArticulo"
       @cancel="onCancelAltaArticulo"
@@ -1369,7 +1368,7 @@ watch(lineasEnPantalla, (visibles, antes) => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Pedido a proveedor'"
+      :titulo="a4Prep?.titulo || traducir('Pedido a proveedor')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"

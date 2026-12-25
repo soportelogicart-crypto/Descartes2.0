@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 /**
  * Shell del módulo Compras (T003/T007).
  * Listados reales: T015+ (albaranes), T027+ (pedidos), T033+ (facturas).
@@ -13,8 +14,8 @@ withDefaults(
 
 <template>
   <section class="compras-shell">
-    <h2>{{ titulo }}</h2>
-    <p>Módulo en construcción. Se completará en siguientes fases.</p>
+    <h2>{{ traducir(titulo) }}</h2>
+    <p>{{ traducir('Módulo en construcción. Se completará en siguientes fases.') }}</p>
   </section>
 </template>
 

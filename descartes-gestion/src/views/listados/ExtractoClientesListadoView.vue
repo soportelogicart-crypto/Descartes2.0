@@ -78,16 +78,16 @@ async function cargarTiendas() {
 let seq = 0
 async function generar() {
   if (!form.value.fechaDesde || !form.value.fechaHasta) {
-    error.value = 'Indique la fecha desde y la fecha hasta: el saldo anterior se calcula a partir de la fecha desde.'
+    error.value = traducir('Indique la fecha desde y la fecha hasta: el saldo anterior se calcula a partir de la fecha desde.')
     return
   }
   if (form.value.fechaDesde > form.value.fechaHasta) {
-    error.value = 'La fecha desde no puede ser posterior a la fecha hasta.'
+    error.value = traducir('La fecha desde no puede ser posterior a la fecha hasta.')
     return
   }
   const cliente = form.value.cliente.trim()
   if (!cliente) {
-    error.value = 'Indique el cliente (código o lupa).'
+    error.value = traducir('Indique el cliente (código o lupa).')
     return
   }
   const id = ++seq
@@ -104,15 +104,15 @@ async function generar() {
     if (id !== seq) return
     resultado.value = data
     if (!data.items.length) {
-      mensaje.value = `Sin movimientos en el periodo. Saldo anterior: ${numCsv(data.saldoAnterior)} €. Riesgo acumulado: ${numCsv(data.riesgoAcumulado)} €.`
+      mensaje.value = traducir('Sin movimientos en el periodo. Saldo anterior: {saldoAnterior} €. Riesgo acumulado: {riesgoAcumulado} €.', { saldoAnterior: numCsv(data.saldoAnterior), riesgoAcumulado: numCsv(data.riesgoAcumulado) })
     } else if (data.truncado) {
-      mensaje.value = `Se muestran los primeros ${data.limite} movimientos. Acote el periodo. Saldo final periodo: ${numCsv(data.saldoFinal)} €.`
+      mensaje.value = traducir('Se muestran los primeros {limite} movimientos. Acote el periodo. Saldo final periodo: {saldoFinal} €.', { limite: data.limite, saldoFinal: numCsv(data.saldoFinal) })
     } else {
-      mensaje.value = `${data.totales.movimientos} movimiento(s). Saldo final periodo: ${numCsv(data.saldoFinal)} €. Riesgo acumulado (hoy): ${numCsv(data.riesgoAcumulado)} €.`
+      mensaje.value = traducir('{movimientos} movimiento(s). Saldo final periodo: {saldoFinal} €. Riesgo acumulado (hoy): {riesgoAcumulado} €.', { movimientos: data.totales.movimientos, saldoFinal: numCsv(data.saldoFinal), riesgoAcumulado: numCsv(data.riesgoAcumulado) })
     }
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el extracto')
+    error.value = extractApiError(e, traducir('No se pudo generar el extracto'))
     resultado.value = null
   } finally {
     if (id === seq) generando.value = false
@@ -161,7 +161,7 @@ function exportarExcel() {
     ['TOTAL periodo', '', '', '', '', numCsv(t.debe), numCsv(t.haber), numCsv(r.saldoFinal)].map(escCsv).join(';')
   )
   descargarCsv('extracto-clientes.csv', lines)
-  mensaje.value = 'Excel (CSV) exportado'
+  mensaje.value = traducir('Excel (CSV) exportado')
 }
 
 async function imprimir() {
@@ -210,8 +210,8 @@ onMounted(() => {
 
 <template>
   <ListadoInformeLayout
-    titulo="Extracto de clientes"
-    descripcion="Movimientos del cliente en el periodo: facturas, albaranes sin facturar y cobros registrados en la fecha de cobro del albarán. El saldo arrastra el periodo anterior (misma lógica). No incluye liquidación de recibos sin fecha en base de datos."
+    :titulo="traducir('Extracto de clientes')"
+    :descripcion="traducir('Movimientos del cliente en el periodo: facturas, albaranes sin facturar y cobros registrados en la fecha de cobro del albarán. El saldo arrastra el periodo anterior (misma lógica). No incluye liquidación de recibos sin fecha en base de datos.')"
     :generando="generando"
     :tiene-datos="tieneDatos"
     @generar="generar"
@@ -221,7 +221,7 @@ onMounted(() => {
     <template #filtros>
       <label class="cliente-field">
         <span>{{ traducir('Cliente') }}</span>
-        <EntidadLookupField v-model="form.cliente" entidad="clientes" titulo-modal="Buscar cliente" />
+        <EntidadLookupField v-model="form.cliente" entidad="clientes" :titulo-modal="traducir('Buscar cliente')" />
       </label>
       <label>
         <span>{{ traducir('Desde') }}</span>
@@ -235,7 +235,7 @@ onMounted(() => {
         <span>{{ traducir('Tienda') }}</span>
         <select v-model="form.empresa" :disabled="loadingOpts">
           <option value="">{{ traducir('Todas') }}</option>
-          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
         </select>
       </label>
     </template>
@@ -291,7 +291,7 @@ onMounted(() => {
         </tfoot>
       </table>
     </div>
-    <p v-else-if="resultado && !generando" class="sin-datos">No hay movimientos en el periodo.</p>
+    <p v-else-if="resultado && !generando" class="sin-datos">{{ traducir('No hay movimientos en el periodo.') }}</p>
   </ListadoInformeLayout>
 </template>
 

@@ -62,19 +62,19 @@ function confirmar() {
   error.value = ''
   const movil = telefono.value.trim()
   if (movil.length < 9) {
-    error.value = 'Indique el teléfono móvil'
+    error.value = traducir('Indique el teléfono móvil')
     return
   }
   if ((dia.value || mes.value) && !fechaNacimiento.value) {
-    error.value = 'El día y el mes de nacimiento no son válidos'
+    error.value = traducir('El día y el mes de nacimiento no son válidos')
     return
   }
   if (!condiciones.value) {
-    error.value = 'Hay que aceptar las condiciones del club'
+    error.value = traducir('Hay que aceptar las condiciones del club')
     return
   }
   if (consentimientoEmail.value && !email.value.trim()) {
-    error.value = 'Indique el email para recibir ofertas'
+    error.value = traducir('Indique el email para recibir ofertas')
     return
   }
   emit('confirmar', {
@@ -94,8 +94,7 @@ function confirmar() {
       <div class="cuerpo">
         <p class="nombre">{{ nombre }}</p>
         <p class="texto">
-          El alta es gratis y no obliga a recibir publicidad. El vale de 5 € se usa en una
-          compra posterior de al menos 30 €, durante 30 días.
+          {{ traducir('El alta es gratis y no obliga a recibir publicidad. El vale de 5 € se usa en una compra posterior de al menos 30 €, durante 30 días.') }}
         </p>
         <label>{{ traducir('Móvil') }} <input v-model="telefono" type="tel" inputmode="tel" /></label>
         <label>{{ traducir('Email (opcional)') }} <input v-model="email" type="email" /></label>

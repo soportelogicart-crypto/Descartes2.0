@@ -90,7 +90,7 @@ function onGuardar() {
       >
         <option value="">{{ traducir('-- Seleccionar --') }}</option>
         <option v-for="opt in campo.options ?? []" :key="opt.value" :value="opt.value">
-          {{ opt.label }}
+          {{ traducir(opt.label) }}
         </option>
       </select>
       <input

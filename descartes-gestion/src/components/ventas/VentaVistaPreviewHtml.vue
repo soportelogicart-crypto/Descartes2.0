@@ -27,7 +27,7 @@ const emit = defineEmits<{
           <h3>{{ titulo }}</h3>
           <p class="meta">
             {{ traducir('Impresora por defecto:') }}
-            <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
+            <strong>{{ impresoraNombre || traducir('— (sin asignar en el puesto)') }}</strong>
           </p>
         </header>
         <div class="vista">
@@ -42,7 +42,7 @@ const emit = defineEmits<{
             :disabled="!html || imprimiendo"
             @click="emit('imprimir')"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : 'Imprimir' }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir') }}
           </button>
         </footer>
       </div>

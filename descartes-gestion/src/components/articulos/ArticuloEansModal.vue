@@ -63,7 +63,7 @@ async function cargar() {
     if (!filas.value.length) filas.value.push({ ean: '', tipo: '', unidades: 0 })
     loaded.value = true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar los EAN')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los EAN'))
     filas.value = [{ ean: '', tipo: '', unidades: 0 }]
     loaded.value = false
   } finally {
@@ -111,12 +111,12 @@ async function comprobarEanDisponible(ean: string): Promise<boolean> {
       ean: string
     }>('/api/mantenimiento/articulos/ean-lookup', { params: { ean: digits } })
     if (!data.disponible && data.codigoArticulo && data.codigoArticulo !== props.codigo.trim()) {
-      error.value = `El EAN ${data.ean} ya está asignado al artículo ${data.codigoArticulo}`
+      error.value = traducir('El EAN {ean} ya está asignado al artículo {codigoArticulo}', { ean: data.ean, codigoArticulo: data.codigoArticulo })
       return false
     }
     return true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo comprobar el EAN')
+    error.value = extractApiError(e, traducir('No se pudo comprobar el EAN'))
     return false
   }
 }
@@ -137,7 +137,7 @@ async function onEanBlur(index: number) {
 async function persistir(items: EanFila[], opts?: { allowEmpty?: boolean }): Promise<boolean> {
   if (props.readonly) return false
   if (!loaded.value && !opts?.allowEmpty) {
-    error.value = 'Espere a que carguen los EAN antes de guardar'
+    error.value = traducir('Espere a que carguen los EAN antes de guardar')
     return false
   }
 
@@ -155,7 +155,7 @@ async function persistir(items: EanFila[], opts?: { allowEmpty?: boolean }): Pro
 
     if (limpios.length === 0 && !opts?.allowEmpty) {
       // Evitar DELETE de todos los EAN por lista vacía (p. ej. modal sin cargar).
-      error.value = 'No hay EAN para guardar. Si quiere borrar todos, déjelo explícito.'
+      error.value = traducir('No hay EAN para guardar. Si quiere borrar todos, déjelo explícito.')
       return false
     }
 
@@ -179,7 +179,7 @@ async function persistir(items: EanFila[], opts?: { allowEmpty?: boolean }): Pro
     mensaje.value = limpios.length ? `Guardados ${limpios.length} EAN` : 'EAN eliminados'
     return true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron guardar los EAN')
+    error.value = extractApiError(e, traducir('No se pudieron guardar los EAN'))
     return false
   } finally {
     saving.value = false
@@ -190,16 +190,16 @@ async function persistir(items: EanFila[], opts?: { allowEmpty?: boolean }): Pro
 async function asignar() {
   if (props.readonly || saving.value || loading.value) return
   if (!loaded.value) {
-    error.value = 'Espere a que carguen los EAN'
+    error.value = traducir('Espere a que carguen los EAN')
     return
   }
   const ean = normalizarEanVista(asignarEan.value)
   if (!ean) {
-    error.value = 'Indique el EAN a asignar'
+    error.value = traducir('Indique el EAN a asignar')
     return
   }
   if (!/^\d{4,18}$/.test(ean)) {
-    error.value = 'EAN inválido (solo dígitos, 4–18)'
+    error.value = traducir('EAN inválido (solo dígitos, 4–18)')
     return
   }
   error.value = null
@@ -211,14 +211,14 @@ async function asignar() {
     .map((f) => ({ ...f, ean: normalizarEanVista(f.ean) }))
     .filter((f) => f.ean !== '')
   if (actuales.some((f) => f.ean === ean)) {
-    mensaje.value = 'Ese EAN ya está en la lista'
+    mensaje.value = traducir('Ese EAN ya está en la lista')
     return
   }
   actuales.push({ ean, tipo: '', unidades: 0 })
   const saved = await persistir(actuales, { allowEmpty: false })
   if (saved) {
     asignarEan.value = ''
-    mensaje.value = `EAN ${ean} asignado y guardado`
+    mensaje.value = traducir('EAN {ean} asignado y guardado', { ean: ean })
   }
 }
 
@@ -248,13 +248,13 @@ async function eliminarEan(index: number) {
 async function generar() {
   if (props.readonly || saving.value || loading.value) return
   if (!loaded.value) {
-    error.value = 'Espere a que carguen los EAN'
+    error.value = traducir('Espere a que carguen los EAN')
     return
   }
   const codigo = props.codigo.trim()
   const digits = codigo.replace(/\D/g, '')
   if (!digits) {
-    error.value = 'El código de artículo no tiene dígitos para generar un EAN'
+    error.value = traducir('El código de artículo no tiene dígitos para generar un EAN')
     return
   }
 
@@ -270,21 +270,21 @@ async function generar() {
     .map((f) => ({ ...f, ean: normalizarEanVista(f.ean) }))
     .filter((f) => f.ean !== '')
   if (actuales.some((f) => f.ean === candidate)) {
-    mensaje.value = `Ya existe el EAN ${candidate}`
+    mensaje.value = traducir('Ya existe el EAN {candidate}', { candidate: candidate })
     return
   }
   actuales.push({ ean: candidate, tipo: '', unidades: 0 })
   error.value = null
   const saved = await persistir(actuales, { allowEmpty: false })
   if (saved) {
-    mensaje.value = `Generado y guardado EAN ${candidate}`
+    mensaje.value = traducir('Generado y guardado EAN {candidate}', { candidate: candidate })
   }
 }
 
 async function guardarYSalir() {
   if (!props.readonly) {
     if (!loaded.value) {
-      error.value = 'Espere a que carguen los EAN'
+      error.value = traducir('Espere a que carguen los EAN')
       return
     }
     if (dirty.value) {
@@ -316,7 +316,7 @@ async function onCerrarOverlay() {
           <button
             type="button"
             class="tool"
-            title="Generar EAN 9710… y guardar"
+            :title="traducir('Generar EAN 9710… y guardar')"
             :disabled="readonly || saving || loading || !loaded"
             @click="generar"
           >
@@ -325,11 +325,11 @@ async function onCerrarOverlay() {
           <button
             type="button"
             class="tool primary"
-            title="Guardar y salir"
+            :title="traducir('Guardar y salir')"
             :disabled="saving || loading"
             @click="guardarYSalir"
           >
-            {{ saving ? 'Guardando…' : 'Salir' }}
+            {{ saving ? traducir('Guardando…') : traducir('Salir') }}
           </button>
         </div>
       </header>
@@ -347,7 +347,7 @@ async function onCerrarOverlay() {
             v-model="asignarEan"
             type="text"
             maxlength="18"
-            placeholder="EAN / código de barras"
+            :placeholder="traducir('EAN / código de barras')"
             :disabled="saving || loading || !loaded"
             @keydown.enter.prevent="asignar"
           />
@@ -363,7 +363,7 @@ async function onCerrarOverlay() {
       </div>
 
       <div v-if="mostrarBuscar" class="buscar">
-        <input v-model="filtro" type="search" placeholder="Filtrar EAN..." />
+        <input v-model="filtro" type="search" :placeholder="traducir('Filtrar EAN...')" />
       </div>
 
       <div class="table-wrap">
@@ -400,7 +400,7 @@ async function onCerrarOverlay() {
                   v-if="fila.ean.trim()"
                   type="button"
                   class="btn-borrar"
-                  title="Eliminar EAN"
+                  :title="traducir('Eliminar EAN')"
                   :disabled="saving || loading || !loaded"
                   @click="eliminarEan(index)"
                 >

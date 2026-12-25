@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref } from 'vue'
 import {
   descargarCatalogoExcel,
@@ -42,9 +43,9 @@ async function exportar() {
     const blob = await descargarCatalogoExcel()
     const hoy = new Date().toISOString().slice(0, 10)
     descargarBlob(blob, `catalogo-articulos-${hoy}.xlsx`)
-    aviso.value = 'Excel generado. Edítelo y vuelva a importarlo desde esta misma pantalla.'
+    aviso.value = traducir('Excel generado. Edítelo y vuelva a importarlo desde esta misma pantalla.')
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo generar el Excel')
+    error.value = extractApiError(e, traducir('No se pudo generar el Excel'))
   } finally {
     exportando.value = false
   }
@@ -76,16 +77,16 @@ async function enviar(simular: boolean) {
     informe.value = r
     if (simular) {
       comprobadoOk.value = r.errores === 0
-      if (r.errores === 0) aviso.value = 'Comprobación correcta: no se ha guardado nada todavía.'
+      if (r.errores === 0) aviso.value = traducir('Comprobación correcta: no se ha guardado nada todavía.')
     } else if (r.aplicado) {
       comprobadoOk.value = false
-      aviso.value = 'Importación terminada: los datos se han guardado.'
+      aviso.value = traducir('Importación terminada: los datos se han guardado.')
       limpiarArchivoSoloSeleccion()
     } else {
       comprobadoOk.value = false
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo procesar el Excel')
+    error.value = extractApiError(e, traducir('No se pudo procesar el Excel'))
     informe.value = null
     comprobadoOk.value = false
   } finally {
@@ -102,7 +103,7 @@ function limpiarArchivoSoloSeleccion() {
 function aplicar() {
   if (!comprobadoOk.value || !archivo.value) return
   const ok = window.confirm(
-    'Se van a crear y modificar macrofamilias, familias, subfamilias y artículos con los datos del Excel. ¿Continuar?'
+    traducir('Se van a crear y modificar macrofamilias, familias, subfamilias y artículos con los datos del Excel. ¿Continuar?')
   )
   if (ok) void enviar(false)
 }
@@ -118,45 +119,45 @@ const totales = computed(() => {
 
 <template>
   <section class="cat-excel">
-    <h2>Catálogo en Excel</h2>
+    <h2>{{ traducir('Catálogo en Excel') }}</h2>
     <p class="intro">
-      Un único libro con una hoja por tabla: <strong>Macrofamilias</strong>, <strong>Familias</strong>,
-      <strong>Subfamilias</strong> y <strong>Artículos</strong> (con todos los campos de la tabla de artículos).
+      {{ traducir('Un único libro con una hoja por tabla:') }} <strong>{{ traducir('Macrofamilias') }}</strong>, <strong>{{ traducir('Familias') }}</strong>,
+      <strong>{{ traducir('Subfamilias') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Artículos') }}</strong> {{ traducir('(con todos los campos de la tabla de artículos).') }}
     </p>
 
     <div class="bloque">
-      <h3>1. Exportar</h3>
-      <p>Genera el Excel con todos los datos actuales para consultarlo o editarlo.</p>
+      <h3>{{ traducir('1. Exportar') }}</h3>
+      <p>{{ traducir('Genera el Excel con todos los datos actuales para consultarlo o editarlo.') }}</p>
       <button type="button" class="btn primario" :disabled="exportando" @click="exportar">
-        {{ exportando ? 'Generando…' : 'Exportar a Excel' }}
+        {{ exportando ? traducir('Generando…') : traducir('Exportar a Excel') }}
       </button>
     </div>
 
     <div class="bloque">
-      <h3>2. Importar</h3>
+      <h3>{{ traducir('2. Importar') }}</h3>
       <ul class="reglas">
-        <li>Se identifica cada fila por su <strong>código</strong>: si existe se modifica; si no, se crea.</li>
-        <li>Una <strong>celda vacía no cambia</strong> el dato actual (no sirve para borrar).</li>
-        <li>Las columnas con cabecera <span class="gris">gris</span> son informativas y se ignoran al importar.</li>
-        <li>No cambie los nombres de las cabeceras ni de las hojas. Las hojas que quite no se tocan.</li>
-        <li>Si hay algún error no se guarda nada. Primero se comprueba y luego se aplica.</li>
-        <li>Fechas: AAAA-MM-DD. Sí/No: SI o NO.</li>
+        <li>{{ traducir('Se identifica cada fila por su') }} <strong>{{ traducir('código') }}</strong>{{ traducir(': si existe se modifica; si no, se crea.') }}</li>
+        <li>{{ traducir('Una') }} <strong>{{ traducir('celda vacía no cambia') }}</strong> {{ traducir('el dato actual (no sirve para borrar).') }}</li>
+        <li>{{ traducir('Las columnas con cabecera') }} <span class="gris">{{ traducir('gris') }}</span> {{ traducir('son informativas y se ignoran al importar.') }}</li>
+        <li>{{ traducir('No cambie los nombres de las cabeceras ni de las hojas. Las hojas que quite no se tocan.') }}</li>
+        <li>{{ traducir('Si hay algún error no se guarda nada. Primero se comprueba y luego se aplica.') }}</li>
+        <li>{{ traducir('Fechas: AAAA-MM-DD. Sí/No: SI o NO.') }}</li>
       </ul>
 
-      <p v-if="!puedeImportar" class="aviso-permiso">No tiene permiso para modificar artículos, no puede importar.</p>
+      <p v-if="!puedeImportar" class="aviso-permiso">{{ traducir('No tiene permiso para modificar artículos, no puede importar.') }}</p>
       <template v-else>
         <div class="fila-archivo">
           <input ref="entrada" type="file" accept=".xlsx" :disabled="importando" @change="elegirArchivo" />
           <button v-if="archivo" type="button" class="btn" :disabled="importando" @click="limpiarArchivo">
-            Quitar
+            {{ traducir('Quitar') }}
           </button>
         </div>
         <div class="acciones">
           <button type="button" class="btn" :disabled="!archivo || importando" @click="enviar(true)">
-            {{ importando ? 'Procesando…' : 'Comprobar' }}
+            {{ importando ? traducir('Procesando…') : traducir('Comprobar') }}
           </button>
           <button type="button" class="btn primario" :disabled="!comprobadoOk || importando" @click="aplicar">
-            Aplicar importación
+            {{ traducir('Aplicar importación') }}
           </button>
         </div>
       </template>
@@ -167,18 +168,18 @@ const totales = computed(() => {
 
     <div v-if="informe" class="bloque informe">
       <h3>
-        {{ informe.aplicado ? 'Resultado de la importación' : 'Resultado de la comprobación' }}
-        <small v-if="informe.errores === 0">— {{ totales.creados }} nuevos, {{ totales.actualizados }} modificados</small>
-        <small v-else class="rojo">— {{ informe.errores }} errores, no se ha guardado nada</small>
+        {{ informe.aplicado ? traducir('Resultado de la importación') : traducir('Resultado de la comprobación') }}
+        <small v-if="informe.errores === 0">— {{ totales.creados }} {{ traducir('nuevos,') }} {{ totales.actualizados }} {{ traducir('modificados') }}</small>
+        <small v-else class="rojo">— {{ informe.errores }} {{ traducir('errores, no se ha guardado nada') }}</small>
       </h3>
       <table class="resumen">
         <thead>
           <tr>
-            <th>Hoja</th>
-            <th>Filas</th>
-            <th>Nuevos</th>
-            <th>Modificados</th>
-            <th>Errores</th>
+            <th>{{ traducir('Hoja') }}</th>
+            <th>{{ traducir('Filas') }}</th>
+            <th>{{ traducir('Nuevos') }}</th>
+            <th>{{ traducir('Modificados') }}</th>
+            <th>{{ traducir('Errores') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -190,23 +191,23 @@ const totales = computed(() => {
               <td>{{ h.actualizados }}</td>
               <td :class="{ rojo: h.errores > 0 }">{{ h.errores }}</td>
             </template>
-            <td v-else colspan="4" class="gris-txt">No viene en el fichero</td>
+            <td v-else colspan="4" class="gris-txt">{{ traducir('No viene en el fichero') }}</td>
           </tr>
         </tbody>
       </table>
 
       <template v-for="h in informe.hojas" :key="'d' + h.entidad">
         <div v-if="h.detalle.length" class="errores">
-          <h4>Errores en «{{ h.hoja }}»</h4>
+          <h4>{{ traducir('Errores en «') }}{{ h.hoja }}»</h4>
           <ul>
             <li v-for="(d, i) in h.detalle" :key="i">
-              <span v-if="d.fila">Fila {{ d.fila }}</span>
+              <span v-if="d.fila">{{ traducir('Fila') }} {{ d.fila }}</span>
               <span v-if="d.codigo"> · {{ d.codigo }}</span>
-              : {{ d.mensaje }}
+              : {{ traducir(d.mensaje) }}
             </li>
           </ul>
           <p v-if="h.errores > h.detalle.length" class="gris-txt">
-            … y {{ h.errores - h.detalle.length }} errores más.
+            {{ traducir('… y') }} {{ h.errores - h.detalle.length }} {{ traducir('errores más.') }}
           </p>
         </div>
       </template>

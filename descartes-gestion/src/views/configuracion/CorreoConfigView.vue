@@ -46,7 +46,7 @@ async function cargar() {
     form.copia = String(data.copia ?? '')
     claveConfigurada.value = Boolean(data.claveConfigurada)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo leer la configuración del correo')
+    error.value = extractApiError(e, traducir('No se pudo leer la configuración del correo'))
   } finally {
     cargando.value = false
   }
@@ -64,7 +64,7 @@ async function probar() {
     const { data } = await api.post('/api/auth/correo/probar', payloadCorreo())
     mensaje.value = String(data.mensaje || 'Conexión correcta.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se ha podido enviar el correo de prueba')
+    error.value = extractApiError(e, traducir('No se ha podido enviar el correo de prueba'))
   } finally {
     probando.value = false
   }
@@ -81,9 +81,9 @@ async function guardar() {
     })
     clave.value = ''
     claveConfigurada.value = Boolean(data.claveConfigurada)
-    mensaje.value = 'Correo guardado.'
+    mensaje.value = traducir('Correo guardado.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el correo')
+    error.value = extractApiError(e, traducir('No se pudo guardar el correo'))
   } finally {
     guardando.value = false
   }
@@ -98,17 +98,16 @@ async function guardar() {
         <span class="toolbar-titulo">{{ traducir('Correo') }}</span>
         <div class="toolbar-spacer"></div>
         <button type="button" class="tool-btn" :disabled="cargando || guardando || probando" @click="probar">
-          {{ probando ? 'Comprobando…' : 'Probar envío' }}
+          {{ probando ? traducir('Comprobando…') : traducir('Probar envío') }}
         </button>
         <button class="tool-btn primary" type="submit" :disabled="cargando || guardando || probando">
-          {{ guardando ? 'Guardando…' : 'Guardar' }}
+          {{ guardando ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
       </div>
 
       <p class="intro">
-        SMTP de
-        <strong>{{ auth.usuario?.nombre || auth.usuario?.codigo }}</strong>.
-        Con él se envían pedidos, albaranes y facturas. Cada usuario guarda el suyo.
+        {{ traducir('SMTP de') }}
+        <strong>{{ auth.usuario?.nombre || auth.usuario?.codigo }}</strong>{{ traducir('. Con él se envían pedidos, albaranes y facturas. Cada usuario guarda el suyo.') }}
       </p>
 
       <div class="tab-form">
@@ -116,7 +115,7 @@ async function guardar() {
           <h3>{{ traducir('Uso') }}</h3>
           <label class="field checkbox">
             <input v-model="form.activo" type="checkbox" :disabled="cargando" />
-            <span>Usar esta cuenta al enviar facturas y documentos</span>
+            <span>{{ traducir('Usar esta cuenta al enviar facturas y documentos') }}</span>
           </label>
         </section>
 
@@ -135,11 +134,11 @@ async function guardar() {
           <div class="checks">
             <label class="field checkbox">
               <input v-model="form.ssl" type="checkbox" :disabled="cargando" />
-              <span>SSL</span>
+              <span>{{ traducir('SSL') }}</span>
             </label>
             <label class="field checkbox">
               <input v-model="form.startTls" type="checkbox" :disabled="cargando" />
-              <span>STARTTLS</span>
+              <span>{{ traducir('STARTTLS') }}</span>
             </label>
           </div>
         </section>
@@ -159,7 +158,7 @@ async function guardar() {
                 maxlength="200"
                 autocomplete="new-password"
                 :disabled="cargando"
-                :placeholder="claveConfigurada ? 'Guardada. Vacía para no cambiarla' : ''"
+                :placeholder="claveConfigurada ? traducir('Guardada. Vacía para no cambiarla') : ''"
               />
             </label>
             <label class="field">
@@ -176,8 +175,7 @@ async function guardar() {
             </label>
           </div>
           <p class="nota">
-            La contraseña se guarda con el usuario y no se vuelve a mostrar. Si el puerto es 25 y no
-            usa SSL ni STARTTLS, deje las dos casillas sin marcar.
+            {{ traducir('La contraseña se guarda con el usuario y no se vuelve a mostrar. Si el puerto es 25 y no usa SSL ni STARTTLS, deje las dos casillas sin marcar.') }}
           </p>
         </section>
       </div>

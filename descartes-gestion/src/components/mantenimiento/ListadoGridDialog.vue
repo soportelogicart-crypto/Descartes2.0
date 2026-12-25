@@ -23,10 +23,10 @@ const emit = defineEmits<{
           <span class="header-icon">
             <ToolIcon name="listado" />
           </span>
-          <h3>Listado — {{ titulo }}</h3>
+          <h3>{{ traducir('Listado —') }} {{ titulo }}</h3>
         </header>
         <p class="message">
-          Se exportarán <strong>{{ filasCount }}</strong> fila(s) visibles (filtros de columna aplicados).
+          {{ traducir('Se exportarán') }} <strong>{{ filasCount }}</strong> {{ traducir('fila(s) visibles (filtros de columna aplicados).') }}
         </p>
         <footer class="modal-footer">
           <button type="button" class="btn-cancel" @click="emit('cancel')">{{ traducir('Cancelar') }}</button>

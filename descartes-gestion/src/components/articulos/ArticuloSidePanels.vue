@@ -144,8 +144,8 @@ function fmtNum(n: number) {
               <th>{{ traducir('Proveedor') }}</th>
               <th>{{ traducir('Nombre') }}</th>
               <th>{{ traducir('Fecha') }}</th>
-              <th class="num">Precio ST</th>
-              <th class="num">Precio CT</th>
+              <th class="num">{{ traducir('Precio ST') }}</th>
+              <th class="num">{{ traducir('Precio CT') }}</th>
               <th class="num">{{ traducir('Transporte') }}</th>
             </tr>
           </thead>

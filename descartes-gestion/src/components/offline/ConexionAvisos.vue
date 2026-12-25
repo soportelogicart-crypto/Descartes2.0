@@ -50,9 +50,9 @@ watch(
 )
 
 const fotoTexto = computed(() => {
-  if (!estado.ultimaFoto) return 'Este puesto no tiene datos locales: no se puede vender sin conexión.'
+  if (!estado.ultimaFoto) return traducir('Este puesto no tiene datos locales: no se puede vender sin conexión.')
   const d = new Date(estado.ultimaFoto)
-  return `Datos locales del ${d.toLocaleDateString()} a las ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+  return traducir('Datos locales del {toLocaleDateString} a las {minute}.', { toLocaleDateString: d.toLocaleDateString(), minute: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
 })
 
 const avisoReloj = computed(() => Math.abs(estado.desfaseRelojMs ?? 0) > 5 * 60 * 1000)
@@ -75,7 +75,7 @@ async function cargarPendientes() {
 
 async function reintentar(uuid?: string) {
   await puenteOffline()?.reintentar(uuid ?? null)
-  mensajePanel.value = 'Reintento programado.'
+  mensajePanel.value = traducir('Reintento programado.')
   window.setTimeout(() => void cargarPendientes(), 1500)
 }
 
@@ -92,12 +92,12 @@ function irAlTpv() {
 function textoEstado(v: OfflineVentaPendiente) {
   if (v.estado === 'enviada') {
     const t = v.resultado?.ticket
-    if (t) return `Enviada (ticket ${t})`
+    if (t) return traducir('Enviada (ticket {t})', { t: t })
     const a = v.resultado?.albaran
-    if (a) return `Enviada (albarán ${a})`
+    if (a) return traducir('Enviada (albarán {a})', { a: a })
     return 'Enviada'
   }
-  if (v.estado === 'error') return `Error: ${v.error ?? ''}`
+  if (v.estado === 'error') return traducir('Error: {error}', { error: v.error ?? '' })
   return v.intentos > 0 ? `Pendiente (${v.intentos} intentos)` : 'Pendiente'
 }
 
@@ -115,27 +115,26 @@ function importe(n: number) {
   </div>
 
   <div v-if="avisos.modalCorte" class="modal-fondo" @click.self="cerrarModalCorte">
-    <div class="modal" role="alertdialog" aria-labelledby="corte-titulo">
-      <h2 id="corte-titulo">Se ha perdido la conexión con el servidor</h2>
-      <p>La aplicación sigue funcionando en <strong>modo local</strong>:</p>
+    <div class="modal" role="alertdialog" :aria-labelledby="traducir('corte-titulo')">
+      <h2 id="corte-titulo">{{ traducir('Se ha perdido la conexión con el servidor') }}</h2>
+      <p>{{ traducir('La aplicación sigue funcionando en') }} <strong>{{ traducir('modo local') }}</strong>:</p>
       <ul>
-        <li>Puede vender en el TPV cobrando en <strong>efectivo</strong>.</li>
-        <li>Puede consultar clientes y artículos.</li>
-        <li>Los tickets llevan un número provisional y se envían solos cuando vuelva la conexión.</li>
-        <li>Un cliente de crédito se puede cerrar como albarán. El papel lleva un número provisional; el oficial se asigna al enviarse.</li>
-        <li>Artículos y clientes se consultan en Mantenimiento, solo lectura. Proveedores y puestos de trabajo no están en la copia local.</li>
-        <li>No están disponibles la tarjeta del propio equipo, vales, fidelización, tickets en espera ni el resto de menús.</li>
+        <li>{{ traducir('Puede vender en el TPV cobrando en') }} <strong>{{ traducir('efectivo') }}</strong>.</li>
+        <li>{{ traducir('Puede consultar clientes y artículos.') }}</li>
+        <li>{{ traducir('Los tickets llevan un número provisional y se envían solos cuando vuelva la conexión.') }}</li>
+        <li>{{ traducir('Un cliente de crédito se puede cerrar como albarán. El papel lleva un número provisional; el oficial se asigna al enviarse.') }}</li>
+        <li>{{ traducir('Artículos y clientes se consultan en Mantenimiento, solo lectura. Proveedores y puestos de trabajo no están en la copia local.') }}</li>
+        <li>{{ traducir('No están disponibles la tarjeta del propio equipo, vales, fidelización, tickets en espera ni el resto de menús.') }}</li>
       </ul>
       <p class="modal__nota">{{ fotoTexto }}</p>
       <p v-if="estado.ticketBai" class="modal__error">
-        Esta tienda usa TicketBAI: no se puede vender sin conexión.
+        {{ traducir('Esta tienda usa TicketBAI: no se puede vender sin conexión.') }}
       </p>
       <p v-if="estado.datosCifrados === false" class="modal__nota">
-        Windows no permite proteger la clave de la base local en este equipo: los datos se cifran, pero la clave
-        queda en el disco.
+        {{ traducir('Windows no permite proteger la clave de la base local en este equipo: los datos se cifran, pero la clave queda en el disco.') }}
       </p>
       <p v-if="avisoReloj" class="modal__error">
-        El reloj de este equipo no coincide con el del servidor. Revise la fecha y la hora.
+        {{ traducir('El reloj de este equipo no coincide con el del servidor. Revise la fecha y la hora.') }}
       </p>
       <div class="modal__acciones">
         <button type="button" class="btn" @click="cerrarModalCorte">{{ traducir('Entendido') }}</button>
@@ -145,10 +144,10 @@ function importe(n: number) {
   </div>
 
   <div v-if="panelAbierto" class="modal-fondo" @click.self="panelAbierto = false">
-    <div class="modal modal--ancho" role="dialog" aria-labelledby="pend-titulo">
+    <div class="modal modal--ancho" role="dialog" :aria-labelledby="traducir('pend-titulo')">
       <h2 id="pend-titulo">{{ traducir('Ventas pendientes de enviar') }}</h2>
       <p v-if="cargando">{{ traducir('Cargando…') }}</p>
-      <p v-else-if="pendientes.length === 0">No hay ventas sin conexión.</p>
+      <p v-else-if="pendientes.length === 0">{{ traducir('No hay ventas sin conexión.') }}</p>
       <table v-else class="tabla">
         <thead>
           <tr>
@@ -161,7 +160,7 @@ function importe(n: number) {
         </thead>
         <tbody>
           <tr v-for="v in pendientes" :key="v.uuid" :class="{ 'fila--error': v.estado === 'error' }">
-            <td>{{ v.tipo === 'anular' ? 'Anulación' : v.numeroOffline }}</td>
+            <td>{{ v.tipo === 'anular' ? traducir('Anulación') : v.numeroOffline }}</td>
             <td>{{ new Date(v.creado).toLocaleString() }}</td>
             <td class="num">{{ importe(v.importe) }}</td>
             <td>

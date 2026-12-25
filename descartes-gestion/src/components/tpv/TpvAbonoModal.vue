@@ -90,9 +90,9 @@ function esAbono(v: VentaResumen | VentaDetalle): boolean {
 
 function etiqueta(v: VentaResumen | VentaDetalle): string {
   const ft = String(v.facturaTipo ?? '').trim().toUpperCase()
-  if (ft === 'T' && v.factura) return `Ticket ${v.factura}`
-  if (ft === 'F' && v.factura) return `Factura ${v.factura}`
-  return `Albarán ${v.albaran}`
+  if (ft === 'T' && v.factura) return traducir('Ticket {factura}', { factura: v.factura })
+  if (ft === 'F' && v.factura) return traducir('Factura {factura}', { factura: v.factura })
+  return traducir('Albarán {albaran}', { albaran: v.albaran })
 }
 
 watch(numero, (valor) => {
@@ -106,7 +106,7 @@ async function buscar() {
   const provisional = /^OFF-/i.test(texto)
   const documento = Number(texto)
   if (!provisional && (!Number.isInteger(documento) || documento <= 0)) {
-    error.value = 'Introduzca un número de ticket, factura, albarán o el ticket sin conexión (OFF-…)'
+    error.value = traducir('Introduzca un número de ticket, factura, albarán o el ticket sin conexión (OFF-…)')
     return
   }
   loading.value = true
@@ -138,12 +138,12 @@ async function buscar() {
 
     resultados.value = encontrados
     if (!encontrados.length) {
-      error.value = `No se ha encontrado ninguna venta con el número ${texto}`
+      error.value = traducir('No se ha encontrado ninguna venta con el número {texto}', { texto: texto })
     } else if (encontrados.length === 1) {
       await seleccionarOrigen(encontrados[0])
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo buscar el documento')
+    error.value = extractApiError(e, traducir('No se pudo buscar el documento'))
   } finally {
     loading.value = false
   }
@@ -169,12 +169,12 @@ async function seleccionarOrigen(resumen: VentaResumen) {
       })
       .map((l) => Number(l.nroLin))
     if (!detalle.permiteAbonoParcial) {
-      error.value = 'Este documento no admite abono'
+      error.value = traducir('Este documento no admite abono')
     } else if (!seleccionadas.value.length) {
-      error.value = 'Todas las líneas de este documento ya están abonadas'
+      error.value = traducir('Todas las líneas de este documento ya están abonadas')
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el documento')
+    error.value = extractApiError(e, traducir('No se pudo cargar el documento'))
   } finally {
     loading.value = false
   }
@@ -200,7 +200,7 @@ async function crearAbono() {
     })
     emit('creado', creado)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el abono')
+    error.value = extractApiError(e, traducir('No se pudo crear el abono'))
   } finally {
     loading.value = false
   }
@@ -215,7 +215,7 @@ async function crearAbono() {
 
         <div class="cuerpo">
           <form class="busqueda" @submit.prevent="buscar">
-            <label for="tpv-abono-numero">Nº ticket, factura, albarán o sin conexión</label>
+            <label for="tpv-abono-numero">{{ traducir('Nº ticket, factura, albarán o sin conexión') }}</label>
             <input
               id="tpv-abono-numero"
               ref="inputNumero"
@@ -236,7 +236,7 @@ async function crearAbono() {
           />
 
           <p v-if="error" class="error">{{ error }}</p>
-          <p v-else-if="loading" class="estado">Consultando…</p>
+          <p v-else-if="loading" class="estado">{{ traducir('Consultando…') }}</p>
 
           <div v-if="resultados.length > 1" class="resultados">
             <button
@@ -246,7 +246,7 @@ async function crearAbono() {
               @click="seleccionarOrigen(r)"
             >
               <strong>{{ etiqueta(r) }}</strong>
-              <span>{{ r.fecha }} · {{ r.razonSocial || r.cliente || 'Sin cliente' }}</span>
+              <span>{{ r.fecha }} · {{ r.razonSocial || r.cliente || traducir('Sin cliente') }}</span>
               <span>{{ Number(r.importe).toFixed(2) }} €</span>
             </button>
           </div>
@@ -254,8 +254,8 @@ async function crearAbono() {
           <template v-if="origen">
             <div class="documento">
               <strong>{{ etiqueta(origen) }}</strong>
-              <span>Albarán interno {{ origen.albaran }}</span>
-              <span>{{ origen.razonSocial || origen.cliente || 'Sin cliente' }}</span>
+              <span>{{ traducir('Albarán interno') }} {{ origen.albaran }}</span>
+              <span>{{ origen.razonSocial || origen.cliente || traducir('Sin cliente') }}</span>
             </div>
 
             <div class="atajos">
@@ -308,7 +308,7 @@ async function crearAbono() {
               {{ traducir('Observación (opcional)') }}
               <input v-model="observacion" type="text" maxlength="200" />
             </label>
-            <p class="estado">Líneas seleccionadas: {{ seleccionadas.length }}</p>
+            <p class="estado">{{ traducir('Líneas seleccionadas:') }} {{ seleccionadas.length }}</p>
           </template>
         </div>
 

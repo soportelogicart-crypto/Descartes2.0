@@ -125,15 +125,14 @@ async function abrirCarpeta() {
   <section v-if="enElectron" class="tienda-logo-panel">
     <h3>{{ traducir('Logo en albarán / factura (este PC)') }}</h3>
     <p class="hint">
-      Se guarda en este ordenador con el nombre <strong>{{ codigo || '…' }}.png</strong> (u otro
-      formato). Al imprimir desde Electron se usa el código de tienda.
+      {{ traducir('Se guarda en este ordenador con el nombre') }} <strong>{{ codigo || '…' }}{{ traducir('.png') }}</strong> {{ traducir('(u otro formato). Al imprimir desde Electron se usa el código de tienda.') }}
     </p>
     <div class="logo-row">
       <div v-if="previewUrl" class="logo-preview">
-        <img :src="previewUrl" alt="Vista previa logo" />
+        <img :src="previewUrl" :alt="traducir('Vista previa logo')" />
       </div>
       <div v-else class="logo-preview vacio">
-        {{ cargando ? '…' : 'Sin logo' }}
+        {{ cargando ? '…' : traducir('Sin logo') }}
       </div>
       <div class="logo-acciones">
         <div class="logo-botones">
@@ -144,7 +143,7 @@ async function abrirCarpeta() {
             :disabled="guardando"
             @click="onElegirClick"
           >
-            {{ guardando ? 'Guardando…' : 'Elegir imagen…' }}
+            {{ guardando ? traducir('Guardando…') : traducir('Elegir imagen…') }}
           </button>
           <button type="button" @click="abrirCarpeta">{{ traducir('Abrir carpeta logos') }}</button>
         </div>
@@ -157,7 +156,7 @@ async function abrirCarpeta() {
           {{ avisoLocal }}
         </p>
         <p v-if="!codigo || deshabilitado" class="hint mini">
-          Guarde la tienda con un código antes de asignar el logo.
+          {{ traducir('Guarde la tienda con un código antes de asignar el logo.') }}
         </p>
         <p v-if="carpetaLogos" class="hint mini ruta" :title="carpetaLogos">{{ carpetaLogos }}</p>
       </div>

@@ -109,10 +109,10 @@ function onRowDblClick(fila: ActividadFila) {
         >
           <td class="col-ind">{{ indicador(fila) }}</td>
           <template v-if="fila._nuevo">
-            <td class="celda-vacia">&nbsp;</td>
-            <td class="celda-vacia">&nbsp;</td>
-            <td class="celda-vacia">&nbsp;</td>
-            <td class="celda-vacia">&nbsp;</td>
+            <td class="celda-vacia">{{ traducir('&nbsp;') }}</td>
+            <td class="celda-vacia">{{ traducir('&nbsp;') }}</td>
+            <td class="celda-vacia">{{ traducir('&nbsp;') }}</td>
+            <td class="celda-vacia">{{ traducir('&nbsp;') }}</td>
           </template>
           <template v-else>
             <td>{{ fila.codigo }}</td>

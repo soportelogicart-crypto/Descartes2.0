@@ -140,7 +140,7 @@ function sectionClass(section: FormaPagoSection) {
                 @change="onSelectChange(field, ($event.target as HTMLSelectElement).value)"
               >
                 <option v-for="opt in optionsFor(field)" :key="String(opt.value)" :value="String(opt.value)">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
 

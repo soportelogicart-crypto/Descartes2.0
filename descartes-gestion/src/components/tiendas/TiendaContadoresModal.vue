@@ -28,9 +28,9 @@ watch(
 )
 
 const titulo = computed(() => {
-  const codigo = draft.value.codigo ?? ''
-  const nombre = draft.value.nombre ?? ''
-  return `Contadores — Tienda ${codigo} ${nombre}`.trim()
+  const codigo = String(draft.value.codigo ?? '')
+  const nombre = String(draft.value.nombre ?? '')
+  return traducir('Contadores — Tienda {codigo} {nombre}', { codigo: codigo, nombre: nombre }).trim()
 })
 
 function num(key: string) {
@@ -59,13 +59,13 @@ function onCerrar() {
       </header>
 
       <p class="hint">
-        Contadores de numeracion (tabla Empresas). Se usan al empezar el año o corregir series.
-        {{ readonly ? 'Sin permiso de edicion.' : 'Edite y pulse Guardar.' }}
+        {{ traducir('Contadores de numeracion (tabla Empresas). Se usan al empezar el año o corregir series.') }}
+        {{ readonly ? traducir('Sin permiso de edicion.') : traducir('Edite y pulse Guardar.') }}
       </p>
 
       <div class="box">
         <label v-for="f in contadoresFieldsIzq" :key="f.key" class="row">
-          <span class="lbl">{{ f.label }}</span>
+          <span class="lbl">{{ traducir(f.label) }}</span>
           <DecimalInput
             :integer="true"
             :model-value="num(f.key)"
@@ -78,7 +78,7 @@ function onCerrar() {
         <div class="sep" aria-hidden="true" />
 
         <label v-for="f in contadoresFieldsDer" :key="f.key" class="row">
-          <span class="lbl">{{ f.label }}</span>
+          <span class="lbl">{{ traducir(f.label) }}</span>
           <DecimalInput
             :integer="true"
             :model-value="num(f.key)"

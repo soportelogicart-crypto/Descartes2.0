@@ -157,7 +157,7 @@ async function cargar(opts?: { keepFocus?: boolean }) {
       items.value = []
       total.value = 0
       error.value =
-        'Este equipo no tiene puesto configurado. Desmarque «Solo este puesto» para ver toda la cola o configure el puesto.'
+        traducir('Este equipo no tiene puesto configurado. Desmarque «Solo este puesto» para ver toda la cola o configure el puesto.')
       return
     }
     const data = await listarColaEtiquetas({
@@ -171,7 +171,7 @@ async function cargar(opts?: { keepFocus?: boolean }) {
     syncCantidadesEdit(data.items)
     pruneSeleccion(data.items)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar la cola')
+    error.value = extractApiError(e, traducir('No se pudo cargar la cola'))
     items.value = []
     total.value = 0
   } finally {
@@ -185,15 +185,15 @@ async function cargar(opts?: { keepFocus?: boolean }) {
 
 async function ejecutarImpresion(lineas: EtiquetaColaLinea[]) {
   if (!puedeImprimir.value) {
-    error.value = 'Sin permiso para imprimir'
+    error.value = traducir('Sin permiso para imprimir')
     return
   }
   if (lineas.length === 0) {
-    error.value = 'Seleccione al menos una línea'
+    error.value = traducir('Seleccione al menos una línea')
     return
   }
   if (!puesto.puestoCodigo) {
-    error.value = 'Configure el puesto de este equipo'
+    error.value = traducir('Configure el puesto de este equipo')
     return
   }
 
@@ -212,7 +212,7 @@ async function ejecutarImpresion(lineas: EtiquetaColaLinea[]) {
     previewLineas.value = []
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir')
+    error.value = extractApiError(e, traducir('No se pudo imprimir'))
   } finally {
     imprimiendo.value = false
   }
@@ -221,7 +221,7 @@ async function ejecutarImpresion(lineas: EtiquetaColaLinea[]) {
 /** Abre preview; si `conImprimir`, el modal confirma el lote. */
 function abrirPreview(lineas: EtiquetaColaLinea[], conImprimir: boolean) {
   if (lineas.length === 0) {
-    error.value = 'Seleccione al menos una línea'
+    error.value = traducir('Seleccione al menos una línea')
     return
   }
   error.value = null
@@ -301,7 +301,7 @@ async function encolarDesdeQuery(q: string) {
   const codigo = q.trim()
   if (!codigo) return
   if (!puedeCrear.value) {
-    error.value = 'Sin permiso para añadir a la cola'
+    error.value = traducir('Sin permiso para añadir a la cola')
     return
   }
   if (adding.value) return
@@ -322,11 +322,11 @@ async function encolarDesdeQuery(q: string) {
       descripcion: art.descripcion != null ? String(art.descripcion) : undefined,
     })
     referencia.value = ''
-    mensaje.value = `Añadido ${art.codigo}`
+    mensaje.value = traducir('Añadido {codigo}', { codigo: art.codigo })
     page.value = 1
     await cargar({ keepFocus: true })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo añadir a la cola')
+    error.value = extractApiError(e, traducir('No se pudo añadir a la cola'))
     focusReferencia()
   } finally {
     adding.value = false
@@ -377,10 +377,10 @@ async function guardarCantidad(linea: EtiquetaColaLinea) {
       items.value[idx] = updated
       cantidadesEdit.value[k] = updated.cantidad
     }
-    mensaje.value = `Cantidad actualizada: ${updated.articulo}`
+    mensaje.value = traducir('Cantidad actualizada: {articulo}', { articulo: updated.articulo })
   } catch (e: unknown) {
     cantidadesEdit.value[k] = Number(linea.cantidad) || 1
-    error.value = extractApiError(e, 'No se pudo actualizar la cantidad')
+    error.value = extractApiError(e, traducir('No se pudo actualizar la cantidad'))
   }
 }
 
@@ -401,10 +401,10 @@ async function confirmarBorrar() {
   mensaje.value = null
   try {
     await eliminarLineaCola(linea.articulo, linea.nroLin)
-    mensaje.value = `Eliminado ${linea.articulo}`
+    mensaje.value = traducir('Eliminado {articulo}', { articulo: linea.articulo })
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo eliminar la línea')
+    error.value = extractApiError(e, traducir('No se pudo eliminar la línea'))
   } finally {
     borrando.value = false
   }
@@ -414,7 +414,7 @@ function pedirBorrarSeleccion() {
   if (!puedeEliminar.value) return
   const lineas = lineasSeleccionadas()
   if (lineas.length === 0) {
-    error.value = 'Marque las líneas a quitar de la cola'
+    error.value = traducir('Marque las líneas a quitar de la cola')
     return
   }
   pendienteBorrarLote.value = lineas
@@ -440,11 +440,11 @@ async function confirmarBorrarLote() {
     const res = await eliminarLineasColaLote(
       lineas.map((l) => ({ articulo: l.articulo, nroLin: l.nroLin }))
     )
-    mensaje.value = `Eliminadas ${res.eliminadas} línea(s) de la cola`
+    mensaje.value = traducir('Eliminadas {eliminadas} línea(s) de la cola', { eliminadas: res.eliminadas })
     seleccion.value = new Set()
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron eliminar las líneas')
+    error.value = extractApiError(e, traducir('No se pudieron eliminar las líneas'))
   } finally {
     borrando.value = false
   }
@@ -489,13 +489,12 @@ onUnmounted(() => {
       <div>
         <h2>{{ traducir('Cola de etiquetas') }}</h2>
         <p class="hint">
-          Añade por código, EAN o escáner. Edita
-          <strong>cantidad</strong> (copias) e imprime más adelante.
-          La cola es común en la base de datos: cada línea guarda el
-          <strong>puesto</strong> que la generó (p. ej. desde albarán de compra).
+          {{ traducir('Añade por código, EAN o escáner. Edita') }}
+          <strong>{{ traducir('cantidad') }}</strong> {{ traducir('(copias) e imprime más adelante. La cola es común en la base de datos: cada línea guarda el') }}
+          <strong>{{ traducir('puesto') }}</strong> {{ traducir('que la generó (p. ej. desde albarán de compra).') }}
           <span v-if="puesto.puestoCodigo" class="puesto-activa">
-            Este equipo: puesto {{ puesto.puestoCodigo }}
-            <template v-if="puesto.empresaCodigo"> · tienda {{ puesto.empresaCodigo }}</template>
+            {{ traducir('Este equipo: puesto') }} {{ puesto.puestoCodigo }}
+            <template v-if="puesto.empresaCodigo"> {{ traducir('· tienda') }} {{ puesto.empresaCodigo }}</template>
           </span>
         </p>
       </div>
@@ -513,7 +512,7 @@ onUnmounted(() => {
             v-model="referencia"
             type="text"
             autocomplete="off"
-            placeholder="Código, Alternativo o EAN"
+            :placeholder="traducir('Código, Alternativo o EAN')"
             @input="onReferenciaInput"
             @keydown="onReferenciaKeydown"
             @blur="onReferenciaBlur"
@@ -521,7 +520,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="btn-lupa"
-            title="Buscar artículo"
+            :title="traducir('Buscar artículo')"
             :disabled="adding"
             @mousedown.prevent
             @click="buscarOpen = true"
@@ -542,37 +541,37 @@ onUnmounted(() => {
         />
       </label>
       <button type="submit" class="btn-primary" :disabled="adding || !referencia.trim()">
-        {{ adding ? 'Añadiendo…' : 'Añadir' }}
+        {{ adding ? traducir('Añadiendo…') : traducir('Añadir') }}
       </button>
       <label class="filtro-puesto">
         <input v-model="filtroPuesto" type="checkbox" @change="onFiltroColaChange" />
-        Solo puesto
+        {{ traducir('Solo puesto') }}
         {{ puesto.puestoCodigo || '—' }}
       </label>
       <label class="filtro-puesto">
         <input v-model="filtroEmpresa" type="checkbox" @change="onFiltroColaChange" />
-        Solo tienda {{ puesto.empresaCodigo || '—' }}
+        {{ traducir('Solo tienda') }} {{ puesto.empresaCodigo || '—' }}
       </label>
     </form>
 
-    <p v-else class="hint">Sin permiso para añadir líneas a la cola.</p>
+    <p v-else class="hint">{{ traducir('Sin permiso para añadir líneas a la cola.') }}</p>
 
     <div class="print-bar">
       <label class="campo-formato">
         {{ traducir('Formato') }}
         <select v-model="plantillaId" :disabled="imprimiendo || formatoOpciones.length === 0">
           <option v-if="formatoOpciones.length === 0" :value="null">{{ traducir('Sin plantillas (esqueleto)') }}</option>
-          <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ o.label }}</option>
+          <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ traducir(o.label) }}</option>
         </select>
       </label>
-      <span class="imp-info" :title="impresoraNombre || 'Sin impresora de puesto'">
-        Impresora: {{ impresoraNombre || '—' }}
+      <span class="imp-info" :title="impresoraNombre || traducir('Sin impresora de puesto')">
+        {{ traducir('Impresora:') }} {{ impresoraNombre || '—' }}
       </span>
       <button
         type="button"
         class="btn-sec"
         :disabled="imprimiendo || (numSeleccionadas === 0 && items.length === 0)"
-        title="Vista previa (selección o página)"
+        :title="traducir('Vista previa (selección o página)')"
         @click="vistaPreviaSeleccion"
       >
         {{ traducir('Vista previa') }}
@@ -584,7 +583,7 @@ onUnmounted(() => {
           :disabled="imprimiendo || numSeleccionadas === 0"
           @click="imprimirSeleccion"
         >
-          {{ imprimiendo ? 'Imprimiendo…' : `Imprimir selección (${numSeleccionadas})` }}
+          {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir selección ({numSeleccionadas})', { numSeleccionadas: numSeleccionadas }) }}
         </button>
         <button
           type="button"
@@ -602,16 +601,16 @@ onUnmounted(() => {
           :disabled="borrando || imprimiendo || numSeleccionadas === 0"
           @click="pedirBorrarSeleccion"
         >
-          Quitar selección ({{ numSeleccionadas }})
+          {{ traducir('Quitar selección (') }}{{ numSeleccionadas }})
         </button>
         <button
           type="button"
           class="btn-del-bar btn-del-sec"
           :disabled="borrando || imprimiendo || items.length === 0"
-          title="Quitar todas las líneas visibles en esta página"
+          :title="traducir('Quitar todas las líneas visibles en esta página')"
           @click="pedirBorrarPagina"
         >
-          Quitar página ({{ items.length }})
+          {{ traducir('Quitar página (') }}{{ items.length }})
         </button>
       </template>
     </div>
@@ -629,13 +628,13 @@ onUnmounted(() => {
                 type="checkbox"
                 :checked="todasSeleccionadas"
                 :disabled="items.length === 0 || imprimiendo"
-                title="Seleccionar todas"
+                :title="traducir('Seleccionar todas')"
                 @change="toggleTodas"
               />
             </th>
             <th class="col-art">{{ traducir('Artículo') }}</th>
             <th>{{ traducir('Descripción') }}</th>
-            <th class="col-ean">EAN</th>
+            <th class="col-ean">{{ traducir('EAN') }}</th>
             <th class="num col-precio">{{ traducir('Precio') }}</th>
             <th class="num col-cant">{{ traducir('Cantidad') }}</th>
             <th class="col-puesto">{{ traducir('Puesto') }}</th>
@@ -665,7 +664,7 @@ onUnmounted(() => {
                 max="32767"
                 step="1"
                 class="input-cant"
-                title="Copias a imprimir"
+                :title="traducir('Copias a imprimir')"
                 :disabled="imprimiendo"
                 @change="guardarCantidad(l)"
                 @keydown.enter.prevent="guardarCantidad(l)"
@@ -687,7 +686,7 @@ onUnmounted(() => {
                 v-if="puedeEliminar"
                 type="button"
                 class="btn-del"
-                title="Quitar de la cola"
+                :title="traducir('Quitar de la cola')"
                 :disabled="borrando || imprimiendo"
                 @click="pedirBorrar(l)"
               >
@@ -714,7 +713,7 @@ onUnmounted(() => {
     <EntidadBuscarModal
       :open="buscarOpen"
       entidad="articulos"
-      titulo="Buscar artículo"
+      :titulo="traducir('Buscar artículo')"
       :busqueda-inicial="referencia"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarOpen = false"
@@ -734,26 +733,26 @@ onUnmounted(() => {
 
     <ConfirmDialog
       :open="confirmBorrar"
-      title="Quitar de la cola"
+      :title="traducir('Quitar de la cola')"
       :message="
         pendienteBorrar
-          ? `¿Eliminar ${pendienteBorrar.articulo} (línea ${pendienteBorrar.nroLin})?`
+          ? traducir('¿Eliminar {articulo} (línea {nroLin})?', { articulo: pendienteBorrar.articulo, nroLin: pendienteBorrar.nroLin })
           : ''
       "
-      confirm-label="Eliminar"
+      :confirm-label="traducir('Eliminar')"
       @confirm="confirmarBorrar"
       @cancel="confirmBorrar = false; pendienteBorrar = null"
     />
 
     <ConfirmDialog
       :open="confirmBorrarLote"
-      title="Quitar varias de la cola"
+      :title="traducir('Quitar varias de la cola')"
       :message="
         pendienteBorrarLote.length
-          ? `¿Eliminar ${pendienteBorrarLote.length} línea(s) de la cola?`
+          ? traducir('¿Eliminar {valor} línea(s) de la cola?', { valor: pendienteBorrarLote.length })
           : ''
       "
-      confirm-label="Eliminar"
+      :confirm-label="traducir('Eliminar')"
       @confirm="confirmarBorrarLote"
       @cancel="confirmBorrarLote = false; pendienteBorrarLote = []"
     />

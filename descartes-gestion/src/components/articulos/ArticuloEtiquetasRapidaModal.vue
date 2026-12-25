@@ -166,7 +166,7 @@ async function refrescarPreview() {
     fitScale()
   } catch (e: unknown) {
     html.value = ''
-    error.value = extractApiError(e, 'No se pudo generar el preview')
+    error.value = extractApiError(e, traducir('No se pudo generar el preview'))
   }
 }
 
@@ -182,7 +182,7 @@ async function init() {
     }
     await refrescarPreview()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo abrir impresión de etiquetas')
+    error.value = extractApiError(e, traducir('No se pudo abrir impresión de etiquetas'))
   } finally {
     loading.value = false
   }
@@ -190,16 +190,16 @@ async function init() {
 
 async function onImprimir() {
   if (!props.puedeImprimir) {
-    error.value = 'Sin permiso para imprimir etiquetas'
+    error.value = traducir('Sin permiso para imprimir etiquetas')
     return
   }
   const codigo = String(props.codigo ?? '').trim()
   if (!codigo) {
-    error.value = 'Artículo sin código'
+    error.value = traducir('Artículo sin código')
     return
   }
   if (!props.puestoCodigo) {
-    error.value = 'Configure el puesto de este equipo'
+    error.value = traducir('Configure el puesto de este equipo')
     return
   }
 
@@ -224,7 +224,7 @@ async function onImprimir() {
     emit('impresa', res.message)
     emit('cerrar')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir')
+    error.value = extractApiError(e, traducir('No se pudo imprimir'))
   } finally {
     imprimiendo.value = false
   }
@@ -258,8 +258,8 @@ watch([eanSel, plantillaId], () => {
               <template v-if="descripcion"> · {{ descripcion }}</template>
             </p>
           </div>
-          <span class="imp" :title="impresoraNombre || 'Sin impresora'">
-            {{ impresoraNombre || 'Sin impresora de puesto' }}
+          <span class="imp" :title="impresoraNombre || traducir('Sin impresora')">
+            {{ impresoraNombre || traducir('Sin impresora de puesto') }}
           </span>
         </header>
 
@@ -268,10 +268,10 @@ watch([eanSel, plantillaId], () => {
           <template v-else>
             <div class="form-row">
               <label>
-                EAN
+                {{ traducir('EAN') }}
                 <select v-model="eanSel" :disabled="imprimiendo">
                   <option v-if="!exigeEan" value="">
-                    {{ eans.length ? '— Sin EAN (código artículo) —' : 'Sin EAN en ficha' }}
+                    {{ eans.length ? traducir('— Sin EAN (código artículo) —') : traducir('Sin EAN en ficha') }}
                   </option>
                   <option v-if="exigeEan && eans.length === 0" value="" disabled>
                     {{ traducir('Sin EAN — no se puede imprimir') }}
@@ -294,7 +294,7 @@ watch([eanSel, plantillaId], () => {
                 {{ traducir('Formato') }}
                 <select v-model="plantillaId" :disabled="imprimiendo || formatoOpciones.length === 0">
                   <option v-if="formatoOpciones.length === 0" :value="null">{{ traducir('Esqueleto') }}</option>
-                  <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ o.label }}</option>
+                  <option v-for="o in formatoOpciones" :key="o.id" :value="o.id">{{ traducir(o.label) }}</option>
                 </select>
               </label>
             </div>
@@ -304,7 +304,7 @@ watch([eanSel, plantillaId], () => {
 
             <div ref="stageRef" class="stage-wrap">
               <div v-if="html" class="stage" :style="stageSize">
-                <iframe class="folio" :srcdoc="html" :style="iframeStyle" title="Preview etiqueta" />
+                <iframe class="folio" :srcdoc="html" :style="iframeStyle" :title="traducir('Preview etiqueta')" />
               </div>
               <p v-else class="msg">{{ traducir('Sin preview') }}</p>
             </div>
@@ -321,7 +321,7 @@ watch([eanSel, plantillaId], () => {
             :disabled="imprimiendo || loading || !puedeConfirmar"
             @click="onImprimir"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : `Imprimir (${Math.max(1, Math.trunc(copias) || 1)})` }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir ({copias})', { copias: Math.max(1, Math.trunc(copias) || 1) }) }}
           </button>
         </footer>
       </div>

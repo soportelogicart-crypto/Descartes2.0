@@ -166,7 +166,7 @@ async function cargar(seleccionarPrimera = true) {
       vaciarFormulario()
     }
   } catch (e) {
-    error.value = extractApiError(e, 'Error al cargar direcciones')
+    error.value = extractApiError(e, traducir('Error al cargar direcciones'))
     items.value = []
     esNueva.value = true
     vaciarFormulario()
@@ -181,7 +181,7 @@ async function refrescarListaYLimpiar() {
     const { data } = await api.get(`/api/mantenimiento/clientes/${encodeURIComponent(props.clienteCodigo)}/direcciones`)
     items.value = data.items ?? []
   } catch (e) {
-    error.value = extractApiError(e, 'Error al cargar direcciones')
+    error.value = extractApiError(e, traducir('Error al cargar direcciones'))
   }
   seleccion.value = null
   esNueva.value = true
@@ -221,7 +221,7 @@ async function onGuardar() {
     }
     await refrescarListaYLimpiar()
   } catch (e) {
-    error.value = extractApiError(e, 'Error al guardar la direccion')
+    error.value = extractApiError(e, traducir('Error al guardar la direccion'))
   } finally {
     saving.value = false
   }
@@ -229,7 +229,7 @@ async function onGuardar() {
 
 async function onEliminar() {
   if (!puedeEscribir.value || !seleccion.value || esNueva.value) return
-  if (!confirm('¿Eliminar esta direccion?')) return
+  if (!confirm(traducir('¿Eliminar esta direccion?'))) return
   saving.value = true
   error.value = null
   try {
@@ -239,7 +239,7 @@ async function onEliminar() {
     )
     await refrescarListaYLimpiar()
   } catch (e) {
-    error.value = extractApiError(e, 'Error al eliminar la direccion')
+    error.value = extractApiError(e, traducir('Error al eliminar la direccion'))
   } finally {
     saving.value = false
   }
@@ -250,7 +250,7 @@ async function onEliminar() {
   <div v-if="open" class="overlay" role="dialog" aria-modal="true" @click.self="emit('cerrar')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Direcciones — {{ clienteCodigo }}</h3>
+        <h3>{{ traducir('Direcciones —') }} {{ clienteCodigo }}</h3>
         <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
       </header>
 
@@ -292,13 +292,13 @@ async function onEliminar() {
         </section>
 
         <section class="formulario">
-          <h4>{{ esNueva || !seleccion ? 'Nueva direccion' : 'Editar direccion' }}</h4>
+          <h4>{{ esNueva || !seleccion ? traducir('Nueva direccion') : traducir('Editar direccion') }}</h4>
           <div class="fields">
             <label>
               {{ traducir('Tipo') }}
               <select v-model="form.tipo" :disabled="!puedeEscribir">
                 <option v-for="opt in TIPO_OPCIONES" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
             </label>
@@ -360,7 +360,7 @@ async function onEliminar() {
               {{ traducir('Portes') }}
               <select v-model="form.portes" :disabled="!puedeEscribir">
                 <option v-for="opt in PORTES_OPCIONES" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
             </label>

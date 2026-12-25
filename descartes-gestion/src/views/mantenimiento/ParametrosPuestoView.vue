@@ -32,11 +32,11 @@ function onConfirmado() {
   <section class="parametros-puesto-view">
     <h2>{{ traducir('Parametros del puesto') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver puestos de trabajo.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver puestos de trabajo.') }}</p>
 
     <template v-else>
       <p v-if="!puestoContexto.configurado" class="aviso">
-        Este equipo no tiene identificador, empresa y puesto configurados. Configurelos para continuar.
+        {{ traducir('Este equipo no tiene identificador, empresa y puesto configurados. Configurelos para continuar.') }}
       </p>
 
       <div v-if="puestoContexto.configurado" class="panel">
@@ -79,16 +79,15 @@ function onConfirmado() {
 
       <p class="hint">
         <template v-if="puestoContexto.enElectron">
-          Configuracion guardada en el disco de este PC. Limpiar la cache del navegador no la borra.
+          {{ traducir('Configuracion guardada en el disco de este PC. Limpiar la cache del navegador no la borra.') }}
         </template>
         <template v-else>
-          La configuracion se guarda en el servidor por identificador de equipo. Si limpia la cache, vuelva a
-          indicar el mismo identificador para recuperarla.
+          {{ traducir('La configuracion se guarda en el servidor por identificador de equipo. Si limpia la cache, vuelva a indicar el mismo identificador para recuperarla.') }}
         </template>
       </p>
 
       <button type="button" class="btn-reconfig" @click="abrirReconfigurar">
-        {{ puestoContexto.configurado ? 'Reconfigurar este equipo' : 'Configurar este equipo' }}
+        {{ puestoContexto.configurado ? traducir('Reconfigurar este equipo') : traducir('Configurar este equipo') }}
       </button>
 
       <PuestoEquipoModal

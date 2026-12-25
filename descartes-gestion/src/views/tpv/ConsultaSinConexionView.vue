@@ -19,10 +19,10 @@ let ticket = 0
 let timer: number | null = null
 
 const origen = computed(() => {
-  if (!sinConexion.value) return 'Datos del servidor.'
-  if (!estado.ultimaFoto) return 'Sin datos locales en este puesto.'
+  if (!sinConexion.value) return traducir('Datos del servidor.')
+  if (!estado.ultimaFoto) return traducir('Sin datos locales en este puesto.')
   const d = new Date(estado.ultimaFoto)
-  return `Datos locales del ${d.toLocaleDateString()} a las ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}: pueden no estar al día.`
+  return traducir('Datos locales del {toLocaleDateString} a las {minute}: pueden no estar al día.', { toLocaleDateString: d.toLocaleDateString(), minute: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
 })
 
 async function buscar() {
@@ -76,7 +76,7 @@ function precio(n: number) {
         class="consulta__buscar"
         type="search"
         autofocus
-        :placeholder="pestana === 'articulos' ? 'Código, EAN o descripción' : 'Código, nombre, NIF o teléfono'"
+        :placeholder="pestana === 'articulos' ? traducir('Código, EAN o descripción') : traducir('Código, nombre, NIF o teléfono')"
       />
       <label v-if="pestana === 'articulos'" class="consulta__tarifa">
         {{ traducir('Tarifa') }}
@@ -87,8 +87,8 @@ function precio(n: number) {
     </header>
     <p class="consulta__origen" :class="{ 'consulta__origen--local': sinConexion }">{{ origen }}</p>
     <p v-if="error" class="consulta__error">{{ error }}</p>
-    <p v-else-if="cargando" class="consulta__nota">Buscando…</p>
-    <p v-else-if="texto.trim().length < 2" class="consulta__nota">Escriba al menos 2 caracteres.</p>
+    <p v-else-if="cargando" class="consulta__nota">{{ traducir('Buscando…') }}</p>
+    <p v-else-if="texto.trim().length < 2" class="consulta__nota">{{ traducir('Escriba al menos 2 caracteres.') }}</p>
 
     <table v-if="pestana === 'articulos' && articulos.length" class="tabla">
       <thead>

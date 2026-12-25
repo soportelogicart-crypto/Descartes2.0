@@ -47,9 +47,9 @@ function onPageSize(e: Event) {
 </script>
 
 <template>
-  <div class="pager" role="navigation" aria-label="Paginacion">
+  <div class="pager" role="navigation" :aria-label="traducir('Paginacion')">
     <span class="info">
-      <template v-if="total > 0"> {{ desde }}–{{ hasta }} de {{ total }} </template>
+      <template v-if="total > 0"> {{ desde }}–{{ hasta }} {{ traducir('de') }} {{ total }} </template>
       <template v-else>{{ traducir('0 registros') }}</template>
     </span>
     <label class="size">
@@ -61,7 +61,7 @@ function onPageSize(e: Event) {
     <div class="nav">
       <button type="button" :disabled="!puedeAnterior" @click="ir(1)">«</button>
       <button type="button" :disabled="!puedeAnterior" @click="ir(page - 1)">{{ traducir('Anterior') }}</button>
-      <span class="page">Pag. {{ page }} / {{ totalPages }}</span>
+      <span class="page">{{ traducir('Pag.') }} {{ page }} / {{ totalPages }}</span>
       <button type="button" :disabled="!puedeSiguiente" @click="ir(page + 1)">{{ traducir('Siguiente') }}</button>
       <button type="button" :disabled="!puedeSiguiente" @click="ir(totalPages)">»</button>
     </div>

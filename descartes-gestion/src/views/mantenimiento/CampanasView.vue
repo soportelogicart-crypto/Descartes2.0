@@ -142,7 +142,7 @@ const lineaSeleccionada = ref(0)
 
 const buscarCodigoOpen = ref(false)
 const buscarCodigoEntidad = ref<BuscarEntidadCampana>('articulos')
-const buscarCodigoTitulo = ref('Buscar')
+const buscarCodigoTitulo = ref(traducir('Buscar'))
 const buscarCodigoTarget = ref<'codigo' | 'codigoLiquidacion'>('codigo')
 const buscarClienteOpen = ref(false)
 const buscarClienteLinea = ref(-1)
@@ -152,7 +152,7 @@ const codigoLiquidacionDescripcion = ref('')
 const confirmOpen = ref(false)
 const confirmMessage = ref('')
 const avisoOpen = ref(false)
-const avisoTitulo = ref('Campo obligatorio')
+const avisoTitulo = ref(traducir('Campo obligatorio'))
 const avisoMensaje = ref('')
 const campoAviso = ref<string | null>(null)
 let listadoController: AbortController | null = null
@@ -236,7 +236,7 @@ function onTipoCampanaChange() {
 }
 
 function avisarCodigoInexistente(campoFocus: string | null = null) {
-  mostrarAviso(campoFocus, 'Codigo inexistente', 'Aviso')
+  mostrarAviso(campoFocus,traducir('Codigo inexistente'),traducir('Aviso'))
 }
 
 async function resolverDescripcionEntidad(
@@ -329,7 +329,7 @@ async function refrescarDescripcionesCodigo() {
   }
 }
 
-function mostrarAviso(campo: string | null, message: string, titulo = 'Campo obligatorio') {
+function mostrarAviso(campo: string | null, message: string, titulo = traducir('Campo obligatorio')) {
   campoAviso.value = campo
   avisoTitulo.value = titulo
   avisoMensaje.value = message
@@ -355,7 +355,7 @@ function aplicarForm(data: CampanaForm) {
 function exigirEmpresa(): string | null {
   const emp = empresaCodigo.value
   if (!emp) {
-    const msg = 'Configure el puesto (empresa) antes de trabajar con campanas.'
+    const msg = traducir('Configure el puesto (empresa) antes de trabajar con campanas.')
     error.value = msg
     mensaje.value = msg
     return null
@@ -402,7 +402,7 @@ async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
     indiceSeleccionado.value = Math.min(indiceSeleccionado.value, Math.max(0, filas.value.length - 1))
   } catch (e: unknown) {
     if (controller.signal.aborted) return
-    error.value = extractApiError(e, 'Error al cargar campanas')
+    error.value = extractApiError(e, traducir('Error al cargar campanas'))
     filasTodas.value = []
     total.value = 0
   } finally {
@@ -440,7 +440,7 @@ async function abrirFichaPorCampana(campana: string | number) {
     vista.value = 'ficha'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -448,7 +448,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.campana == null || fila.campana === '') {
-    mensaje.value = 'Seleccione una campana existente'
+    mensaje.value = traducir('Seleccione una campana existente')
     return
   }
   indiceSeleccionado.value = idx
@@ -514,11 +514,11 @@ async function confirmarEliminar() {
     await api.delete(
       `/api/mantenimiento/campanas/${encodeURIComponent(emp)}/${encodeURIComponent(campana)}`
     )
-    mensaje.value = 'Campana eliminada'
+    mensaje.value = traducir('Campana eliminada')
     await cargar()
     if (vista.value === 'ficha') volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -537,7 +537,7 @@ async function onGuardar() {
     const payload = payloadCampana(form, emp)
     if (esNuevo.value) {
       const { data } = await api.post('/api/mantenimiento/campanas', payload)
-      mensaje.value = 'Campana creada'
+      mensaje.value = traducir('Campana creada')
       await cargar()
       const campanaCreada = data?.campana != null ? String(data.campana) : ''
       if (campanaCreada) await abrirFichaPorCampana(campanaCreada)
@@ -547,16 +547,16 @@ async function onGuardar() {
         `/api/mantenimiento/campanas/${encodeURIComponent(emp)}/${encodeURIComponent(form.campana)}`,
         payload
       )
-      mensaje.value = 'Campana actualizada'
+      mensaje.value = traducir('Campana actualizada')
       await cargar()
       await abrirFichaPorCampana(form.campana)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar')
+    const msg = extractApiError(e, traducir('No se pudo guardar'))
     mensaje.value = msg
-    mostrarAviso(null, msg, 'Error al guardar')
+    mostrarAviso(null, msg,traducir('Error al guardar'))
   } finally {
     saving.value = false
   }
@@ -595,7 +595,7 @@ function abrirBuscarCodigo(target: 'codigo' | 'codigoLiquidacion') {
   }
   buscarCodigoTarget.value = target
   buscarCodigoEntidad.value = meta.entidad
-  buscarCodigoTitulo.value = `Buscar ${meta.label}`
+  buscarCodigoTitulo.value = traducir('Buscar {label}', { label: meta.label })
   buscarCodigoOpen.value = true
 }
 
@@ -663,7 +663,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
   <section class="campanas-view">
     <h2>{{ traducir('Campañas') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver campanas.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver campanas.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -673,7 +673,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
         <div class="listado-panel">
           <div class="toolbar">
             <MantenimientoListadoButton
-            titulo="Campañas"
+            :titulo="traducir('Campañas')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -720,7 +720,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
           />
 
           <p class="hint">
-            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila <strong>*</strong> crea con Nuevo.
+            {{ traducir('Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle. La fila') }} <strong>*</strong> {{ traducir('crea con Nuevo.') }}
           </p>
         </div>
       </template>
@@ -767,10 +767,10 @@ async function resolverClienteLinea(lin: CampanaLinea) {
 
               <div class="toolbar-group nav">
                 <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                  |&lt;
+                  {{ traducir('|&lt;') }}
                 </button>
                 <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                  &lt;
+                  {{ traducir('&lt;') }}
                 </button>
                 <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
                 <button
@@ -779,7 +779,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                   @click="onSiguiente"
                 >
-                  &gt;
+                  {{ traducir('&gt;') }}
                 </button>
                 <button
                   type="button"
@@ -787,7 +787,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                   @click="onUltimo"
                 >
-                  &gt;|
+                  {{ traducir('&gt;|') }}
                 </button>
               </div>
 
@@ -833,7 +833,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   @change="onTipoCampanaChange"
                 >
                   <option v-for="o in TIPO_CAMPANA_OPTS" :key="o.value" :value="o.value">
-                    {{ o.label }}
+                    {{ traducir(o.label) }}
                   </option>
                 </select>
               </label>
@@ -860,7 +860,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     @blur="onBlurLetraTipo('tipo')"
                   />
                 </label>
-                <span v-if="mostrarMetaTipo" class="tipo-meta-label">{{ tipoCodigoMeta?.label }}</span>
+                <span v-if="mostrarMetaTipo" class="tipo-meta-label">{{ traducir(tipoCodigoMeta?.label) }}</span>
                 <label v-if="mostrarCodigoTipo" class="codigo-art">
                   <div class="codigo-buscar">
                     <input
@@ -876,7 +876,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                       v-if="!soloLectura && esCampanaVales"
                       type="button"
                       class="btn-lupa"
-                      :title="`Buscar ${tipoCodigoMeta?.label}`"
+                      :title="traducir('Buscar {label}', { label: tipoCodigoMeta?.label })"
                       @click="abrirBuscarCodigo('codigo')"
                     >
                       <ToolIcon name="buscar" />
@@ -953,7 +953,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     <span>{{ traducir('Importe Descuento') }}</span>
                     <select v-model="form.tipoImporte" class="input-sm" :disabled="soloLectura">
                       <option v-for="o in TIPO_IMPORTE_OPTS" :key="o.value" :value="o.value">
-                        {{ o.label }}
+                        {{ traducir(o.label) }}
                       </option>
                     </select>
                   </label>
@@ -981,7 +981,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                       type="checkbox"
                       :disabled="soloLectura"
                     />
-                    % Sobre Importe Ticket
+                    {{ traducir('% Sobre Importe Ticket') }}
                   </label>
                   <label class="check">
                     <input v-model="form.diaSinIva" type="checkbox" :disabled="soloLectura" />
@@ -993,10 +993,10 @@ async function resolverClienteLinea(lin: CampanaLinea) {
 
             <div class="liquidacion-block">
               <p class="liq-intro">
-                El vale se podrá liquidar en la siguiente compra siempre que el importe total
+                {{ traducir('El vale se podrá liquidar en la siguiente compra siempre que el importe total') }}
               </p>
               <div class="liquidacion-row">
-                <span class="liq-text">de</span>
+                <span class="liq-text">{{ traducir('de') }}</span>
                 <input
                   :value="form.tipoLiquidacion"
                   maxlength="1"
@@ -1006,9 +1006,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   @input="onTipoLiquidacionInput(($event.target as HTMLInputElement).value)"
                   @blur="onBlurLetraTipo('tipoLiquidacion')"
                 />
-                <span v-if="mostrarMetaLiquidacion" class="tipo-meta-label">{{
-                  tipoLiquidacionMeta?.label
-                }}</span>
+                <span v-if="mostrarMetaLiquidacion" class="tipo-meta-label">{{ traducir(tipoLiquidacionMeta?.label) }}</span>
                 <template v-if="mostrarCodigoLiquidacion">
                   <div class="codigo-buscar">
                     <input
@@ -1023,7 +1021,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                       v-if="!soloLectura"
                       type="button"
                       class="btn-lupa"
-                      :title="`Buscar ${tipoLiquidacionMeta?.label}`"
+                      :title="traducir('Buscar {label}', { label: tipoLiquidacionMeta?.label })"
                       @click="abrirBuscarCodigo('codigoLiquidacion')"
                     >
                       <ToolIcon name="buscar" />
@@ -1033,7 +1031,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                     codigoLiquidacionDescripcion
                   }}</span>
                 </template>
-                <span class="liq-text">sea superior a</span>
+                <span class="liq-text">{{ traducir('sea superior a') }}</span>
                 <DecimalInput
                   v-model="form.importeLiquidacion"
                   :empty-as-null="true"
@@ -1049,7 +1047,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                 {{ traducir('Tipo aviso') }}
                 <select v-model.number="form.tipoAviso" :disabled="soloLectura">
                   <option v-for="o in TIPO_AVISO_OPTS" :key="o.value" :value="o.value">
-                    {{ o.label }}
+                    {{ traducir(o.label) }}
                   </option>
                 </select>
               </label>
@@ -1096,7 +1094,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                   {{ traducir('Quitar') }}
                 </button>
                 <span v-if="soloLectura && puedeEditar" class="hint-lineas">
-                  Pulsa Añadir (pasa a Modificar) o Modificar para editar lineas.
+                  {{ traducir('Pulsa Añadir (pasa a Modificar) o Modificar para editar lineas.') }}
                 </span>
               </div>
               <div class="lineas-wrap">
@@ -1154,7 +1152,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
                       </td>
                     </tr>
                     <tr v-if="form.lineas.length === 0">
-                      <td colspan="6" class="empty">Sin lineas. Usa &quot;Añadir linea&quot;.</td>
+                      <td colspan="6" class="empty">{{ traducir('Sin lineas. Usa &quot;Añadir linea&quot;.') }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1180,7 +1178,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar campana"
+        :title="traducir('Eliminar campana')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="confirmOpen = false"
@@ -1189,7 +1187,7 @@ async function resolverClienteLinea(lin: CampanaLinea) {
         :open="avisoOpen"
         :title="avisoTitulo"
         :message="avisoMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAviso"

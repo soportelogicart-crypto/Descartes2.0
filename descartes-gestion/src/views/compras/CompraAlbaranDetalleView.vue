@@ -238,9 +238,9 @@ const bloqueado = computed(() => {
 
 const soloLecturaMotivo = computed(() => {
   if (!ficha.value || esNuevo.value) return null
-  if (ficha.value.trasCtb) return 'Traspasado a contabilidad (TrasCtb)'
-  if (ficha.value.actualizado) return 'Stock ya actualizado — use Recuperar para editar'
-  if (ficha.value.editable === false) return 'Documento no editable'
+  if (ficha.value.trasCtb) return traducir('Traspasado a contabilidad (TrasCtb)')
+  if (ficha.value.actualizado) return traducir('Stock ya actualizado — use Recuperar para editar')
+  if (ficha.value.editable === false) return traducir('Documento no editable')
   return null
 })
 
@@ -307,13 +307,13 @@ const puedeGenerarVenta = computed(
 const mensajeConfirmConvertirVenta = computed(() => {
   const n = ficha.value?.lineas?.filter((l) => String(l.articulo ?? '').trim()).length ?? 0
   const cli = clienteVentaNombre.value || clienteVentaCodigo.value
-  return `Se generará una venta para el cliente ${cli} con ${n} línea(s) a PVP de tarifa. El tipo y la forma de pago se eligen después, en la venta, con Imprimir. ¿Continuar?`
+  return traducir('Se generará una venta para el cliente {cli} con {n} línea(s) a PVP de tarifa. El tipo y la forma de pago se eligen después, en la venta, con Imprimir. ¿Continuar?', { cli: cli, n: n })
 })
 
 const mensajeVentaCreada = computed(() => {
   const v = ventaCreadaRef.value
-  if (!v) return 'Venta generada.'
-  return `Venta ${v.tipo}-${v.albaran} creada. Ábrala y pulse Imprimir para elegir ticket, albarán o factura y, si toca cobrar, la forma de pago.`
+  if (!v) return traducir('Venta generada.')
+  return traducir('Venta {tipo}-{albaran} creada. Ábrala y pulse Imprimir para elegir ticket, albarán o factura y, si toca cobrar, la forma de pago.', { tipo: v.tipo, albaran: v.albaran })
 })
 
 const puedeAbonar = computed(
@@ -380,11 +380,11 @@ const brutoMercancia = computed(() => {
 
 const avisoConsulta = computed(() => {
   if (esNuevo.value || modoEdicion.value) return ''
-  if (ficha.value?.trasCtb) return 'Traspasado a contabilidad. Solo lectura.'
+  if (ficha.value?.trasCtb) return traducir('Traspasado a contabilidad. Solo lectura.')
   if (ficha.value?.actualizado) {
-    return 'Stock actualizado. Use Venta cliente para generar la venta, o Recuperar para modificar.'
+    return traducir('Stock actualizado. Use Venta cliente para generar la venta, o Recuperar para modificar.')
   }
-  if (soloLecturaMotivo.value) return `Solo lectura — ${soloLecturaMotivo.value}`
+  if (soloLecturaMotivo.value) return traducir('Solo lectura — {valor}', { valor: soloLecturaMotivo.value })
   return ''
 })
 
@@ -664,7 +664,7 @@ function debeConservarBorradorAlta(rutaAnterior: string | undefined): boolean {
 
 function aplicarFicha(data: AlbaranCompraDetalle | null | undefined) {
   if (!data || typeof data !== 'object') {
-    throw new Error('Datos de albarán no válidos')
+    throw new Error(traducir('Datos de albarán no válidos'))
   }
   ficha.value = data
   tarifaVentaDoc.value = clampTarifaVenta(data.tarifaVenta ?? tarifaEmpresaActual())
@@ -783,7 +783,7 @@ async function cargar(rutaAnterior?: string) {
   const empresa = String(route.params.empresa ?? '').trim()
   const albaran = Number(route.params.albaran ?? 0)
   if (!empresa || !Number.isFinite(albaran) || albaran <= 0) {
-    error.value = 'Albarán no válido'
+    error.value = traducir('Albarán no válido')
     ficha.value = null
     return
   }
@@ -813,12 +813,12 @@ async function cargar(rutaAnterior?: string) {
       focus.albaran === albaran
     ) {
       albaranCompraFocusLineas.value = null
-      mensaje.value = 'Cabecera guardada. Cada línea se guarda al completarla (Intro).'
+      mensaje.value = traducir('Cabecera guardada. Cada línea se guarda al completarla (Intro).')
       void focusLineaArticulo(0)
     }
   } catch (e: unknown) {
     ficha.value = null
-    error.value = extractApiError(e, 'No se pudo cargar el albarán de compra')
+    error.value = extractApiError(e, traducir('No se pudo cargar el albarán de compra'))
   } finally {
     loading.value = false
   }
@@ -965,11 +965,11 @@ async function onIntroCabecera() {
 
   if (pasoAlta.value === 'tienda') {
     if (!form.value.empresa.trim()) {
-      error.value = 'Seleccione la tienda'
+      error.value = traducir('Seleccione la tienda')
       return
     }
     if (!puedeCrear.value) {
-      error.value = 'No tiene permiso para crear albaranes de compra'
+      error.value = traducir('No tiene permiso para crear albaranes de compra')
       return
     }
     loading.value = true
@@ -979,7 +979,7 @@ async function onIntroCabecera() {
       mensaje.value = null
       await focusProveedorCabecera()
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo preparar el albarán')
+      error.value = extractApiError(e, traducir('No se pudo preparar el albarán'))
     } finally {
       loading.value = false
     }
@@ -1254,7 +1254,7 @@ async function guardarLineasAlMomento(): Promise<boolean> {
     aplicarFicha(updated)
     return true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron guardar las líneas')
+    error.value = extractApiError(e, traducir('No se pudieron guardar las líneas'))
     return false
   } finally {
     guardandoLineas.value = false
@@ -1279,7 +1279,7 @@ async function finalizarLinea(idx: number) {
   const linea = form.value.lineas[idx]
   if (!linea?.articulo.trim()) return
   if (Math.abs(Number(linea.cantidad) || 0) < 0.0001) {
-    error.value = 'Indique cantidad en la línea'
+    error.value = traducir('Indique cantidad en la línea')
     focusLineaField(idx, 'cantidad')
     return
   }
@@ -1340,16 +1340,16 @@ async function guardarAltaCompleta() {
   asegurarCoeficienteTransporte()
   const payload = buildPayload()
   if (!payload.empresa) {
-    error.value = 'Seleccione la tienda'
+    error.value = traducir('Seleccione la tienda')
     return
   }
   if (!payload.proveedor) {
-    error.value = 'Indique el proveedor'
+    error.value = traducir('Indique el proveedor')
     abrirBuscarProveedor()
     return
   }
   if (!payload.lineas.length) {
-    error.value = 'Introduzca al menos un artículo antes de guardar'
+    error.value = traducir('Introduzca al menos un artículo antes de guardar')
     void focusLineaArticulo(0)
     return
   }
@@ -1369,7 +1369,7 @@ async function guardarAltaCompleta() {
       params: { empresa: created.empresa, albaran: String(created.albaran) },
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el albarán')
+    error.value = extractApiError(e, traducir('No se pudo guardar el albarán'))
   } finally {
     saving.value = false
     loading.value = false
@@ -1392,9 +1392,9 @@ async function guardarCabeceraExistente() {
     )
     aplicarFicha(updated)
     modoEdicion.value = false
-    mensaje.value = 'Cabecera actualizada'
+    mensaje.value = traducir('Cabecera actualizada')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la cabecera')
+    error.value = extractApiError(e, traducir('No se pudo guardar la cabecera'))
   } finally {
     saving.value = false
     loading.value = false
@@ -1434,7 +1434,7 @@ async function onBorrarConfirmado() {
     await eliminarAlbaranCompra(ficha.value.empresa, ficha.value.albaran)
     volverListado()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo borrar el albarán')
+    error.value = extractApiError(e, traducir('No se pudo borrar el albarán'))
   } finally {
     loading.value = false
   }
@@ -1496,7 +1496,7 @@ async function validarYAplicarArticulo(
   apply: () => Promise<void>
 ) {
   if (articuloBloqueadoCompra(art)) {
-    error.value = `Artículo bloqueado para la compra: ${art.codigo}`
+    error.value = traducir('Artículo bloqueado para la compra: {codigo}', { codigo: art.codigo })
     return
   }
   const proveedor = form.value.proveedor.trim()
@@ -1533,7 +1533,7 @@ async function onConfirmProveedorArticulo() {
     }
     await fn?.()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo asignar el proveedor al artículo')
+    error.value = extractApiError(e, traducir('No se pudo asignar el proveedor al artículo'))
     const linea = idx >= 0 ? form.value.lineas[idx] : null
     if (linea) {
       linea.articulo = ''
@@ -1591,9 +1591,9 @@ async function onArticuloCreadoDesdeAlta(creado: Record<string, unknown>) {
     await validarYAplicarArticulo(idx, art, async () => {
       await aplicarArticuloResuelto(idx, art)
     })
-    mensaje.value = `Artículo ${codigo} creado y aplicado a la línea`
+    mensaje.value = traducir('Artículo {codigo} creado y aplicado a la línea', { codigo: codigo })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Artículo creado pero no se pudo cargar en la línea')
+    error.value = extractApiError(e, traducir('Artículo creado pero no se pudo cargar en la línea'))
   }
 }
 
@@ -1611,9 +1611,9 @@ async function onStockConfirmado() {
     }
     aplicarFicha(updated)
     modoEdicion.value = false
-    mensaje.value = 'Stock actualizado — situación ACTUALIZADO'
+    mensaje.value = traducir('Stock actualizado — situación ACTUALIZADO')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo actualizar el stock')
+    error.value = extractApiError(e, traducir('No se pudo actualizar el stock'))
   } finally {
     loading.value = false
   }
@@ -1629,9 +1629,9 @@ async function onRecuperarConfirmado() {
     const updated = await recuperarAlbaranCompra(ficha.value.empresa, ficha.value.albaran)
     aplicarFicha(updated)
     modoEdicion.value = false
-    mensaje.value = 'Albarán recuperado — puede modificar y volver a actualizar stock'
+    mensaje.value = traducir('Albarán recuperado — puede modificar y volver a actualizar stock')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo recuperar el albarán')
+    error.value = extractApiError(e, traducir('No se pudo recuperar el albarán'))
   } finally {
     loading.value = false
   }
@@ -1651,7 +1651,7 @@ function onClienteVentaSeleccionado(r: EntidadBuscarResultado) {
   clienteVentaCodigo.value = String(r.codigo ?? '').trim()
   clienteVentaNombre.value = String(r.etiqueta ?? '').trim()
   if (!clienteVentaCodigo.value) {
-    error.value = 'Debe seleccionar un cliente'
+    error.value = traducir('Debe seleccionar un cliente')
     return
   }
   confirmConvertirVentaOpen.value = true
@@ -1673,7 +1673,7 @@ async function confirmarConvertirVenta() {
       res.albaranCompra ?? (await obtenerAlbaranCompra(snap.empresa, snap.albaran))
     aplicarFicha(compra)
     const v = res.venta
-    mensaje.value = `Venta ${v.tipo}-${v.albaran} generada`
+    mensaje.value = traducir('Venta {tipo}-{albaran} generada', { tipo: v.tipo, albaran: v.albaran })
     ventaCreadaRef.value = {
       empresa: String(v.empresa).trim(),
       tipo: String(v.tipo ?? 'A').trim(),
@@ -1681,7 +1681,7 @@ async function confirmarConvertirVenta() {
     }
     ventaCreadaOpen.value = true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar la venta')
+    error.value = extractApiError(e, traducir('No se pudo generar la venta'))
     if (!ficha.value) {
       try {
         aplicarFicha(await obtenerAlbaranCompra(snap.empresa, snap.albaran))
@@ -1728,12 +1728,12 @@ async function onGenerarEtiquetas() {
           : 'No hay líneas para generar etiquetas'
     } else {
       mensaje.value =
-        `Generadas ${n} etiqueta(s) en cola` +
+        traducir('Generadas {n} etiqueta(s) en cola', { n: n }) +
         (omit > 0 ? ` (${omit} omitida(s))` : '') +
         '. Abra menú Etiquetas para imprimir.'
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron generar las etiquetas')
+    error.value = extractApiError(e, traducir('No se pudieron generar las etiquetas'))
   } finally {
     generandoEtiquetas.value = false
   }
@@ -1755,7 +1755,7 @@ async function onImprimir() {
       })
     )
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la impresión A4')
+    error.value = extractApiError(e, traducir('No se pudo preparar la impresión A4'))
   } finally {
     loading.value = false
   }
@@ -1764,7 +1764,7 @@ async function onImprimir() {
 /** Previsualización en ventana aparte: el modal solo renderiza el folio oculto. */
 async function mostrarPreviewA4(prep: PrepImpresionA4) {
   if (!preview.abrir(prep.titulo)) {
-    throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+    throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
   }
   a4Prep.value = prep
   a4Open.value = true
@@ -1772,7 +1772,7 @@ async function mostrarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -1787,7 +1787,7 @@ async function onImprimirA4Confirmado() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el albarán de compra')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el albarán de compra'))
     error.value = msg
     preview.notificarError(msg)
   } finally {
@@ -1798,7 +1798,7 @@ async function onImprimirA4Confirmado() {
 function abrirBuscarProveedor() {
   if (!camposEditables.value) return
   if (esNuevo.value && pasoAlta.value === 'tienda') {
-    error.value = 'Primero confirme la tienda.'
+    error.value = traducir('Primero confirme la tienda.')
     void nextTick(() => tiendaSelectRef.value?.focus())
     return
   }
@@ -1823,7 +1823,7 @@ async function confirmarProveedorPorCodigo(codigo: string) {
       data as Record<string, unknown>
     )
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Proveedor no encontrado. Selecciónelo en la búsqueda.')
+    error.value = extractApiError(e, traducir('Proveedor no encontrado. Selecciónelo en la búsqueda.'))
     abrirBuscarProveedor()
   } finally {
     loading.value = false
@@ -1893,7 +1893,7 @@ async function onArticuloSeleccionado(r: EntidadBuscarResultado) {
       await aplicarArticuloResuelto(idx, art)
     })
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'Artículo no encontrado')
+    error.value = extractApiError(err, traducir('Artículo no encontrado'))
     abrirBuscarArticulo(idx)
   }
 }
@@ -1955,7 +1955,7 @@ async function resolverArticuloEnLinea(idx: number, q: string) {
       pedirAltaArticulo(idx, codigo)
       return
     }
-    error.value = extractApiError(err, 'Artículo no encontrado')
+    error.value = extractApiError(err, traducir('Artículo no encontrado'))
     abrirBuscarArticulo(idx)
   }
 }
@@ -1991,7 +1991,7 @@ function sugerirSuAlbaranDesdeArchivo(nombre: string) {
 
 async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
   if (!puedeImportarDocumento.value) {
-    error.value = 'Indique el proveedor antes de importar el documento'
+    error.value = traducir('Indique el proveedor antes de importar el documento')
     return
   }
   error.value = null
@@ -2011,7 +2011,7 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
       importOrigen.value = 'csv'
       importModalOpen.value = true
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo leer el CSV')
+      error.value = extractApiError(e, traducir('No se pudo leer el CSV'))
     }
     return
   }
@@ -2035,11 +2035,11 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
       importPreviewAvisos.value = res.avisos ?? []
       importOrigen.value = 'pdf'
       importModalOpen.value = true
-      mensaje.value = 'Revise las líneas extraídas del PDF antes de volcarlas al albarán.'
+      mensaje.value = traducir('Revise las líneas extraídas del PDF antes de volcarlas al albarán.')
     } catch (e: unknown) {
       error.value = extractApiError(
         e,
-        'No se pudo importar el PDF. Use CSV o entrada manual si es un escaneo.'
+        traducir('No se pudo importar el PDF. Use CSV o entrada manual si es un escaneo.')
       )
     } finally {
       importandoDoc.value = false
@@ -2049,17 +2049,17 @@ async function onDocumentoProveedor(file: File, kind: CompraArchivoKind) {
 
   if (kind === 'imagen') {
     mensaje.value =
-      'Imagen adjunta como referencia. Para líneas automáticas use CSV o un PDF con texto (no escaneo).'
+      traducir('Imagen adjunta como referencia. Para líneas automáticas use CSV o un PDF con texto (no escaneo).')
     return
   }
 
-  error.value = 'Formato no soportado. Use PDF, imagen o CSV.'
+  error.value = traducir('Formato no soportado. Use PDF, imagen o CSV.')
 }
 
 function volcarLineasImport(lineas: AlbaranCompraImportPreviewLinea[]) {
   const validas = lineas.filter((l) => l.estado === 'ok' && String(l.articulo ?? '').trim())
   if (!validas.length) {
-    error.value = 'No hay líneas válidas para volcar'
+    error.value = traducir('No hay líneas válidas para volcar')
     return
   }
   const existentes = form.value.lineas.filter((l) => String(l.articulo ?? '').trim())
@@ -2081,7 +2081,7 @@ function volcarLineasImport(lineas: AlbaranCompraImportPreviewLinea[]) {
   if (form.value.lineas.length === 0) {
     form.value.lineas = [lineaVacia()]
   }
-  mensaje.value = `Importadas ${nuevas.length} línea(s). Revise y pulse Guardar.`
+  mensaje.value = traducir('Importadas {valor} línea(s). Revise y pulse Guardar.', { valor: nuevas.length })
   void refrescarPvpsLineas()
 }
 
@@ -2109,7 +2109,7 @@ function abrirAbono() {
   if (!puedeAbonar.value || !ficha.value) return
   const abonables = lineasAbonables()
   if (!abonables.length) {
-    error.value = 'No hay líneas abonables en este albarán'
+    error.value = traducir('No hay líneas abonables en este albarán')
     return
   }
   abonoNroLins.value = abonables.map((l) => Number(l.nroLin))
@@ -2135,7 +2135,7 @@ function seleccionarTodasAbono(todas: boolean) {
 async function confirmarAbono() {
   if (!ficha.value) return
   if (!abonoNroLins.value.length) {
-    error.value = 'Seleccione al menos una línea para abonar'
+    error.value = traducir('Seleccione al menos una línea para abonar')
     return
   }
   abonoOpen.value = false
@@ -2146,13 +2146,13 @@ async function confirmarAbono() {
       nroLins: abonoNroLins.value,
       observacion: abonoObservacion.value.trim() || undefined,
     })
-    mensaje.value = `Albarán devolución ${done.albaran} creado (origen ${ficha.value.albaran})`
+    mensaje.value = traducir('Albarán devolución {albaran} creado (origen {albaran2})', { albaran: done.albaran, albaran2: ficha.value.albaran })
     await router.push({
       name: 'compras-albaran-detalle',
       params: { empresa: done.empresa, albaran: String(done.albaran) },
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el abono/devolución')
+    error.value = extractApiError(e, traducir('No se pudo crear el abono/devolución'))
   } finally {
     loading.value = false
   }
@@ -2237,12 +2237,12 @@ watch(
       :puede-recuperar="puedeRecuperar && !modoPendientesStock"
       :puede-actualizar-stock="puedeActualizarStock"
       :puede-generar-albaran="puedeGenerarVenta && !modoPendientesStock"
-      generar-albaran-label="Venta cliente"
-      generar-albaran-title="Generar una venta al cliente desde este albarán de compra actualizado"
+      :generar-albaran-label="traducir('Venta cliente')"
+      :generar-albaran-title="traducir('Generar una venta al cliente desde este albarán de compra actualizado')"
       :puede-buscar="true"
-      buscar-label="Listado"
+      :buscar-label="traducir('Listado')"
       :buscar-title="
-        modoPendientesStock ? 'Volver a pendientes de stock' : 'Volver al listado de albaranes'
+        modoPendientesStock ? traducir('Volver a pendientes de stock') : traducir('Volver al listado de albaranes')
       "
       :puede-navegar="false"
       :modo-edicion="modoEdicion || esNuevo"
@@ -2264,12 +2264,12 @@ watch(
       @generar-albaran="pedirGenerarVenta"
     />
 
-    <ol v-if="esNuevo" class="pasos-alta" aria-label="Pasos alta albarán">
+    <ol v-if="esNuevo" class="pasos-alta" :aria-label="traducir('Pasos alta albarán')">
       <li :class="{ activo: pasoAlta === 'tienda', hecho: pasoAlta !== 'tienda' }">{{ traducir('1. Tienda') }}</li>
       <li :class="{ activo: pasoAlta === 'proveedor', hecho: pasoAlta === 'listo' }">{{ traducir('2. Proveedor') }}</li>
       <li :class="{ activo: pasoAlta === 'listo' }">{{ traducir('3. Líneas') }}</li>
     </ol>
-    <ol v-else-if="modoEdicion && ficha" class="pasos-alta" aria-label="Pasos albarán">
+    <ol v-else-if="modoEdicion && ficha" class="pasos-alta" :aria-label="traducir('Pasos albarán')">
       <li class="hecho">{{ traducir('1. Tienda') }}</li>
       <li class="hecho">{{ traducir('2. Proveedor') }}</li>
       <li class="activo">{{ traducir('3. Líneas · Guardar') }}</li>
@@ -2277,27 +2277,26 @@ watch(
 
     <p v-if="avisoConsulta" class="banner-doc">{{ avisoConsulta }}</p>
     <div v-if="esNuevo && pasoAlta === 'tienda'" class="paso-accion">
-      <span>Confirme la <strong>{{ traducir('tienda') }}</strong> para comenzar.</span>
+      <span>{{ traducir('Confirme la') }} <strong>{{ traducir('tienda') }}</strong> {{ traducir('para comenzar.') }}</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="onIntroCabecera">
         {{ traducir('Continuar') }}
       </button>
     </div>
     <div v-else-if="esNuevo && pasoAlta === 'proveedor'" class="paso-accion">
-      <span>¿De qué proveedor es el albarán?</span>
+      <span>{{ traducir('¿De qué proveedor es el albarán?') }}</span>
       <button type="button" class="btn-paso primary" :disabled="loading" @click="abrirBuscarProveedor">
         {{ traducir('Buscar proveedor') }}
       </button>
     </div>
     <p v-else-if="esNuevo && pasoAlta === 'listo'" class="hint-paso">
-      Intro avanza por proyecto, observaciones y Más datos. <strong>F3</strong> salta a las líneas.
-      El número de albarán se asigna al pulsar <strong>{{ traducir('Guardar') }}</strong>.
+      {{ traducir('Intro avanza por proyecto, observaciones y Más datos.') }} <strong>{{ traducir('F3') }}</strong> {{ traducir('salta a las líneas. El número de albarán se asigna al pulsar') }} <strong>{{ traducir('Guardar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && !esNuevo" class="ok">
-      Editando. <strong>{{ traducir('Guardar') }}</strong> actualiza la cabecera. Las líneas se graban al pulsar
+      {{ traducir('Editando.') }} <strong>{{ traducir('Guardar') }}</strong> {{ traducir('actualiza la cabecera. Las líneas se graban al pulsar') }}
       <strong>{{ traducir('Intro') }}</strong>.
     </p>
     <p v-else-if="!esNuevo && !modoEdicion && ficha && !ficha.actualizado && !ficha.trasCtb" class="ok">
-      Albarán listo. Puede <strong>{{ traducir('Actualizar') }}</strong> stock o <strong>{{ traducir('Imprimir') }}</strong>.
+      {{ traducir('Albarán listo. Puede') }} <strong>{{ traducir('Actualizar') }}</strong> {{ traducir('stock o') }} <strong>{{ traducir('Imprimir') }}</strong>.
     </p>
 
     <p v-if="error" class="error">{{ error }}</p>
@@ -2321,7 +2320,7 @@ watch(
                   @change="onEmpresaNuevoChange"
                 >
                   <option value="">--</option>
-                  <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+                  <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
                 </select>
                 <input v-else :value="form.empresa" readonly />
               </label>
@@ -2350,7 +2349,7 @@ watch(
                   :title="traducir('Almacén')"
                 >
                   <option :value="null">—</option>
-                  <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
+                  <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ traducir(a.label) }}</option>
                 </select>
                 <input
                   v-else
@@ -2360,7 +2359,7 @@ watch(
               </label>
               <label class="field">
                 <span class="label">{{ traducir('Serie') }}</span>
-                <input :value="form.serie" readonly title="Serie (solo lectura)" />
+                <input :value="form.serie" readonly :title="traducir('Serie (solo lectura)')" />
               </label>
             </div>
           </section>
@@ -2389,7 +2388,7 @@ watch(
                     maxlength="6"
                     :placeholder="traducir('Cód.')"
                     :readonly="proveedorBloqueado"
-                    :title="form.razonSocial || 'Proveedor. Intro / F4 para buscar.'"
+                    :title="form.razonSocial || traducir('Proveedor. Intro / F4 para buscar.')"
                     @keydown.f4.prevent="abrirBuscarProveedor"
                   />
                   <span class="combo-nombre" :title="form.razonSocial">{{ form.razonSocial }}</span>
@@ -2397,7 +2396,7 @@ watch(
                     type="button"
                     class="btn-buscar"
                     :disabled="!proveedorBusquedaHabilitada"
-                    :title="form.razonSocial ? `Buscar proveedor — ${form.razonSocial}` : 'Buscar proveedor (Intro / F4)'"
+                    :title="form.razonSocial ? traducir('Buscar proveedor — {razonSocial}', { razonSocial: form.razonSocial }) : traducir('Buscar proveedor (Intro / F4)')"
                     @click="abrirBuscarProveedor"
                   >
                     ...
@@ -2419,7 +2418,7 @@ watch(
                   data-cabecera-nav="proyecto"
                   maxlength="15"
                   :readonly="!camposEditables"
-                  title="Intro: siguiente campo. F3: líneas"
+                  :title="traducir('Intro: siguiente campo. F3: líneas')"
                 />
               </label>
               <label class="field span-2">
@@ -2428,7 +2427,7 @@ watch(
                   v-model="form.observaciones"
                   data-cabecera-nav="observaciones"
                   :readonly="!camposEditables"
-                  title="Intro: Más datos. F3: líneas"
+                  :title="traducir('Intro: Más datos. F3: líneas')"
                 />
               </label>
             </div>
@@ -2453,19 +2452,19 @@ watch(
                   v-model="form.importeTransporte"
                   data-cabecera-nav="transporte"
                   :empty-as-null="false"
-                  title="Intro: siguiente. F3: líneas"
+                  :title="traducir('Intro: siguiente. F3: líneas')"
                   @update:model-value="onImporteTransporteInput"
                 />
                 <input v-else class="num" :value="fmtNum(form.importeTransporte)" readonly />
               </label>
               <label class="field">
-                <span class="label">Bruto + trans.</span>
+                <span class="label">{{ traducir('Bruto + trans.') }}</span>
                 <DecimalInput
                   v-if="camposEditables"
                   v-model="form.brutoConTransporte"
                   data-cabecera-nav="bruto"
                   :empty-as-null="false"
-                  title="Intro: siguiente. F3: líneas"
+                  :title="traducir('Intro: siguiente. F3: líneas')"
                   @update:model-value="onBrutoConTransporteInput"
                 />
                 <input v-else class="num" :value="fmtNum(form.brutoConTransporte)" readonly />
@@ -2477,7 +2476,7 @@ watch(
                   v-model="form.coeficienteTransporte"
                   data-cabecera-nav="coeficiente"
                   :empty-as-null="false"
-                  title="Intro: líneas. F3: líneas"
+                  :title="traducir('Intro: líneas. F3: líneas')"
                   @update:model-value="onCoeficienteTransporteInput"
                 />
                 <input v-else class="num" :value="fmtNum(form.coeficienteTransporte, 4)" readonly />
@@ -2518,7 +2517,7 @@ watch(
           @close="cerrarDocPreview"
         />
       </div>
-      <p v-if="importandoDoc" class="ok">Analizando PDF…</p>
+      <p v-if="importandoDoc" class="ok">{{ traducir('Analizando PDF…') }}</p>
 
       <div
         v-if="!esNuevo || pasoAlta === 'listo'"
@@ -2537,17 +2536,17 @@ watch(
               type="button"
               class="btn-add"
               :disabled="loading || generandoEtiquetas || modoEdicion"
-              title="Añadir líneas del albarán a la cola de etiquetas"
+              :title="traducir('Añadir líneas del albarán a la cola de etiquetas')"
               @click="onGenerarEtiquetas"
             >
-              {{ generandoEtiquetas ? 'Generando…' : 'Etiquetas' }}
+              {{ generandoEtiquetas ? traducir('Generando…') : traducir('Etiquetas') }}
             </button>
             <button
               v-if="puedeGenerarEtiquetas"
               type="button"
               class="btn-add"
               :disabled="loading || generandoEtiquetas"
-              title="Abrir cola de etiquetas"
+              :title="traducir('Abrir cola de etiquetas')"
               @click="irAColaEtiquetas"
             >
               {{ traducir('Ver cola') }}
@@ -2573,7 +2572,7 @@ watch(
                 <th class="col-lote">{{ traducir('Lote') }}</th>
                 <th class="num col-q">{{ traducir('Cant.') }}</th>
                 <th class="num col-p">{{ traducir('Precio') }}</th>
-                <th class="num col-pct">Precio CT</th>
+                <th class="num col-pct">{{ traducir('Precio CT') }}</th>
                 <th class="num col-d">{{ traducir('Dto1') }}</th>
                 <th class="num col-d">{{ traducir('Dto2') }}</th>
                 <th class="num col-d">{{ traducir('Dto3') }}</th>
@@ -2602,8 +2601,8 @@ watch(
                   <div v-if="lineasEditables" class="con-lupa">
                     <input
                       v-model="l.articulo"
-                      placeholder="Código / buscar…"
-                      title="Intro carga el artículo o abre búsqueda; F4 abre siempre la búsqueda"
+                      :placeholder="traducir('Código / buscar…')"
+                      :title="traducir('Intro carga el artículo o abre búsqueda; F4 abre siempre la búsqueda')"
                       @input="onArticuloInput(idx)"
                       @keydown="onArticuloKeydown($event, idx)"
                     />
@@ -2630,9 +2629,9 @@ watch(
                   <select
                     v-if="lineasEditables"
                     v-model.number="l.almacen"
-                    title="Almacén línea"
+                    :title="traducir('Almacén línea')"
                   >
-                    <option :value="null">Cab.</option>
+                    <option :value="null">{{ traducir('Cab.') }}</option>
                     <option v-for="a in almacenes" :key="a.value" :value="a.value">
                       {{ a.value }}
                     </option>
@@ -2697,8 +2696,8 @@ watch(
           </table>
         </div>
         <p v-if="lineasEditables" class="lineas-hint">
-          En código: <strong>{{ traducir('Intro') }}</strong> carga el artículo (si existe) o abre búsqueda;
-          <strong>F4</strong> / … abre siempre la búsqueda. Cada línea se guarda al completarla.
+          {{ traducir('En código:') }} <strong>{{ traducir('Intro') }}</strong> {{ traducir('carga el artículo (si existe) o abre búsqueda;') }}
+          <strong>{{ traducir('F4') }}</strong> {{ traducir('/ … abre siempre la búsqueda. Cada línea se guarda al completarla.') }}
         </p>
       </div>
       </div>
@@ -2707,7 +2706,7 @@ watch(
     <EntidadBuscarModal
       :open="buscarClienteVentaOpen"
       entidad="clientes"
-      titulo="Cliente para la venta"
+      :titulo="traducir('Cliente para la venta')"
       :busqueda-inicial="clienteVentaCodigo"
       @seleccionar="onClienteVentaSeleccionado"
       @cerrar="buscarClienteVentaOpen = false"
@@ -2715,7 +2714,7 @@ watch(
     <EntidadBuscarModal
       :open="buscarProveedorOpen"
       entidad="proveedores"
-      titulo="Buscar proveedor"
+      :titulo="traducir('Buscar proveedor')"
       :busqueda-inicial="form.proveedor"
       @seleccionar="onProveedorSeleccionado"
       @cerrar="buscarProveedorOpen = false"
@@ -2723,7 +2722,7 @@ watch(
     <EntidadBuscarModal
       :open="buscarArticuloOpen"
       entidad="articulos"
-      titulo="Buscar artículo"
+      :titulo="traducir('Buscar artículo')"
       :busqueda-inicial="articuloBusquedaInicial"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarArticuloOpen = false"
@@ -2743,28 +2742,28 @@ watch(
     />
     <ConfirmDialog
       :open="confirmBorrar"
-      title="Borrar albarán"
-      message="¿Eliminar este albarán de compra? Solo es posible si no tiene stock actualizado ni TrasCtb."
-      confirm-label="Borrar"
+      :title="traducir('Borrar albarán')"
+      :message="traducir('¿Eliminar este albarán de compra? Solo es posible si no tiene stock actualizado ni TrasCtb.')"
+      :confirm-label="traducir('Borrar')"
       @confirm="onBorrarConfirmado"
       @cancel="confirmBorrar = false"
     />
     <ConfirmDialog
       :open="confirmProveedorArticulo"
-      title="Proveedor del artículo"
+      :title="traducir('Proveedor del artículo')"
       :message="confirmProveedorArticuloMsg"
-      confirm-label="Sí"
-      cancel-label="No"
+      :confirm-label="traducir('Sí')"
+      :cancel-label="traducir('No')"
       :danger="false"
       @confirm="onConfirmProveedorArticulo"
       @cancel="onCancelProveedorArticulo"
     />
     <ConfirmDialog
       :open="confirmAltaArticulo"
-      title="Artículo inexistente"
-      message="Código de artículo inexistente, ¿desea darlo de alta?"
-      confirm-label="Sí"
-      cancel-label="No"
+      :title="traducir('Artículo inexistente')"
+      :message="traducir('Código de artículo inexistente, ¿desea darlo de alta?')"
+      :confirm-label="traducir('Sí')"
+      :cancel-label="traducir('No')"
       :danger="false"
       @confirm="onConfirmAltaArticulo"
       @cancel="onCancelAltaArticulo"
@@ -2779,40 +2778,40 @@ watch(
     />
     <ConfirmDialog
       :open="confirmStock"
-      title="Actualizar stock"
-      message="¿Desea actualizar el stock? Se aplicarán las entradas (o salidas si es devolución) en Stock del mes de la fecha del albarán. El documento quedará en situación ACTUALIZADO y no podrá modificarse hasta Recuperar."
-      confirm-label="Sí, actualizar"
-      cancel-label="No, más tarde"
+      :title="traducir('Actualizar stock')"
+      :message="traducir('¿Desea actualizar el stock? Se aplicarán las entradas (o salidas si es devolución) en Stock del mes de la fecha del albarán. El documento quedará en situación ACTUALIZADO y no podrá modificarse hasta Recuperar.')"
+      :confirm-label="traducir('Sí, actualizar')"
+      :cancel-label="traducir('No, más tarde')"
       :danger="false"
       @confirm="onStockConfirmado"
       @cancel="confirmStock = false"
     />
     <ConfirmDialog
       :open="confirmRecuperar"
-      title="Recuperar albarán"
-      message="¿Desea recuperar el albarán? Se revertirán los movimientos de stock aplicados y el documento volverá a PENDIENTE DE ACTUALIZAR para poder modificarlo."
-      confirm-label="Sí, recuperar"
-      cancel-label="Cancelar"
+      :title="traducir('Recuperar albarán')"
+      :message="traducir('¿Desea recuperar el albarán? Se revertirán los movimientos de stock aplicados y el documento volverá a PENDIENTE DE ACTUALIZAR para poder modificarlo.')"
+      :confirm-label="traducir('Sí, recuperar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="false"
       @confirm="onRecuperarConfirmado"
       @cancel="confirmRecuperar = false"
     />
     <ConfirmDialog
       :open="confirmConvertirVentaOpen"
-      title="Generar venta"
+      :title="traducir('Generar venta')"
       :message="mensajeConfirmConvertirVenta"
-      confirm-label="Generar"
-      cancel-label="Cancelar"
+      :confirm-label="traducir('Generar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="false"
       @confirm="confirmarConvertirVenta"
       @cancel="confirmConvertirVentaOpen = false"
     />
     <ConfirmDialog
       :open="ventaCreadaOpen"
-      title="Venta generada"
+      :title="traducir('Venta generada')"
       :message="mensajeVentaCreada"
-      confirm-label="Abrir venta"
-      cancel-label="Seguir en albarán"
+      :confirm-label="traducir('Abrir venta')"
+      :cancel-label="traducir('Seguir en albarán')"
       :danger="false"
       @confirm="abrirVentaCreada"
       @cancel="cerrarVentaCreada"
@@ -2820,19 +2819,19 @@ watch(
     <ConfirmDialog
       :open="confirmTransporte"
       :title="traducir('Transporte')"
-      message="Se va a repercutir el coste del transporte en todas las líneas del albarán al guardar."
-      confirm-label="Aceptar"
-      cancel-label="Cancelar"
+      :message="traducir('Se va a repercutir el coste del transporte en todas las líneas del albarán al guardar.')"
+      :confirm-label="traducir('Aceptar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="false"
       @confirm="onConfirmTransporte"
       @cancel="confirmTransporte = false"
     />
     <ConfirmDialog
       :open="confirmPvpCoste"
-      title="Precio de venta"
-      message="¿Desea modificar el precio de venta?"
-      confirm-label="Sí"
-      cancel-label="No"
+      :title="traducir('Precio de venta')"
+      :message="traducir('¿Desea modificar el precio de venta?')"
+      :confirm-label="traducir('Sí')"
+      :cancel-label="traducir('No')"
       :danger="false"
       @confirm="onConfirmPvpCosteSi"
       @cancel="onConfirmPvpCosteNo"
@@ -2849,7 +2848,7 @@ watch(
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Albarán de compra'"
+      :titulo="a4Prep?.titulo || traducir('Albarán de compra')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"
@@ -2864,8 +2863,7 @@ watch(
         <div class="modal-abono">
           <h3>{{ traducir('Generar abono / devolución') }}</h3>
           <p>
-            Desmarque las líneas que <strong>no</strong> quiera abonar. Se creará un albarán de
-            devolución nuevo con las líneas seleccionadas.
+            {{ traducir('Desmarque las líneas que') }} <strong>{{ traducir('no') }}</strong> {{ traducir('quiera abonar. Se creará un albarán de devolución nuevo con las líneas seleccionadas.') }}
           </p>
           <div class="abono-acciones">
             <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">{{ traducir('Todas') }}</button>
@@ -2908,7 +2906,7 @@ watch(
             {{ traducir('Observación (opcional)') }}
             <input v-model="abonoObservacion" type="text" maxlength="200" />
           </label>
-          <p class="hint">Seleccionadas: {{ abonoNroLins.length }}</p>
+          <p class="hint">{{ traducir('Seleccionadas:') }} {{ abonoNroLins.length }}</p>
           <footer>
             <button type="button" @click="abonoOpen = false">{{ traducir('Cancelar') }}</button>
             <button

@@ -45,7 +45,7 @@ const valido = computed(
 const clienteEtiqueta = computed(() => {
   const cod = props.clienteCodigo.trim()
   if (!cod || cod === CLIENTE_RAPIDO_TPV) {
-    return 'Venta rápida (sin cliente)'
+    return traducir('Venta rápida (sin cliente)')
   }
   const nom = props.clienteNombre.trim()
   return nom ? `${cod} · ${nom}` : cod
@@ -131,7 +131,7 @@ async function confirmar() {
     } catch (e: unknown) {
       emit(
         'hecho',
-        `Vale ${codVale > 0 ? codVale : ''} registrado (+${importe.value.toFixed(2)} €), pero no se pudo imprimir: ${extractApiError(e, 'error de impresión')}`
+        `Vale ${codVale > 0 ? codVale : ''} registrado (+${importe.value.toFixed(2)} €), pero no se pudo imprimir: ${extractApiError(e, traducir('error de impresión'))}`
       )
       emit('cerrar')
       return
@@ -143,7 +143,7 @@ async function confirmar() {
     emit('hecho', `${base}${avisoImpresion}`)
     emit('cerrar')
   } catch (e: unknown) {
-    errorLocal.value = extractApiError(e, 'No se pudo emitir el vale regalo')
+    errorLocal.value = extractApiError(e, traducir('No se pudo emitir el vale regalo'))
   } finally {
     procesando.value = false
   }
@@ -157,8 +157,7 @@ async function confirmar() {
         <header class="barra">{{ traducir('VALE REGALO') }}</header>
         <div class="cuerpo">
           <p class="hint">
-            Registra una entrada de caja y emite un vale canjeable. El importe suma al acumulado de
-            la forma de pago elegida.
+            {{ traducir('Registra una entrada de caja y emite un vale canjeable. El importe suma al acumulado de la forma de pago elegida.') }}
           </p>
           <p class="cliente">
             {{ traducir('Cliente:') }} <strong>{{ clienteEtiqueta }}</strong>
@@ -176,7 +175,7 @@ async function confirmar() {
                 {{ f.codigo }} — {{ f.descripcion || f.etiqueta }}
               </option>
             </select>
-            <span v-else class="hint">No hay formas de pago de contado en el puesto.</span>
+            <span v-else class="hint">{{ traducir('No hay formas de pago de contado en el puesto.') }}</span>
           </label>
           <label class="campo">
             {{ traducir('Caducidad (opcional)') }}
@@ -231,7 +230,7 @@ async function confirmar() {
       </div>
       <footer class="pie">
         <button type="button" class="btn aceptar" :disabled="!valido" @click="confirmar">
-          {{ procesando ? 'Emitiendo…' : 'EMITIR VALE' }}
+          {{ procesando ? traducir('Emitiendo…') : traducir('EMITIR VALE') }}
         </button>
         <button type="button" class="btn cancelar" :disabled="procesando" @click="emit('cerrar')">
           {{ traducir('CANCELAR') }}

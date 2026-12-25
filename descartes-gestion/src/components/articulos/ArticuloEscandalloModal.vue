@@ -45,7 +45,7 @@ async function cargar() {
       cantidad: Number(i.cantidad ?? 0),
     }))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el escandallo')
+    error.value = extractApiError(e, traducir('No se pudo cargar el escandallo'))
     filas.value = []
   } finally {
     loading.value = false
@@ -91,9 +91,9 @@ async function guardar() {
       descripcion: String(i.descripcion ?? ''),
       cantidad: Number(i.cantidad ?? 0),
     }))
-    mensaje.value = 'Escandallo guardado'
+    mensaje.value = traducir('Escandallo guardado')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el escandallo')
+    error.value = extractApiError(e, traducir('No se pudo guardar el escandallo'))
   } finally {
     saving.value = false
   }
@@ -113,7 +113,7 @@ async function guardar() {
 
       <p v-if="error" class="error">{{ error }}</p>
       <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
-      <p v-else class="hint">Composicion del articulo (tabla Escandallos): ingredientes y cantidades.</p>
+      <p v-else class="hint">{{ traducir('Composicion del articulo (tabla Escandallos): ingredientes y cantidades.') }}</p>
 
       <div class="table-wrap">
         <table>

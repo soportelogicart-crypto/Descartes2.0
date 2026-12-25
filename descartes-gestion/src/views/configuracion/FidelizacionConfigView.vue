@@ -95,7 +95,7 @@ onMounted(async () => {
     estadoAutomatico.value = estado
     pjeCanje.value = Number(modeloSeleccionado.value?.configuracion.pjeCanje ?? 3)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar la configuración de fidelización')
+    error.value = extractApiError(e, traducir('No se pudo cargar la configuración de fidelización'))
   }
 })
 
@@ -157,9 +157,9 @@ async function guardarClub() {
     })
     modelo.configuracion = { ...modelo.configuracion, ...guardado }
     editandoClub.value = false
-    mensaje.value = 'Configuración del club guardada.'
+    mensaje.value = traducir('Configuración del club guardada.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el club')
+    error.value = extractApiError(e, traducir('No se pudo guardar el club'))
   } finally {
     guardandoClub.value = false
   }
@@ -176,9 +176,9 @@ async function guardarPromoClub() {
       activa: promoNueva.value.activa,
     })
     await cargarPromocionesClub()
-    mensaje.value = 'Promoción guardada.'
+    mensaje.value = traducir('Promoción guardada.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la promoción')
+    error.value = extractApiError(e, traducir('No se pudo guardar la promoción'))
   }
 }
 
@@ -224,9 +224,9 @@ async function guardarSemestre() {
     modelo.configuracion = { ...modelo.configuracion, ...guardado }
     editandoSemestre.value = false
     rellenarSemestre()
-    mensaje.value = 'Configuración del vale semestral guardada.'
+    mensaje.value = traducir('Configuración del vale semestral guardada.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la configuración del vale')
+    error.value = extractApiError(e, traducir('No se pudo guardar la configuración del vale'))
   } finally {
     cargando.value = false
   }
@@ -251,7 +251,7 @@ async function lanzar(simular: boolean) {
   error.value = ''
   mensaje.value = ''
   if (!empresa.value.trim()) {
-    error.value = 'Indique la empresa'
+    error.value = traducir('Indique la empresa')
     return
   }
   cargando.value = true
@@ -269,7 +269,7 @@ async function lanzar(simular: boolean) {
       ? `Previsualización: ${data.vales} vales, ${euros(data.importeTotal)}. Caducan el ${data.fechaCaducidad}.`
       : `Emitidos ${data.vales} vales (${euros(data.importeTotal)}). Caducan el ${data.fechaCaducidad}.`
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron generar los vales')
+    error.value = extractApiError(e, traducir('No se pudieron generar los vales'))
   } finally {
     cargando.value = false
   }
@@ -290,7 +290,7 @@ async function cambiarSinPuntos(codigo: string, sinPuntos: boolean) {
       : `${tienda.nombre || codigo} vuelve a sumar puntos de fidelización.`
   } catch (e: unknown) {
     tienda.sinPuntos = anterior
-    error.value = extractApiError(e, 'No se pudo guardar la tienda')
+    error.value = extractApiError(e, traducir('No se pudo guardar la tienda'))
   } finally {
     guardandoTienda.value = ''
   }
@@ -315,9 +315,9 @@ async function guardarPuntos() {
     modelo.factor = guardado.porcentaje / 100
     editandoPuntos.value = false
     rellenarPuntos()
-    mensaje.value = 'Configuración de puntos guardada.'
+    mensaje.value = traducir('Configuración de puntos guardada.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la configuración de puntos')
+    error.value = extractApiError(e, traducir('No se pudo guardar la configuración de puntos'))
   } finally {
     guardandoPuntos.value = false
   }
@@ -331,9 +331,9 @@ async function seleccionar(codigo: string) {
   try {
     configuracion.value = await seleccionarModeloFidelizacion(empresa.value, codigo)
     pjeCanje.value = Number(modeloSeleccionado.value?.configuracion.pjeCanje ?? 3)
-    mensaje.value = `Modelo «${modeloSeleccionado.value?.nombre ?? codigo}» seleccionado para esta tienda.`
+    mensaje.value = traducir('Modelo «{codigo}» seleccionado para esta tienda.', { codigo: modeloSeleccionado.value?.nombre ?? codigo })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo seleccionar el modelo')
+    error.value = extractApiError(e, traducir('No se pudo seleccionar el modelo'))
   } finally {
     seleccionando.value = false
   }
@@ -345,13 +345,11 @@ async function seleccionar(codigo: string) {
     <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
     <h2>{{ traducir('Fidelización') }}</h2>
     <p class="intro">
-    Seleccione un único modelo para la tienda {{ empresa }}. El círculo marcado es el programa que
-    se aplicará en las ventas. Los puntos suman las compras de las tiendas que sí hacen fidelización.
+    {{ traducir('Seleccione un único modelo para la tienda') }} {{ empresa }}{{ traducir('. El círculo marcado es el programa que se aplicará en las ventas. Los puntos suman las compras de las tiendas que sí hacen fidelización.') }}
     </p>
     <p class="intro nota-vales">
-      El modelo <strong>{{ traducir('Puntos') }}</strong> acumula en el cliente y canjea como descuento en venta; no crea filas en
-      <em>{{ traducir('Vales') }}</em>. Los vales de fidelización (tipo M) solo los genera el programa <strong>{{ traducir('Vale semestral') }}</strong>,
-      con «Emitir vales» más abajo.
+      {{ traducir('El modelo') }} <strong>{{ traducir('Puntos') }}</strong> {{ traducir('acumula en el cliente y canjea como descuento en venta; no crea filas en') }}
+      <em>{{ traducir('Vales') }}</em>{{ traducir('. Los vales de fidelización (tipo M) solo los genera el programa') }} <strong>{{ traducir('Vale semestral') }}</strong>{{ traducir(', con «Emitir vales» más abajo.') }}
     </p>
 
     <div class="tabla-wrap modelos">
@@ -381,19 +379,19 @@ async function seleccionar(codigo: string) {
             </td>
             <td>
               <template v-if="modelo.motor === 'VALE_SEMESTRAL'">
-                1 € = {{ modelo.factor }} punto. Vale del
-                {{ modelo.configuracion.pjeCanje ?? 3 }} % cada semestre.
+                1 € = {{ modelo.factor }} {{ traducir('punto. Vale del') }}
+                {{ modelo.configuracion.pjeCanje ?? 3 }} {{ traducir('% cada semestre.') }}
               </template>
               <template v-else-if="modelo.motor === 'PUNTOS'">
-                Acumula {{ modelo.factor }} punto por euro.
+                {{ traducir('Acumula') }} {{ modelo.factor }} {{ traducir('punto por euro.') }}
               </template>
               <template v-else-if="modelo.motor === 'EUROS'">
-                Acumula saldo en euros según el porcentaje del cliente.
+                {{ traducir('Acumula saldo en euros según el porcentaje del cliente.') }}
               </template>
               <template v-else-if="modelo.motor === 'CLUB_SALDO'">
-                Club saldo 2,5 %, lotes 12 meses, canje desde 1 €.
+                {{ traducir('Club saldo 2,5 %, lotes 12 meses, canje desde 1 €.') }}
               </template>
-              <template v-else>Sin acumulación.</template>
+              <template v-else>{{ traducir('Sin acumulación.') }}</template>
             </td>
           </tr>
         </tbody>
@@ -418,7 +416,7 @@ async function seleccionar(codigo: string) {
                 type="checkbox"
                 :checked="tienda.sinPuntos"
                 :disabled="guardandoTienda !== '' || !puede('clientes', 'editar')"
-                :title="`Esta tienda no hace puntos de fidelización`"
+                :title="traducir('Esta tienda no hace puntos de fidelización')"
                 @change="cambiarSinPuntos(tienda.codigo, ($event.target as HTMLInputElement).checked)"
               />
             </td>
@@ -427,7 +425,7 @@ async function seleccionar(codigo: string) {
       </table>
     </div>
     <p class="intro">
-      Marcada, esa tienda no acumula puntos ni entra en el vale del semestre. El modelo se conserva.
+      {{ traducir('Marcada, esa tienda no acumula puntos ni entra en el vale del semestre. El modelo se conserva.') }}
     </p>
 
     <div v-if="esPuntos" class="ficha-panel">
@@ -450,7 +448,7 @@ async function seleccionar(codigo: string) {
           :disabled="guardandoPuntos"
           @click="guardarPuntos"
         >
-          {{ guardandoPuntos ? 'Guardando…' : 'Guardar' }}
+          {{ guardandoPuntos ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
         <button v-if="editandoPuntos" type="button" class="tool-btn" @click="cancelarPuntos">
           {{ traducir('Cancelar') }}
@@ -508,10 +506,10 @@ async function seleccionar(codigo: string) {
             <fieldset class="bloque">
               <legend>{{ traducir('Resumen') }}</legend>
               <p class="nota">
-                Una venta de 100 € genera
-                {{ Math.floor((100 * (Number(puntos.porcentaje) || 0)) / 100) }} puntos. Cada punto vale
-                {{ euros(Number(puntos.valorPunto) || 0) }} y se gastan en la venta siguiente, de
-                {{ puntos.multiplo || 1 }} en {{ puntos.multiplo || 1 }}.
+                {{ traducir('Una venta de 100 € genera') }}
+                {{ Math.floor((100 * (Number(puntos.porcentaje) || 0)) / 100) }} {{ traducir('puntos. Cada punto vale') }}
+                {{ euros(Number(puntos.valorPunto) || 0) }} {{ traducir('y se gastan en la venta siguiente, de') }}
+                {{ puntos.multiplo || 1 }} {{ traducir('en') }} {{ puntos.multiplo || 1 }}.
               </p>
             </fieldset>
           </div>
@@ -520,7 +518,7 @@ async function seleccionar(codigo: string) {
             <fieldset class="bloque">
               <legend>{{ traducir('Artículos excluidos') }}</legend>
               <p class="nota">
-                Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.
+                {{ traducir('Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.') }}
               </p>
               <FidelizacionArbolExclusion
                 v-model="puntos.exclusiones"
@@ -534,7 +532,7 @@ async function seleccionar(codigo: string) {
 
     <div v-if="esClub" class="ficha-panel">
       <div class="toolbar">
-        <span class="toolbar-titulo">Club saldo (Ca l'Agustí)</span>
+        <span class="toolbar-titulo">{{ traducir("Club saldo (Ca l'Agustí)") }}</span>
         <div class="toolbar-spacer"></div>
         <button
           v-if="puedeEditarPuntos"
@@ -552,7 +550,7 @@ async function seleccionar(codigo: string) {
           :disabled="guardandoClub"
           @click="guardarClub"
         >
-          {{ guardandoClub ? 'Guardando…' : 'Guardar' }}
+          {{ guardandoClub ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
       </div>
       <fieldset class="bloque">
@@ -563,7 +561,7 @@ async function seleccionar(codigo: string) {
         />
       </fieldset>
       <fieldset class="bloque">
-        <legend>Promociones caja (10 % incompatible con saldo)</legend>
+        <legend>{{ traducir('Promociones caja (10 % incompatible con saldo)') }}</legend>
         <div class="ficha fila-promo">
           <label>{{ traducir('Nombre') }} <input v-model="promoNueva.nombre" type="text" /></label>
           <label>% <DecimalInput v-model="promoNueva.pjeDescuento" :decimales="2" /></label>
@@ -586,9 +584,9 @@ async function seleccionar(codigo: string) {
         <legend>{{ traducir('Informe mensual') }}</legend>
         <button type="button" class="tool-btn" @click="cargarInformeClub">{{ traducir('Actualizar mes actual') }}</button>
         <p v-if="informeClub">
-          Socios nuevos: {{ informeClub.sociosNuevos }} · Generado:
-          {{ informeClub.generadoEuros.toFixed(2) }} € · Canjeado:
-          {{ informeClub.canjeadoEuros.toFixed(2) }} € · Caducado:
+          {{ traducir('Socios nuevos:') }} {{ informeClub.sociosNuevos }} {{ traducir('· Generado:') }}
+          {{ informeClub.generadoEuros.toFixed(2) }} {{ traducir('€ · Canjeado:') }}
+          {{ informeClub.canjeadoEuros.toFixed(2) }} {{ traducir('€ · Caducado:') }}
           {{ informeClub.caducadoEuros.toFixed(2) }} €
         </p>
       </fieldset>
@@ -617,13 +615,13 @@ async function seleccionar(codigo: string) {
           :disabled="cargando"
           @click="guardarSemestre"
         >
-          {{ cargando ? 'Guardando…' : 'Guardar' }}
+          {{ cargando ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
         <button v-if="editandoSemestre" type="button" class="tool-btn" @click="cancelarSemestre">
           {{ traducir('Cancelar') }}
         </button>
         <button type="button" class="tool-btn" :disabled="cargando" @click="lanzar(true)">
-          {{ cargando ? 'Calculando…' : 'Previsualizar' }}
+          {{ cargando ? traducir('Calculando…') : traducir('Previsualizar') }}
         </button>
         <button
           type="button"
@@ -649,17 +647,17 @@ async function seleccionar(codigo: string) {
                   :readonly="!editandoSemestre"
                 />
               </div>
-              <p class="nota">1 € de compra = 1 punto. El vale es ese porcentaje del semestre.</p>
+              <p class="nota">{{ traducir('1 € de compra = 1 punto. El vale es ese porcentaje del semestre.') }}</p>
             </fieldset>
 
             <fieldset class="bloque">
               <legend>{{ traducir('Generar vales') }}</legend>
               <p class="nota">
-                Se generan solos, una vez, al abrir el programa entre el
-                {{ estadoAutomatico?.ventanaInicio ?? '1 de enero / 1 de julio' }} y el
-                {{ estadoAutomatico?.ventanaFin ?? 'final de ese mes' }}.
+                {{ traducir('Se generan solos, una vez, al abrir el programa entre el') }}
+                {{ estadoAutomatico?.ventanaInicio ?? traducir('1 de enero / 1 de julio') }} {{ traducir('y el') }}
+                {{ estadoAutomatico?.ventanaFin ?? traducir('final de ese mes') }}.
                 <template v-if="estadoAutomatico?.yaGenerado">
-                  El periodo {{ estadoAutomatico.fechaInicio }} a {{ estadoAutomatico.fechaFin }} ya está liquidado.
+                  {{ traducir('El periodo') }} {{ estadoAutomatico.fechaInicio }} {{ traducir('a') }} {{ estadoAutomatico.fechaFin }} {{ traducir('ya está liquidado.') }}
                 </template>
               </p>
               <div class="fila-campo">
@@ -685,7 +683,7 @@ async function seleccionar(codigo: string) {
             <fieldset class="bloque">
               <legend>{{ traducir('Artículos excluidos') }}</legend>
               <p class="nota">
-                Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.
+                {{ traducir('Todo suma puntos salvo lo marcado. Marcar un nivel excluye todo lo que cuelga de él.') }}
               </p>
               <FidelizacionArbolExclusion
                 v-model="exclusionesSemestre"

@@ -98,7 +98,7 @@ function onRowDblClick(fila: FamiliaFila) {
         >
           <td class="col-ind">{{ indicador(fila) }}</td>
           <template v-if="fila._nuevo">
-            <td v-for="col in familiaColumns" :key="col.key" class="celda-vacia">&nbsp;</td>
+            <td v-for="col in familiaColumns" :key="col.key" class="celda-vacia">{{ traducir('&nbsp;') }}</td>
           </template>
           <template v-else>
             <td

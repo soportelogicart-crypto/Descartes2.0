@@ -84,7 +84,7 @@ async function buscar() {
     buscado.value = true
   } catch (e: unknown) {
     if (peticion !== ultimaPeticion) return
-    error.value = extractApiError(e, 'No se pudo buscar el artículo')
+    error.value = extractApiError(e, traducir('No se pudo buscar el artículo'))
   } finally {
     if (peticion === ultimaPeticion) buscando.value = false
   }
@@ -107,7 +107,7 @@ function euros(n: number): string {
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Descripción, código o EAN"
+            :placeholder="traducir('Descripción, código o EAN')"
             @keydown.enter.prevent="buscar"
           />
           <button
@@ -128,7 +128,7 @@ function euros(n: number): string {
         />
 
         <p v-if="error" class="error">{{ error }}</p>
-        <p v-else-if="buscando" class="estado">Buscando…</p>
+        <p v-else-if="buscando" class="estado">{{ traducir('Buscando…') }}</p>
 
         <ul v-if="resultados.length" class="lista">
           <li v-for="a in resultados" :key="a.codigo">
@@ -141,7 +141,7 @@ function euros(n: number): string {
         </ul>
         <p v-else-if="buscado && !buscando" class="estado">{{ traducir('Ningún artículo coincide') }}</p>
         <p v-else-if="consulta.trim().length < MINIMO" class="estado">
-          Escriba al menos {{ MINIMO }} letras
+          {{ traducir('Escriba al menos') }} {{ MINIMO }} {{ traducir('letras') }}
         </p>
       </div>
       <footer class="pie">

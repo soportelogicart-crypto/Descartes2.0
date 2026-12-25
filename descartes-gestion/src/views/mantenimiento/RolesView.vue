@@ -35,8 +35,8 @@ function rolVacio(): Record<string, unknown> {
 }
 
 function validarRol(ficha: Record<string, unknown>): string | null {
-  if (!String(ficha.codigo ?? '').trim()) return 'El codigo es obligatorio'
-  if (!String(ficha.nombre ?? '').trim()) return 'El nombre es obligatorio'
+  if (!String(ficha.codigo ?? '').trim()) return traducir('El codigo es obligatorio')
+  if (!String(ficha.nombre ?? '').trim()) return traducir('El nombre es obligatorio')
   return null
 }
 
@@ -170,10 +170,10 @@ async function onGuardarGrid() {
   }
   try {
     await actualizar(String(fila.codigo), payloadFilaGrid(fila, columns))
-    mensaje.value = 'Rol actualizado'
+    mensaje.value = traducir('Rol actualizado')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el rol')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el rol'))
   }
 }
 
@@ -186,7 +186,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     vista.value = 'ficha'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -194,7 +194,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un rol existente'
+    mensaje.value = traducir('Seleccione un rol existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -224,7 +224,7 @@ async function onGuardarFicha() {
   try {
     if (esNuevo.value) {
       const creado = await crear(ficha.value)
-      mensaje.value = 'Rol creado correctamente'
+      mensaje.value = traducir('Rol creado correctamente')
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
@@ -232,14 +232,14 @@ async function onGuardarFicha() {
     } else {
       const codigo = String(ficha.value.codigo)
       await actualizar(codigo, ficha.value)
-      mensaje.value = 'Rol actualizado'
+      mensaje.value = traducir('Rol actualizado')
       await cargar()
       await abrirFichaPorCodigo(codigo)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el rol')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el rol'))
   }
 }
 
@@ -264,11 +264,11 @@ async function confirmarBorrarFicha() {
   if (!ficha.value.codigo) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Rol eliminado'
+    mensaje.value = traducir('Rol eliminado')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -307,7 +307,7 @@ async function onUltimo() {
   <section class="roles-view">
     <h2>{{ traducir('Roles') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver roles.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver roles.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -317,7 +317,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Roles"
+            :titulo="traducir('Roles')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -371,8 +371,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Nombre') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Nombre') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }}
+          <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -413,10 +413,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -425,7 +425,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -433,7 +433,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -486,21 +486,21 @@ async function onUltimo() {
           </fieldset>
 
           <RolPermisosMatrix v-if="rolCodigoFicha" :rol-codigo="rolCodigoFicha" />
-          <p v-else class="hint-permisos">Guarde el rol para configurar sus permisos.</p>
+          <p v-else class="hint-permisos">{{ traducir('Guarde el rol para configurar sus permisos.') }}</p>
         </div>
       </template>
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar rol"
+        :title="traducir('Eliminar rol')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar rol"
-        message="Va a eliminar este rol. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar rol')"
+        :message="traducir('Va a eliminar este rol. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />

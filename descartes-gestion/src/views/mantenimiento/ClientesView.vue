@@ -108,7 +108,7 @@ const mostrarEstadistica = ref(false)
 const mostrarConsumo = ref(false)
 const motorFidelizacion = ref<'NINGUNO' | 'EUROS' | 'PUNTOS' | 'VALE_SEMESTRAL'>('NINGUNO')
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const codigoInput = ref<HTMLInputElement | null>(null)
@@ -235,7 +235,7 @@ async function onBlurCampo(key: string, value: string) {
     mensaje.value = msg
     tabActiva.value = 'generales'
     await nextTick()
-    mostrarAvisoModal('NIF duplicado', msg, 'nif')
+    mostrarAvisoModal(traducir('NIF duplicado'), msg, 'nif')
   } catch {
     // Silencioso en blur; al guardar la API vuelve a validar.
   }
@@ -283,7 +283,7 @@ const tieneCuentaCtb = computed(() => {
 const carpetaStore = useCarpetaCompartidaStore()
 const modalCarpetaCliente = ref(false)
 const rutaCarpetaCliente = ref('')
-const tituloCarpetaCliente = ref('Carpeta del cliente')
+const tituloCarpetaCliente = ref(traducir('Carpeta del cliente'))
 const mostrarCarpetaCliente = computed(
   () => !esNuevo.value && Boolean(String(ficha.value.codigo ?? '').trim())
 )
@@ -298,7 +298,7 @@ async function onCrearCuentaCtb() {
   const codigo = String(ficha.value.codigo ?? '').trim()
   if (!codigo || !puedeCrearCuentaCtb.value) return
   creandoCuentaCtb.value = true
-  mensaje.value = 'Creando cuenta contable...'
+  mensaje.value = traducir('Creando cuenta contable...')
   try {
     const { data } = await api.post(
       `/api/mantenimiento/clientes/${encodeURIComponent(codigo)}/cuenta-contable`
@@ -308,7 +308,7 @@ async function onCrearCuentaCtb() {
       ? `Cuenta contable ${data.cuenta} creada`
       : `Cuenta contable ${data.cuenta} enlazada (ya existia en el plan)`
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo crear la cuenta contable')
+    mensaje.value = extractApiError(e, traducir('No se pudo crear la cuenta contable'))
   } finally {
     creandoCuentaCtb.value = false
   }
@@ -486,10 +486,10 @@ async function onGuardarGrid() {
   }
   try {
     await actualizar(String(fila.codigo), payloadFilaGrid(fila, columns))
-    mensaje.value = 'Cliente actualizado'
+    mensaje.value = traducir('Cliente actualizado')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el cliente')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el cliente'))
   }
 }
 
@@ -528,7 +528,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     codigoAutomatico.value = false
     ultimoNifAvisado = ''
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -536,7 +536,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un cliente existente'
+    mensaje.value = traducir('Seleccione un cliente existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -577,7 +577,7 @@ async function onNuevo() {
     }
   } catch (e: unknown) {
     if (esNuevo.value) {
-      mensaje.value = extractApiError(e, 'No se pudo obtener el siguiente codigo')
+      mensaje.value = extractApiError(e, traducir('No se pudo obtener el siguiente codigo'))
     }
   }
 }
@@ -590,7 +590,7 @@ async function abrirFichaDesdeRuta() {
   abriendoFichaDesdeRuta = true
   try {
     if (vista.value === 'ficha' && (modoEdicion.value || esNuevo.value)) {
-      mensaje.value = 'Guarde o cancele la ficha que tiene abierta antes de abrir otra.'
+      mensaje.value = traducir('Guarde o cancele la ficha que tiene abierta antes de abrir otra.')
     } else {
       cancelarListado()
       await abrirFichaPorCodigo(codigo)
@@ -634,7 +634,7 @@ async function volverAlEncargo() {
   if (esNuevo.value || modoEdicion.value) return
   const codigo = String(ficha.value.codigo ?? '').trim()
   if (!codigo) {
-    mensaje.value = 'Guarde el cliente antes de volver al encargo'
+    mensaje.value = traducir('Guarde el cliente antes de volver al encargo')
     return
   }
   sessionStorage.setItem('descartes.encargoCliente', codigo)
@@ -669,15 +669,15 @@ async function onGuardarFicha() {
     await ejecutarGuardarFicha()
   } catch (e: unknown) {
     guardando.value = false
-    const msg = extractApiError(e, 'No se pudo guardar el cliente')
+    const msg = extractApiError(e, traducir('No se pudo guardar el cliente'))
     mensaje.value = msg
-    mostrarAvisoModal('Error al guardar', msg)
+    mostrarAvisoModal(traducir('Error al guardar'), msg)
   }
 }
 
 async function ejecutarGuardarFicha() {
   if (guardando.value) {
-    mensaje.value = 'Guardando… espere a que termine.'
+    mensaje.value = traducir('Guardando… espere a que termine.')
     return
   }
   cancelarListado()
@@ -691,7 +691,7 @@ async function ejecutarGuardarFicha() {
     mensaje.value = msg
     tabActiva.value = tabDeCampoCliente(key)
     await nextTick()
-    mostrarAvisoModal('Campo obligatorio', msg, key)
+    mostrarAvisoModal(traducir('Campo obligatorio'), msg, key)
     return
   }
 
@@ -722,7 +722,7 @@ async function ejecutarGuardarFicha() {
       String(ficha.value.paisEnvio ?? '').trim() || String(ficha.value.pais ?? '').trim() || 'España',
   })
   guardando.value = true
-  mensaje.value = 'Guardando…'
+  mensaje.value = traducir('Guardando…')
   try {
     if (esNuevo.value) {
       const creado = await crear(payload)
@@ -736,35 +736,35 @@ async function ejecutarGuardarFicha() {
       aplicarDatosCliente(
         actualizado && typeof actualizado === 'object' ? actualizado : { ...payload, codigo }
       )
-      mensaje.value = 'Cliente actualizado'
+      mensaje.value = traducir('Cliente actualizado')
     }
     modoEdicion.value = false
     esNuevo.value = false
     codigoAutomatico.value = false
     ultimoNifAvisado = ''
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar el cliente')
+    const msg = extractApiError(e, traducir('No se pudo guardar el cliente'))
     mensaje.value = msg
     if (/ya existe un cliente activo con ese nif|nif duplicad/i.test(msg)) {
       tabActiva.value = 'generales'
       await nextTick()
-      mostrarAvisoModal('NIF duplicado', msg, 'nif')
+      mostrarAvisoModal(traducir('NIF duplicado'), msg, 'nif')
     } else if (/nif es obligatorio/i.test(msg)) {
       tabActiva.value = 'generales'
       await nextTick()
-      mostrarAvisoModal('Campo obligatorio', msg, 'nif')
+      mostrarAvisoModal(traducir('Campo obligatorio'), msg, 'nif')
     } else if (/razon social/i.test(msg)) {
       tabActiva.value = 'generales'
       await nextTick()
-      mostrarAvisoModal('Campo obligatorio', msg, 'nombre')
+      mostrarAvisoModal(traducir('Campo obligatorio'), msg, 'nombre')
     } else if (/forma de pago/i.test(msg)) {
       tabActiva.value = 'facturacion'
       await nextTick()
-      mostrarAvisoModal('Campo obligatorio', msg, 'formaPago')
+      mostrarAvisoModal(traducir('Campo obligatorio'), msg, 'formaPago')
     } else if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     } else {
-      mostrarAvisoModal('Error al guardar', msg)
+      mostrarAvisoModal(traducir('Error al guardar'), msg)
     }
   } finally {
     guardando.value = false
@@ -782,14 +782,14 @@ function onCancelarFicha() {
 
 async function onBorrarFicha() {
   if (!puedeEliminar.value || esNuevo.value || !ficha.value.codigo) return
-  if (!confirm('Dar de baja este cliente?')) return
+  if (!confirm(traducir('Dar de baja este cliente?'))) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Cliente dado de baja'
+    mensaje.value = traducir('Cliente dado de baja')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo dar de baja')
+    mensaje.value = extractApiError(e, traducir('No se pudo dar de baja'))
   }
 }
 
@@ -807,11 +807,11 @@ async function onCarpetaCliente() {
   const codigo = String(ficha.value.codigo ?? '').trim()
   const carpeta = getDescartesBridge()?.carpetaCompartida
   if (!codigo || !carpeta?.cliente) {
-    mensaje.value = 'La carpeta del cliente solo está disponible en Descartes Electron.'
+    mensaje.value = traducir('La carpeta del cliente solo está disponible en Descartes Electron.')
     return
   }
   if (!carpetaStore.ruta) {
-    mensaje.value = 'Configure primero la carpeta compartida. Ahí se crea una carpeta para cada cliente.'
+    mensaje.value = traducir('Configure primero la carpeta compartida. Ahí se crea una carpeta para cada cliente.')
     return
   }
   const res = await carpeta.cliente(carpetaStore.ruta, codigo)
@@ -827,7 +827,7 @@ async function onCarpetaCliente() {
 
 function onEstadistica() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el cliente antes de consultar la estadistica'
+    mensaje.value = traducir('Guarde el cliente antes de consultar la estadistica')
     return
   }
   mostrarEstadistica.value = true
@@ -835,7 +835,7 @@ function onEstadistica() {
 
 function onConsumo() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el cliente antes de consultar el consumo'
+    mensaje.value = traducir('Guarde el cliente antes de consultar el consumo')
     return
   }
   mostrarConsumo.value = true
@@ -848,7 +848,7 @@ function onIntereses() {
 
 function onDireccion() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el cliente antes de gestionar direcciones'
+    mensaje.value = traducir('Guarde el cliente antes de gestionar direcciones')
     return
   }
   mostrarDireccion.value = true
@@ -856,7 +856,7 @@ function onDireccion() {
 
 function onContactos() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el cliente antes de gestionar contactos'
+    mensaje.value = traducir('Guarde el cliente antes de gestionar contactos')
     return
   }
   mostrarContactos.value = true
@@ -867,10 +867,10 @@ function onInteresesUpdate(value: string) {
   if (!modoEdicion.value && !esNuevo.value && ficha.value.codigo && puedeEditar.value) {
     actualizar(String(ficha.value.codigo), { interesesComerciales: value })
       .then(() => {
-        mensaje.value = 'Intereses actualizados'
+        mensaje.value = traducir('Intereses actualizados')
       })
       .catch((e: unknown) => {
-        mensaje.value = extractApiError(e, 'No se pudieron guardar los intereses')
+        mensaje.value = extractApiError(e, traducir('No se pudieron guardar los intereses'))
       })
   }
 }
@@ -903,7 +903,7 @@ async function onUltimo() {
   <section class="clientes-view">
     <h2>{{ traducir('Clientes') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver clientes.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver clientes.') }}</p>
 
     <template v-else>
       <p
@@ -918,7 +918,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Clientes"
+            :titulo="traducir('Clientes')"
             :columnas="columns"
             :filas="filas"
             :options-map="optionsMap"
@@ -974,9 +974,9 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Al escribir en <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong>, <strong>{{ traducir('NIF') }}</strong> o
-          <strong>{{ traducir('Telefono') }}</strong> se busca en <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga).
-          <strong>{{ traducir('Tienda') }}</strong> filtra en pantalla. Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Al escribir en') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong>, <strong>{{ traducir('NIF') }}</strong> {{ traducir('o') }}
+          <strong>{{ traducir('Telefono') }}</strong> {{ traducir('se busca en') }} <strong>{{ traducir('toda la base') }}</strong> {{ traducir('(hasta 200 coincidencias; Intro recarga).') }}
+          <strong>{{ traducir('Tienda') }}</strong> {{ traducir('filtra en pantalla. Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -1042,7 +1042,7 @@ async function onUltimo() {
               />
             </label>
             <label :class="{ 'campo-invalido': camposInvalidos.includes('nif') }">
-              N.I.F. *
+              {{ traducir('N.I.F. *') }}
               <input
                 v-model="ficha.nif"
                 data-field-key="nif"
@@ -1060,7 +1060,7 @@ async function onUltimo() {
               >
                 <option value="">--</option>
                 <option v-for="opt in formasPagoOptions" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
             </label>
@@ -1145,7 +1145,7 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar cliente"
+        :title="traducir('Eliminar cliente')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
@@ -1154,7 +1154,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"
@@ -1163,8 +1163,8 @@ async function onUltimo() {
 
       <EsperaModal
         :open="guardando"
-        titulo="Guardando cliente"
-        mensaje="Enviando datos al servidor…"
+        :titulo="traducir('Guardando cliente')"
+        :mensaje="traducir('Enviando datos al servidor…')"
       />
     </template>
   </section>

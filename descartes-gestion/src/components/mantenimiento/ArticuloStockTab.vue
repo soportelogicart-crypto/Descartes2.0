@@ -47,7 +47,7 @@ onMounted(() => {
       <h3>{{ traducir('Stock por almacen') }}</h3>
       <button type="button" :disabled="loading" @click="cargar">{{ traducir('Actualizar') }}</button>
     </header>
-    <p class="hint">Solo lectura. Los movimientos de stock se gestionan en inventario.</p>
+    <p class="hint">{{ traducir('Solo lectura. Los movimientos de stock se gestionan en inventario.') }}</p>
     <table v-if="items.length">
       <thead>
         <tr>
@@ -64,7 +64,7 @@ onMounted(() => {
         </tr>
       </tbody>
     </table>
-    <p v-else-if="!loading" class="empty">Sin stock registrado en almacenes.</p>
+    <p v-else-if="!loading" class="empty">{{ traducir('Sin stock registrado en almacenes.') }}</p>
     <p v-if="loading" class="empty">{{ traducir('Cargando...') }}</p>
   </section>
 </template>

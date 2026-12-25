@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -63,7 +64,7 @@ async function onSubmit() {
   try {
     if (!esElectron) {
       if (!empresa.value.trim()) {
-        error.value = 'Escriba el identificador de su empresa'
+        error.value = traducir('Escriba el identificador de su empresa')
         return
       }
       await aplicarEmpresaWeb()
@@ -78,7 +79,7 @@ async function onSubmit() {
     } else if (codigo === 'NO_AUTENTICADO' || codigo === 'CREDENCIALES') {
       error.value = t('login.error')
     } else {
-      error.value = extractApiError(e, 'No se pudo entrar')
+      error.value = extractApiError(e, traducir('No se pudo entrar'))
     }
   } finally {
     loading.value = false
@@ -92,9 +93,9 @@ async function onSubmit() {
       <h1>{{ t('login.titulo') }}</h1>
       <p>{{ t('login.intro') }}</p>
       <label v-if="!esElectron">
-        Empresa
-        <input v-model="empresa" autocomplete="organization" placeholder="identificador de la empresa" />
-        <small>Lo recibe de su proveedor. Sin empresa no se puede entrar.</small>
+        {{ traducir('Empresa') }}
+        <input v-model="empresa" autocomplete="organization" :placeholder="traducir('identificador de la empresa')" />
+        <small>{{ traducir('Lo recibe de su proveedor. Sin empresa no se puede entrar.') }}</small>
       </label>
       <label>
         {{ t('login.usuario') }}

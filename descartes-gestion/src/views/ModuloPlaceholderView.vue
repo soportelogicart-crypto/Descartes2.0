@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 defineProps<{
   titulo: string
 }>()
@@ -6,8 +7,8 @@ defineProps<{
 
 <template>
   <section class="modulo-placeholder">
-    <h2>{{ titulo }}</h2>
-    <p>Modulo en construccion. Se completara en siguientes fases.</p>
+    <h2>{{ traducir(titulo) }}</h2>
+    <p>{{ traducir('Módulo en construcción. Se completará en siguientes fases.') }}</p>
   </section>
 </template>
 

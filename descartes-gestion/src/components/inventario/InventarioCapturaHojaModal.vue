@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref } from 'vue'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -73,7 +74,7 @@ async function imagenAJpeg(file: File): Promise<string> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image()
       el.onload = () => resolve(el)
-      el.onerror = () => reject(new Error(`No se pudo leer la imagen ${file.name}`))
+      el.onerror = () => reject(new Error(traducir('No se pudo leer la imagen {fichero}', { fichero: file.name })))
       el.src = url
     })
     const escala = Math.min(1, MAX_LADO / Math.max(img.width, img.height, 1))
@@ -83,7 +84,7 @@ async function imagenAJpeg(file: File): Promise<string> {
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('No se pudo preparar el lienzo de imagen')
+    if (!ctx) throw new Error(traducir('No se pudo preparar el lienzo de imagen'))
     ctx.drawImage(img, 0, 0, w, h)
     return canvas.toDataURL('image/jpeg', 0.88)
   } finally {
@@ -108,7 +109,7 @@ async function pdfAPaginasJpeg(file: File): Promise<PaginaPreview[]> {
     await page.render({ canvasContext: ctx, viewport, canvas }).promise
     out.push({
       id: `${file.name}-${num}-${Date.now()}-${Math.random()}`,
-      nombre: `${file.name} (pág. ${num})`,
+      nombre: traducir('{fichero} (pág. {num})', { fichero: file.name, num }),
       dataUrl: canvas.toDataURL('image/jpeg', 0.88),
     })
   }
@@ -139,10 +140,10 @@ async function onSeleccionarArchivos(ev: Event) {
     }
     if (paginas.value.length > 20) {
       paginas.value = paginas.value.slice(0, 20)
-      aviso.value = 'Se admiten como máximo 20 páginas por interpretación; se han mantenido las 20 primeras.'
+      aviso.value = traducir('Se admiten como máximo 20 páginas por interpretación; se han mantenido las 20 primeras.')
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudieron preparar los archivos')
+    error.value = extractApiError(e, traducir('No se pudieron preparar los archivos'))
   } finally {
     preparando.value = false
   }
@@ -179,10 +180,10 @@ async function interpretar() {
     )
     filas.value = mapearLineas(res.lineas)
     if (!filas.value.length) {
-      aviso.value = 'No se detectaron cantidades escritas a mano en las páginas enviadas.'
+      aviso.value = traducir('No se detectaron cantidades escritas a mano en las páginas enviadas.')
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo interpretar la hoja de inventario')
+    error.value = extractApiError(e, traducir('No se pudo interpretar la hoja de inventario'))
   } finally {
     interpretando.value = false
   }
@@ -194,7 +195,7 @@ async function aplicar() {
     cantidad: parseCantidad(f.cantidadTexto)!,
   }))
   if (!lote.length) {
-    error.value = 'Marque al menos una fila válida para aplicar al recuento.'
+    error.value = traducir('Marque al menos una fila válida para aplicar al recuento.')
     return
   }
   aplicando.value = true
@@ -203,7 +204,7 @@ async function aplicar() {
     const estado = await aplicarLoteRecuento(props.empresa, props.almacen, modo.value, lote)
     emit('aplicado', estado)
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudieron aplicar las cantidades al recuento')
+    error.value = extractApiError(e, traducir('No se pudieron aplicar las cantidades al recuento'))
   } finally {
     aplicando.value = false
   }
@@ -212,12 +213,12 @@ async function aplicar() {
 
 <template>
   <div class="ocr-fondo" @click.self="!interpretando && !aplicando && emit('cerrar')">
-    <div class="ocr-modal" role="dialog" aria-modal="true" aria-label="Leer hoja de inventario">
+    <div class="ocr-modal" role="dialog" aria-modal="true" :aria-label="traducir('Leer hoja de inventario')">
       <header class="ocr-cabecera">
         <div>
-          <h3>Leer hoja de inventario (foto / PDF)</h3>
+          <h3>{{ traducir('Leer hoja de inventario (foto / PDF)') }}</h3>
           <p class="ocr-sub">
-            Suba una o varias fotos o un PDF escaneado de la hoja de recuento rellenada a mano.
+            {{ traducir('Suba una o varias fotos o un PDF escaneado de la hoja de recuento rellenada a mano.') }}
           </p>
         </div>
         <button
@@ -226,14 +227,14 @@ async function aplicar() {
           :disabled="interpretando || aplicando"
           @click="emit('cerrar')"
         >
-          Cerrar
+          {{ traducir('Cerrar') }}
         </button>
       </header>
 
       <div class="ocr-cuerpo">
         <div class="ocr-carga">
           <label class="btn-subir">
-            <span>Seleccionar fotos o PDF</span>
+            <span>{{ traducir('Seleccionar fotos o PDF') }}</span>
             <input
               type="file"
               accept="image/*,.pdf,application/pdf"
@@ -243,7 +244,7 @@ async function aplicar() {
             />
           </label>
           <label class="btn-subir">
-            <span>Hacer foto con cámara</span>
+            <span>{{ traducir('Hacer foto con cámara') }}</span>
             <input
               type="file"
               accept="image/*"
@@ -258,11 +259,11 @@ async function aplicar() {
             :disabled="!paginas.length || preparando || interpretando || aplicando"
             @click="interpretar"
           >
-            {{ interpretando ? 'Interpretando con IA…' : `Interpretar (${paginas.length} pág.)` }}
+            {{ interpretando ? traducir('Interpretando con IA…')  : traducir('Interpretar ({n} pág.)', { n: paginas.length }) }}
           </button>
         </div>
 
-        <p v-if="preparando" class="ocr-info">Preparando imágenes…</p>
+        <p v-if="preparando" class="ocr-info">{{ traducir('Preparando imágenes…') }}</p>
         <p v-if="error" class="ocr-error">{{ error }}</p>
         <p v-else-if="aviso" class="ocr-aviso">{{ aviso }}</p>
 
@@ -284,14 +285,14 @@ async function aplicar() {
         <section v-if="filas.length" class="ocr-revision">
           <div class="ocr-revision-barra">
             <span>
-              {{ filas.length }} filas detectadas · {{ filasSeleccionadas.length }} listas para aplicar
-              <template v-if="dudas > 0"> · <strong>{{ dudas }} para revisar</strong></template>
+              {{ filas.length }} {{ traducir('filas detectadas ·') }} {{ filasSeleccionadas.length }} {{ traducir('listas para aplicar') }}
+              <template v-if="dudas > 0"> · <strong>{{ dudas }} {{ traducir('para revisar') }}</strong></template>
             </span>
             <label class="ocr-modo">
-              <span>Al aplicar:</span>
+              <span>{{ traducir('Al aplicar:') }}</span>
               <select v-model="modo" :disabled="aplicando">
-                <option value="fijar">Fijar cantidad contada</option>
-                <option value="sumar">Sumar a lo ya contado</option>
+                <option value="fijar">{{ traducir('Fijar cantidad contada') }}</option>
+                <option value="sumar">{{ traducir('Sumar a lo ya contado') }}</option>
               </select>
             </label>
           </div>
@@ -301,13 +302,13 @@ async function aplicar() {
               <thead>
                 <tr>
                   <th></th>
-                  <th>Pág.</th>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th class="num">Contado actual</th>
-                  <th class="num">Cantidad leída</th>
-                  <th>Confianza</th>
-                  <th>Nota</th>
+                  <th>{{ traducir('Pág.') }}</th>
+                  <th>{{ traducir('Código') }}</th>
+                  <th>{{ traducir('Descripción') }}</th>
+                  <th class="num">{{ traducir('Contado actual') }}</th>
+                  <th class="num">{{ traducir('Cantidad leída') }}</th>
+                  <th>{{ traducir('Confianza') }}</th>
+                  <th>{{ traducir('Nota') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -323,7 +324,7 @@ async function aplicar() {
                   <td>{{ f.pagina }}</td>
                   <td>
                     <input v-model="f.articulo" type="text" class="inp-cod" :disabled="aplicando" />
-                    <span v-if="!f.existe" class="tag-no">No encontrado</span>
+                    <span v-if="!f.existe" class="tag-no">{{ traducir('No encontrado') }}</span>
                   </td>
                   <td>{{ f.descripcion }}</td>
                   <td class="num">{{ f.contadoActual === null ? '—' : f.contadoActual }}</td>
@@ -349,7 +350,7 @@ async function aplicar() {
 
       <footer class="ocr-pie">
         <button type="button" class="btn-cerrar" :disabled="interpretando || aplicando" @click="emit('cerrar')">
-          Cancelar
+          {{ traducir('Cancelar') }}
         </button>
         <button
           type="button"
@@ -357,7 +358,7 @@ async function aplicar() {
           :disabled="!filasSeleccionadas.length || interpretando || aplicando"
           @click="aplicar"
         >
-          {{ aplicando ? 'Aplicando…' : `Aplicar al recuento (${filasSeleccionadas.length})` }}
+          {{ aplicando ? traducir('Aplicando…') : traducir('Aplicar al recuento ({n})', { n: filasSeleccionadas.length }) }}
         </button>
       </footer>
     </div>

@@ -138,7 +138,7 @@ async function guardar() {
     if (rolSesion !== '' && rolSesion === String(props.rolCodigo).trim()) {
       await auth.fetchMe()
     }
-    mensaje.value = 'Permisos guardados'
+    mensaje.value = traducir('Permisos guardados')
   } catch (e: unknown) {
     const err = e as { response?: { data?: { error?: string } } }
     error.value = err.response?.data?.error ?? 'Error al guardar permisos'
@@ -163,11 +163,11 @@ watch(() => props.rolCodigo, cargar)
         :disabled="saving || loading"
         @click="guardar"
       >
-        {{ saving ? 'Guardando...' : 'Guardar permisos' }}
+        {{ saving ? traducir('Guardando...') : traducir('Guardar permisos') }}
       </button>
     </div>
 
-    <p v-if="loading" class="hint">Cargando permisos...</p>
+    <p v-if="loading" class="hint">{{ traducir('Cargando permisos...') }}</p>
     <p v-if="mensaje" class="ok">{{ mensaje }}</p>
     <p v-if="error" class="err">{{ error }}</p>
 
@@ -185,24 +185,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="mantenimientoAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <template v-for="nodo in mantenimientoNavPermisos" :key="nodo.id">
             <div v-if="nodo.tipo === 'item' && filaDe(nodo.modulo)" class="nav-row">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -217,12 +217,12 @@ watch(() => props.rolCodigo, cargar)
             <div v-else-if="nodo.tipo === 'grupo'" class="nav-group">
               <div class="nav-row parent" :class="{ open: abiertos[nodo.id] }">
                 <button type="button" class="nav-toggle" @click="toggleGrupo(nodo.id)">
-                  <span class="nav-title">{{ nodo.titulo }}</span>
+                  <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
                   <span class="chevron">{{ abiertos[nodo.id] ? '▾' : '▸' }}</span>
                 </button>
                 <div class="checks">
                   <span v-for="acc in acciones" :key="acc.key" class="acc-placeholder"></span>
-                  <label title="Marcar / desmarcar todo el grupo">
+                  <label :title="traducir('Marcar / desmarcar todo el grupo')">
                     <span class="sr-only">{{ traducir('Todos del grupo') }}</span>
                     <input
                       type="checkbox"
@@ -239,17 +239,17 @@ watch(() => props.rolCodigo, cargar)
               <div v-show="abiertos[nodo.id]" class="nav-children">
                 <div v-for="hijo in nodo.children" :key="hijo.id" class="nav-row child">
                   <template v-if="filaDe(hijo.modulo)">
-                    <span class="nav-title">{{ hijo.titulo }}</span>
+                    <span class="nav-title">{{ traducir(hijo.titulo) }}</span>
                     <div class="checks">
                       <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                        <span class="sr-only">{{ acc.label }}</span>
+                        <span class="sr-only">{{ traducir(acc.label) }}</span>
                         <input
                           v-model="filaDe(hijo.modulo)![acc.key]"
                           type="checkbox"
                           :disabled="!puedeEditar"
                         />
                       </label>
-                      <label title="Marcar / desmarcar todos">
+                      <label :title="traducir('Marcar / desmarcar todos')">
                         <span class="sr-only">{{ traducir('Todos') }}</span>
                         <input
                           type="checkbox"
@@ -272,17 +272,17 @@ watch(() => props.rolCodigo, cargar)
           <div class="otros-title">{{ traducir('Otros modulos') }}</div>
           <div v-for="nodo in otrosModulosPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -312,24 +312,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="comprasAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <div v-for="nodo in comprasNavPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -359,24 +359,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="etiquetasAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <div v-for="nodo in etiquetasNavPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -406,24 +406,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="ventasAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <div v-for="nodo in ventasNavPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -453,24 +453,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="facturacionAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <div v-for="nodo in facturacionNavPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -499,24 +499,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="listadosAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <template v-for="nodo in listadosNavPermisos" :key="nodo.id">
             <div v-if="nodo.tipo === 'item' && filaDe(nodo.modulo)" class="nav-row">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"
@@ -531,12 +531,12 @@ watch(() => props.rolCodigo, cargar)
             <div v-else-if="nodo.tipo === 'grupo'" class="nav-group">
               <div class="nav-row parent" :class="{ open: abiertos[nodo.id] }">
                 <button type="button" class="nav-toggle" @click="toggleGrupo(nodo.id)">
-                  <span class="nav-title">{{ nodo.titulo }}</span>
+                  <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
                   <span class="chevron">{{ abiertos[nodo.id] ? '▾' : '▸' }}</span>
                 </button>
                 <div class="checks">
                   <span v-for="acc in acciones" :key="acc.key" class="acc-placeholder"></span>
-                  <label title="Marcar / desmarcar todo el grupo">
+                  <label :title="traducir('Marcar / desmarcar todo el grupo')">
                     <span class="sr-only">{{ traducir('Todos del grupo') }}</span>
                     <input
                       type="checkbox"
@@ -553,17 +553,17 @@ watch(() => props.rolCodigo, cargar)
               <div v-show="abiertos[nodo.id]" class="nav-children">
                 <div v-for="hijo in nodo.children" :key="hijo.id" class="nav-row child">
                   <template v-if="filaDe(hijo.modulo)">
-                    <span class="nav-title">{{ hijo.titulo }}</span>
+                    <span class="nav-title">{{ traducir(hijo.titulo) }}</span>
                     <div class="checks">
                       <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                        <span class="sr-only">{{ acc.label }}</span>
+                        <span class="sr-only">{{ traducir(acc.label) }}</span>
                         <input
                           v-model="filaDe(hijo.modulo)![acc.key]"
                           type="checkbox"
                           :disabled="!puedeEditar"
                         />
                       </label>
-                      <label title="Marcar / desmarcar todos">
+                      <label :title="traducir('Marcar / desmarcar todos')">
                         <span class="sr-only">{{ traducir('Todos') }}</span>
                         <input
                           type="checkbox"
@@ -598,24 +598,24 @@ watch(() => props.rolCodigo, cargar)
       <div v-show="tpvAbierto" class="menu-body">
         <div class="acciones-header">
           <span class="acciones-spacer">{{ traducir('Opcion') }}</span>
-          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ acc.label }}</span>
+          <span v-for="acc in acciones" :key="acc.key" class="acc-label">{{ traducir(acc.label) }}</span>
           <span class="acc-label">{{ traducir('Todos') }}</span>
         </div>
 
         <nav class="nav">
           <div v-for="nodo in tpvNavPermisos" :key="nodo.id" class="nav-row">
             <template v-if="filaDe(nodo.modulo)">
-              <span class="nav-title">{{ nodo.titulo }}</span>
+              <span class="nav-title">{{ traducir(nodo.titulo) }}</span>
               <div class="checks">
                 <label v-for="acc in acciones" :key="acc.key" :title="acc.label">
-                  <span class="sr-only">{{ acc.label }}</span>
+                  <span class="sr-only">{{ traducir(acc.label) }}</span>
                   <input
                     v-model="filaDe(nodo.modulo)![acc.key]"
                     type="checkbox"
                     :disabled="!puedeEditar"
                   />
                 </label>
-                <label title="Marcar / desmarcar todos">
+                <label :title="traducir('Marcar / desmarcar todos')">
                   <span class="sr-only">{{ traducir('Todos') }}</span>
                   <input
                     type="checkbox"

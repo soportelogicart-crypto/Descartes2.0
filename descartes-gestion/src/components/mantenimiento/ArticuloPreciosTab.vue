@@ -55,7 +55,7 @@ function onChange() {
       <h3>{{ traducir('Precios escalonados') }}</h3>
       <button v-if="!readonly" type="button" @click="anadir">{{ traducir('Anadir tramo') }}</button>
     </header>
-    <p class="hint">Precio base en el formulario principal (Precio venta). Tramos adicionales por cantidad minima.</p>
+    <p class="hint">{{ traducir('Precio base en el formulario principal (Precio venta). Tramos adicionales por cantidad minima.') }}</p>
     <table v-if="filas.length">
       <thead>
         <tr>
@@ -88,7 +88,7 @@ function onChange() {
         </tr>
       </tbody>
     </table>
-    <p v-else class="empty">Sin precios escalonados.</p>
+    <p v-else class="empty">{{ traducir('Sin precios escalonados.') }}</p>
   </section>
 </template>
 

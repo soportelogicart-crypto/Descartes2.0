@@ -490,7 +490,7 @@ function colsClass(section: ProveedorSection) {
                 <button
                   type="button"
                   class="btn-lupa"
-                  :title="field.key === 'cuentaBanco' ? 'Buscar banco' : 'Buscar cuenta contable'"
+                  :title="field.key === 'cuentaBanco' ? traducir('Buscar banco') : traducir('Buscar cuenta contable')"
                   :disabled="isReadOnly(field)"
                   @click="abrirBuscarCuenta(field.key)"
                 >
@@ -511,7 +511,7 @@ function colsClass(section: ProveedorSection) {
               >
                 <option v-if="!field.required" value="">--</option>
                 <option v-for="opt in optionsFor(field)" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
 
@@ -554,7 +554,7 @@ function colsClass(section: ProveedorSection) {
     <EntidadBuscarModal
       :open="buscarFormaPagoOpen"
       entidad="formas-pago"
-      titulo="Buscar forma de pago"
+      :titulo="traducir('Buscar forma de pago')"
       :codigo-actual="buscarFormaPagoInicial"
       @seleccionar="onFormaPagoSeleccionada"
       @cerrar="buscarFormaPagoOpen = false"
@@ -562,7 +562,7 @@ function colsClass(section: ProveedorSection) {
     <EntidadBuscarModal
       :open="buscarCuentaOpen"
       :entidad="buscarCuentaField === 'cuentaBanco' ? 'cuentas-banco' : 'cuentas'"
-      :titulo="buscarCuentaField === 'cuentaBanco' ? 'Buscar banco' : 'Buscar cuenta contable'"
+      :titulo="buscarCuentaField === 'cuentaBanco' ? traducir('Buscar banco') : traducir('Buscar cuenta contable')"
       :codigo-actual="buscarCuentaInicial"
       @seleccionar="onCuentaSeleccionada"
       @cerrar="buscarCuentaOpen = false"

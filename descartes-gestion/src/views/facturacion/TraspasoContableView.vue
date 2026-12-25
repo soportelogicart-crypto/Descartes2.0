@@ -46,7 +46,7 @@ const pendientesBusy = ref(false)
 async function tratarTicketsPendientes(simular: boolean) {
   const empresa = filtros.value.empresa.trim()
   if (!empresa) {
-    error.value = 'Indique la tienda (campo Empresa)'
+    error.value = traducir('Indique la tienda (campo Empresa)')
     return
   }
   pendientesBusy.value = true
@@ -61,10 +61,10 @@ async function tratarTicketsPendientes(simular: boolean) {
     })
     pendientes.value = r
     if (!simular) {
-      mensaje.value = `Traspasados ${r.traspasadas} de ${r.sesiones.length} sesiones (${r.tickets} tickets).`
+      mensaje.value = traducir('Traspasados {traspasadas} de {valor} sesiones ({tickets} tickets).', { traspasadas: r.traspasadas, valor: r.sesiones.length, tickets: r.tickets })
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudieron traspasar los tickets pendientes')
+    error.value = extractApiError(e, traducir('No se pudieron traspasar los tickets pendientes'))
   } finally {
     pendientesBusy.value = false
   }
@@ -209,7 +209,7 @@ async function cargar() {
     items.value = data.items ?? []
     seleccion.value = new Set()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron consultar las facturas pendientes')
+    error.value = extractApiError(e, traducir('No se pudieron consultar las facturas pendientes'))
   } finally {
     loading.value = false
   }
@@ -235,15 +235,15 @@ function toggleTodas() {
 
 async function traspasar() {
   if (!puede('facturacion-contabilidad', 'crear')) {
-    error.value = 'No tiene permiso para realizar el traspaso contable'
+    error.value = traducir('No tiene permiso para realizar el traspaso contable')
     return
   }
   if (seleccionadas.value.length === 0) {
-    error.value = 'Seleccione al menos una factura'
+    error.value = traducir('Seleccione al menos una factura')
     return
   }
   const texto =
-    `Se crearán el libro de emitidas, los asientos y los efectos de cobro de ` +
+    traducir('Se crearán el libro de emitidas, los asientos y los efectos de cobro de ') +
     `${seleccionadas.value.length} factura(s). ¿Continuar?`
   if (!window.confirm(texto)) return
 
@@ -259,11 +259,11 @@ async function traspasar() {
       }))
     )
     mensaje.value =
-      `Traspasadas ${data.totales.facturas} factura(s): ` +
+      traducir('Traspasadas {facturas} factura(s): ', { facturas: data.totales.facturas }) +
       `${data.totales.asientos} asiento(s) y ${data.totales.efectos} efecto(s).`
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo completar el traspaso contable')
+    error.value = extractApiError(e, traducir('No se pudo completar el traspaso contable'))
   } finally {
     traspasando.value = false
   }
@@ -291,7 +291,7 @@ onMounted(async () => {
       </div>
       <div class="toolbar-actions">
         <button type="button" class="btn" :disabled="loading" @click="cargar">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
+          {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
         </button>
         <button
           type="button"
@@ -299,20 +299,19 @@ onMounted(async () => {
           :disabled="traspasando || seleccionadas.length === 0"
           @click="traspasar"
         >
-          {{ traspasando ? 'Traspasando…' : `Traspasar (${seleccionadas.length})` }}
+          {{ traspasando ? traducir('Traspasando…') : traducir('Traspasar ({valor})', { valor: seleccionadas.length }) }}
         </button>
       </div>
     </div>
 
     <div class="panel pendientes-tickets">
-      <strong>Tickets de cajas cerradas sin traspasar</strong>
+      <strong>{{ traducir('Tickets de cajas cerradas sin traspasar') }}</strong>
       <p class="hint">
-        Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas.
-        Los tickets se traspasan al cerrar la caja cuando la tienda tiene contabilidad activa.
+        {{ traducir('Usa la tienda y los intervalos de la izquierda. Solo traspasa sesiones ya cerradas. Los tickets se traspasan al cerrar la caja cuando la tienda tiene contabilidad activa.') }}
       </p>
       <div class="toolbar-actions">
         <button type="button" class="btn" :disabled="pendientesBusy" @click="tratarTicketsPendientes(true)">
-          {{ pendientesBusy ? 'Buscando…' : 'Simular' }}
+          {{ pendientesBusy ? traducir('Buscando…') : traducir('Simular') }}
         </button>
         <button
           type="button"
@@ -320,19 +319,19 @@ onMounted(async () => {
           :disabled="pendientesBusy || !pendientes || pendientes.sesiones.length === 0 || !pendientes.contabilidadActiva"
           @click="tratarTicketsPendientes(false)"
         >
-          Traspasar tickets
+          {{ traducir('Traspasar tickets') }}
         </button>
       </div>
       <template v-if="pendientes">
         <p>
-          Sesiones: {{ pendientes.sesiones.length }} · Tickets: {{ pendientes.tickets }}
+          {{ traducir('Sesiones:') }} {{ pendientes.sesiones.length }} {{ traducir('· Tickets:') }} {{ pendientes.tickets }}
           <span v-if="!pendientes.contabilidadActiva" class="error">
-            · La tienda {{ pendientes.empresa }} no tiene contabilidad propia activada
+            {{ traducir('· La tienda') }} {{ pendientes.empresa }} {{ traducir('no tiene contabilidad propia activada') }}
           </span>
         </p>
         <ul v-if="pendientes.errores.length" class="error">
           <li v-for="e in pendientes.errores" :key="`${e.puesto}-${e.sesion}`">
-            Caja {{ e.puesto }}, sesión {{ e.sesion }}: {{ e.motivo }}
+            {{ traducir('Caja') }} {{ e.puesto }}{{ traducir(', sesión') }} {{ e.sesion }}: {{ e.motivo }}
           </li>
         </ul>
       </template>
@@ -350,7 +349,7 @@ onMounted(async () => {
                   v-model.trim="filtros.empresa"
                   type="text"
                   maxlength="12"
-                  :title="empresaEtiqueta || 'Código de tienda'"
+                  :title="empresaEtiqueta || traducir('Código de tienda')"
                 />
                 <button
                   type="button"
@@ -418,10 +417,10 @@ onMounted(async () => {
                   <span
                     class="th-titulo"
                     :class="{ num: c.num }"
-                    :title="`Ordenar por ${c.label}`"
+                    :title="traducir('Ordenar por {label}', { label: c.label })"
                     @click="clicarColumna(c.key)"
                   >
-                    {{ c.label }}
+                    {{ traducir(c.label) }}
                     <span v-if="orden?.key === c.key" class="marca-orden">{{
                       orden.dir === 'asc' ? '▲' : '▼'
                     }}</span>
@@ -430,8 +429,8 @@ onMounted(async () => {
                     v-model="filtrosColumna[c.key]"
                     type="search"
                     class="filtro-col"
-                    :title="`Filtrar por ${c.label}`"
-                    :aria-label="`Filtrar por ${c.label}`"
+                    :title="traducir('Filtrar por {label}', { label: c.label })"
+                    :aria-label="traducir('Filtrar por {label}', { label: c.label })"
                   />
                 </th>
               </tr>
@@ -465,11 +464,11 @@ onMounted(async () => {
           </table>
         </div>
         <p v-else-if="!loading && !error" class="vacio">
-          No hay facturas pendientes con esos filtros.
+          {{ traducir('No hay facturas pendientes con esos filtros.') }}
         </p>
 
         <div v-if="hayFiltroColumna" class="pie-grid">
-          <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
+          <span class="listadas">{{ itemsFiltrados.length }} {{ traducir('de') }} {{ items.length }}</span>
           <button type="button" class="btn" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </div>
@@ -478,7 +477,7 @@ onMounted(async () => {
     <EntidadBuscarModal
       :open="buscarEmpresaOpen"
       entidad="tiendas"
-      titulo="Buscar empresa"
+      :titulo="traducir('Buscar empresa')"
       :busqueda-inicial="filtros.empresa"
       :codigo-actual="filtros.empresa"
       @seleccionar="onEmpresaSeleccionada"

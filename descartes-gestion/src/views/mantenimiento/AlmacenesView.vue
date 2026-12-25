@@ -68,7 +68,7 @@ const ficha = ref<Record<string, unknown>>({})
 const indiceFicha = ref(-1)
 const camposInvalidos = ref<string[]>([])
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const descripcionInput = ref<HTMLInputElement | null>(null)
@@ -197,7 +197,7 @@ const {
       return
     }
     const fila = filasTodas.value.find((f) => String(f.codigo) === codigo)
-    if (!fila) throw new Error('Almacen no encontrado')
+    if (!fila) throw new Error(traducir('Almacen no encontrado'))
     await actualizar(codigo, { ...payloadAlmacen(fila), activo: false })
   },
   recargar: cargar,
@@ -264,12 +264,12 @@ async function onGuardarGrid() {
     const payload = payloadAlmacen(fila)
     await actualizar(String(fila.codigo), payload)
     mostrarAviso(
-      payload.activo === false ? 'Almacen dado de baja' : 'Almacen actualizado',
+      payload.activo === false ? traducir('Almacen dado de baja') : traducir('Almacen actualizado'),
       'ok'
     )
     await cargar()
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo guardar el almacen'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo guardar el almacen')), 'error')
   }
 }
 
@@ -290,7 +290,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     vista.value = 'ficha'
     mostrarAviso(null)
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo cargar la ficha'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo cargar la ficha')), 'error')
   }
 }
 
@@ -298,7 +298,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mostrarAviso('Seleccione un almacen existente', 'aviso')
+    mostrarAviso(traducir('Seleccione un almacen existente'), 'aviso')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -329,7 +329,7 @@ async function onGuardarFicha() {
   if (vacios.length > 0) {
     const key = vacios[0]
     const label = ALMACEN_CAMPOS_OBLIGATORIOS.find((c) => c.key === key)?.label ?? key
-    mostrarAvisoModal('Campo obligatorio', `El campo "${label}" es obligatorio.`, key)
+    mostrarAvisoModal(traducir('Campo obligatorio'),traducir('El campo "{label}" es obligatorio.', { label: label }), key)
     return
   }
   camposInvalidos.value = []
@@ -337,7 +337,7 @@ async function onGuardarFicha() {
     const payload = payloadAlmacen(ficha.value as AlmacenFila)
     if (esNuevo.value) {
       const creado = await crear(payload)
-      mostrarAviso('Almacen creado correctamente', 'ok')
+      mostrarAviso(traducir('Almacen creado correctamente'), 'ok')
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
@@ -346,7 +346,7 @@ async function onGuardarFicha() {
       const codigo = String(ficha.value.codigo)
       await actualizar(codigo, payload)
       mostrarAviso(
-        payload.activo === false ? 'Almacen dado de baja' : 'Almacen actualizado',
+        payload.activo === false ? traducir('Almacen dado de baja') : traducir('Almacen actualizado'),
         'ok'
       )
       await cargar()
@@ -355,12 +355,12 @@ async function onGuardarFicha() {
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar el almacen')
+    const msg = extractApiError(e, traducir('No se pudo guardar el almacen'))
     if (/ya existe|duplicad/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
       return
     }
-    mostrarAvisoModal('Error al guardar', msg)
+    mostrarAvisoModal(traducir('Error al guardar'), msg)
   }
 }
 
@@ -390,11 +390,11 @@ async function confirmarBorrarFicha() {
     } else {
       await actualizar(codigo, { ...payloadAlmacen(ficha.value as AlmacenFila), activo: false })
     }
-    mostrarAviso('Almacen dado de baja', 'ok')
+    mostrarAviso(traducir('Almacen dado de baja'), 'ok')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo dar de baja el almacen'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo dar de baja el almacen')), 'error')
   }
 }
 
@@ -434,7 +434,7 @@ async function onUltimo() {
   <section class="almacenes-view">
     <h2>{{ traducir('Almacenes') }}</h2>
 
-    <p v-if="!puedeVer" class="flash flash-error">No tiene permiso para ver almacenes.</p>
+    <p v-if="!puedeVer" class="flash flash-error">{{ traducir('No tiene permiso para ver almacenes.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="flash" :class="`flash-${mensajeTipo}`" role="alert">{{ mensaje }}</p>
@@ -444,7 +444,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Almacenes"
+            :titulo="traducir('Almacenes')"
             :columnas="almacenColumns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -516,8 +516,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Use <strong>{{ traducir('Nuevo') }}</strong> para el formulario de alta. Doble clic o <strong>{{ traducir('Ficha') }}</strong>
-          abre el detalle. En rejilla solo se guardan almacenes existentes.
+          {{ traducir('Use') }} <strong>{{ traducir('Nuevo') }}</strong> {{ traducir('para el formulario de alta. Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong>
+          {{ traducir('abre el detalle. En rejilla solo se guardan almacenes existentes.') }}
         </p>
         </div>
       </template>
@@ -558,10 +558,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -570,7 +570,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -578,7 +578,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -658,15 +658,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Dar de baja almacen"
-        :message="confirmMessage.replace('eliminar', 'dar de baja').replace('Esta accion no se puede deshacer.', 'Pasara a Baja=1 (inactivo).')"
+        :title="traducir('Dar de baja almacen')"
+        :message="confirmMessage.replace(traducir('eliminar'), traducir('dar de baja')).replace(traducir('Esta accion no se puede deshacer.'), traducir('Pasara a Baja=1 (inactivo).'))"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Dar de baja almacen"
-        message="Va a dar de baja este almacen (Baja=1). Podra verlo filtrando por Inactivos."
+        :title="traducir('Dar de baja almacen')"
+        :message="traducir('Va a dar de baja este almacen (Baja=1). Podra verlo filtrando por Inactivos.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -674,7 +674,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

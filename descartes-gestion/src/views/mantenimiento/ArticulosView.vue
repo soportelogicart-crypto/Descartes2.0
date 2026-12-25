@@ -206,7 +206,7 @@ const mostrarEscandallo = ref(false)
 const mostrarEtiquetas = ref(false)
 const camposInvalidos = ref<string[]>([])
 const avisoOpen = ref(false)
-const avisoTitulo = ref('Campo obligatorio')
+const avisoTitulo = ref(traducir('Campo obligatorio'))
 const avisoMensaje = ref('')
 /** Campo que acaba de avisar el modal (para enfocar al aceptar). */
 const campoAvisoActual = ref<string | null>(null)
@@ -237,7 +237,7 @@ function mostrarAviso(titulo: string, message: string) {
 function mostrarAvisoCampoObligatorio(key: string, message: string) {
   campoAvisoActual.value = key
   camposInvalidos.value = [key]
-  avisoTitulo.value = 'Campo obligatorio'
+  avisoTitulo.value = traducir('Campo obligatorio')
   avisoMensaje.value = message
   avisoOpen.value = true
 }
@@ -489,7 +489,7 @@ async function abrirPorEscaneo(raw: string) {
     scanCodigo.value = ''
     await abrirFichaPorCodigo(art.codigo)
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'Artículo no encontrado (código / EAN)')
+    mensaje.value = extractApiError(e, traducir('Artículo no encontrado (código / EAN)'))
     enfocarScanInput()
   } finally {
     scanBusy.value = false
@@ -549,7 +549,7 @@ async function onCeldaArticulo(_index: number, fila: ArticuloFila) {
     await api.put(`/api/mantenimiento/articulos/${encodeURIComponent(codigo)}`, { llevaSobre: valor })
     aplicarLlevaSobre([codigo], valor)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo marcar el sobre')
+    error.value = extractApiError(e, traducir('No se pudo marcar el sobre'))
   }
 }
 
@@ -568,7 +568,7 @@ async function onMarcarColumna(key: string, valor: boolean) {
       ? 'Lleva sobre marcado en los artículos de la lista.'
       : 'Lleva sobre quitado en los artículos de la lista.'
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo marcar el sobre')
+    error.value = extractApiError(e, traducir('No se pudo marcar el sobre'))
   } finally {
     loading.value = false
   }
@@ -606,7 +606,7 @@ async function abrirFichaPorCodigo(codigo: string, opts?: { sincronizarRuta?: bo
       await sincronizarRutaFicha()
     }
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
     if (!ficha.value.codigo) volverAlGrid()
   }
 }
@@ -615,7 +615,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || !fila.codigo) {
-    mensaje.value = 'Seleccione un articulo existente para abrir la ficha'
+    mensaje.value = traducir('Seleccione un articulo existente para abrir la ficha')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -646,7 +646,7 @@ async function onNuevoFicha() {
           : 'Configure la tienda del puesto (equipo) antes de dar de alta articulos.')
     }
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo obtener el siguiente codigo')
+    mensaje.value = extractApiError(e, traducir('No se pudo obtener el siguiente codigo'))
   }
   ficha.value = vacio
   esNuevo.value = true
@@ -675,7 +675,7 @@ async function onGuardarFicha() {
     const key = vacios[0]
     const label = ARTICULO_CAMPOS_OBLIGATORIOS.find((c) => c.key === key)?.label ?? key
     tabActiva.value = 'general'
-    mostrarAvisoCampoObligatorio(key, `El campo "${label}" es obligatorio.`)
+    mostrarAvisoCampoObligatorio(key,traducir('El campo "{label}" es obligatorio.', { label: label }))
     return
   }
   camposInvalidos.value = []
@@ -686,13 +686,13 @@ async function onGuardarFicha() {
       const emp = String(puestoContexto.empresaCodigo ?? '').trim()
       if (emp) payload.empresaCodigo = emp
       const creado = await crear(payload)
-      mensaje.value = 'Articulo creado correctamente'
+      mensaje.value = traducir('Articulo creado correctamente')
       busqueda.upsertArticulo(clonarArticuloFila(creado))
       await cargar()
       await abrirFichaPorCodigo(String(creado.codigo))
     } else {
       await actualizar(String(ficha.value.codigo), ficha.value)
-      mensaje.value = 'Articulo actualizado'
+      mensaje.value = traducir('Articulo actualizado')
       busqueda.upsertArticulo(clonarArticuloFila(ficha.value))
       await cargar()
       await abrirFichaPorCodigo(String(ficha.value.codigo))
@@ -700,9 +700,9 @@ async function onGuardarFicha() {
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar el articulo')
+    const msg = extractApiError(e, traducir('No se pudo guardar el articulo'))
     mensaje.value = msg
-    mostrarAviso('Error al guardar', msg)
+    mostrarAviso(traducir('Error al guardar'), msg)
   }
 }
 
@@ -717,16 +717,16 @@ function onCancelarFicha() {
 
 async function onBorrarFicha() {
   if (!puedeEliminar.value || esNuevo.value || !ficha.value.codigo) return
-  if (!confirm('Dar de baja este articulo?')) return
+  if (!confirm(traducir('Dar de baja este articulo?'))) return
   try {
     const codigo = String(ficha.value.codigo)
     await eliminar(codigo)
     busqueda.quitar(codigo)
-    mensaje.value = 'Articulo dado de baja'
+    mensaje.value = traducir('Articulo dado de baja')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo dar de baja')
+    mensaje.value = extractApiError(e, traducir('No se pudo dar de baja'))
   }
 }
 
@@ -756,11 +756,11 @@ function onAccionPendiente(nombre: string) {
 
 function onEtiquetas() {
   if (!ficha.value.codigo || esNuevo.value) {
-    mensaje.value = 'Guarde el articulo antes de imprimir etiquetas'
+    mensaje.value = traducir('Guarde el articulo antes de imprimir etiquetas')
     return
   }
   if (!puedeEtiquetasVer.value && !puedeEtiquetasImprimir.value) {
-    mensaje.value = 'Sin permiso de etiquetas'
+    mensaje.value = traducir('Sin permiso de etiquetas')
     return
   }
   mostrarEtiquetas.value = true
@@ -772,7 +772,7 @@ function onEtiquetaImpresa(msg: string) {
 
 function onFichaPlanta() {
   if (!ficha.value.codigo || esNuevo.value) {
-    mensaje.value = 'Guarde el articulo antes de abrir la ficha de planta'
+    mensaje.value = traducir('Guarde el articulo antes de abrir la ficha de planta')
     return
   }
   mostrarFichaPlanta.value = true
@@ -784,7 +784,7 @@ function onConsulta() {
 
 function onEans() {
   if (!ficha.value.codigo || esNuevo.value) {
-    mensaje.value = 'Guarde el articulo antes de gestionar EAN'
+    mensaje.value = traducir('Guarde el articulo antes de gestionar EAN')
     return
   }
   mostrarEans.value = true
@@ -792,7 +792,7 @@ function onEans() {
 
 function onEscandallo() {
   if (!ficha.value.codigo || esNuevo.value) {
-    mensaje.value = 'Guarde el articulo antes de gestionar el escandallo'
+    mensaje.value = traducir('Guarde el articulo antes de gestionar el escandallo')
     return
   }
   mostrarEscandallo.value = true
@@ -800,7 +800,7 @@ function onEscandallo() {
 
 function onBloqueo() {
   tabActiva.value = 'parametros'
-  mensaje.value = 'Bloqueos de compra/venta estan en la pestana Parametros'
+  mensaje.value = traducir('Bloqueos de compra/venta estan en la pestana Parametros')
 }
 
 function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
@@ -821,7 +821,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
   <section class="articulos-view">
     <h2>{{ traducir('Articulos') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver articulos.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver articulos.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" :class="codigoAutomatico || /creado|actualizado/i.test(mensaje) ? 'msg' : 'error'">
@@ -834,7 +834,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Artículos"
+            :titulo="traducir('Artículos')"
             :columnas="articuloColumns"
             :filas="filas"
             :options-map="listadoOptionsMap"
@@ -865,17 +865,17 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
             :disabled="loading"
             @click="sobresActivos = !sobresActivos"
           >
-            {{ sobresActivos ? 'Bloquear sobres' : 'Marcar sobres' }}
+            {{ sobresActivos ? traducir('Bloquear sobres') : traducir('Marcar sobres') }}
           </button>
 
-          <label class="scan-box" title="Escanee o escriba código / EAN y pulse Intro">
+          <label class="scan-box" :title="traducir('Escanee o escriba código / EAN y pulse Intro')">
             <span>{{ traducir('Escanear') }}</span>
             <input
               ref="scanInputRef"
               v-model="scanCodigo"
               type="text"
               maxlength="32"
-              placeholder="Código / EAN"
+              :placeholder="traducir('Código / EAN')"
               :disabled="loading || scanBusy"
               @input="onScanInput"
               @keydown="onScanKeydown"
@@ -916,9 +916,9 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
         />
 
         <p class="hint">
-          <strong>{{ traducir('Escanear') }}</strong> código o EAN abre la ficha. Al escribir en código, descripción, familia, etc. se busca en
-          <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga). Precio se filtra en pantalla. Doble clic o
-          <strong>*</strong> para crear. <strong>{{ traducir('Marcar sobres') }}</strong> habilita las casillas; <strong>{{ traducir('Bloquear sobres') }}</strong> las deja quietas.
+          <strong>{{ traducir('Escanear') }}</strong> {{ traducir('código o EAN abre la ficha. Al escribir en código, descripción, familia, etc. se busca en') }}
+          <strong>{{ traducir('toda la base') }}</strong> {{ traducir('(hasta 200 coincidencias; Intro recarga). Precio se filtra en pantalla. Doble clic o') }}
+          <strong>*</strong> {{ traducir('para crear.') }} <strong>{{ traducir('Marcar sobres') }}</strong> {{ traducir('habilita las casillas;') }} <strong>{{ traducir('Bloquear sobres') }}</strong> {{ traducir('las deja quietas.') }}
         </p>
         </div>
       </template>
@@ -1016,7 +1016,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar articulo"
+        :title="traducir('Eliminar articulo')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
@@ -1026,7 +1026,7 @@ function navArticulos(dir: 'primero' | 'anterior' | 'siguiente' | 'ultimo') {
         :open="avisoOpen"
         :title="avisoTitulo"
         :message="avisoMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAviso"

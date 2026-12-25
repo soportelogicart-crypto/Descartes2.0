@@ -65,7 +65,7 @@ const mostrarEstadistica = ref(false)
 const confirmBorrarFichaOpen = ref(false)
 const codigoAutomatico = ref(false)
 const avisoOpen = ref(false)
-const avisoTitulo = ref('Aviso')
+const avisoTitulo = ref(traducir('Aviso'))
 const avisoMensaje = ref('')
 const campoAviso = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -219,10 +219,10 @@ async function onGuardarGrid() {
   }
   try {
     await actualizar(String(fila.codigo), payloadFilaGrid(fila, columns))
-    mensaje.value = 'Proveedor actualizado'
+    mensaje.value = traducir('Proveedor actualizado')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el proveedor')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el proveedor'))
   }
 }
 
@@ -254,7 +254,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     vista.value = 'ficha'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -262,7 +262,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un proveedor existente'
+    mensaje.value = traducir('Seleccione un proveedor existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -282,7 +282,7 @@ async function onNuevo() {
       codigoAutomatico.value = true
     }
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo obtener el siguiente codigo')
+    mensaje.value = extractApiError(e, traducir('No se pudo obtener el siguiente codigo'))
   }
   ficha.value = vacio
   esNuevo.value = true
@@ -318,7 +318,7 @@ async function onGuardarFicha() {
   if (errorValidacion) {
     camposInvalidos.value = [errorValidacion.campo]
     tabActiva.value = errorValidacion.tab
-    await mostrarAviso('Campo obligatorio', errorValidacion.mensaje, errorValidacion.campo)
+    await mostrarAviso(traducir('Campo obligatorio'), errorValidacion.mensaje, errorValidacion.campo)
     return
   }
   const validacionUso = validarUsoProveedor(ficha.value)
@@ -336,21 +336,21 @@ async function onGuardarFicha() {
         empresaCodigo: puestoContexto.empresaCodigo || undefined,
       }
       const creado = await crear(payload)
-      mensaje.value = 'Proveedor creado correctamente'
+      mensaje.value = traducir('Proveedor creado correctamente')
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
       else volverAlGrid()
     } else {
       await actualizar(String(ficha.value.codigo), payloadProveedor())
-      mensaje.value = 'Proveedor actualizado'
+      mensaje.value = traducir('Proveedor actualizado')
       await cargar()
       await abrirFichaPorCodigo(String(ficha.value.codigo))
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el proveedor')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el proveedor'))
   }
 }
 
@@ -376,11 +376,11 @@ async function confirmarBorrarFicha() {
   if (!codigo) return
   try {
     await eliminar(codigo)
-    mensaje.value = 'Proveedor eliminado'
+    mensaje.value = traducir('Proveedor eliminado')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -401,7 +401,7 @@ function actualizarFicha(value: Record<string, unknown>) {
 
 function onEstadistica() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el proveedor antes de consultar la estadistica'
+    mensaje.value = traducir('Guarde el proveedor antes de consultar la estadistica')
     return
   }
   mostrarEstadistica.value = true
@@ -414,7 +414,7 @@ function onIntereses() {
 
 function onContactos() {
   if (!String(ficha.value.codigo ?? '').trim()) {
-    mensaje.value = 'Guarde el proveedor antes de gestionar contactos'
+    mensaje.value = traducir('Guarde el proveedor antes de gestionar contactos')
     return
   }
   mostrarContactos.value = true
@@ -425,9 +425,9 @@ async function onInteresesUpdate(value: string) {
   if (soloLecturaFicha.value && ficha.value.codigo) {
     try {
       await actualizar(String(ficha.value.codigo), { interesesComerciales: value })
-      mensaje.value = 'Intereses actualizados'
+      mensaje.value = traducir('Intereses actualizados')
     } catch (e: unknown) {
-      mensaje.value = extractApiError(e, 'No se pudieron guardar los intereses')
+      mensaje.value = extractApiError(e, traducir('No se pudieron guardar los intereses'))
     }
   }
 }
@@ -460,7 +460,7 @@ async function onUltimo() {
   <section class="proveedores-view">
     <h2>{{ traducir('Proveedores') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver proveedores.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver proveedores.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -470,7 +470,7 @@ async function onUltimo() {
         <div class="listado-panel">
           <div class="toolbar">
             <MantenimientoListadoButton
-            titulo="Proveedores"
+            :titulo="traducir('Proveedores')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -524,9 +524,8 @@ async function onUltimo() {
           />
 
           <p class="hint">
-            Al escribir en <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong> o <strong>{{ traducir('NIF') }}</strong> se busca en
-            <strong>toda la base</strong> (hasta 200 coincidencias; Intro recarga).
-            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+            {{ traducir('Al escribir en') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Razon social') }}</strong> {{ traducir('o') }} <strong>{{ traducir('NIF') }}</strong> {{ traducir('se busca en') }}
+            <strong>{{ traducir('toda la base') }}</strong> {{ traducir('(hasta 200 coincidencias; Intro recarga). Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
           </p>
         </div>
       </template>
@@ -631,15 +630,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar proveedor"
+        :title="traducir('Eliminar proveedor')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar proveedor"
-        message="Va a eliminar este proveedor. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar proveedor')"
+        :message="traducir('Va a eliminar este proveedor. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -647,7 +646,7 @@ async function onUltimo() {
         :open="avisoOpen"
         :title="avisoTitulo"
         :message="avisoMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAviso"

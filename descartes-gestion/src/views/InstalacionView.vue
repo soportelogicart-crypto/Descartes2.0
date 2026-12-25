@@ -64,11 +64,11 @@ const necesitaActualizarEsquema = computed(
   () => estado.value?.conexionOk === true && estado.value?.esquemaOk === false
 )
 const tituloServidor = computed(() => {
-  if (form.motor === 'mysql') return 'Servidor MySQL'
+  if (form.motor === 'mysql') return traducir('Servidor MySQL')
   return form.tipo === 'nube' ? 'URL del servidor SQL' : 'Servidor SQL (local / red)'
 })
 const ayudaServidor = computed(() => {
-  if (form.motor === 'mysql') return 'Ej: localhost, localhost:3306 o 192.168.x.x'
+  if (form.motor === 'mysql') return traducir('Ej: localhost, localhost:3306 o 192.168.x.x')
   return form.tipo === 'nube'
     ? 'Ej: mi-empresa.database.windows.net (Azure SQL) o la URL que le haya dado su proveedor.'
     : 'Ej: wslogicartbd, localhost, .\\SQLEXPRESS o 192.168.x.x'
@@ -96,9 +96,9 @@ function mostrarFeedback(tipo: FeedbackTipo, texto: string | null) {
 }
 
 function validarFormulario(): string | null {
-  if (!form.server.trim()) return 'Indique el servidor o la URL'
-  if (!form.database.trim()) return 'Indique el nombre de la base de datos'
-  if (!form.user.trim()) return 'Indique el usuario de la base de datos'
+  if (!form.server.trim()) return traducir('Indique el servidor o la URL')
+  if (!form.database.trim()) return traducir('Indique el nombre de la base de datos')
+  if (!form.user.trim()) return traducir('Indique el usuario de la base de datos')
   return null
 }
 
@@ -121,7 +121,7 @@ async function onUnirPc() {
     olvidarInstalacionEstado()
     window.location.reload()
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : extractApiError(e, 'No se pudo unir este PC')
+    error.value = e instanceof Error ? e.message : extractApiError(e, traducir('No se pudo unir este PC'))
     mostrarFeedback('error', error.value)
     uniendo.value = false
   }
@@ -136,7 +136,7 @@ async function onQuitarUnion() {
     olvidarInstalacionEstado()
     window.location.reload()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo quitar la instalación de este PC')
+    error.value = extractApiError(e, traducir('No se pudo quitar la instalación de este PC'))
     mostrarFeedback('error', error.value)
     uniendo.value = false
   }
@@ -144,7 +144,7 @@ async function onQuitarUnion() {
 
 async function onGuardarPc() {
   if (!unionId.value.trim()) {
-    error.value = 'Indique el identificador de la empresa'
+    error.value = traducir('Indique el identificador de la empresa')
     mostrarFeedback('error', error.value)
     return
   }
@@ -154,7 +154,7 @@ async function onGuardarPc() {
 async function onCrearInstalacion() {
   const validacion = validarFormulario()
   if (!nuevaId.value.trim()) {
-    error.value = 'Indique el identificador de la instalación nueva'
+    error.value = traducir('Indique el identificador de la instalación nueva')
     mostrarFeedback('error', error.value)
     return
   }
@@ -174,7 +174,7 @@ async function onCrearInstalacion() {
     window.location.reload()
     return
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear la instalación')
+    error.value = extractApiError(e, traducir('No se pudo crear la instalación'))
     mostrarFeedback('error', error.value)
   } finally {
     creando.value = false
@@ -192,7 +192,7 @@ async function cargarEstado() {
     if (estado.value.database) form.database = estado.value.database
     if (estado.value.user) form.user = estado.value.user
   } catch {
-    error.value = 'No se pudo contactar con la API. Compruebe que Apache/XAMPP esta en marcha.'
+    error.value = traducir('No se pudo contactar con la API. Compruebe que Apache/XAMPP esta en marcha.')
     mostrarFeedback('error', error.value)
   }
 }
@@ -225,7 +225,7 @@ async function onProbar() {
       mostrarFeedback('error', error.value)
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo comprobar la conexion.')
+    error.value = extractApiError(e, traducir('No se pudo comprobar la conexion.'))
     mostrarFeedback('error', error.value)
   } finally {
     probando.value = false
@@ -254,7 +254,7 @@ async function onGuardar() {
     mensaje.value = res.mensaje ?? 'Instalacion completada'
     mostrarFeedback('ok', 'Base de datos preparada.')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo completar la instalacion')
+    error.value = extractApiError(e, traducir('No se pudo completar la instalacion'))
     mostrarFeedback('error', error.value)
   } finally {
     guardando.value = false
@@ -289,18 +289,18 @@ onMounted(() => {
   <div class="instalacion">
     <div v-if="completado" class="card card-exito">
       <h1>{{ traducir('¡Listo!') }}</h1>
-      <p class="intro">Entre con ADM / admin123.</p>
+      <p class="intro">{{ traducir('Entre con ADM / admin123.') }}</p>
       <details v-if="diagnosticoActual" class="diagnostico">
         <summary>{{ traducir('Detalle de conexion') }}</summary>
         <p>{{ diagnosticoActual.servidorSql }} / {{ diagnosticoActual.baseDatos }}</p>
       </details>
       <div class="credenciales">
-        <p>Use estas credenciales para entrar:</p>
+        <p>{{ traducir('Use estas credenciales para entrar:') }}</p>
         <dl>
           <dt>{{ traducir('Usuario') }}</dt>
-          <dd>{{ credenciales?.usuario ?? 'ADM' }}</dd>
+          <dd>{{ credenciales?.usuario ?? traducir('ADM') }}</dd>
           <dt>{{ traducir('Contrasena') }}</dt>
-          <dd>{{ credenciales?.password ?? 'admin123' }}</dd>
+          <dd>{{ credenciales?.password ?? traducir('admin123') }}</dd>
         </dl>
       </div>
       <button type="button" @click="irAlLogin">{{ traducir('Ir al login') }}</button>
@@ -308,28 +308,27 @@ onMounted(() => {
 
     <form v-else class="card" @submit.prevent="onGuardar">
       <div class="card-scroll">
-        <h1>{{ esPrimeraVez ? 'Bienvenido a Descartes' : 'Conexion a la base de datos' }}</h1>
+        <h1>{{ esPrimeraVez ? traducir('Bienvenido a Descartes') : traducir('Conexion a la base de datos') }}</h1>
         <p class="intro">
-          Cada PC se une a una empresa con su identificador y su clave. Sin empresa no se puede entrar.
-          Cambiarla aquí solo afecta a este PC.
+          {{ traducir('Cada PC se une a una empresa con su identificador y su clave. Sin empresa no se puede entrar. Cambiarla aquí solo afecta a este PC.') }}
         </p>
 
         <fieldset class="tipo-conexion vinculo">
           <legend>{{ traducir('Este PC') }}</legend>
           <p class="hint">
-            <template v-if="editandoUna">Ahora usa «{{ unidoA }}».</template>
-            <template v-else>Este PC no está unido a ninguna empresa. Escriba su identificador y su clave.</template>
+            <template v-if="editandoUna">{{ traducir('Ahora usa «') }}{{ unidoA }}».</template>
+            <template v-else>{{ traducir('Este PC no está unido a ninguna empresa. Escriba su identificador y su clave.') }}</template>
           </p>
           <label>
-            Identificador de este PC
-            <input v-model="unionId" autocomplete="off" placeholder="identificador de la empresa" />
+            {{ traducir('Identificador de este PC') }}
+            <input v-model="unionId" autocomplete="off" :placeholder="traducir('identificador de la empresa')" />
           </label>
           <label>
             {{ traducir('Clave') }}
-            <input v-model="unionClave" autocomplete="off" placeholder="la que salió al crear" />
+            <input v-model="unionClave" autocomplete="off" :placeholder="traducir('la que salió al crear')" />
           </label>
           <button type="button" class="secundario" :disabled="uniendo" @click="onGuardarPc">
-            {{ uniendo ? 'Guardando…' : 'Guardar en este PC' }}
+            {{ uniendo ? traducir('Guardando…') : traducir('Guardar en este PC') }}
           </button>
         </fieldset>
 
@@ -337,11 +336,11 @@ onMounted(() => {
           <legend>{{ traducir('Motor de la base') }}</legend>
           <label class="radio">
             <input v-model="form.motor" type="radio" value="sqlsrv" />
-            SQL Server
+            {{ traducir('SQL Server') }}
           </label>
           <label class="radio">
             <input v-model="form.motor" type="radio" value="mysql" />
-            MySQL
+            {{ traducir('MySQL') }}
           </label>
         </fieldset>
 
@@ -362,17 +361,17 @@ onMounted(() => {
           <input
             v-model="form.server"
             autocomplete="off"
-            :placeholder="form.motor === 'mysql' ? 'localhost:3306' : form.tipo === 'nube' ? 'mi-servidor.database.windows.net' : 'wslogicartbd'"
+            :placeholder="form.motor === 'mysql' ? traducir('localhost:3306') : form.tipo === 'nube' ? traducir('mi-servidor.database.windows.net') : traducir('wslogicartbd')"
           />
           <span class="hint">{{ ayudaServidor }}</span>
         </label>
         <label>
           {{ traducir('Nombre de la base de datos') }}
-          <input v-model="form.database" autocomplete="off" placeholder="Ej: LOGIA" />
+          <input v-model="form.database" autocomplete="off" :placeholder="traducir('Ej: LOGIA')" />
         </label>
         <label>
           {{ tituloUsuario }}
-          <input v-model="form.user" autocomplete="off" :placeholder="form.motor === 'mysql' ? 'Ej: root' : 'Ej: sa'" />
+          <input v-model="form.user" autocomplete="off" :placeholder="form.motor === 'mysql' ? traducir('Ej: root') : traducir('Ej: sa')" />
         </label>
         <label>
           {{ tituloClave }}
@@ -380,13 +379,12 @@ onMounted(() => {
             v-model="form.password"
             type="password"
             autocomplete="new-password"
-            :placeholder="puedeOmitirPassword ? 'Vacío = mantener la guardada en el servidor' : 'Vacía si no tiene'"
+            :placeholder="puedeOmitirPassword ? traducir('Vacío = mantener la guardada en el servidor') : traducir('Vacía si no tiene')"
           />
-          <span v-if="form.motor === 'mysql'" class="hint">En XAMPP, root suele ir sin contraseña. Déjela vacía.</span>
+          <span v-if="form.motor === 'mysql'" class="hint">{{ traducir('En XAMPP, root suele ir sin contraseña. Déjela vacía.') }}</span>
         </label>
         <p v-if="pareceMysqlHostinger && estado?.origen === 'instalacion' && estado?.motor === 'sqlsrv'" class="hint aviso">
-          Esas credenciales MySQL de Hostinger no funcionan contra el XAMPP de su PC. Para desarrollo local
-          deje SQL Server; para la demo use el navegador en gestion.topay-comunicacion.es con «Este PC» vacío.
+          {{ traducir('Esas credenciales MySQL de Hostinger no funcionan contra el XAMPP de su PC. Para desarrollo local deje SQL Server; para la demo use el navegador en gestion.topay-comunicacion.es con «Este PC» vacío.') }}
         </p>
         <label v-if="form.motor === 'sqlsrv'" class="checkbox">
           <input v-model="form.trustCert" type="checkbox" />
@@ -396,11 +394,11 @@ onMounted(() => {
         <fieldset class="tipo-conexion vinculo">
           <legend>{{ traducir('Nueva instalación') }}</legend>
           <p class="hint">
-            Segunda base en el mismo servidor API (identificador + clave para un PC concreto).
+            {{ traducir('Segunda base en el mismo servidor API (identificador + clave para un PC concreto).') }}
           </p>
           <label>
             {{ traducir('Identificador') }}
-            <input v-model="nuevaId" autocomplete="off" placeholder="demo" />
+            <input v-model="nuevaId" autocomplete="off" :placeholder="traducir('demo')" />
           </label>
           <button
             type="button"
@@ -408,10 +406,10 @@ onMounted(() => {
             :disabled="creando || guardando"
             @click="onCrearInstalacion"
           >
-            {{ creando ? 'Creando…' : 'Crear instalación' }}
+            {{ creando ? traducir('Creando…') : traducir('Crear instalación') }}
           </button>
           <p v-if="claveNueva" class="clave-nueva">
-            Clave de <strong>{{ nuevaId }}</strong>: <code>{{ claveNueva }}</code>
+            {{ traducir('Clave de') }} <strong>{{ nuevaId }}</strong>: <code>{{ claveNueva }}</code>
           </p>
         </fieldset>
 
@@ -423,9 +421,9 @@ onMounted(() => {
           <summary>{{ traducir('Detalle de conexion') }}</summary>
           <p>{{ diagnosticoActual.servidorSql }} / {{ diagnosticoActual.baseDatos }}</p>
           <p v-if="diagnosticoActual.tieneRol && diagnosticoActual.tieneBaja" class="diag-ok">
-            Usuarios_Ges.Rol y Usuarios_Ges.Baja: OK
+            {{ traducir('Usuarios_Ges.Rol y Usuarios_Ges.Baja: OK') }}
           </p>
-          <p v-else class="diag-alerta">Faltan columnas Rol o Baja en Usuarios.</p>
+          <p v-else class="diag-alerta">{{ traducir('Faltan columnas Rol o Baja en Usuarios.') }}</p>
         </details>
       </div>
 
@@ -443,19 +441,19 @@ onMounted(() => {
       >
         {{
           feedbackTexto
-            ?? (necesitaActualizarEsquema ? 'Faltan cambios de tablas. Pulse «Conectar y preparar».' : '')
+            ?? (necesitaActualizarEsquema ? traducir('Faltan cambios de tablas. Pulse «Conectar y preparar».') : '')
         }}
       </div>
 
       <div class="acciones">
         <p v-if="!editandoUna" class="hint acciones-aviso">
-          Comprobar y Conectar cambian la base de producción, la de todos los PC sin identificador.
+          {{ traducir('Comprobar y Conectar cambian la base de producción, la de todos los PC sin identificador.') }}
         </p>
         <button type="button" class="secundario" :disabled="probando || guardando" @click="onProbar">
-          {{ probando ? 'Comprobando…' : 'Comprobar' }}
+          {{ probando ? traducir('Comprobando…') : traducir('Comprobar') }}
         </button>
         <button type="submit" :disabled="guardando || probando">
-          {{ guardando ? 'Preparando…' : 'Conectar y preparar' }}
+          {{ guardando ? traducir('Preparando…') : traducir('Conectar y preparar') }}
         </button>
       </div>
     </form>

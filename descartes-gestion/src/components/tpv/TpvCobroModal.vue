@@ -165,8 +165,8 @@ const datafonoDiferencia = computed(
 /** Rótulo del importe que está escribiendo el teclado (fijo sobre el teclado, que no cambia de sitio). */
 const etiquetaVisorZona = computed(() => {
   if (!pagoPartido.value) return traducir('ENTREGADO (opcional)')
-  if (campoActivo.value === 'segunda' && formaSegunda.value) return `ENTREGADO EN ${textoForma(formaSegunda.value)}`
-  return formaSeleccionada.value ? `IMPORTE EN ${textoForma(formaSeleccionada.value)}` : traducir('ENTREGADO (opcional)')
+  if (campoActivo.value === 'segunda' && formaSegunda.value) return traducir('ENTREGADO EN {valor}', { valor: textoForma(formaSegunda.value) })
+  return formaSeleccionada.value ? traducir('IMPORTE EN {valor}', { valor: textoForma(formaSeleccionada.value) }) : traducir('ENTREGADO (opcional)')
 })
 
 const mostrarEntregado = computed(() => {
@@ -331,7 +331,7 @@ async function buscarVale() {
   if (!codigo) return
   const empresa = String(props.empresa ?? '').trim()
   if (!empresa) {
-    valeAviso.value = 'No hay tienda para comprobar el vale'
+    valeAviso.value = traducir('No hay tienda para comprobar el vale')
     return
   }
   valeBuscando.value = true
@@ -344,14 +344,14 @@ async function buscarVale() {
     const sobraVale = Math.round((valeSaldo.value - aplicable) * 100) / 100
     const faltaCompra = Math.round((Math.abs(props.total) - aplicable) * 100) / 100
     if (faltaCompra > 0.005) {
-      valeAviso.value = `Vale ${vale.codigo}: se aplican ${euros(aplicable)}. Faltan ${euros(faltaCompra)}.`
+      valeAviso.value = traducir('Vale {codigo}: se aplican {aplicable}. Faltan {faltaCompra}.', { codigo: vale.codigo, aplicable: euros(aplicable), faltaCompra: euros(faltaCompra) })
     } else if (sobraVale > 0.005) {
-      valeAviso.value = `Vale ${vale.codigo}: se aplican ${euros(aplicable)} y se imprime otro de ${euros(sobraVale)}.`
+      valeAviso.value = traducir('Vale {codigo}: se aplican {aplicable} y se imprime otro de {sobraVale}.', { codigo: vale.codigo, aplicable: euros(aplicable), sobraVale: euros(sobraVale) })
     } else {
-      valeAviso.value = `Vale ${vale.codigo}: se aplican ${euros(aplicable)}.`
+      valeAviso.value = traducir('Vale {codigo}: se aplican {aplicable}.', { codigo: vale.codigo, aplicable: euros(aplicable) })
     }
   } catch (e: unknown) {
-    valeAviso.value = extractApiError(e, 'Vale no encontrado')
+    valeAviso.value = extractApiError(e, traducir('Vale no encontrado'))
   } finally {
     valeBuscando.value = false
   }
@@ -366,7 +366,7 @@ async function buscarVale() {
       role="dialog"
       aria-modal="true"
     >
-      <header class="barra">{{ esDevolucion ? 'DEVOLUCIÓN / ABONO' : 'FINALIZAR VENTA' }}</header>
+      <header class="barra">{{ esDevolucion ? traducir('DEVOLUCIÓN / ABONO') : traducir('FINALIZAR VENTA') }}</header>
 
       <div class="cuerpo">
         <div class="visor total">
@@ -385,24 +385,24 @@ async function buscarVale() {
             :disabled="t.codigo === 'F' && !permiteFactura"
             :title="
               t.codigo === 'F' && !permiteFactura
-                ? 'Para factura seleccione un cliente con NIF y razon social'
+                ? traducir('Para factura seleccione un cliente con NIF y razon social')
                 : t.etiqueta
             "
             @click="tipoDocumento = t.codigo"
           >
-            {{ t.etiqueta }}
+            {{ traducir(t.etiqueta) }}
           </button>
         </div>
         <p v-if="!permiteFactura" class="nota">
-          Factura requiere cliente real con NIF y razon social.
+          {{ traducir('Factura requiere cliente real con NIF y razon social.') }}
         </p>
         <p v-if="tipoDocumento === 'A'" class="nota">
-          Venta a crédito: no se cobra en caja. El número que se imprime es provisional.
+          {{ traducir('Venta a crédito: no se cobra en caja. El número que se imprime es provisional.') }}
         </p>
 
         <p v-if="esDevolucion && requierePago" class="nota devolucion">
-          Importe negativo: al confirmar con tarjeta (datáfono) se enviará una
-          <strong>devolución</strong> al TPV integrado.
+          {{ traducir('Importe negativo: al confirmar con tarjeta (datáfono) se enviará una') }}
+          <strong>{{ traducir('devolución') }}</strong> {{ traducir('al TPV integrado.') }}
         </p>
 
         <template v-if="requierePago">
@@ -421,8 +421,7 @@ async function buscarVale() {
           </button>
           </div>
           <p v-else class="sin-formas">
-            No hay formas de pago de contado configuradas (CobroDeArqueo). Revise Mantenimiento →
-            Formas de pago.
+            {{ traducir('No hay formas de pago de contado configuradas (CobroDeArqueo). Revise Mantenimiento → Formas de pago.') }}
           </p>
           <p
             v-if="
@@ -432,7 +431,7 @@ async function buscarVale() {
             "
             class="nota datafono-hint"
           >
-            Forma con datáfono: pulse «Cobrar y finalizar» para devolver el importe en el pinpad.
+            {{ traducir('Forma con datáfono: pulse «Cobrar y finalizar» para devolver el importe en el pinpad.') }}
           </p>
 
           <template v-if="pedirNumeroVale">
@@ -463,7 +462,7 @@ async function buscarVale() {
                 <strong class="dif-importe">{{ euros(diferencia) }}</strong>
               </div>
               <p class="dif-detalle">
-                Vale {{ valeCodigo }}: {{ euros(valeAplicadoPrevisto) }} · Total {{ euros(total) }}
+                {{ traducir('Vale') }} {{ valeCodigo }}: {{ euros(valeAplicadoPrevisto) }} {{ traducir('· Total') }} {{ euros(total) }}
               </p>
               <p class="rotulo">{{ traducir('FORMA DE PAGO DE LA DIFERENCIA') }}</p>
               <div v-if="formasDiferencia.length" class="formas">
@@ -479,12 +478,12 @@ async function buscarVale() {
                   {{ textoForma(f) }}
                 </button>
               </div>
-              <p v-else class="sin-formas">No hay otra forma de pago de contado para la diferencia.</p>
+              <p v-else class="sin-formas">{{ traducir('No hay otra forma de pago de contado para la diferencia.') }}</p>
             </div>
           </template>
 
           <template v-if="pagoPartido">
-            <p class="rotulo">IMPORTE EN {{ textoForma(formaSeleccionada!) }}</p>
+            <p class="rotulo">{{ traducir('IMPORTE EN') }} {{ textoForma(formaSeleccionada!) }}</p>
             <div
               class="visor visor--campo"
               :class="{ 'visor--activo': campoActivo === 'primera' }"
@@ -511,11 +510,11 @@ async function buscarVale() {
                   {{ textoForma(f) }}
                 </button>
               </div>
-              <p v-else class="sin-formas">No hay otra forma de pago de contado.</p>
+              <p v-else class="sin-formas">{{ traducir('No hay otra forma de pago de contado.') }}</p>
 
               <template v-if="segundaActiva && formaSegunda">
                 <template v-if="segundaPermiteCambio">
-                  <p class="rotulo">ENTREGADO EN {{ textoForma(formaSegunda) }} (opcional)</p>
+                  <p class="rotulo">{{ traducir('ENTREGADO EN') }} {{ textoForma(formaSegunda) }} {{ traducir('(opcional)') }}</p>
                   <div
                     class="visor visor--campo"
                     :class="{ 'visor--activo': campoActivo === 'segunda' }"
@@ -525,27 +524,27 @@ async function buscarVale() {
                     <span class="visor-val">{{ entrada2 || '0' }}</span>
                   </div>
                   <p class="cambio" :class="{ falta: falta2 }">
-                    <template v-if="falta2">Faltan {{ euros(-cambio2) }}</template>
+                    <template v-if="falta2">{{ traducir('Faltan') }} {{ euros(-cambio2) }}</template>
                     <template v-else-if="cambio2 > 0.005">
                       {{ traducir('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
                     </template>
                     <template v-else>
-                      Se cobran {{ euros(resto) }} en {{ textoForma(formaSegunda) }}. Si entrega más, se calcula el cambio.
+                      {{ traducir('Se cobran') }} {{ euros(resto) }} {{ traducir('en') }} {{ textoForma(formaSegunda) }}{{ traducir('. Si entrega más, se calcula el cambio.') }}
                     </template>
                   </p>
                 </template>
                 <p v-else class="nota">
-                  Se cobran {{ euros(resto) }} en {{ textoForma(formaSegunda) }}.
+                  {{ traducir('Se cobran') }} {{ euros(resto) }} {{ traducir('en') }} {{ textoForma(formaSegunda) }}.
                 </p>
               </template>
             </div>
           </template>
 
           <p v-if="cobrandoDatafono" class="datafono-espera">
-            Esperando respuesta del datáfono…
+            {{ traducir('Esperando respuesta del datáfono…') }}
           </p>
         </template>
-        <p v-else class="nota-documento">El presupuesto no genera cobro.</p>
+        <p v-else class="nota-documento">{{ traducir('El presupuesto no genera cobro.') }}</p>
       </div>
 
       <!-- Importe entregado, cambio y teclado: fuera de la zona con scroll para que no se muevan al teclear. -->
@@ -556,18 +555,18 @@ async function buscarVale() {
         </div>
         <p class="cambio" :class="{ falta: pagoPartido ? campoActivo === 'segunda' && falta2 : falta }">
           <template v-if="pagoPartido">
-            <template v-if="campoActivo === 'segunda' && falta2">Faltan {{ euros(-cambio2) }}</template>
+            <template v-if="campoActivo === 'segunda' && falta2">{{ traducir('Faltan') }} {{ euros(-cambio2) }}</template>
             <template v-else-if="campoActivo === 'segunda' && cambio2 > 0.005">
               {{ traducir('Cambio:') }} <strong>{{ euros(cambio2) }}</strong>
             </template>
             <template v-else>{{ traducir('PENDIENTE') }}: <strong>{{ euros(resto) }}</strong></template>
           </template>
-          <template v-else-if="falta">Faltan {{ euros(-cambio) }}</template>
+          <template v-else-if="falta">{{ traducir('Faltan') }} {{ euros(-cambio) }}</template>
           <template v-else-if="entregado > 0">{{ traducir('Cambio:') }} <strong>{{ euros(cambio) }}</strong></template>
           <template v-else-if="formaPago && !pedirNumeroVale && !esDevolucion">
-            Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.
+            {{ traducir('Se cobra todo con esta forma. Si escribes menos, el resto va a otra forma.') }}
           </template>
-          <template v-else>Sin importe entregado no se calcula cambio</template>
+          <template v-else>{{ traducir('Sin importe entregado no se calcula cambio') }}</template>
         </p>
 
         <div class="pad">
@@ -595,12 +594,12 @@ async function buscarVale() {
         >
           {{
             cobrandoDatafono
-              ? 'ESPERANDO DATÁFONO…'
+              ? traducir('ESPERANDO DATÁFONO…')
               : guardando
-                ? 'FINALIZANDO…'
+                ? traducir('FINALIZANDO…')
                 : requierePago
-                  ? 'COBRAR Y FINALIZAR'
-                  : 'FINALIZAR'
+                  ? traducir('COBRAR Y FINALIZAR')
+                  : traducir('FINALIZAR')
           }}
         </button>
         <button

@@ -60,7 +60,7 @@ async function cargarPuestos() {
       form.value.sesion = elegido.ultSesion
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar los puestos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los puestos'))
   } finally {
     loadingOpts.value = false
   }
@@ -91,7 +91,7 @@ async function buscar() {
     }
   } catch (e: unknown) {
     data.value = null
-    error.value = extractApiError(e, 'No se pudo consultar la situación de ventas')
+    error.value = extractApiError(e, traducir('No se pudo consultar la situación de ventas'))
   } finally {
     loading.value = false
   }
@@ -107,8 +107,7 @@ onMounted(async () => {
   <section class="situacion-view">
     <h2>{{ traducir('Situación de ventas') }}</h2>
     <p class="hint">
-      Los mismos totales del terminal: tickets, facturas, albaranes y efectivo de la sesión.
-      Por fechas suma las sesiones que empiezan en ese periodo.
+      {{ traducir('Los mismos totales del terminal: tickets, facturas, albaranes y efectivo de la sesión. Por fechas suma las sesiones que empiezan en ese periodo.') }}
     </p>
     <p v-if="error" class="error">{{ error }}</p>
 
@@ -124,7 +123,7 @@ onMounted(async () => {
         {{ traducir('Puesto') }}
         <select v-model="form.puesto" :disabled="loadingOpts" @change="onPuesto">
           <option value="">{{ traducir('Todos') }}</option>
-          <option v-for="p in puestos" :key="p.value" :value="p.value">{{ p.label }}</option>
+          <option v-for="p in puestos" :key="p.value" :value="p.value">{{ traducir(p.label) }}</option>
         </select>
       </label>
       <label v-if="modo === 'sesion'" class="campo-sesion">
@@ -142,7 +141,7 @@ onMounted(async () => {
         </label>
       </template>
       <button type="submit" class="tool-btn primary" :disabled="loading || loadingOpts">
-        {{ loading ? 'Consultando…' : 'Consultar' }}
+        {{ loading ? traducir('Consultando…') : traducir('Consultar') }}
       </button>
     </form>
 
@@ -151,10 +150,10 @@ onMounted(async () => {
         <template v-if="data.modo === 'sesion'">
           <template v-if="data.puesto">{{ traducir('Puesto') }} <strong>{{ data.puesto }}</strong></template>
           <template v-else>{{ traducir('Todos los puestos') }}</template>
-          · Sesión <strong>{{ data.sesion }}</strong>
+          {{ traducir('· Sesión') }} <strong>{{ data.sesion }}</strong>
         </template>
         <template v-else>
-          Del <strong>{{ fechaCorta(data.fechaDesde) }}</strong> al
+          {{ traducir('Del') }} <strong>{{ fechaCorta(data.fechaDesde) }}</strong> {{ traducir('al') }}
           <strong>{{ fechaCorta(data.fechaHasta) }}</strong>
           ·
           <template v-if="data.puesto">{{ traducir('Puesto') }} <strong>{{ data.puesto }}</strong></template>
@@ -205,12 +204,11 @@ onMounted(async () => {
         </tbody>
       </table>
       <p class="hint pie">
-        El primer total es tickets más facturas. El segundo suma los albaranes.
-        Efectivo es el acumulado de caja de las formas de pago de efectivo.
+        {{ traducir('El primer total es tickets más facturas. El segundo suma los albaranes. Efectivo es el acumulado de caja de las formas de pago de efectivo.') }}
       </p>
 
       <template v-if="data.detalle.length || data.modo === 'fechas'">
-        <h3>{{ data.modo === 'fechas' ? 'Sesiones del periodo' : 'Puestos' }}</h3>
+        <h3>{{ data.modo === 'fechas' ? traducir('Sesiones del periodo') : traducir('Puestos') }}</h3>
         <p v-if="data.truncado" class="hint">{{ traducir('Se muestran las 300 sesiones más recientes.') }}</p>
         <div class="grid-wrap">
           <table>

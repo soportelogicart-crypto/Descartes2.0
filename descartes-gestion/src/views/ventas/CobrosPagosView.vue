@@ -76,7 +76,7 @@ async function cargarOpciones() {
       filtros.value.puesto = puestoPc
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar formas de pago y puestos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar formas de pago y puestos'))
   } finally {
     loadingOpts.value = false
   }
@@ -98,7 +98,7 @@ async function cargar() {
     items.value = data.items
     total.value = data.total
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar cobros/pagos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar cobros/pagos'))
   } finally {
     loading.value = false
   }
@@ -114,10 +114,10 @@ const avisoLimite = computed(() => {
   const datos = items.value.length
   const t = total.value
   if (t > datos && datos > 0) {
-    return `Mostrando ${datos} de ${t}. Acote la búsqueda con los filtros.`
+    return traducir('Mostrando {datos} de {t}. Acote la búsqueda con los filtros.', { datos: datos, t: t })
   }
   if (datos >= GRID_LIMITE_INICIAL) {
-    return `Mostrando los ${GRID_LIMITE_INICIAL} primeros. Acote la búsqueda con los filtros.`
+    return traducir('Mostrando los {GRID_LIMITE_INICIAL} primeros. Acote la búsqueda con los filtros.', { GRID_LIMITE_INICIAL: GRID_LIMITE_INICIAL })
   }
   return ''
 })
@@ -133,7 +133,7 @@ onMounted(async () => {
     <div class="toolbar">
       <div class="toolbar-title">
         <h2>{{ traducir('Cobros y Pagos') }}</h2>
-        <p class="hint">Clasificación según FormasPago.CobroPago (C = cobro, P = pago).</p>
+        <p class="hint">{{ traducir('Clasificación según FormasPago.CobroPago (C = cobro, P = pago).') }}</p>
       </div>
     </div>
 
@@ -152,14 +152,14 @@ onMounted(async () => {
             <span class="fila-label">{{ traducir('Forma pago') }}</span>
             <select v-model="filtros.formaPago" class="fila-control" :disabled="loadingOpts">
               <option value="">{{ traducir('Todas') }}</option>
-              <option v-for="f in formasPago" :key="f.value" :value="f.value">{{ f.label }}</option>
+              <option v-for="f in formasPago" :key="f.value" :value="f.value">{{ traducir(f.label) }}</option>
             </select>
           </div>
           <div class="fila">
             <span class="fila-label">{{ traducir('Puesto') }}</span>
             <select v-model="filtros.puesto" class="fila-control" :disabled="loadingOpts">
               <option value="">{{ traducir('Todos') }}</option>
-              <option v-for="p in puestos" :key="p.value" :value="p.value">{{ p.label }}</option>
+              <option v-for="p in puestos" :key="p.value" :value="p.value">{{ traducir(p.label) }}</option>
             </select>
           </div>
           <div class="fila fechas">
@@ -171,7 +171,7 @@ onMounted(async () => {
             <input v-model="filtros.fechaHasta" type="date" class="fila-control" />
           </div>
           <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
-            {{ loading ? 'Buscando…' : 'Buscar' }}
+            {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
           </button>
         </form>
       </aside>

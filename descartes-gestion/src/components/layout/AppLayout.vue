@@ -188,7 +188,7 @@ const stocksSeccionVisible = computed(() => stocksItems.value.some((i) => i.habi
 
 const alertaMinimosAbierta = ref(false)
 const alertasMinimos = ref<AlertaStockMinimo[]>([])
-const alertaMinimosTitulo = ref('Productos bajo stock mínimo')
+const alertaMinimosTitulo = ref(traducir('Productos bajo stock mínimo'))
 const alertaMinimosConsultada = ref(false)
 
 const mensajeAlertasMinimos = computed(() => {
@@ -362,13 +362,13 @@ const tituloPantalla = computed(() => {
     if (p === '/listados/abc-compras') return t('informes.items.abc-compras.titulo')
   }
   return typeof route.meta.titulo === 'string' && route.meta.titulo.trim() !== ''
-    ? route.meta.titulo
+    ? traducir(route.meta.titulo)
     : t('app.nombre')
 })
 
 function tituloParaPestana(): string | undefined {
   if (route.name === 'novedades') return t('novedades.titulo')
-  return tituloInformeRuta() ?? (typeof route.meta.titulo === 'string' ? route.meta.titulo : undefined)
+  return tituloInformeRuta() ?? (typeof route.meta.titulo === 'string' ? traducir(route.meta.titulo) : undefined)
 }
 
 function tituloMenu(clave: string, fallback: string): string {
@@ -922,7 +922,7 @@ async function salirDelTpv() {
             :class="{ active: route.path === '/restaurante' || route.path.startsWith('/restaurante/mesa') }"
             @click="cerrarMenu"
           >
-            {{ tituloMenu('restaurante-mesas', 'Mesas') }}
+            {{ tituloMenu(traducir('restaurante-mesas'), traducir('Mesas')) }}
           </RouterLink>
           <RouterLink
             v-if="puede('restaurante', 'editar')"
@@ -932,14 +932,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/restaurante/configuracion') }"
             @click="cerrarMenu"
           >
-            {{ tituloMenu('restaurante-salas', 'Salas y mesas') }}
+            {{ tituloMenu(traducir('restaurante-salas'), traducir('Salas y mesas')) }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="restaurante-salas"
             :title="t('menu.sinPermiso')"
-            >{{ tituloMenu('restaurante-salas', 'Salas y mesas') }}</span
+            >{{ tituloMenu(traducir('restaurante-salas'), traducir('Salas y mesas')) }}</span
           >
         </nav>
 
@@ -1017,14 +1017,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/catalogo-excel') }"
             @click="cerrarMenu"
           >
-            {{ tituloMenu('utilidades-catalogo-excel', 'Catálogo en Excel') }}
+            {{ tituloMenu(traducir('utilidades-catalogo-excel'), traducir('Catálogo en Excel')) }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-catalogo-excel"
             :title="t('menu.sinPermiso')"
-            >{{ tituloMenu('utilidades-catalogo-excel', 'Catálogo en Excel') }}</span
+            >{{ tituloMenu(traducir('utilidades-catalogo-excel'), traducir('Catálogo en Excel')) }}</span
           >
           <RouterLink
             v-if="puede('tpv', 'ver')"
@@ -1034,14 +1034,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/teclado-excel') }"
             @click="cerrarMenu"
           >
-            {{ tituloMenu('utilidades-teclado-excel', 'Teclado en Excel') }}
+            {{ tituloMenu(traducir('utilidades-teclado-excel'), traducir('Teclado en Excel')) }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-teclado-excel"
             :title="t('menu.sinPermiso')"
-            >            {{ tituloMenu('utilidades-teclado-excel', 'Teclado en Excel') }}</span
+            >            {{ tituloMenu(traducir('utilidades-teclado-excel'), traducir('Teclado en Excel')) }}</span
           >
           <RouterLink
             v-if="puede('ventas', 'ver')"
@@ -1051,14 +1051,14 @@ async function salirDelTpv() {
             :class="{ active: route.path.startsWith('/utilidades/factusol') }"
             @click="cerrarMenu"
           >
-            {{ tituloMenu('utilidades-factusol', 'Ventas para Factusol') }}
+            {{ tituloMenu(traducir('utilidades-factusol'), traducir('Ventas para Factusol')) }}
           </RouterLink>
           <span
             v-else
             class="nav-link nav-child disabled"
             data-ayuda="utilidades-factusol"
             :title="t('menu.sinPermiso')"
-            >{{ tituloMenu('utilidades-factusol', 'Ventas para Factusol') }}</span
+            >{{ tituloMenu(traducir('utilidades-factusol'), traducir('Ventas para Factusol')) }}</span
           >
         </nav>
 
@@ -1125,7 +1125,7 @@ async function salirDelTpv() {
               {{ tienda.tiendaNombre || tienda.tienda }}
             </option>
           </select>
-          <span v-else-if="etiquetaTienda" class="topbar-tienda" :title="`Tienda ${etiquetaTienda}`">
+          <span v-else-if="etiquetaTienda" class="topbar-tienda" :title="traducir('Tienda {etiquetaTienda}', { etiquetaTienda: etiquetaTienda })">
             {{ etiquetaTienda }}
           </span>
           <button
@@ -1144,7 +1144,7 @@ async function salirDelTpv() {
             {{ nombreBaseDatos }}
           </span>
           <span class="topbar-usuario">
-            {{ auth.usuario?.nombre ?? 'Usuario' }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>
+            {{ auth.usuario?.nombre ?? traducir('Usuario') }}<template v-if="etiquetaRol"> · {{ etiquetaRol }}</template>
           </span>
           <button
             v-if="esVistaMesas && puede('tpv', 'ver')"

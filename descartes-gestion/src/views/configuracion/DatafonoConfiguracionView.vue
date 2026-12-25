@@ -55,7 +55,7 @@ async function cargar() {
   try {
     const bridge = getDescartesBridge()
     if (!bridge) {
-      error.value = 'La configuración local del datáfono solo está disponible en Descartes Electron.'
+      error.value = traducir('La configuración local del datáfono solo está disponible en Descartes Electron.')
       return
     }
     const config = await bridge.getEquipoConfig()
@@ -70,16 +70,16 @@ async function cargar() {
 function validar(): string {
   if (!form.activo) return ''
   if (![0, 1, 2, 3, 4, 6].includes(Number(form.centro))) {
-    return 'Seleccione el tipo de comunicación'
+    return traducir('Seleccione el tipo de comunicación')
   }
   if (esSermepa.value && !form.comercio.trim()) {
-    return 'Indique el número de comercio'
+    return traducir('Indique el número de comercio')
   }
   if (esSermepa.value && !form.claveConfigurada && !claveNueva.value.trim()) {
-    return 'Indique la clave del TPV'
+    return traducir('Indique la clave del TPV')
   }
   if (!esSermepa.value && !form.dllPath.trim()) {
-    return 'Indique la ruta de la DLL de comunicación'
+    return traducir('Indique la ruta de la DLL de comunicación')
   }
   return ''
 }
@@ -112,7 +112,7 @@ async function guardar() {
     const config = await bridge.setDatafonoConfig(payloadGuardar())
     Object.assign(form, defaults, config.datafono ?? {}, { clave: '' })
     claveNueva.value = ''
-    mensaje.value = 'Configuración del datáfono guardada en este equipo.'
+    mensaje.value = traducir('Configuración del datáfono guardada en este equipo.')
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'No se pudo guardar la configuración'
   } finally {
@@ -151,19 +151,18 @@ async function probar() {
     <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
     <h2>{{ traducir('Datáfono integrado') }}</h2>
     <p class="intro">
-      Datos de este PC, equivalentes al INI legacy (<code>Tef*</code>). Se guardan en el JSON del
-      puesto. La clave no se muestra al volver a abrir la pantalla.
+      {{ traducir('Datos de este PC, equivalentes al INI legacy (') }}<code>{{ traducir('Tef*') }}</code>{{ traducir('). Se guardan en el JSON del puesto. La clave no se muestra al volver a abrir la pantalla.') }}
     </p>
 
     <p v-if="cargando">{{ traducir('Cargando…') }}</p>
     <form v-else class="panel" @submit.prevent="guardar">
       <label class="check">
         <input v-model="form.activo" type="checkbox" />
-        <span>Activar cobro mediante datáfono integrado</span>
+        <span>{{ traducir('Activar cobro mediante datáfono integrado') }}</span>
       </label>
       <label class="check suave">
         <input v-model="form.demo" type="checkbox" />
-        <span>Modo demo (TefDemo): no realiza el cargo real</span>
+        <span>{{ traducir('Modo demo (TefDemo): no realiza el cargo real') }}</span>
       </label>
 
       <h3>{{ traducir('Comunicación') }}</h3>
@@ -172,21 +171,21 @@ async function probar() {
           <span>{{ traducir('Tipo de comunicación (TefCentro)') }}</span>
           <select v-model.number="form.centro">
             <option v-for="c in DATAFONO_CENTROS" :key="c.value" :value="c.value">
-              {{ c.label }}
+              {{ traducir(c.label) }}
             </option>
           </select>
         </label>
         <label>
           <span>{{ traducir('Conector') }}</span>
           <input :value="form.driver" readonly />
-          <small>Se asigna según TefCentro.</small>
+          <small>{{ traducir('Se asigna según TefCentro.') }}</small>
         </label>
         <label>
           <span>{{ traducir('Versión (TefVersion)') }}</span>
           <input v-model="form.version" maxlength="20" placeholder="4.1" />
         </label>
         <label>
-          <span>Terminal TPV-PC (TefTerminal)</span>
+          <span>{{ traducir('Terminal TPV-PC (TefTerminal)') }}</span>
           <input v-model="form.terminal" maxlength="100" placeholder="4" />
         </label>
         <label>
@@ -201,7 +200,7 @@ async function probar() {
       </div>
 
       <template v-if="esSermepa">
-        <h3>Sermepa / Redsys TPV-PC</h3>
+        <h3>{{ traducir('Sermepa / Redsys TPV-PC') }}</h3>
         <div class="grid">
           <label>
             <span>{{ traducir('Número de comercio (TefComercio)') }}</span>
@@ -215,20 +214,20 @@ async function probar() {
               maxlength="200"
               autocomplete="new-password"
               :placeholder="
-                form.claveConfigurada ? 'Clave guardada. Deje vacío para no cambiarla' : ''
+                form.claveConfigurada ? traducir('Clave guardada. Deje vacío para no cambiarla') : ''
               "
             />
-            <small v-if="form.claveConfigurada">Hay una clave guardada en este equipo.</small>
+            <small v-if="form.claveConfigurada">{{ traducir('Hay una clave guardada en este equipo.') }}</small>
           </label>
         </div>
       </template>
 
       <template v-else>
-        <h3>DLL de comunicación</h3>
+        <h3>{{ traducir('DLL de comunicación') }}</h3>
         <div class="grid">
           <label class="ancho">
-            <span>Ruta de la DLL</span>
-            <input v-model="form.dllPath" maxlength="500" placeholder="C:\...\comunicacion.dll" />
+            <span>{{ traducir('Ruta de la DLL') }}</span>
+            <input v-model="form.dllPath" maxlength="500" :placeholder="traducir('C:\\...\\comunicacion.dll')" />
           </label>
         </div>
       </template>
@@ -237,40 +236,39 @@ async function probar() {
       <div class="grid">
         <label>
           <span>{{ traducir('Proveedor') }}</span>
-          <input v-model="form.proveedor" maxlength="100" placeholder="Banco o integrador" />
+          <input v-model="form.proveedor" maxlength="100" :placeholder="traducir('Banco o integrador')" />
         </label>
         <label>
           <span>{{ traducir('Marca') }}</span>
-          <input v-model="form.marca" maxlength="100" placeholder="Ingenico" />
+          <input v-model="form.marca" maxlength="100" :placeholder="traducir('Ingenico')" />
         </label>
         <label>
           <span>{{ traducir('Modelo') }}</span>
-          <input v-model="form.modelo" maxlength="100" placeholder="i3370 / i3380" />
+          <input v-model="form.modelo" maxlength="100" :placeholder="traducir('i3370 / i3380')" />
         </label>
         <label class="ancho">
           <span>{{ traducir('Puerto (TefPuerto)') }}</span>
           <input
             v-model="form.puerto"
             maxlength="120"
-            placeholder="COM13:,19200,N,8,1  ó  USB,2816,25856,2,2"
+            :placeholder="traducir('COM13:,19200,N,8,1  ó  USB,2816,25856,2,2')"
           />
-          <small>Serie i3370 o USB i3380, como en el INI legacy.</small>
+          <small>{{ traducir('Serie i3370 o USB i3380, como en el INI legacy.') }}</small>
         </label>
       </div>
 
       <p class="nota">
-        La clave se guarda solo en el JSON de este PC y no se muestra al recargar. Las direcciones
-        de producción y pruebas de Redsys son internas y se eligen automáticamente con el modo demo.
+        {{ traducir('La clave se guarda solo en el JSON de este PC y no se muestra al recargar. Las direcciones de producción y pruebas de Redsys son internas y se eligen automáticamente con el modo demo.') }}
       </p>
       <p v-if="error" class="error">{{ error }}</p>
       <p v-if="mensaje" class="ok">{{ mensaje }}</p>
 
       <div class="acciones">
         <button type="button" :disabled="guardando || probando || !form.activo" @click="probar">
-          {{ probando ? 'Comprobando…' : 'Comprobar conexión' }}
+          {{ probando ? traducir('Comprobando…') : traducir('Comprobar conexión') }}
         </button>
         <button class="principal" type="submit" :disabled="guardando || probando">
-          {{ guardando ? 'Guardando…' : 'Guardar' }}
+          {{ guardando ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
       </div>
     </form>

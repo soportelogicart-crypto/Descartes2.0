@@ -97,7 +97,7 @@ function params() {
 
 async function generar() {
   if (form.value.fechaDesde && form.value.fechaHasta && form.value.fechaDesde > form.value.fechaHasta) {
-    error.value = 'La fecha desde no puede ser posterior a la fecha hasta.'
+    error.value = traducir('La fecha desde no puede ser posterior a la fecha hasta.')
     return
   }
   generando.value = true
@@ -111,7 +111,7 @@ async function generar() {
       ? `${t.tickets} ticket(s) · Total ${numCsv(t.importe)} ${form.value.divisa}`
       : 'Sin tickets en el periodo y filtros actuales.'
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el informe')
+    error.value = extractApiError(e, traducir('No se pudo generar el informe'))
     resultado.value = null
     logoInforme.value = ''
   } finally {
@@ -209,7 +209,7 @@ async function imprimir() {
     if (res.ok) mensaje.value = res.message
     else error.value = res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir el informe')
+    error.value = extractApiError(e, traducir('No se pudo imprimir el informe'))
   }
 }
 
@@ -238,10 +238,10 @@ registrarReciente('informe-tickets')
             <span>{{ traducir('Divisa') }}</span>
             <select v-model="form.divisa">
               <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
-              <option v-for="d in divisasTienda" :key="d.value" :value="d.value">{{ d.label }}</option>
+              <option v-for="d in divisasTienda" :key="d.value" :value="d.value">{{ traducir(d.label) }}</option>
             </select>
           </label>
-          <label><span>{{ traducir('Formato') }}</span><select v-model="form.formato"><option v-for="f in FORMATOS" :key="f.value" :value="f.value">{{ f.label }}</option></select></label>
+          <label><span>{{ traducir('Formato') }}</span><select v-model="form.formato"><option v-for="f in FORMATOS" :key="f.value" :value="f.value">{{ traducir(f.label) }}</option></select></label>
         </fieldset>
 
         <fieldset class="bloque-intervalos-col">
@@ -260,14 +260,14 @@ registrarReciente('informe-tickets')
             <div class="rango-row"><span class="rango-label">{{ traducir('Vendedor') }}</span><span class="celda-intervalo"><input v-model="form.vendedorDesde" /></span><span class="celda-intervalo"><input v-model="form.vendedorHasta" /></span></div>
           </div>
         </fieldset>
-        <button type="submit" class="btn-buscar-compact" :disabled="generando">{{ generando ? 'Generando…' : 'Generar' }}</button>
+        <button type="submit" class="btn-buscar-compact" :disabled="generando">{{ generando ? traducir('Generando…') : traducir('Generar') }}</button>
         <p v-if="error" class="flash flash-error">{{ error }}</p>
         <p v-else-if="mensaje" class="flash flash-ok">{{ mensaje }}</p>
       </form>
 
       <div class="informe-wrap">
-        <div v-if="!resultado && !generando" class="sin-datos">Seleccione los intervalos y pulse Generar.</div>
-        <div v-else-if="resultado && !tieneDatos" class="sin-datos">No hay tickets que mostrar.</div>
+        <div v-if="!resultado && !generando" class="sin-datos">{{ traducir('Seleccione los intervalos y pulse Generar.') }}</div>
+        <div v-else-if="resultado && !tieneDatos" class="sin-datos">{{ traducir('No hay tickets que mostrar.') }}</div>
         <div v-else-if="previewHtml" class="it-preview" v-html="previewHtml" />
       </div>
     </div>

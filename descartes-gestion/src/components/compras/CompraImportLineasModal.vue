@@ -81,7 +81,7 @@ watch(
 
 async function cargarPreview(filas: FilaImportCompra[]) {
   if (!filas.length) {
-    error.value = 'No hay filas para importar'
+    error.value = traducir('No hay filas para importar')
     return
   }
   loading.value = true
@@ -96,7 +96,7 @@ async function cargarPreview(filas: FilaImportCompra[]) {
     previewLineas.value = res.lineas
     avisos.value = res.avisos ?? []
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo validar la importación')
+    error.value = extractApiError(e, traducir('No se pudo validar la importación'))
   } finally {
     loading.value = false
   }
@@ -115,40 +115,39 @@ function onConfirmar() {
 
 <template>
   <div v-if="open" class="modal-backdrop" @click.self="emit('close')">
-    <div class="modal" role="dialog" aria-labelledby="import-title">
+    <div class="modal" role="dialog" :aria-labelledby="traducir('import-title')">
       <header class="modal-head">
         <h2 id="import-title">{{ traducir('Importar líneas del proveedor') }}</h2>
         <button type="button" class="close" @click="emit('close')">×</button>
       </header>
 
       <p class="hint">
-        {{ traducir('Proveedor') }} <strong>{{ proveedor }}</strong> · revise antes de volcar al albarán (no se guarda hasta
-        pulsar Guardar en la ficha).
+        {{ traducir('Proveedor') }} <strong>{{ proveedor }}</strong> {{ traducir('· revise antes de volcar al albarán (no se guarda hasta pulsar Guardar en la ficha).') }}
       </p>
 
       <section v-if="parsed && parsed.headers.length" class="map-section">
         <h3>{{ traducir('Columnas del CSV') }}</h3>
         <div class="map-grid">
           <label v-for="col in columnKeys" :key="col.key">
-            <span>{{ col.label }}</span>
+            <span>{{ traducir(col.label) }}</span>
             <select v-model.number="columnMap[col.key]">
               <option :value="undefined">—</option>
               <option v-for="(h, idx) in parsed.headers" :key="idx" :value="idx">
-                {{ h || `Col ${idx + 1}` }}
+                {{ h || traducir('Col {idx}', { idx: idx + 1 }) }}
               </option>
             </select>
           </label>
         </div>
         <button type="button" class="btn sec" :disabled="loading" @click="onPreview">
-          {{ loading ? 'Validando…' : 'Validar con la base de datos' }}
+          {{ loading ? traducir('Validando…') : traducir('Validar con la base de datos') }}
         </button>
       </section>
 
       <section v-else-if="origen === 'pdf'" class="map-section">
         <p v-if="previewLineas.length">
-          Líneas propuestas desde el PDF. Compruebe cantidades y precios antes de volcar.
+          {{ traducir('Líneas propuestas desde el PDF. Compruebe cantidades y precios antes de volcar.') }}
         </p>
-        <p v-else>Líneas extraídas del PDF (texto digital). Pulse validar si faltan artículos.</p>
+        <p v-else>{{ traducir('Líneas extraídas del PDF (texto digital). Pulse validar si faltan artículos.') }}</p>
         <button
           v-if="!previewLineas.length"
           type="button"
@@ -156,7 +155,7 @@ function onConfirmar() {
           :disabled="loading"
           @click="onPreview"
         >
-          {{ loading ? 'Validando…' : 'Validar artículos' }}
+          {{ loading ? traducir('Validando…') : traducir('Validar artículos') }}
         </button>
       </section>
 

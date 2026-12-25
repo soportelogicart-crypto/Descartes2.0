@@ -126,17 +126,17 @@ defineExpose({ capturarHtmlFolio })
           <h3>
             {{
               cargando
-                ? 'Preparando factura…'
+                ? traducir('Preparando factura…')
                 : documentos.length === 1
                   ? documentos[0].titulo
                   : documentos.length > 1
-                    ? `Impresión de ${documentos.length} facturas`
-                    : 'Factura'
+                    ? traducir('Impresión de {valor} facturas', { valor: documentos.length })
+                    : traducir('Factura')
             }}
           </h3>
           <p class="meta">
             {{ traducir('Impresora por defecto:') }}
-            <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
+            <strong>{{ impresoraNombre || traducir('— (sin asignar en el puesto)') }}</strong>
           </p>
         </header>
         <div ref="previewHost" class="preview-scroll">
@@ -144,7 +144,7 @@ defineExpose({ capturarHtmlFolio })
           <p v-else-if="errorCarga" class="warn">{{ errorCarga }}</p>
           <template v-else-if="documentos.length">
             <div v-for="doc in documentos" :key="claveDoc(doc)" class="doc">
-              <p v-if="documentos.length > 1" class="doc-titulo">{{ doc.titulo }}</p>
+              <p v-if="documentos.length > 1" class="doc-titulo">{{ traducir(doc.titulo) }}</p>
               <DocumentoPlantillaPreview :plantilla="doc.plantilla" :datos="doc.datos" />
             </div>
           </template>
@@ -158,7 +158,7 @@ defineExpose({ capturarHtmlFolio })
             :disabled="!puedeImprimir || imprimiendo || cargando || !!errorCarga"
             @click="emit('imprimir')"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : 'Imprimir' }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir') }}
           </button>
         </footer>
       </div>

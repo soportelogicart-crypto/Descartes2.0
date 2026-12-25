@@ -50,7 +50,7 @@ const indiceSeleccionado = ref(0)
 const mensaje = ref<string | null>(null)
 const confirmBorrarFichaOpen = ref(false)
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -180,7 +180,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     mensaje.value = null
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -188,7 +188,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un interes comercial existente'
+    mensaje.value = traducir('Seleccione un interes comercial existente')
     return
   }
   indiceSeleccionado.value = idx
@@ -225,7 +225,7 @@ async function onGuardarFicha() {
         : 'descripcion'
     mensaje.value = errorValidacion
     mostrarAvisoModal(
-      /maximo|admite/i.test(errorValidacion) ? 'Dato no valido' : 'Campo obligatorio',
+      /maximo|admite/i.test(errorValidacion) ? traducir('Dato no valido') : traducir('Campo obligatorio'),
       errorValidacion,
       key
     )
@@ -238,16 +238,16 @@ async function onGuardarFicha() {
       (f) => String(f.codigo ?? '').trim().toLowerCase() === codigo.toLowerCase()
     )
     if (existe) {
-      const msg = `Ya existe un interes comercial con el codigo "${codigo}".`
+      const msg = traducir('Ya existe un interes comercial con el codigo "{codigo}".', { codigo: codigo })
       mensaje.value = msg
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
       return
     }
   }
   try {
     if (esNuevo.value) {
       const creado = await crear(payloadInteresComercial(ficha.value))
-      mensaje.value = 'Interes comercial creado correctamente'
+      mensaje.value = traducir('Interes comercial creado correctamente')
       await cargar()
       const codigoCreado = String(creado.codigo ?? '').trim()
       const idx = filas.value.findIndex(
@@ -263,19 +263,19 @@ async function onGuardarFicha() {
       }
     } else {
       await actualizar(codigo, payloadInteresComercial(ficha.value))
-      mensaje.value = 'Interes comercial actualizado'
+      mensaje.value = traducir('Interes comercial actualizado')
       await cargar()
       await abrirFichaPorCodigo(codigo)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar el interes comercial')
+    const msg = extractApiError(e, traducir('No se pudo guardar el interes comercial'))
     mensaje.value = msg
     if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     } else {
-      mostrarAvisoModal('Error al guardar', msg)
+      mostrarAvisoModal(traducir('Error al guardar'), msg)
     }
   }
 }
@@ -302,11 +302,11 @@ async function confirmarBorrarFicha() {
   if (!codigo) return
   try {
     await eliminar(codigo)
-    mensaje.value = 'Interes comercial eliminado'
+    mensaje.value = traducir('Interes comercial eliminado')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -346,7 +346,7 @@ async function onUltimo() {
   <section class="intereses-view">
     <h2>{{ traducir('Intereses comerciales') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver intereses comerciales.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver intereses comerciales.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -356,7 +356,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Intereses comerciales"
+            :titulo="traducir('Intereses comerciales')"
             :columnas="COLUMNAS_CODIGO_DESCRIPCION"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -399,8 +399,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Descripcion') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Descripcion') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }}
+          <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -441,10 +441,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -453,7 +453,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -461,7 +461,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -517,15 +517,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar interes comercial"
+        :title="traducir('Eliminar interes comercial')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar interes comercial"
-        message="Va a eliminar este interes comercial de la base de datos. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar interes comercial')"
+        :message="traducir('Va a eliminar este interes comercial de la base de datos. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -533,7 +533,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

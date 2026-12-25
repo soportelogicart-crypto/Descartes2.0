@@ -34,7 +34,7 @@ async function cargar() {
     almacenes.value = res.almacenes
     items.value = res.items
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudieron cargar los mínimos y óptimos')
+    error.value = extractApiError(e, tx('No se pudieron cargar los mínimos y óptimos'))
   } finally {
     cargando.value = false
   }
@@ -60,9 +60,9 @@ async function guardarFila(item: StockMinimoItem) {
     item.faltaOptimo = item.optimo > 0 && item.stockActual < item.optimo
       ? Math.round((item.optimo - item.stockActual) * 10000) / 10000
       : 0
-    aviso.value = `${item.articulo}: mínimo ${item.minimo}, óptimo ${item.optimo}`
+    aviso.value = tx('{articulo}: mínimo {minimo}, óptimo {optimo}', { articulo: item.articulo, minimo: item.minimo, optimo: item.optimo })
   } catch (e) {
-    error.value = extractApiError(e, `No se pudo guardar ${item.articulo}`)
+    error.value = extractApiError(e, tx('No se pudo guardar {articulo}', { articulo: item.articulo }))
   } finally {
     guardandoCodigo.value = null
   }
@@ -142,7 +142,7 @@ async function guardarFila(item: StockMinimoItem) {
             <td class="num">{{ it.faltaOptimo > 0 ? it.faltaOptimo : '—' }}</td>
             <td>
               <span v-if="it.bajoMinimo" class="badge-alerta">{{ tx('Bajo mínimo') }}</span>
-              <span v-else class="badge-ok">OK</span>
+              <span v-else class="badge-ok">{{ tx('OK') }}</span>
             </td>
             <td>
               <button

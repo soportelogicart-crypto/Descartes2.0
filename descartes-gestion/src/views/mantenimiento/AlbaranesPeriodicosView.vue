@@ -245,7 +245,7 @@ function presetDePeriodicidad(dias: number): number {
 function exigirEmpresa(): string | null {
   const emp = empresaCodigo.value
   if (!emp) {
-    const msg = 'Configure el puesto (empresa) antes de trabajar con albaranes periódicos.'
+    const msg = traducir('Configure el puesto (empresa) antes de trabajar con albaranes periódicos.')
     error.value = msg
     mensaje.value = msg
     return null
@@ -300,7 +300,7 @@ async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
     indiceSeleccionado.value = Math.min(indiceSeleccionado.value, Math.max(0, filas.value.length - 1))
   } catch (e: unknown) {
     if (controller.signal.aborted) return
-    error.value = extractApiError(e, 'Error al cargar albaranes periódicos')
+    error.value = extractApiError(e, traducir('Error al cargar albaranes periódicos'))
     filasTodas.value = []
     total.value = 0
   } finally {
@@ -380,7 +380,7 @@ async function buscarDocumentosVentas() {
     ventasResultados.value = data.items ?? []
     ventasBusquedaHecha.value = true
   } catch (e: unknown) {
-    ventasError.value = extractApiError(e, 'Error al buscar documentos')
+    ventasError.value = extractApiError(e, traducir('Error al buscar documentos'))
     ventasResultados.value = []
     ventasBusquedaHecha.value = true
   } finally {
@@ -402,11 +402,11 @@ async function guardarAlta() {
   const emp = exigirEmpresa()
   if (!emp) return
   if (!ventaSeleccionada.value) {
-    mensaje.value = 'Seleccione un documento de venta'
+    mensaje.value = traducir('Seleccione un documento de venta')
     return
   }
   if (periodicidadAdd.value <= 0) {
-    mensaje.value = 'La periodicidad debe ser mayor que 0'
+    mensaje.value = traducir('La periodicidad debe ser mayor que 0')
     return
   }
   saving.value = true
@@ -421,10 +421,10 @@ async function guardarAlta() {
       marcarReferenciaPeriodico: addForm.marcarReferenciaPeriodico,
     })
     addOpen.value = false
-    mensaje.value = 'Base periódica registrada'
+    mensaje.value = traducir('Base periódica registrada')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo registrar la base')
+    mensaje.value = extractApiError(e, traducir('No se pudo registrar la base'))
   } finally {
     saving.value = false
   }
@@ -453,7 +453,7 @@ function onEditar(index?: number) {
 async function guardarEdicion() {
   if (!puedeEditar.value) return
   if (periodicidadEdit.value <= 0) {
-    mensaje.value = 'La periodicidad debe ser mayor que 0'
+    mensaje.value = traducir('La periodicidad debe ser mayor que 0')
     return
   }
   saving.value = true
@@ -470,7 +470,7 @@ async function guardarEdicion() {
       : 'Base periódica pausada: conserva su configuración, pero no generará'
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo actualizar')
+    mensaje.value = extractApiError(e, traducir('No se pudo actualizar'))
   } finally {
     saving.value = false
   }
@@ -512,10 +512,10 @@ async function confirmarEliminar() {
   if (!f) return
   try {
     await eliminarAlbaranPeriodico(String(f.empresa), String(f.tipo), Number(f.albaran))
-    mensaje.value = 'Base periódica eliminada'
+    mensaje.value = traducir('Base periódica eliminada')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -564,7 +564,7 @@ async function generarAhora() {
   } catch (e: unknown) {
     generarFeedback.value = {
       generado: false,
-      motivo: extractApiError(e, 'No se pudo generar el albarán'),
+      motivo: extractApiError(e, traducir('No se pudo generar el albarán')),
       etiquetaAlbaran: null,
       rutaVentas: null,
     }
@@ -578,7 +578,7 @@ async function generarAhora() {
   <section class="periodicos-view">
     <h2>{{ traducir('Albaranes periódicos') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver albaranes periódicos.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver albaranes periódicos.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -591,7 +591,7 @@ async function generarAhora() {
         role="status"
       >
         <template v-if="generarFeedback.generado && generarFeedback.rutaVentas">
-          {{ traducir('Albarán') }} <strong>{{ generarFeedback.etiquetaAlbaran }}</strong> generado.
+          {{ traducir('Albarán') }} <strong>{{ generarFeedback.etiquetaAlbaran }}</strong> {{ traducir('generado.') }}
           <router-link :to="generarFeedback.rutaVentas" class="link-ventas">
             {{ traducir('Abrir en Ventas →') }}
           </router-link>
@@ -607,7 +607,7 @@ async function generarAhora() {
       <div class="mantenimiento-listado listado-panel">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Albaranes periódicos"
+            :titulo="traducir('Albaranes periódicos')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -647,12 +647,12 @@ async function generarAhora() {
             :disabled="!filaSeleccionada || saving || loading"
             :title="
               filaPausada
-                ? 'Volver a generar esta base periódica'
-                : 'Dejar de generar sin borrar la base periódica'
+                ? traducir('Volver a generar esta base periódica')
+                : traducir('Dejar de generar sin borrar la base periódica')
             "
             @click="onPausarReanudar()"
           >
-            {{ filaPausada ? 'Reanudar' : 'Pausar' }}
+            {{ filaPausada ? traducir('Reanudar') : traducir('Pausar') }}
           </button>
           <button
             type="button"
@@ -677,7 +677,7 @@ async function generarAhora() {
             <input
               v-model="busqueda"
               type="search"
-              placeholder="Cliente, razón social o nº"
+              :placeholder="traducir('Cliente, razón social o nº')"
               @keydown.enter.prevent="onServerSearch"
             />
           </label>
@@ -712,18 +712,16 @@ async function generarAhora() {
         />
 
         <p class="hint">
-          {{ traducir('Tienda activa:') }} <strong>{{ empresaCodigo || '—' }}</strong>.
-          Escriba bajo cada columna o en Buscar para filtrar. Doble clic abre edición.
-          Gen.Alb por lotes sigue en Facturación → Generador manual.
+          {{ traducir('Tienda activa:') }} <strong>{{ empresaCodigo || '—' }}</strong>{{ traducir('. Escriba bajo cada columna o en Buscar para filtrar. Doble clic abre edición. Gen.Alb por lotes sigue en Facturación → Generador manual.') }}
         </p>
       </div>
 
       <Teleport to="body">
         <div v-if="addOpen" class="modal-overlay" @click.self="addOpen = false">
-          <div class="modal-panel modal-wide" role="dialog" aria-labelledby="add-title">
+          <div class="modal-panel modal-wide" role="dialog" :aria-labelledby="traducir('add-title')">
             <h3 id="add-title">{{ traducir('Registrar documento existente') }}</h3>
             <p class="hint modal-intro">
-              Busque un presupuesto o albarán ya creado en Ventas y marque su periodicidad.
+              {{ traducir('Busque un presupuesto o albarán ya creado en Ventas y marque su periodicidad.') }}
             </p>
 
             <fieldset class="bloque">
@@ -742,7 +740,7 @@ async function generarAhora() {
                   {{ traducir('Tipo') }}
                   <select v-model="buscarVentas.claseDocumento">
                     <option v-for="opt in CLASES_PLANTILLA" :key="opt.value" :value="opt.value">
-                      {{ opt.label }}
+                      {{ traducir(opt.label) }}
                     </option>
                   </select>
                 </label>
@@ -751,18 +749,18 @@ async function generarAhora() {
                   <input v-model="buscarVentas.documento" inputmode="numeric" />
                 </label>
                 <button type="button" class="tool-btn primary" @click="buscarDocumentosVentas">
-                  {{ ventasLoading ? 'Buscando…' : 'Buscar' }}
+                  {{ ventasLoading ? traducir('Buscando…') : traducir('Buscar') }}
                 </button>
               </div>
 
               <p v-if="ventasError" class="error modal-error">{{ ventasError }}</p>
-              <div v-if="ventasLoading" class="hint">Buscando…</div>
+              <div v-if="ventasLoading" class="hint">{{ traducir('Buscando…') }}</div>
               <table v-else-if="ventasResultados.length" class="ventas-tabla">
                 <thead>
                   <tr>
                     <th></th>
                     <th>{{ traducir('Tipo') }}</th>
-                    <th>Nº</th>
+                    <th>{{ traducir('Nº') }}</th>
                     <th>{{ traducir('Fecha') }}</th>
                     <th>{{ traducir('Cliente') }}</th>
                     <th>{{ traducir('Importe') }}</th>
@@ -791,8 +789,8 @@ async function generarAhora() {
                   </tr>
                 </tbody>
               </table>
-              <p v-else-if="ventasBusquedaHecha" class="hint">No se encontraron documentos con esos filtros.</p>
-              <p v-else class="hint">Indique filtros y pulse Buscar.</p>
+              <p v-else-if="ventasBusquedaHecha" class="hint">{{ traducir('No se encontraron documentos con esos filtros.') }}</p>
+              <p v-else class="hint">{{ traducir('Indique filtros y pulse Buscar.') }}</p>
             </fieldset>
 
             <fieldset class="bloque">
@@ -801,7 +799,7 @@ async function generarAhora() {
                 {{ traducir('Preset') }}
                 <select v-model.number="addForm.presetPeriodicidad">
                   <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
-                    {{ p.label }}
+                    {{ traducir(p.label) }}
                   </option>
                 </select>
               </label>
@@ -813,14 +811,13 @@ async function generarAhora() {
                 {{ traducir('Fecha base (última generación)') }}
                 <input v-model="addForm.ultimaGeneracion" type="date" />
                 <small class="ayuda">
-                  Es el inicio del periodo ya generado. El primer albarán saldrá con fecha
-                  <strong>{{ proximaAdd || '—' }}</strong>; si lo quiere para hoy, ponga la fecha
-                  base un periodo antes.
+                  {{ traducir('Es el inicio del periodo ya generado. El primer albarán saldrá con fecha') }}
+                  <strong>{{ proximaAdd || '—' }}</strong>{{ traducir('; si lo quiere para hoy, ponga la fecha base un periodo antes.') }}
                 </small>
               </label>
               <label class="check">
                 <input v-model="addForm.marcarReferenciaPeriodico" type="checkbox" />
-                Marcar Referencia1 = PERIODICO si está vacía (compat. legacy)
+                {{ traducir('Marcar Referencia1 = PERIODICO si está vacía (compat. legacy)') }}
               </label>
             </fieldset>
 
@@ -834,7 +831,7 @@ async function generarAhora() {
         </div>
 
         <div v-if="editOpen" class="modal-overlay" @click.self="editOpen = false">
-          <div class="modal-panel" role="dialog" aria-labelledby="edit-title">
+          <div class="modal-panel" role="dialog" :aria-labelledby="traducir('edit-title')">
             <h3 id="edit-title">{{ traducir('Editar base periódica') }}</h3>
             <p class="doc-ref">
               {{ editForm.tipo }}/{{ editForm.albaran }} — {{ editForm.cliente }}
@@ -845,8 +842,7 @@ async function generarAhora() {
               <input v-model="editForm.activo" type="checkbox" />
               <span>{{ traducir('Activo') }}</span>
               <small class="ayuda">
-                Desmarcado, la base queda pausada: mantiene periodicidad y fecha base, pero
-                Gen.Alb no genera nada hasta que la vuelva a marcar.
+                {{ traducir('Desmarcado, la base queda pausada: mantiene periodicidad y fecha base, pero Gen.Alb no genera nada hasta que la vuelva a marcar.') }}
               </small>
             </label>
 
@@ -854,7 +850,7 @@ async function generarAhora() {
               {{ traducir('Preset periodicidad') }}
               <select v-model.number="editForm.presetPeriodicidad">
                 <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
-                  {{ p.label }}
+                  {{ traducir(p.label) }}
                 </option>
               </select>
             </label>
@@ -867,7 +863,7 @@ async function generarAhora() {
               <input v-model="editForm.ultimaGeneracion" type="date" />
               <small class="ayuda">
                 {{ traducir('Próxima generación: ') }}<strong>{{ proximaEdit || '—' }}</strong>
-                <template v-if="!editForm.activo"> (no se generará mientras esté pausada)</template>
+                <template v-if="!editForm.activo"> {{ traducir('(no se generará mientras esté pausada)') }}</template>
               </small>
             </label>
 
@@ -884,16 +880,16 @@ async function generarAhora() {
       <EntidadBuscarModal
         :open="buscarClienteOpen"
         entidad="clientes"
-        titulo="Buscar cliente"
+        :titulo="traducir('Buscar cliente')"
         @seleccionar="onClienteBuscar"
         @cerrar="buscarClienteOpen = false"
       />
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Quitar base periódica"
+        :title="traducir('Quitar base periódica')"
         :message="confirmMessage"
-        confirm-label="Quitar"
+        :confirm-label="traducir('Quitar')"
         @confirm="confirmarEliminar"
         @cancel="confirmOpen = false"
       />

@@ -249,7 +249,7 @@ async function abrirFormulario(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un registro existente'
+    mensaje.value = traducir('Seleccione un registro existente')
     return
   }
   try {
@@ -258,7 +258,7 @@ async function abrirFormulario(index?: number) {
     modo.value = 'formulario'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar el registro')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar el registro'))
   }
 }
 
@@ -274,10 +274,10 @@ async function onGuardarGrid() {
 
   try {
     await actualizar(String(fila.codigo), payloadFilaGrid(fila, columns.value))
-    mensaje.value = 'Registro actualizado'
+    mensaje.value = traducir('Registro actualizado')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar'))
   }
 }
 
@@ -285,15 +285,15 @@ async function guardarFormulario() {
   try {
     if (esNuevo.value) {
       await crear(seleccionado.value)
-      mensaje.value = 'Registro creado'
+      mensaje.value = traducir('Registro creado')
     } else {
       await actualizar(String(seleccionado.value.codigo), seleccionado.value)
-      mensaje.value = 'Registro actualizado'
+      mensaje.value = traducir('Registro actualizado')
     }
     modo.value = 'grid'
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'Error al guardar')
+    mensaje.value = extractApiError(e, traducir('Error al guardar'))
   }
 }
 
@@ -306,9 +306,9 @@ function cancelarFormulario() {
 
 <template>
   <section class="entidad-grid-view">
-    <h2>{{ config.titulo }}</h2>
+    <h2>{{ traducir(config.titulo) }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver esta entidad.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver esta entidad.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -379,7 +379,7 @@ function cancelarFormulario() {
         </div>
 
         <div v-if="!tieneFiltrosColumnas && mostrarBuscar" class="buscar-panel">
-          <input v-model="busqueda" placeholder="Buscar..." @keyup.enter="aplicarBusqueda" />
+          <input v-model="busqueda" :placeholder="traducir('Buscar...')" @keyup.enter="aplicarBusqueda" />
           <select v-if="tieneColumnaActivo" v-model="filtroActivo" @change="aplicarBusqueda">
             <option value="activos">{{ traducir('Activos') }}</option>
             <option value="todos">{{ traducir('Todos') }}</option>
@@ -406,14 +406,14 @@ function cancelarFormulario() {
           @search="onServerSearch"
         />
 
-        <p v-else class="error">No hay columnas de rejilla configuradas para esta entidad.</p>
+        <p v-else class="error">{{ traducir('No hay columnas de rejilla configuradas para esta entidad.') }}</p>
 
         <p v-if="tieneFiltrosColumnas" class="hint">
-          Escriba bajo cada columna para filtrar. La fila <strong>*</strong> no se edita aqui: use
-          <strong>{{ traducir('Nuevo') }}</strong> o doble clic para crear en ficha.
+          {{ traducir('Escriba bajo cada columna para filtrar. La fila') }} <strong>*</strong> {{ traducir('no se edita aqui: use') }}
+          <strong>{{ traducir('Nuevo') }}</strong> {{ traducir('o doble clic para crear en ficha.') }}
         </p>
         <p v-else class="hint">
-          La fila <strong>*</strong> no se edita aqui: use <strong>{{ traducir('Nuevo') }}</strong> o doble clic para crear en ficha.
+          {{ traducir('La fila') }} <strong>*</strong> {{ traducir('no se edita aqui: use') }} <strong>{{ traducir('Nuevo') }}</strong> {{ traducir('o doble clic para crear en ficha.') }}
         </p>
         </div>
       </template>
@@ -432,7 +432,7 @@ function cancelarFormulario() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar registro"
+        :title="traducir('Eliminar registro')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"

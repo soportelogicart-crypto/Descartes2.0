@@ -49,7 +49,7 @@ const filtros = ref(filtrosVacios())
 const buscarOpen = ref(false)
 const buscarEntidad = ref<BuscarEntidad>('clientes')
 const buscarCampo = ref<'cliente' | 'vendedor' | 'puesto'>('cliente')
-const buscarTitulo = ref('Buscar')
+const buscarTitulo = ref(traducir('Buscar'))
 const buscarInicial = ref('')
 
 function filtrosVacios() {
@@ -132,7 +132,7 @@ async function buscar() {
   } catch (e: unknown) {
     items.value = []
     total.value = 0
-    error.value = extractApiError(e, 'No se pudieron cargar las ventas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las ventas'))
   } finally {
     loading.value = false
   }
@@ -192,8 +192,8 @@ function estadoTexto(v: VentaResumen) {
   if (ft === 'T' && factura > 0) return 'Ticket'
   if (ft === 'R') return estado === 'B' && Number(v.sesion ?? 0) <= 0 ? 'Sin finalizar' : 'Presupuesto'
   if (estado === 'F') return 'Facturado'
-  if (estado === 'G') return 'Contado diferido'
-  if (estado === 'B') return 'Sin finalizar'
+  if (estado === 'G') return traducir('Contado diferido')
+  if (estado === 'B') return traducir('Sin finalizar')
   return estado === '' ? 'Albarán' : estado
 }
 </script>
@@ -201,16 +201,16 @@ function estadoTexto(v: VentaResumen) {
 <template>
   <Teleport to="body">
     <div v-if="open" class="overlay">
-      <section class="ventana" role="dialog" aria-modal="true" aria-label="Consulta de tickets">
+      <section class="ventana" role="dialog" aria-modal="true" :aria-label="traducir('Consulta de tickets')">
         <header class="barra">{{ traducir('CONSULTA TICKETS') }}</header>
         <div class="cuerpo">
           <form class="filtros" @submit.prevent="buscar">
             <label>
-              Nº ticket, factura, albarán o sin conexión
+              {{ traducir('Nº ticket, factura, albarán o sin conexión') }}
               <input
                 v-model="filtros.documento"
                 type="text"
-                placeholder="22600169 o OFF-07-000001"
+                :placeholder="traducir('22600169 o OFF-07-000001')"
                 @keydown.enter.prevent="buscar"
               />
             </label>
@@ -218,7 +218,7 @@ function estadoTexto(v: VentaResumen) {
               {{ traducir('Tienda') }}
               <select v-model="filtros.empresa">
                 <option value="">{{ traducir('Todas') }}</option>
-                <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+                <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
               </select>
             </label>
             <div class="fechas">
@@ -233,21 +233,21 @@ function estadoTexto(v: VentaResumen) {
             </div>
             <FiltroLupaField
               v-model="filtros.puesto"
-              label="Puesto (caja/TPV)"
+              :label="traducir('Puesto (caja/TPV)')"
               :placeholder="traducir('Código')"
               maxlength="2"
               @buscar="abrirBuscar('puesto')"
             />
             <FiltroLupaField
               v-model="filtros.vendedor"
-              label="Vendedor"
+              :label="traducir('Vendedor')"
               :placeholder="traducir('Código')"
               maxlength="4"
               @buscar="abrirBuscar('vendedor')"
             />
             <FiltroLupaField
               v-model="filtros.cliente"
-              label="Cliente"
+              :label="traducir('Cliente')"
               :placeholder="traducir('Código / nombre')"
               @buscar="abrirBuscar('cliente')"
             />
@@ -255,7 +255,7 @@ function estadoTexto(v: VentaResumen) {
               {{ traducir('Tipo documento') }}
               <select v-model="filtros.claseDocumento">
                 <option v-for="c in CLASES" :key="c.value || 'todos'" :value="c.value">
-                  {{ c.label }}
+                  {{ traducir(c.label) }}
                 </option>
               </select>
             </label>
@@ -263,21 +263,21 @@ function estadoTexto(v: VentaResumen) {
               {{ traducir('Estado') }}
               <select v-model="filtros.estado">
                 <option v-for="e in ESTADOS" :key="e.value || 'todos'" :value="e.value">
-                  {{ e.label }}
+                  {{ traducir(e.label) }}
                 </option>
               </select>
             </label>
             <button type="submit" class="buscar" :disabled="loading">
-              {{ loading ? 'BUSCANDO…' : 'BUSCAR' }}
+              {{ loading ? traducir('BUSCANDO…') : traducir('BUSCAR') }}
             </button>
           </form>
 
           <div class="resultados">
             <p v-if="aviso" class="error">{{ aviso }}</p>
             <p v-if="error" class="error">{{ error }}</p>
-            <p v-else-if="loading" class="estado">Buscando…</p>
+            <p v-else-if="loading" class="estado">{{ traducir('Buscando…') }}</p>
             <p v-else-if="total > items.length" class="estado">
-              Mostrando {{ items.length }} de {{ total }}. Ajuste el filtro para acotar.
+              {{ traducir('Mostrando') }} {{ items.length }} {{ traducir('de') }} {{ total }}{{ traducir('. Ajuste el filtro para acotar.') }}
             </p>
             <div class="tabla-wrap">
               <table>
@@ -310,7 +310,7 @@ function estadoTexto(v: VentaResumen) {
                     </td>
                   </tr>
                   <tr v-if="!loading && items.length === 0">
-                    <td colspan="8">Sin resultados. Pulse Buscar.</td>
+                    <td colspan="8">{{ traducir('Sin resultados. Pulse Buscar.') }}</td>
                   </tr>
                 </tbody>
               </table>

@@ -108,7 +108,7 @@ async function cargarPlantillas() {
     plantillas.value = lista
     if (lista.length === 0) {
       plantillasError.value =
-        'No hay plantillas en el servidor. Créelas en Configuración → Albaranes / Tickets / Etiquetas.'
+        traducir('No hay plantillas en el servidor. Créelas en Configuración → Albaranes / Tickets / Etiquetas.')
     }
   } catch (e: unknown) {
     plantillas.value = []
@@ -341,7 +341,7 @@ function aplicarImpresora(printer: ImpresoraSistema) {
   if (props.readonly) return
   const key = docSeleccionado.value
   if (!key) {
-    impresorasError.value = 'Seleccione antes un tipo de documento (fila izquierda).'
+    impresorasError.value = traducir('Seleccione antes un tipo de documento (fila izquierda).')
     return
   }
   const section = props.sections.find((s) => s.kind === 'impresoras')
@@ -396,17 +396,15 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
       <div v-if="section.kind === 'impresoras'" class="impresoras-layout">
         <div class="impresoras-docs">
           <p class="docs-hint">
-            En <strong>{{ traducir('Plantilla') }}</strong> elija un diseño de Configuración → Albaranes y facturas / Tickets / Etiquetas.
-            La térmica de tickets se configura en <strong>{{ traducir('Datos Generales') }}</strong> (impresora Windows +
-            copias), no aquí.
+            {{ traducir('En') }} <strong>{{ traducir('Plantilla') }}</strong> {{ traducir('elija un diseño de Configuración → Albaranes y facturas / Tickets / Etiquetas. La térmica de tickets se configura en') }} <strong>{{ traducir('Datos Generales') }}</strong> {{ traducir('(impresora Windows + copias), no aquí.') }}
           </p>
           <p v-if="plantillasError" class="docs-hint warn">{{ plantillasError }}</p>
-          <p v-else-if="plantillasLoading" class="docs-hint">Cargando plantillas…</p>
+          <p v-else-if="plantillasLoading" class="docs-hint">{{ traducir('Cargando plantillas…') }}</p>
           <table class="imp-table" :class="{ 'con-plantilla': tieneFormato }">
             <thead>
               <tr>
                 <th class="col-doc">{{ traducir('Documento') }}</th>
-                <th class="col-ind">Ind.</th>
+                <th class="col-ind">{{ traducir('Ind.') }}</th>
                 <th class="col-imp">{{ traducir('Impresora') }}</th>
                 <th v-if="tieneFormato" class="col-plt">{{ traducir('Plantilla') }}</th>
               </tr>
@@ -418,7 +416,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
                 :class="{ selected: docSeleccionado === rowId(row) }"
                 @click="seleccionarDoc(row)"
               >
-                <td class="col-doc">{{ row.label }}</td>
+                <td class="col-doc">{{ traducir(row.label) }}</td>
                 <td class="col-ind" @click.stop>
                   <DecimalInput
                     v-if="row.indiceKey"
@@ -449,7 +447,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
                       :disabled="readonly || plantillasLoading"
                       @change="onFormatoChange(row, ($event.target as HTMLSelectElement).value)"
                     >
-                      <option value="">— Sin plantilla —</option>
+                      <option value="">{{ traducir('— Sin plantilla —') }}</option>
                       <option
                         v-for="p in plantillasPara(row)"
                         :key="p.id"
@@ -461,7 +459,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
                         v-if="formatoActual(row) && !plantillasPara(row).some((p) => p.nombre === formatoActual(row))"
                         :value="formatoActual(row)"
                       >
-                        {{ formatoActual(row) }} (guardada)
+                        {{ formatoActual(row) }} {{ traducir('(guardada)') }}
                       </option>
                     </select>
                   </template>
@@ -481,17 +479,17 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
               :disabled="impresorasLoading"
               @click="cargarImpresoras"
             >
-              {{ impresorasLoading ? 'Detectando…' : 'Actualizar' }}
+              {{ impresorasLoading ? traducir('Detectando…') : traducir('Actualizar') }}
             </button>
           </div>
           <p class="sistema-hint">
             {{ traducir('Detectadas en este equipo') }}
-            <span v-if="impresorasOnline" class="badge-ok">en linea</span>
-            <span v-else class="badge-off">sin agente</span>
+            <span v-if="impresorasOnline" class="badge-ok">{{ traducir('en linea') }}</span>
+            <span v-else class="badge-off">{{ traducir('sin agente') }}</span>
           </p>
 
           <div v-if="impresorasLoading && !impresoras.length" class="sistema-lista sistema-vacia">
-            <p>Detectando impresoras…</p>
+            <p>{{ traducir('Detectando impresoras…') }}</p>
           </div>
 
           <div v-else-if="impresoras.length" class="sistema-lista">
@@ -501,20 +499,20 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
               type="button"
               class="printer-row"
               :disabled="readonly"
-              :title="readonly ? '' : 'Asignar al documento seleccionado'"
+              :title="readonly ? '' : traducir('Asignar al documento seleccionado')"
               @click="aplicarImpresora(p)"
             >
               <span class="printer-id">{{ p.id }}</span>
               <span class="printer-name">
                 {{ p.displayName || p.name }}
-                <em v-if="p.isDefault"> (defecto)</em>
+                <em v-if="p.isDefault"> {{ traducir('(defecto)') }}</em>
               </span>
             </button>
           </div>
 
           <div v-else class="sistema-lista sistema-vacia">
-            <p>{{ impresorasError || 'Sin impresoras detectadas.' }}</p>
-            <p class="sistema-sub">Ejecute Descartes Electron en este PC y pulse Actualizar.</p>
+            <p>{{ impresorasError || traducir('Sin impresoras detectadas.') }}</p>
+            <p class="sistema-sub">{{ traducir('Ejecute Descartes Electron en este PC y pulse Actualizar.') }}</p>
           </div>
 
           <p v-if="impresorasError && impresoras.length" class="sistema-error">{{ impresorasError }}</p>
@@ -553,7 +551,7 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
                 :readonly="isReadOnly(field)"
                 :class="{ 'imp-legacy-select': esValorLegadoImpresora(field) }"
                 maxlength="100"
-                placeholder="Nombre Windows (p. ej. TICKETW)"
+                :placeholder="traducir('Nombre Windows (p. ej. TICKETW)')"
                 autocomplete="off"
                 @change="onImpresoraSelect(field, ($event.target as HTMLInputElement).value)"
                 @blur="onImpresoraSelect(field, ($event.target as HTMLInputElement).value)"
@@ -562,44 +560,43 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
                 class="imp-sistema-pick"
                 value=""
                 :disabled="isReadOnly(field) || !impresoras.length"
-                title="Elegir de las detectadas"
+                :title="traducir('Elegir de las detectadas')"
                 @change="
                   onImpresoraSelect(field, ($event.target as HTMLSelectElement).value);
                   ($event.target as HTMLSelectElement).value = ''
                 "
               >
                 <option value="" disabled>
-                  {{ impresoras.length ? 'Elegir…' : 'Sin lista' }}
+                  {{ impresoras.length ? traducir('Elegir…') : traducir('Sin lista') }}
                 </option>
                 <option v-for="opt in optionsImpresoraField(field)" :key="opt.value" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
               <button
                 type="button"
                 class="btn-refrescar"
                 :disabled="impresorasLoading"
-                title="Detectar impresoras Windows de este equipo"
+                :title="traducir('Detectar impresoras Windows de este equipo')"
                 @click="cargarImpresoras"
               >
                 {{ impresorasLoading ? '…' : '↻' }}
               </button>
             </div>
             <p v-if="isReadOnly(field)" class="imp-sistema-hint">
-              Pulse <strong>{{ traducir('Modificar') }}</strong> para cambiar. Puede escribir el nombre Windows a mano.
+              {{ traducir('Pulse') }} <strong>{{ traducir('Modificar') }}</strong> {{ traducir('para cambiar. Puede escribir el nombre Windows a mano.') }}
             </p>
             <p v-else-if="esValorLegadoImpresora(field)" class="imp-sistema-hint warn">
-              «{{ valorImpresoraField(field) }}» es un nombre lógico OPOS. Sustitúyalo por TICKETW,
-              TICKETU u otra impresora Windows y guarde.
+              «{{ valorImpresoraField(field) }}{{ traducir('» es un nombre lógico OPOS. Sustitúyalo por TICKETW, TICKETU u otra impresora Windows y guarde.') }}
             </p>
             <p v-else-if="impresorasError && !impresoras.length" class="imp-sistema-hint warn">
-              {{ impresorasError }} Puede escribir el nombre a mano (p. ej. TICKETW).
+              {{ impresorasError }} {{ traducir('Puede escribir el nombre a mano (p. ej. TICKETW).') }}
             </p>
             <p v-else-if="!impresoras.length && !impresorasLoading" class="imp-sistema-hint warn">
-              Lista no detectada. Escriba el nombre Windows o ejecute Electron y pulse ↻.
+              {{ traducir('Lista no detectada. Escriba el nombre Windows o ejecute Electron y pulse ↻.') }}
             </p>
             <p v-else-if="impresoras.length" class="imp-sistema-hint ok">
-              {{ impresoras.length }} detectada(s) — o escriba el nombre a mano
+              {{ impresoras.length }} {{ traducir('detectada(s) — o escriba el nombre a mano') }}
             </p>
           </div>
 
@@ -628,9 +625,9 @@ function onNombreInput(row: PuestoImpresoraDoc, value: string) {
               "
               :value="String(modelValue[field.key]).trim()"
             >
-              {{ modelValue[field.key] }} (legado / no en lista)
+              {{ modelValue[field.key] }} {{ traducir('(legado / no en lista)') }}
             </option>
-            <option v-for="opt in optionsFor(field)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            <option v-for="opt in optionsFor(field)" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
           </select>
 
           <DecimalInput

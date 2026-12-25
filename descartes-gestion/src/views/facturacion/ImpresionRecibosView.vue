@@ -155,13 +155,13 @@ async function cargarOpciones() {
     }))
     form.value.empresa = String(puesto.empresaCodigo ?? '').trim()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las tiendas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las tiendas'))
   }
 }
 
 async function buscar() {
   if (!form.value.empresa) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   loading.value = true
@@ -178,10 +178,10 @@ async function buscar() {
     })
     items.value = data.items ?? []
     selected.value = {}
-    mensaje.value = `${data.totales.recibos} recibos · ${data.totales.importe.toFixed(2)} €`
+    mensaje.value = traducir('{recibos} recibos · {toFixed} €', { recibos: data.totales.recibos, toFixed: data.totales.importe.toFixed(2) })
   } catch (e: unknown) {
     items.value = []
-    error.value = extractApiError(e, 'No se pudieron cargar los recibos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los recibos'))
   } finally {
     loading.value = false
   }
@@ -189,7 +189,7 @@ async function buscar() {
 
 async function imprimir() {
   if (!seleccionados.value.length) {
-    error.value = 'Seleccione al menos un recibo'
+    error.value = traducir('Seleccione al menos un recibo')
     return
   }
   printing.value = true
@@ -199,7 +199,7 @@ async function imprimir() {
       puestoCodigo: String(puesto.puestoCodigo || ''),
     })
     if (!preview.abrir(prep.documentos.length === 1 ? prep.documentos[0].titulo : 'Recibos')) {
-      throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+      throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
     }
     a4Prep.value = prep
     a4Open.value = true
@@ -207,11 +207,11 @@ async function imprimir() {
     const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
     if (!html) {
       preview.cerrar()
-      throw new Error('No hay plantilla configurada para los recibos en el puesto')
+      throw new Error(traducir('No hay plantilla configurada para los recibos en el puesto'))
     }
     preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron preparar los recibos')
+    error.value = extractApiError(e, traducir('No se pudieron preparar los recibos'))
   } finally {
     printing.value = false
   }
@@ -227,7 +227,7 @@ async function confirmarImpresionRecibos() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const texto = extractApiError(e, 'No se pudieron imprimir los recibos')
+    const texto = extractApiError(e, traducir('No se pudieron imprimir los recibos'))
     error.value = texto
     preview.notificarError(texto)
   } finally {
@@ -255,7 +255,7 @@ onMounted(async () => {
           :disabled="printing || !seleccionados.length"
           @click="imprimir"
         >
-          {{ printing ? 'Generando…' : 'Imprimir' }}
+          {{ printing ? traducir('Generando…') : traducir('Imprimir') }}
         </button>
       </div>
     </header>
@@ -266,7 +266,7 @@ onMounted(async () => {
           {{ traducir('Tienda') }}
           <select v-model="form.empresa">
             <option value="">—</option>
-            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
           </select>
         </label>
         <label>
@@ -295,7 +295,7 @@ onMounted(async () => {
         </label>
         <label>{{ traducir('Factura') }} <input v-model="form.factura" type="number" min="1" /></label>
         <button type="submit" class="primary btn-buscar" :disabled="loading">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
+          {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
         </button>
       </form>
 
@@ -318,10 +318,10 @@ onMounted(async () => {
                   <span
                     class="th-titulo"
                     :class="{ num: c.num }"
-                    :title="`Ordenar por ${c.label}`"
+                    :title="traducir('Ordenar por {label}', { label: c.label })"
                     @click="clicarColumna(c.key)"
                   >
-                    {{ c.label }}
+                    {{ traducir(c.label) }}
                     <span v-if="orden?.key === c.key" class="marca-orden">{{
                       orden.dir === 'asc' ? '▲' : '▼'
                     }}</span>
@@ -330,8 +330,8 @@ onMounted(async () => {
                     v-model="filtrosColumna[c.key]"
                     type="search"
                     class="filtro-col"
-                    :title="`Filtrar por ${c.label}`"
-                    :aria-label="`Filtrar por ${c.label}`"
+                    :title="traducir('Filtrar por {label}', { label: c.label })"
+                    :aria-label="traducir('Filtrar por {label}', { label: c.label })"
                   />
                 </th>
               </tr>
@@ -362,10 +362,10 @@ onMounted(async () => {
           </table>
         </div>
         <p v-else-if="!loading && !error" class="empty">
-          No hay recibos con estas opciones e intervalos.
+          {{ traducir('No hay recibos con estas opciones e intervalos.') }}
         </p>
         <div v-if="hayFiltroColumna" class="pie-grid">
-          <span class="listadas">{{ itemsFiltrados.length }} de {{ items.length }}</span>
+          <span class="listadas">{{ itemsFiltrados.length }} {{ traducir('de') }} {{ items.length }}</span>
           <button type="button" @click="limpiarFiltrosColumna">{{ traducir('Limpiar filtros') }}</button>
         </div>
       </main>
@@ -374,7 +374,7 @@ onMounted(async () => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      titulo="Buscar cliente"
+      :titulo="traducir('Buscar cliente')"
       :busqueda-inicial="form.cliente"
       @seleccionar="onClienteSeleccionado"
       @cerrar="buscarClienteOpen = false"

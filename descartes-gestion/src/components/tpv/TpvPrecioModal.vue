@@ -97,7 +97,7 @@ function confirmar() {
           </button>
           <button type="button" class="btn-legacy num" @click="pulsar(',')">,</button>
           <button type="button" class="btn-legacy num aux" @click="borrarUno">←</button>
-          <button type="button" class="btn-legacy num aux" @click="limpiar">C</button>
+          <button type="button" class="btn-legacy num aux" @click="limpiar">{{ traducir('C') }}</button>
         </div>
       </div>
 

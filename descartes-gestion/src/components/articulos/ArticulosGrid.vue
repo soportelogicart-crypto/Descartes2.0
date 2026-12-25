@@ -179,7 +179,7 @@ function optionsFor(col: ArticuloColumn) {
 
           <!-- Fila * sin inputs: el alta se hace en ficha -->
           <template v-if="fila._nuevo">
-            <td v-for="col in articuloColumns" :key="col.key" class="celda-vacia">&nbsp;</td>
+            <td v-for="col in articuloColumns" :key="col.key" class="celda-vacia">{{ traducir('&nbsp;') }}</td>
           </template>
 
           <template v-else>
@@ -215,7 +215,7 @@ function optionsFor(col: ArticuloColumn) {
                   @change="onCellChange(index, col.key, ($event.target as HTMLSelectElement).value || '')"
                 >
                   <option value="">--</option>
-                  <option v-for="opt in optionsFor(col)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                  <option v-for="opt in optionsFor(col)" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
                 </select>
 
                 <input

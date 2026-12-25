@@ -21,8 +21,8 @@ const error = ref<string | null>(null)
 const ficha = ref<FacturaCompraDetalle | null>(null)
 
 const titulo = computed(() => {
-  if (!ficha.value) return 'Factura de proveedor'
-  return `Factura ${ficha.value.factura}`
+  if (!ficha.value) return traducir('Factura de proveedor')
+  return traducir('Factura {factura}', { factura: ficha.value.factura })
 })
 
 type VtoRow = {
@@ -93,7 +93,7 @@ async function cargar() {
   if (!esEstaInstanciaActiva()) return
   const factura = Number(route.params.factura ?? 0)
   if (!Number.isFinite(factura) || factura <= 0) {
-    error.value = 'Factura no válida'
+    error.value = traducir('Factura no válida')
     ficha.value = null
     return
   }
@@ -104,7 +104,7 @@ async function cargar() {
     ficha.value = await obtenerFacturaCompra(factura)
   } catch (e: unknown) {
     ficha.value = null
-    error.value = extractApiError(e, 'No se pudo cargar la factura de proveedor')
+    error.value = extractApiError(e, traducir('No se pudo cargar la factura de proveedor'))
   } finally {
     loading.value = false
   }
@@ -145,15 +145,15 @@ watch(
       :indice="-1"
       :total="0"
       :puede-buscar="true"
-      buscar-label="Listado"
-      buscar-title="Volver al listado de facturas"
+      :buscar-label="traducir('Listado')"
+      :buscar-title="traducir('Volver al listado de facturas')"
       @buscar="volverListado"
     />
 
     <div class="head">
       <div>
         <h2>{{ titulo }}</h2>
-        <p class="hint">Consulta solo lectura — bases, IVA y vencimientos</p>
+        <p class="hint">{{ traducir('Consulta solo lectura — bases, IVA y vencimientos') }}</p>
       </div>
       <p class="badge-bloqueo">{{ traducir('Solo lectura') }}</p>
     </div>

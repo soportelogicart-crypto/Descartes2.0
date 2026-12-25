@@ -60,7 +60,7 @@ async function onArchivo(evento: Event) {
     previewUrl.value = `/api/encargos/tiendas/${encodeURIComponent(codigo.value)}/logo?t=${Date.now()}`
     pintar(`Logo de encargos guardado: ${archivo.value}`, 'ok')
   } catch (e) {
-    pintar(extractApiError(e, 'No se pudo guardar el logo'), 'error')
+    pintar(extractApiError(e, traducir('No se pudo guardar el logo')), 'error')
   } finally {
     guardando.value = false
   }
@@ -76,7 +76,7 @@ async function quitar() {
     previewUrl.value = ''
     pintar('La tienda ya no tiene logo en las etiquetas de encargos', 'ok')
   } catch (e) {
-    pintar(extractApiError(e, 'No se pudo quitar el logo'), 'error')
+    pintar(extractApiError(e, traducir('No se pudo quitar el logo')), 'error')
   } finally {
     guardando.value = false
   }
@@ -87,23 +87,23 @@ async function quitar() {
   <section class="tienda-logo-panel">
     <h3>{{ traducir('Logo de etiquetas de encargos') }}</h3>
     <p class="hint">
-      Se imprime al principio de la etiqueta del encargo cuando el material se entrega en esta tienda.
+      {{ traducir('Se imprime al principio de la etiqueta del encargo cuando el material se entrega en esta tienda.') }}
       <template v-if="archivo"> {{ traducir('Archivo:') }} <strong>{{ archivo }}</strong>.</template>
     </p>
     <div class="logo-row">
       <div v-if="previewUrl" class="logo-preview">
-        <img :src="previewUrl" alt="Logo de encargos" />
+        <img :src="previewUrl" :alt="traducir('Logo de encargos')" />
       </div>
       <div v-else class="logo-preview vacio">{{ traducir('Sin logo') }}</div>
       <div class="logo-acciones">
         <div class="logo-botones">
           <button type="button" class="btn-primary" :disabled="guardando || deshabilitado || !codigo" @click="inputArchivo?.click()">
-            {{ guardando ? 'Guardando…' : 'Elegir archivo…' }}
+            {{ guardando ? traducir('Guardando…') : traducir('Elegir archivo…') }}
           </button>
           <button type="button" :disabled="guardando || !archivo" @click="quitar">{{ traducir('Quitar') }}</button>
         </div>
         <input ref="inputArchivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden @change="onArchivo" />
-        <p v-if="!codigo || deshabilitado" class="hint mini">Guarde la tienda con un código antes de asignar el logo.</p>
+        <p v-if="!codigo || deshabilitado" class="hint mini">{{ traducir('Guarde la tienda con un código antes de asignar el logo.') }}</p>
         <p v-if="aviso" class="aviso-local" :class="`aviso-local-${avisoTipo}`">{{ aviso }}</p>
       </div>
     </div>

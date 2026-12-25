@@ -426,18 +426,18 @@ async function generar() {
     if (id !== seq) return
     resultado.value = data
     if (!data.items.length) {
-      mensaje.value = 'Sin datos con los filtros actuales.'
+      mensaje.value = traducir('Sin datos con los filtros actuales.')
     } else if (data.truncado) {
-      mensaje.value = `Se muestran las primeras ${data.limite} filas. Acote intervalos si necesita el listado completo.`
+      mensaje.value = traducir('Se muestran las primeras {limite} filas. Acote intervalos si necesita el listado completo.', { limite: data.limite })
     } else if (data.detalle) {
-      mensaje.value = `${data.items.length} artículo(s). Stock: ${formatoUnidades(data.totales.unidades)}`
+      mensaje.value = traducir('{valor} artículo(s). Stock: {unidades}', { valor: data.items.length, unidades: formatoUnidades(data.totales.unidades) })
     } else {
-      mensaje.value = `${data.items.length} fila(s). Total unidades: ${formatoUnidades(data.totales.unidades)}`
+      mensaje.value = traducir('{valor} fila(s). Total unidades: {unidades}', { valor: data.items.length, unidades: formatoUnidades(data.totales.unidades) })
     }
     persistirSesion()
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el listado')
+    error.value = extractApiError(e, traducir('No se pudo generar el listado'))
     resultado.value = null
     persistirSesion()
   } finally {
@@ -499,7 +499,7 @@ function exportarExcel() {
     lines.push(['TOTAL', '', numCsv(resultado.value.totales.unidades, 4), ''].map(escCsv).join(';'))
   }
   descargarCsv(`stock-${def.value?.agruparPor ?? 'listado'}.csv`, lines)
-  mensaje.value = `Excel (CSV) de ${filas.length} fila(s)`
+  mensaje.value = traducir('Excel (CSV) de {valor} fila(s)', { valor: filas.length })
 }
 
 async function imprimir() {
@@ -570,7 +570,7 @@ async function imprimir() {
     persistirSesion()
   } catch (e: unknown) {
     mensaje.value = null
-    error.value = extractApiError(e, 'No se pudo imprimir el listado')
+    error.value = extractApiError(e, traducir('No se pudo imprimir el listado'))
     persistirSesion()
   }
 }
@@ -592,7 +592,7 @@ function volverAlSelector() {
     <div class="head head-compact">
       <div>
         <button type="button" class="volver-hub" @click="volverAlSelector">{{ traducir('← Listado de stock') }}</button>
-        <h2>{{ def.titulo }}</h2>
+        <h2>{{ traducir(def.titulo) }}</h2>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">{{ traducir('Excel') }}</button>
@@ -609,20 +609,20 @@ function volverAlSelector() {
               <span>{{ traducir('Tipo de búsqueda') }}</span>
               <select v-model="form.tipoBusqueda">
                 <option v-for="o in STOCK_FILTRO_EXISTENCIAS" :key="'tb-' + o.value" :value="o.value">
-                  {{ o.label }}
+                  {{ traducir(o.label) }}
                 </option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Precio') }}</span>
               <select v-model="form.precio1">
-                <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Precio') }}</span>
               <select v-model="form.precio2">
-                <option v-for="o in STOCK_TARIFAS" :key="'p2-' + o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_TARIFAS" :key="'p2-' + o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
           </template>
@@ -630,57 +630,57 @@ function volverAlSelector() {
             <label>
               <span>{{ traducir('Divisa') }}</span>
               <select v-model="form.divisa" disabled>
-                <option v-for="o in STOCK_DIVISAS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_DIVISAS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Im. artículos') }}</span>
               <select v-model="form.imArticulos">
-                <option v-for="o in STOCK_SI_NO" :key="'ia-' + o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_SI_NO" :key="'ia-' + o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Imprimir servicio') }}</span>
               <select v-model="form.imprimirServicio">
-                <option v-for="o in STOCK_SI_NO" :key="'is-' + o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_SI_NO" :key="'is-' + o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Stock') }}</span>
               <select v-model="form.stockFiltro">
-                <option v-for="o in STOCK_FILTRO_EXISTENCIAS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_FILTRO_EXISTENCIAS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Tarifa') }}</span>
               <select v-model="form.tarifa1">
-                <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_TARIFAS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
             <label>
               <span>{{ traducir('Tarifa') }}</span>
               <select v-model="form.tarifa2">
-                <option v-for="o in STOCK_TARIFAS" :key="'t2-' + o.value" :value="o.value">{{ o.label }}</option>
+                <option v-for="o in STOCK_TARIFAS" :key="'t2-' + o.value" :value="o.value">{{ traducir(o.label) }}</option>
               </select>
             </label>
           </template>
           <label>
             <span>{{ traducir('Almacenes') }}</span>
             <select v-model="form.almacenesModo">
-              <option v-for="o in STOCK_ALMACENES_MODO" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in STOCK_ALMACENES_MODO" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Formato') }}</span>
             <select v-model="form.formato">
-              <option v-for="o in opcionesFormato" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in opcionesFormato" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Formato cliente') }}</span>
             <select v-model="form.formatoCliente">
               <option v-for="o in opcionesFormatoCliente" :key="'fc-' + o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -695,7 +695,7 @@ function volverAlSelector() {
               <span>{{ traducir('Hasta') }}</span>
             </div>
             <div v-for="row in def.intervalos" :key="row.key" class="rango-row">
-              <span class="rango-label">{{ row.label }}</span>
+              <span class="rango-label">{{ traducir(row.label) }}</span>
               <div
                 class="celda-intervalo"
                 :class="{ 'celda-intervalo-valor': row.modo === 'valor' }"
@@ -706,7 +706,7 @@ function volverAlSelector() {
                     maxlength="20"
                     @input="asignarCampo(`${row.key}Desde` as CampoRango, ($event.target as HTMLInputElement).value)"
                   />
-                  <button type="button" class="btn-lupa" :title="`Buscar ${row.label} desde`" @click="abrirBuscar(row, 'Desde')">
+                  <button type="button" class="btn-lupa" :title="traducir('Buscar {label} desde', { label: row.label })" @click="abrirBuscar(row, 'Desde')">
                     <ToolIcon name="buscar" />
                   </button>
                 </div>
@@ -745,7 +745,7 @@ function volverAlSelector() {
                     maxlength="20"
                     @input="asignarCampo(`${row.key}Hasta` as CampoRango, ($event.target as HTMLInputElement).value)"
                   />
-                  <button type="button" class="btn-lupa" :title="`Buscar ${row.label} hasta`" @click="abrirBuscar(row, 'Hasta')">
+                  <button type="button" class="btn-lupa" :title="traducir('Buscar {label} hasta', { label: row.label })" @click="abrirBuscar(row, 'Hasta')">
                     <ToolIcon name="buscar" />
                   </button>
                 </div>
@@ -768,7 +768,7 @@ function volverAlSelector() {
         </fieldset>
 
         <button type="submit" class="btn-buscar btn-buscar-compact" :disabled="generando">
-          {{ generando ? 'Generando…' : 'Generar' }}
+          {{ generando ? traducir('Generando…') : traducir('Generar') }}
         </button>
       </form>
 
@@ -777,12 +777,12 @@ function volverAlSelector() {
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
         <p v-if="generando" class="msg">{{ traducir('Generando listado…') }}</p>
         <p v-if="resultado?.truncado" class="msg">
-          Se muestran como máximo {{ resultado.limite }} filas; acote intervalos.
+          {{ traducir('Se muestran como máximo') }} {{ resultado.limite }} {{ traducir('filas; acote intervalos.') }}
         </p>
 
         <p v-if="esDetalle && (resultado?.ano || resultado?.almacen)" class="contexto-stock">
-          <span v-if="resultado?.ano">Año {{ resultado.ano }}</span>
-          <span v-if="resultado?.almacen">Almacén {{ resultado.almacen }} {{ resultado.almacenNombre }}</span>
+          <span v-if="resultado?.ano">{{ traducir('Año') }} {{ resultado.ano }}</span>
+          <span v-if="resultado?.almacen">{{ traducir('Almacén') }} {{ resultado.almacen }} {{ resultado.almacenNombre }}</span>
         </p>
 
         <div
@@ -798,9 +798,9 @@ function volverAlSelector() {
                 <th class="num">{{ traducir('P.Medio') }}</th>
                 <th class="num">{{ traducir('Stock') }}</th>
                 <th>{{ traducir('Uni') }}</th>
-                <th>Emp. Uni</th>
-                <th class="num">Valor PM</th>
-                <th class="num">Valor PU</th>
+                <th>{{ traducir('Emp. Uni') }}</th>
+                <th class="num">{{ traducir('Valor PM') }}</th>
+                <th class="num">{{ traducir('Valor PU') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -809,7 +809,7 @@ function volverAlSelector() {
                   <td colspan="7">{{ fila.texto }}</td>
                 </tr>
                 <tr v-else-if="fila.tipo === 'total'" class="fila-total">
-                  <td colspan="2">{{ fila.etiqueta }}</td>
+                  <td colspan="2">{{ traducir(fila.etiqueta) }}</td>
                   <td class="num">{{ formatoUnidades(fila.unidades) }}</td>
                   <td colspan="4" />
                 </tr>
@@ -842,7 +842,7 @@ function volverAlSelector() {
             <thead>
               <tr>
                 <th>{{ traducir('Código') }}</th>
-                <th>{{ def.agruparPor === 'articulo' ? 'Descripción' : 'Nombre' }}</th>
+                <th>{{ def.agruparPor === 'articulo' ? traducir('Descripción') : traducir('Nombre') }}</th>
                 <th class="num">{{ traducir('Unidades') }}</th>
                 <th class="num">{{ traducir('Artículos') }}</th>
               </tr>
@@ -864,7 +864,7 @@ function volverAlSelector() {
             </tfoot>
           </table>
         </div>
-        <p v-else-if="resultado && !generando" class="empty">No hay filas que mostrar.</p>
+        <p v-else-if="resultado && !generando" class="empty">{{ traducir('No hay filas que mostrar.') }}</p>
       </div>
     </div>
 

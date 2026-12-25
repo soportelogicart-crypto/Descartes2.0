@@ -114,13 +114,13 @@ function confirmar() {
     const q = Number(l.recibir) || 0
     if (q <= 0.0000001) continue
     if (q > l.pendiente + 0.0000001) {
-      errorLocal.value = `Línea ${l.numLin}: recibir (${q}) supera pendiente (${l.pendiente})`
+      errorLocal.value = traducir('Línea {numLin}: recibir ({q}) supera pendiente ({pendiente})', { numLin: l.numLin, q: q, pendiente: l.pendiente })
       return
     }
     out.push({ numLin: l.numLin, cantidad: q })
   }
   if (out.length === 0) {
-    errorLocal.value = 'Indique al menos una cantidad a recibir'
+    errorLocal.value = traducir('Indique al menos una cantidad a recibir')
     return
   }
   emit('confirmar', {
@@ -149,8 +149,8 @@ function fmt(n: number) {
         <header class="modal-header">
           <h3>{{ traducir('Generar albarán de compra') }}</h3>
           <p v-if="pedido" class="sub">
-            Pedido {{ pedido.empresa }}-{{ pedido.pedido }}
-            <span v-if="pedido.proveedor"> · Prov. {{ pedido.proveedor }}</span>
+            {{ traducir('Pedido') }} {{ pedido.empresa }}-{{ pedido.pedido }}
+            <span v-if="pedido.proveedor"> {{ traducir('· Prov.') }} {{ pedido.proveedor }}</span>
           </p>
         </header>
 
@@ -161,7 +161,7 @@ function fmt(n: number) {
           </label>
           <label>
             {{ traducir('Su albarán') }}
-            <input v-model="suAlbaran" :disabled="loading" placeholder="Nº proveedor" />
+            <input v-model="suAlbaran" :disabled="loading" :placeholder="traducir('Nº proveedor')" />
           </label>
           <label>
             {{ traducir('Almacén') }}
@@ -229,7 +229,7 @@ function fmt(n: number) {
             :disabled="loading || !hayCantidades"
             @click="confirmar"
           >
-            {{ loading ? 'Recibiendo…' : 'Crear albarán' }}
+            {{ loading ? traducir('Recibiendo…') : traducir('Crear albarán') }}
           </button>
         </footer>
       </div>

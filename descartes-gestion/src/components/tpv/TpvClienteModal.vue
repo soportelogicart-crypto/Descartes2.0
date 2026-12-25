@@ -92,7 +92,7 @@ async function buscar() {
   } catch (e: unknown) {
     if (peticion !== ultimaPeticion) return
     resultados.value = []
-    error.value = extractApiError(e, 'No se pudo buscar el cliente')
+    error.value = extractApiError(e, traducir('No se pudo buscar el cliente'))
   } finally {
     if (peticion === ultimaPeticion) buscando.value = false
   }
@@ -139,14 +139,14 @@ function etiqueta(c: TpvCliente): string {
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Codigo, NIF, nombre o telefono"
+            :placeholder="traducir('Codigo, NIF, nombre o telefono')"
             @keydown.enter.prevent="buscar"
           />
           <button
             type="button"
             class="btn-legacy teclado-btn"
             :class="{ activo: tecladoVisible }"
-            title="Teclado en pantalla"
+            :title="traducir('Teclado en pantalla')"
             @click="tecladoVisible = !tecladoVisible"
           >
             {{ traducir('TECLADO') }}
@@ -157,7 +157,7 @@ function etiqueta(c: TpvCliente): string {
             :disabled="!consulta.trim() || buscando"
             @click="buscar"
           >
-            {{ buscando ? 'BUSCANDO…' : 'BUSCAR' }}
+            {{ buscando ? traducir('BUSCANDO…') : traducir('BUSCAR') }}
           </button>
         </div>
 
@@ -174,7 +174,7 @@ function etiqueta(c: TpvCliente): string {
           <ul v-if="resultados.length" class="lista">
             <li v-for="c in resultados" :key="c.codigo">
               <button type="button" class="fila" @click="emit('seleccionar', c)">
-                <span class="nombre">{{ c.razonSocial || '(sin nombre)' }}</span>
+                <span class="nombre">{{ c.razonSocial || traducir('(sin nombre)') }}</span>
                 <span class="datos">{{ etiqueta(c) }}</span>
                 <span class="cod">{{ c.codigo }}</span>
               </button>
@@ -186,7 +186,7 @@ function etiqueta(c: TpvCliente): string {
 
       <footer class="pie">
         <button type="button" class="btn-legacy quitar" :disabled="!actual" @click="emit('quitar')">
-          VENTA SIN CLIENTE ({{ CLIENTE_RAPIDO_TPV }})
+          {{ traducir('VENTA SIN CLIENTE (') }}{{ CLIENTE_RAPIDO_TPV }})
         </button>
         <button type="button" class="btn-legacy cancelar" @click="emit('cancelar')">{{ traducir('CANCELAR') }}</button>
       </footer>

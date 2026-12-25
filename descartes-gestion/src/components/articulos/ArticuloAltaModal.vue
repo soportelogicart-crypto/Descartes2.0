@@ -144,7 +144,7 @@ async function onGuardar() {
   if (vacios.length > 0) {
     const key = vacios[0]
     const label = ARTICULO_CAMPOS_OBLIGATORIOS.find((c) => c.key === key)?.label ?? key
-    mostrarAvisoCampo(key, `El campo "${label}" es obligatorio.`)
+    mostrarAvisoCampo(key,traducir('El campo "{label}" es obligatorio.', { label: label }))
     return
   }
 
@@ -158,7 +158,7 @@ async function onGuardar() {
     const creado = await crearArticulo(payload)
     emit('creado', creado)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el artículo')
+    error.value = extractApiError(e, traducir('No se pudo crear el artículo'))
   } finally {
     saving.value = false
   }
@@ -171,7 +171,7 @@ function onCancelar() {
 
 <template>
   <div v-if="open" class="overlay" @click.self="onCancelar">
-    <div class="modal" role="dialog" aria-labelledby="articulo-alta-title">
+    <div class="modal" role="dialog" :aria-labelledby="traducir('articulo-alta-title')">
       <header class="modal-head">
         <h3 id="articulo-alta-title">{{ traducir('Generación artículos') }}</h3>
         <button type="button" class="btn-close" :title="traducir('Cerrar')" @click="onCancelar">×</button>
@@ -179,7 +179,7 @@ function onCancelar() {
 
       <div class="modal-toolbar">
         <button type="button" class="tool primary" :disabled="saving" @click="onGuardar">
-          {{ saving ? 'Guardando…' : 'Guardar' }}
+          {{ saving ? traducir('Guardando…') : traducir('Guardar') }}
         </button>
         <button type="button" class="tool" :disabled="saving" @click="onCancelar">{{ traducir('Cancelar') }}</button>
       </div>
@@ -240,9 +240,9 @@ function onCancelar() {
 
     <ConfirmDialog
       :open="avisoOpen"
-      title="Campo obligatorio"
+      :title="traducir('Campo obligatorio')"
       :message="avisoMensaje"
-      confirm-label="Aceptar"
+      :confirm-label="traducir('Aceptar')"
       :danger="false"
       hide-cancel
       @confirm="cerrarAviso"

@@ -36,7 +36,7 @@ function etiquetaCorta(titulo: string): string {
   <section class="stock-hub">
     <header class="cabecera">
       <h2>{{ traducir('Listado de stock') }}</h2>
-      <p class="intro">Elija cómo agrupar las existencias (menú Inventario legacy).</p>
+      <p class="intro">{{ traducir('Elija cómo agrupar las existencias (menú Inventario legacy).') }}</p>
     </header>
     <ul class="opciones">
       <li v-for="row in opciones" :key="row.item.catalogId">
@@ -45,7 +45,7 @@ function etiquetaCorta(titulo: string): string {
           class="opcion"
           :class="{ 'opcion-disabled': !row.habilitado }"
           :disabled="!row.habilitado"
-          :title="row.habilitado ? undefined : 'Sin permiso para este listado'"
+          :title="row.habilitado ? undefined : traducir('Sin permiso para este listado')"
           @click="abrir(row.item.agruparPor, row.habilitado)"
         >
           <span class="opcion-titulo">{{ etiquetaCorta(row.item.titulo) }}</span>

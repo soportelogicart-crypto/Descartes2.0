@@ -337,7 +337,7 @@ function atributosPairs(section: TiendaSection) {
             @change="updateField(field.key, ($event.target as HTMLSelectElement).value || null)"
           >
             <option value="">--</option>
-            <option v-for="opt in optionsFor(field)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            <option v-for="opt in optionsFor(field)" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
           </select>
 
           <select
@@ -348,7 +348,7 @@ function atributosPairs(section: TiendaSection) {
             @change="updateField(field.key, ($event.target as HTMLSelectElement).value || null)"
           >
             <option value="">--</option>
-            <option v-for="opt in impuestosOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            <option v-for="opt in impuestosOptions" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
           </select>
 
           <DecimalInput

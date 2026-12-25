@@ -286,7 +286,7 @@ const ocultaColumnaMAgr = computed(() => {
 
 const tituloLegacyPlano = computed(() => {
   const div = data.value?.divisa?.trim() || 'EU'
-  return `ABC VENTAS ${div}`
+  return traducir('ABC VENTAS {div}', { div: div })
 })
 
 const fechaImpresionAhora = computed(() =>
@@ -402,23 +402,23 @@ const muestraImprimirProveedor = computed(() =>
 const tituloCabeceraInforme = computed(() => {
   if (usaInformePlanoHorasAbc.value && data.value?.dimension === 'dias-semana') {
     const div = data.value?.divisa?.trim() || 'EU'
-    return `ABC VENTAS (DIAS DE LA SEMANA) ${div}`
+    return traducir('ABC VENTAS (DIAS DE LA SEMANA) {div}', { div: div })
   }
   if (matrizSemanal.value) {
     const div = data.value?.divisa?.trim() || 'EU'
-    return `ABC VENTAS (SEMANAL) ${div}`
+    return traducir('ABC VENTAS (SEMANAL) {div}', { div: div })
   }
   if (matrizVentaHoraria.value) {
     const div = data.value?.divisa?.trim() || 'EU'
-    return `VENTAS HORARIA (HORAS) ${div}`
+    return traducir('VENTAS HORARIA (HORAS) {div}', { div: div })
   }
   if (usaInformePlanoHorasAbc.value) {
     const div = data.value?.divisa?.trim() || 'EU'
-    return `ABC VENTAS (HORAS) ${div}`
+    return traducir('ABC VENTAS (HORAS) {div}', { div: div })
   }
   if (usaTablaPlanaLegacy.value) return tituloLegacyPlano.value
   const dim = etiquetaDimensionAbc(dimensionInforme.value).toUpperCase()
-  return `ABC VENTAS (${dim})`
+  return traducir('ABC VENTAS ({dim})', { dim: dim })
 })
 
 function fmtMatrizValor(n: number | undefined) {
@@ -488,10 +488,10 @@ function fmtFecha(iso: string) {
 function etiquetaPeriodo(desde: string, hasta: string): string {
   const d = desde.trim()
   const h = hasta.trim()
-  if (!d && !h) return 'Fechas: sin límite'
-  if (d && h) return `Fecha ${fmtFecha(d)} 00:00 - ${fmtFecha(h)} 23:59`
-  if (d) return `Fecha desde ${fmtFecha(d)} 00:00`
-  return `Fecha hasta ${fmtFecha(h)} 23:59`
+  if (!d && !h) return traducir('Fechas: sin límite')
+  if (d && h) return traducir('Fecha {d} 00:00 - {h} 23:59', { d: fmtFecha(d), h: fmtFecha(h) })
+  if (d) return traducir('Fecha desde {d} 00:00', { d: fmtFecha(d) })
+  return traducir('Fecha hasta {h} 23:59', { h: fmtFecha(h) })
 }
 
 function onFiltroInput(r: AbcFiltroRango, lado: 'desde' | 'hasta', raw: string) {
@@ -512,7 +512,7 @@ async function generar() {
   try {
     data.value = await obtenerAbcVentas({ ...form.value })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el listado ABC')
+    error.value = extractApiError(e, traducir('No se pudo generar el listado ABC'))
     data.value = null
   } finally {
     loading.value = false
@@ -521,7 +521,7 @@ async function generar() {
 
 function etiquetaBloqueGeo(b: AbcVentasBloque): string {
   if (data.value?.dimension === 'horas') {
-    return `HORA: ${b.nombre || b.codigo}`
+    return traducir('HORA: {codigo}', { codigo: b.nombre || b.codigo })
   }
   const agrArt = data.value?.agrupacionArticulos ?? ''
   if (agrArt && agrArt !== 'sinAgrupacion') {
@@ -531,20 +531,20 @@ function etiquetaBloqueGeo(b: AbcVentasBloque): string {
     return `${pref}: ${b.nombre || b.codigo}`
   }
   const agr = data.value?.agrupacionClientes ?? ''
-  if (agr === 'provincia') return `PROVINCIA: ${b.nombre || b.codigo}`
-  return `C.P.: ${b.nombre || b.codigo}`
+  if (agr === 'provincia') return traducir('PROVINCIA: {codigo}', { codigo: b.nombre || b.codigo })
+  return traducir('C.P.: {codigo}', { codigo: b.nombre || b.codigo })
 }
 
 function etiquetaTotalBloqueGeo(): string {
   if (data.value?.dimension === 'horas') {
-    return 'TOTAL HORA'
+    return traducir('TOTAL HORA')
   }
   const agrArt = data.value?.agrupacionArticulos ?? ''
   if (agrArt && agrArt !== 'sinAgrupacion') {
     const pref =
       ABC_VENTAS_AGRUPACION_ARTICULOS.find((o) => o.value === agrArt)?.label?.toUpperCase() ??
       'GRUPO'
-    return `TOTAL ${pref}`
+    return traducir('TOTAL {pref}', { pref: pref })
   }
   const agr = data.value?.agrupacionClientes ?? ''
   return agr === 'provincia' ? 'TOTAL PROVINCIA' : 'TOTAL C.P.'
@@ -555,7 +555,7 @@ function exportarExcel() {
   if (!d || !defListado.value) return
   const slug = dimensionEfectiva.value || d.dimension || 'abc'
   exportarAbcVentasExcel(d, `abc-ventas-${slug}.csv`)
-  mensaje.value = 'Excel (CSV) generado'
+  mensaje.value = traducir('Excel (CSV) generado')
 }
 
 async function imprimir() {
@@ -602,7 +602,7 @@ function rowTotales(t: AbcVentasTotales) {
     <div class="head head-compact no-print">
       <div>
         <button type="button" class="volver-hub" @click="volverAlSelector">{{ traducir('← ABC de ventas') }}</button>
-        <h2>{{ defListado?.titulo ?? 'ABC de ventas' }}</h2>
+        <h2>{{ defListado?.titulo ?? traducir('ABC de ventas') }}</h2>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">
@@ -619,27 +619,27 @@ function rowTotales(t: AbcVentasTotales) {
           <label v-if="!ocultaOrdenInforme">
             <span>{{ traducir('Orden') }}</span>
             <select v-model="form.orden">
-              <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in opcionesOrden" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Divisa') }}</span>
             <select v-model="form.divisa">
               <option v-if="!divisasTienda.length" :value="form.divisa">{{ form.divisa }}</option>
-              <option v-for="o in divisasTienda" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in divisasTienda" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Iva') }}</span>
             <select v-model="form.iva">
-              <option v-for="o in ABC_VENTAS_IVA" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in ABC_VENTAS_IVA" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesSemanal || muestraOpcionesDiasSemana">
             <span>{{ traducir('Día semana') }}</span>
             <select v-model="form.diaSemanaAbc">
               <option v-for="o in ABC_VENTAS_DIA_SEMANA_ABC" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -647,7 +647,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Gráfico por') }}</span>
             <select v-model="form.graficoPor">
               <option v-for="o in ABC_VENTAS_GRAFICO_POR_DIAS_SEMANA" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -655,7 +655,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Desglose') }}</span>
             <select v-model="form.desgloseSemanal">
               <option v-for="o in ABC_VENTAS_DESGLOSE_SEMANAL" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -663,21 +663,21 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Im. artículos') }}</span>
             <select v-model="form.imArticulos">
               <option v-for="o in ABC_VENTAS_IM_ARTICULOS" :key="String(o.value)" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Valor') }}</span>
             <select v-model="form.valor">
-              <option v-for="o in ABC_VENTAS_VALOR" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in ABC_VENTAS_VALOR" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesHoras">
             <span>{{ traducir('Intervalo') }}</span>
             <select v-model="form.intervaloHoras">
               <option v-for="o in ABC_VENTAS_INTERVALO_HORAS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -685,7 +685,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Gráfico por') }}</span>
             <select v-model="form.graficoPor">
               <option v-for="o in ABC_VENTAS_GRAFICO_POR_HORAS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -693,7 +693,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Tipo gestión') }}</span>
             <select v-model="form.tipoGestionHoras">
               <option v-for="o in ABC_VENTAS_TIPO_GESTION_HORAS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -701,35 +701,35 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Agrupación') }}</span>
             <select v-model="form.agrupacionHoras">
               <option v-for="o in ABC_VENTAS_AGRUPACION_HORAS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
           <label v-if="!muestraOpcionesHoras">
             <span>{{ traducir('Tipo venta') }}</span>
             <select v-model="form.tipoVenta">
-              <option v-for="o in ABC_VENTAS_TIPO_VENTA" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in ABC_VENTAS_TIPO_VENTA" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesClientes">
             <span>{{ traducir('Agrupación') }}</span>
             <select v-model="form.agrupacionClientes">
               <option v-for="o in ABC_VENTAS_AGRUPACION_CLIENTES" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
           <label v-if="muestraOpcionesClientes">
             <span>{{ traducir('Formato') }}</span>
             <select v-model="form.formato">
-              <option v-for="o in ABC_VENTAS_FORMATO" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in ABC_VENTAS_FORMATO" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label v-if="muestraOpcionesArticulos">
             <span>{{ traducir('Agrupación') }}</span>
             <select v-model="form.agrupacionArticulos">
               <option v-for="o in ABC_VENTAS_AGRUPACION_ARTICULOS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -737,7 +737,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Formato') }}</span>
             <select v-model="form.formatoArticulos">
               <option v-for="o in ABC_VENTAS_FORMATO_ARTICULOS" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -745,7 +745,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Formato') }}</span>
             <select v-model="form.formatoJerarquia">
               <option v-for="o in ABC_VENTAS_FORMATO_JERARQUIA" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -753,7 +753,7 @@ function rowTotales(t: AbcVentasTotales) {
             <span>{{ traducir('Imprimir') }}</span>
             <select v-model="form.imprimir">
               <option v-for="o in ABC_VENTAS_IMPRIMIR_PROVEEDOR" :key="o.value" :value="o.value">
-                {{ o.label }}
+                {{ traducir(o.label) }}
               </option>
             </select>
           </label>
@@ -782,7 +782,7 @@ function rowTotales(t: AbcVentasTotales) {
               class="rango-row"
               :class="{ 'fila-fecha': r.modo === 1 }"
             >
-              <span class="rango-label">{{ r.label }}</span>
+              <span class="rango-label">{{ traducir(r.label) }}</span>
               <div class="celda-intervalo" :class="{ 'celda-fecha': r.modo === 1 }">
                 <input
                   v-if="r.modo === 1"
@@ -804,7 +804,7 @@ function rowTotales(t: AbcVentasTotales) {
                   <button
                     type="button"
                     class="btn-lupa"
-                    :title="`Buscar ${r.label} desde`"
+                    :title="traducir('Buscar {label} desde', { label: r.label })"
                     @click="abrirBuscar(r, 'desde')"
                   >
                     <ToolIcon name="buscar" />
@@ -843,7 +843,7 @@ function rowTotales(t: AbcVentasTotales) {
                   <button
                     type="button"
                     class="btn-lupa"
-                    :title="`Buscar ${r.label} hasta`"
+                    :title="traducir('Buscar {label} hasta', { label: r.label })"
                     @click="abrirBuscar(r, 'hasta')"
                   >
                     <ToolIcon name="buscar" />
@@ -866,7 +866,7 @@ function rowTotales(t: AbcVentasTotales) {
         </fieldset>
 
         <button type="submit" class="btn-buscar btn-buscar-compact" :disabled="loading">
-          {{ loading ? 'Generando…' : 'Generar' }}
+          {{ loading ? traducir('Generando…') : traducir('Generar') }}
         </button>
       </form>
 
@@ -898,34 +898,34 @@ function rowTotales(t: AbcVentasTotales) {
               <span class="legacy-fecha-val">{{ fmtFecha(data.fechaHasta) || '…' }} 23:59</span>
             </div>
           </div>
-          <p class="legacy-impresion">Fecha de Impresión: {{ fechaImpresionAhora }}</p>
+          <p class="legacy-impresion">{{ traducir('Fecha de Impresión:') }} {{ fechaImpresionAhora }}</p>
           <hr class="legacy-sep" />
         </header>
         <header v-else class="informe-cab">
           <div class="cab-row">
             <strong>{{ tituloCabeceraInforme }}</strong>
-            <span>{{ data.divisa || 'EU' }}</span>
+            <span>{{ data.divisa || traducir('EU') }}</span>
             <span>{{ etiquetaPeriodo(data.fechaDesde, data.fechaHasta) }}</span>
           </div>
           <div class="cab-row">
             <span>{{ etiquetaDimension }}</span>
             <span>{{ ivaLabel }}</span>
-            <span>Orden: {{ data.orden }} · Valor: {{ data.valor }}</span>
+            <span>{{ traducir('Orden:') }} {{ data.orden }} {{ traducir('· Valor:') }} {{ data.valor }}</span>
           </div>
           <div v-if="data.agrupacionClientes" class="cab-row">
-            <span>Agrupación: {{ data.agrupacionClientes }}</span>
-            <span v-if="data.formato">Formato: {{ data.formato }}</span>
+            <span>{{ traducir('Agrupación:') }} {{ data.agrupacionClientes }}</span>
+            <span v-if="data.formato">{{ traducir('Formato:') }} {{ data.formato }}</span>
           </div>
           <div v-if="data.agrupacionArticulos" class="cab-row">
             <span>
-              Agrupación:
+              {{ traducir('Agrupación:') }}
               {{
                 ABC_VENTAS_AGRUPACION_ARTICULOS.find((o) => o.value === data.agrupacionArticulos)
                   ?.label ?? data.agrupacionArticulos
               }}
             </span>
             <span v-if="data.formatoArticulos">
-              Formato:
+              {{ traducir('Formato:') }}
               {{
                 ABC_VENTAS_FORMATO_ARTICULOS.find((o) => o.value === data.formatoArticulos)
                   ?.label ?? data.formatoArticulos
@@ -934,7 +934,7 @@ function rowTotales(t: AbcVentasTotales) {
           </div>
           <div v-if="muestraFormatoFamilias && data.formatoJerarquia" class="cab-row">
             <span>
-              Formato:
+              {{ traducir('Formato:') }}
               {{
                 ABC_VENTAS_FORMATO_JERARQUIA.find((o) => o.value === data.formatoJerarquia)
                   ?.label ?? data.formatoJerarquia
@@ -943,14 +943,14 @@ function rowTotales(t: AbcVentasTotales) {
           </div>
           <div v-if="data.dimension === 'dias-semana'" class="cab-row">
             <span v-if="data.graficoPor">
-              Gráfico por:
+              {{ traducir('Gráfico por:') }}
               {{
                 ABC_VENTAS_GRAFICO_POR_DIAS_SEMANA.find((o) => o.value === data.graficoPor)
                   ?.label ?? data.graficoPor
               }}
             </span>
             <span v-if="data.diaSemanaAbc">
-              Día semana:
+              {{ traducir('Día semana:') }}
               {{
                 ABC_VENTAS_DIA_SEMANA_ABC.find((o) => o.value === data.diaSemanaAbc)?.label ??
                 data.diaSemanaAbc
@@ -959,42 +959,42 @@ function rowTotales(t: AbcVentasTotales) {
           </div>
           <div v-if="data.dimension === 'horas'" class="cab-row">
             <span v-if="data.intervaloHoras">
-              Intervalo:
+              {{ traducir('Intervalo:') }}
               {{
                 ABC_VENTAS_INTERVALO_HORAS.find((o) => o.value === data.intervaloHoras)?.label ??
                 data.intervaloHoras
               }}
             </span>
             <span v-if="data.graficoPor">
-              Gráfico por:
+              {{ traducir('Gráfico por:') }}
               {{
                 ABC_VENTAS_GRAFICO_POR_HORAS.find((o) => o.value === data.graficoPor)?.label ??
                 data.graficoPor
               }}
             </span>
             <span v-if="data.tipoGestionHoras">
-              Tipo gestión:
+              {{ traducir('Tipo gestión:') }}
               {{
                 ABC_VENTAS_TIPO_GESTION_HORAS.find((o) => o.value === data.tipoGestionHoras)
                   ?.label ?? data.tipoGestionHoras
               }}
             </span>
             <span v-if="data.agrupacionHoras && data.tipoGestionHoras !== 'ventaHoraria'">
-              Agrupación:
+              {{ traducir('Agrupación:') }}
               {{
                 ABC_VENTAS_AGRUPACION_HORAS.find((o) => o.value === data.agrupacionHoras)?.label ??
                 data.agrupacionHoras
               }}
             </span>
             <span v-if="data.diaSemanaAbc">
-              Día semana:
+              {{ traducir('Día semana:') }}
               {{
                 ABC_VENTAS_DIA_SEMANA_ABC.find((o) => o.value === data.diaSemanaAbc)?.label ??
                 data.diaSemanaAbc
               }}
             </span>
             <span v-if="data.desgloseSemanal">
-              Desglose:
+              {{ traducir('Desglose:') }}
               {{
                 ABC_VENTAS_DESGLOSE_SEMANAL.find((o) => o.value === data.desgloseSemanal)?.label ??
                 data.desgloseSemanal
@@ -1002,7 +1002,7 @@ function rowTotales(t: AbcVentasTotales) {
             </span>
           </div>
           <div v-if="filtrosIntervaloActivos.length" class="cab-row cab-filtros">
-            <span>Filtros: {{ filtrosIntervaloActivos.join(' · ') }}</span>
+            <span>{{ traducir('Filtros:') }} {{ filtrosIntervaloActivos.join(' · ') }}</span>
           </div>
         </header>
 
@@ -1202,7 +1202,7 @@ function rowTotales(t: AbcVentasTotales) {
                   font-size="9"
                   fill="#475569"
                 >
-                  {{ m.etiqueta }}
+                  {{ traducir(m.etiqueta) }}
                 </text>
               </g>
               <g v-for="(b, i) in graficoHorasAbc.barras" :key="b.codigo + i">
@@ -1220,7 +1220,7 @@ function rowTotales(t: AbcVentasTotales) {
                   font-size="8"
                   fill="#334155"
                 >
-                  {{ b.etiqueta }}
+                  {{ traducir(b.etiqueta) }}
                 </text>
               </g>
             </svg>

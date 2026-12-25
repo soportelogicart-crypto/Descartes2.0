@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import type { PagosACuentaRespuesta, PagoACuentaItem } from '@/api/ventas'
 import DecimalInput from '@/components/common/DecimalInput.vue'
@@ -31,7 +32,7 @@ const pagoEnviado = ref(false)
 const puedeAnotar = computed(() => Boolean(props.pagos?.editable || props.esNuevo))
 
 const etiquetaFormaElegida = computed(() => {
-  if (!pagoForma.value) return 'Buscar forma de pago'
+  if (!pagoForma.value) return traducir('Buscar forma de pago')
   return pagoFormaNombre.value ? `${pagoForma.value} — ${pagoFormaNombre.value}` : pagoForma.value
 })
 
@@ -93,19 +94,19 @@ watch(
 
 <template>
   <div class="pagos-cuenta">
-    <span class="label">Pago a cuenta</span>
+    <span class="label">{{ traducir('Pago a cuenta') }}</span>
     <strong class="pagos-total">{{ totalPagosTexto }}</strong>
     <p v-if="pagos?.motivo" class="pagos-nota">{{ pagos.motivo }}</p>
     <p v-else-if="esNuevo" class="pagos-nota">
-      {{ notaNuevo || 'Añadir anota el adelanto en la caja abierta. En un albarán nuevo, primero hay que poner artículos.' }}
+      {{ notaNuevo || traducir('Añadir anota el adelanto en la caja abierta. En un albarán nuevo, primero hay que poner artículos.') }}
     </p>
     <table v-if="pagos?.items.length" class="pagos-tabla">
       <thead>
         <tr>
-          <th>Fecha</th>
-          <th>Importe</th>
-          <th>Forma de pago</th>
-          <th>Caja</th>
+          <th>{{ traducir('Fecha') }}</th>
+          <th>{{ traducir('Importe') }}</th>
+          <th>{{ traducir('Forma de pago') }}</th>
+          <th>{{ traducir('Caja') }}</th>
           <th v-if="pagos?.editable"></th>
         </tr>
       </thead>
@@ -114,28 +115,28 @@ watch(
           <td>{{ p.fecha }}</td>
           <td>{{ dinero(p.importe) }}</td>
           <td>{{ etiquetaForma(p) }}</td>
-          <td>{{ p.enCajaHoy ? 'Caja de hoy' : 'Caja cerrada' }}</td>
+          <td>{{ p.enCajaHoy ? traducir('Caja de hoy') : traducir('Caja cerrada') }}</td>
           <td v-if="pagos?.editable" class="pagos-acciones">
-            <button type="button" :disabled="pagosOcupado" @click="editarPago(p)">Cambiar</button>
-            <button type="button" :disabled="pagosOcupado" @click="emit('borrar-pago', p.nro)">Borrar</button>
+            <button type="button" :disabled="pagosOcupado" @click="editarPago(p)">{{ traducir('Cambiar') }}</button>
+            <button type="button" :disabled="pagosOcupado" @click="emit('borrar-pago', p.nro)">{{ traducir('Borrar') }}</button>
           </td>
         </tr>
       </tbody>
     </table>
-    <p v-else class="pagos-nota">Sin pagos a cuenta.</p>
+    <p v-else class="pagos-nota">{{ traducir('Sin pagos a cuenta.') }}</p>
     <div v-if="puedeAnotar" class="pagos-form">
       <label>
-        Importe
+        {{ traducir('Importe') }}
         <DecimalInput v-model="pagoImporte" :empty-as-null="false" :disabled="pagosOcupado" />
       </label>
       <label>
-        Forma de pago
+        {{ traducir('Forma de pago') }}
         <div class="combo-input">
           <span class="combo-nombre">{{ etiquetaFormaElegida }}</span>
           <button
             type="button"
             class="btn-buscar"
-            title="Buscar forma de pago"
+            :title="traducir('Buscar forma de pago')"
             :disabled="pagosOcupado"
             @click="buscarOpen = true"
           >
@@ -144,17 +145,17 @@ watch(
         </div>
       </label>
       <button type="button" :disabled="pagosOcupado" @click="confirmarPago">
-        {{ pagoNro == null ? 'Añadir' : 'Guardar' }}
+        {{ pagoNro == null ? traducir('Añadir') : traducir('Guardar') }}
       </button>
       <button v-if="pagoNro != null" type="button" :disabled="pagosOcupado" @click="abrirPagoNuevo">
-        Cancelar
+        {{ traducir('Cancelar') }}
       </button>
     </div>
     <p v-if="pagosError" class="pagos-error">{{ pagosError }}</p>
     <EntidadBuscarModal
       :open="buscarOpen"
       entidad="formas-pago"
-      titulo="Forma de pago del adelanto"
+      :titulo="traducir('Forma de pago del adelanto')"
       :codigo-actual="pagoForma"
       solo-cobro-de-arqueo
       @seleccionar="onForma"

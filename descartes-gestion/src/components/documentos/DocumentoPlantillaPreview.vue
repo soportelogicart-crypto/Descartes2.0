@@ -12,6 +12,7 @@ import {
 import { svgCodigoBarrasBloque } from '@/config/documentos-plantillas/etiqueta-html'
 import { cargarEmblemaEmpresa } from '@/composables/cargarEmblemaEmpresa'
 import { usePuestoContextoStore } from '@/stores/puestoContexto'
+import { traducir } from '@/i18n/traducir'
 import { traducirRotulo } from '@/utils/documentoIdioma'
 
 const props = defineProps<{
@@ -402,10 +403,10 @@ function sepStyle(b: PlantillaBloque): Record<string, string> | undefined {
   <div class="preview">
     <p class="hint">
       <template v-if="esEtiqueta">
-        Vista previa etiqueta {{ PAGE_W }}×{{ PAGE_H }} mm a tamaño real en pantalla (~1:1). Datos de ejemplo (artículo).
+        {{ traducir('Vista previa etiqueta {ancho}×{alto} mm a tamaño real en pantalla (~1:1). Datos de ejemplo (artículo).', { ancho: PAGE_W, alto: PAGE_H }) }}
       </template>
       <template v-else>
-        Vista previa a tamaño de folio A4 (proporción de impresión). Datos de ejemplo.
+        {{ traducir('Vista previa a tamaño de folio A4 (proporción de impresión). Datos de ejemplo.') }}
       </template>
     </p>
     <div ref="wrapRef" class="canvas-wrap">

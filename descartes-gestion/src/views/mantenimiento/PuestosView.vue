@@ -175,10 +175,10 @@ async function onGuardarGrid() {
   }
   try {
     await actualizar(String(fila.codigo), payloadFilaGrid(fila, columns))
-    mensaje.value = 'Puesto actualizado'
+    mensaje.value = traducir('Puesto actualizado')
     await cargar()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el puesto')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el puesto'))
   }
 }
 
@@ -192,7 +192,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     vista.value = 'ficha'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -200,7 +200,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un puesto existente'
+    mensaje.value = traducir('Seleccione un puesto existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -231,21 +231,21 @@ async function onGuardarFicha() {
   try {
     if (esNuevo.value) {
       const creado = await crear(ficha.value)
-      mensaje.value = 'Puesto creado correctamente'
+      mensaje.value = traducir('Puesto creado correctamente')
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
       else volverAlGrid()
     } else {
       await actualizar(String(ficha.value.codigo), ficha.value)
-      mensaje.value = 'Puesto actualizado'
+      mensaje.value = traducir('Puesto actualizado')
       await cargar()
       await abrirFichaPorCodigo(String(ficha.value.codigo))
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el puesto')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el puesto'))
   }
 }
 
@@ -262,14 +262,14 @@ function onCancelarFicha() {
 
 async function onBorrarFicha() {
   if (!puedeEliminar.value || esNuevo.value || !ficha.value.codigo) return
-  if (!confirm('Dar de baja este puesto?')) return
+  if (!confirm(traducir('Dar de baja este puesto?'))) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Puesto dado de baja'
+    mensaje.value = traducir('Puesto dado de baja')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo dar de baja')
+    mensaje.value = extractApiError(e, traducir('No se pudo dar de baja'))
   }
 }
 
@@ -308,7 +308,7 @@ async function onUltimo() {
   <section class="puestos-view">
     <h2>{{ traducir('Puestos de trabajo') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver puestos.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver puestos.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -318,7 +318,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Puestos de trabajo"
+            :titulo="traducir('Puestos de trabajo')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -373,8 +373,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Descripcion') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Descripcion') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }}
+          <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -449,7 +449,7 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar puesto"
+        :title="traducir('Eliminar puesto')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"

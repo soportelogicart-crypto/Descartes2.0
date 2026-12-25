@@ -231,7 +231,7 @@ async function cargar() {
     items.value = data.items
     total.value = data.total
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar los pedidos a proveedor')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los pedidos a proveedor'))
   } finally {
     loading.value = false
   }
@@ -309,8 +309,7 @@ onActivated(() => {
         <h2>{{ traducir('Pedidos a proveedor') }}</h2>
         <p class="hint">
           {{ traducir('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
-          — Escriba bajo cada columna para filtrar. Pedido y Proveedor buscan en toda la base de
-          datos; el resto filtra lo ya cargado.
+          {{ traducir('— Escriba bajo cada columna para filtrar. Pedido y Proveedor buscan en toda la base de datos; el resto filtra lo ya cargado.') }}
         </p>
       </div>
       <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">
@@ -326,7 +325,7 @@ onActivated(() => {
           {{ traducir('Tienda') }}
           <select v-model="filtros.empresa" :title="traducir('Tienda')">
             <option value="">{{ traducir('Todas') }}</option>
-            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
           </select>
         </label>
 
@@ -343,7 +342,7 @@ onActivated(() => {
 
         <FiltroLupaField
           v-model="filtros.proveedor"
-          label="Proveedor"
+          :label="traducir('Proveedor')"
           :placeholder="traducir('Código / nombre')"
           @buscar="buscarOpen = true"
         />
@@ -352,13 +351,13 @@ onActivated(() => {
           {{ traducir('Almacén') }}
           <select v-model="filtros.almacen" :title="traducir('Almacén')">
             <option value="">{{ traducir('Todos') }}</option>
-            <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
+            <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ traducir(a.label) }}</option>
           </select>
         </label>
 
         <label>
           {{ traducir('Pedido') }}
-          <input v-model="filtros.pedido" type="text" inputmode="numeric" placeholder="Nº" />
+          <input v-model="filtros.pedido" type="text" inputmode="numeric" :placeholder="traducir('Nº')" />
         </label>
 
         <label>
@@ -372,14 +371,14 @@ onActivated(() => {
         </label>
 
         <button type="submit" class="btn-buscar" :disabled="loading">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
+          {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
         </button>
       </form>
 
       <div class="panel-listado">
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="loading" class="msg">
-          Cargando pedidos… {{ items.length }}<template v-if="total"> de {{ total }}</template>
+          {{ traducir('Cargando pedidos…') }} {{ items.length }}<template v-if="total"> {{ traducir('de') }} {{ total }}</template>
         </p>
 
         <div ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
@@ -390,10 +389,10 @@ onActivated(() => {
                   <span
                     class="th-titulo"
                     :class="{ num: c.key === 'importe' }"
-                    :title="`Ordenar por ${c.label}`"
+                    :title="traducir('Ordenar por {label}', { label: c.label })"
                     @click="clicarColumna(c.key)"
                   >
-                    {{ c.label }}
+                    {{ traducir(c.label) }}
                     <span v-if="orden?.key === c.key" class="marca-orden">{{
                       orden.dir === 'asc' ? '▲' : '▼'
                     }}</span>
@@ -402,8 +401,8 @@ onActivated(() => {
                     v-model="filtrosColumna[c.key]"
                     type="search"
                     class="filtro-col"
-                    :title="`Filtrar por ${c.label}`"
-                    :aria-label="`Filtrar por ${c.label}`"
+                    :title="traducir('Filtrar por {label}', { label: c.label })"
+                    :aria-label="traducir('Filtrar por {label}', { label: c.label })"
                   />
                 </th>
               </tr>
@@ -433,7 +432,7 @@ onActivated(() => {
               </tr>
               <tr v-if="!loading && itemsFiltrados.length === 0">
                 <td :colspan="COLUMNAS.length">
-                  {{ hayFiltroColumna ? 'Ningún resultado con esos filtros' : 'Sin resultados' }}
+                  {{ hayFiltroColumna ? traducir('Ningún resultado con esos filtros') : traducir('Sin resultados') }}
                 </td>
               </tr>
             </tbody>
@@ -442,15 +441,15 @@ onActivated(() => {
         <div class="pie-listado">
           <span>
             {{ itemsFiltrados.length }}
-            {{ itemsFiltrados.length === 1 ? 'pedido' : 'pedidos' }}
+            {{ itemsFiltrados.length === 1 ? traducir('pedido') : traducir('pedidos') }}
             <template v-if="hayFiltroServidorColumna">
-              de {{ total }} encontrados en la base de datos<template v-if="total > items.length">
-                (mostrando {{ GRID_LIMITE_INICIAL }})</template
+              {{ traducir('de') }} {{ total }} {{ traducir('encontrados en la base de datos') }}<template v-if="total > items.length">
+                {{ traducir('(mostrando') }} {{ GRID_LIMITE_INICIAL }})</template
               >
             </template>
-            <template v-else-if="hayFiltroColumna">de {{ items.length }} cargados</template>
+            <template v-else-if="hayFiltroColumna">{{ traducir('de') }} {{ items.length }} {{ traducir('cargados') }}</template>
             <template v-else-if="total > items.length">
-              (de {{ total }}; mostrando {{ GRID_LIMITE_INICIAL }})
+              {{ traducir('(de') }} {{ total }}{{ traducir('; mostrando') }} {{ GRID_LIMITE_INICIAL }})
             </template>
           </span>
           <button
@@ -468,7 +467,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarOpen"
       entidad="proveedores"
-      titulo="Buscar proveedor"
+      :titulo="traducir('Buscar proveedor')"
       :busqueda-inicial="filtros.proveedor"
       @seleccionar="onProveedorSeleccionado"
       @cerrar="buscarOpen = false"

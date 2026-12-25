@@ -279,7 +279,7 @@ async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
     indiceSeleccionado.value = Math.min(indiceSeleccionado.value, Math.max(0, filas.value.length - 1))
   } catch (e: unknown) {
     if (controller.signal.aborted) return
-    error.value = extractApiError(e, 'Error al cargar ofertas')
+    error.value = extractApiError(e, traducir('Error al cargar ofertas'))
     filasTodas.value = []
     total.value = 0
   } finally {
@@ -300,7 +300,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || !fila.articulo || !fila.cliente) {
-    mensaje.value = 'Seleccione una oferta'
+    mensaje.value = traducir('Seleccione una oferta')
     return
   }
   try {
@@ -315,7 +315,7 @@ async function abrirFicha(index?: number) {
     mensaje.value = null
     await cargarPreciosArticulo(String(data.articulo ?? ''))
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -377,21 +377,21 @@ async function confirmarEliminar() {
     await api.delete(
       `/api/mantenimiento/oferta-clientes/${encodeURIComponent(articulo)}/${encodeURIComponent(cliente)}`
     )
-    mensaje.value = 'Oferta eliminada'
+    mensaje.value = traducir('Oferta eliminada')
     await cargar()
     if (vista.value === 'ficha') volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
 function validarObligatorios(): boolean {
   if (!String(form.articulo).trim()) {
-    mostrarAviso('articulo', 'El articulo es obligatorio.')
+    mostrarAviso('articulo',traducir('El articulo es obligatorio.'))
     return false
   }
   if (!String(form.cliente).trim()) {
-    mostrarAviso('cliente', 'El cliente es obligatorio.')
+    mostrarAviso('cliente',traducir('El cliente es obligatorio.'))
     return false
   }
   return true
@@ -406,7 +406,7 @@ async function onGuardar() {
     const payload = { ...form }
     if (esNuevo.value) {
       const { data } = await api.post('/api/mantenimiento/oferta-clientes', payload)
-      mensaje.value = 'Oferta creada'
+      mensaje.value = traducir('Oferta creada')
       await cargar()
       const idx = filas.value.findIndex(
         (i) => i.articulo === data.articulo && i.cliente === data.cliente
@@ -418,14 +418,14 @@ async function onGuardar() {
         `/api/mantenimiento/oferta-clientes/${encodeURIComponent(form.articulo)}/${encodeURIComponent(form.cliente)}`,
         payload
       )
-      mensaje.value = 'Oferta actualizada'
+      mensaje.value = traducir('Oferta actualizada')
       await cargar()
       await abrirFicha(indiceSeleccionado.value)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar'))
   } finally {
     saving.value = false
   }
@@ -533,7 +533,7 @@ function fmtNum(n: number): string {
   <section class="ofertas-view">
     <h2>{{ traducir('Oferta de clientes') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver ofertas de clientes.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver ofertas de clientes.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -543,7 +543,7 @@ function fmtNum(n: number): string {
         <div class="listado-panel">
           <div class="toolbar">
             <MantenimientoListadoButton
-            titulo="Ofertas clientes"
+            :titulo="traducir('Ofertas clientes')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -582,8 +582,8 @@ function fmtNum(n: number): string {
           />
 
           <p class="hint">
-            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila
-            <strong>*</strong> crea con Nuevo.
+            {{ traducir('Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle. La fila') }}
+            <strong>*</strong> {{ traducir('crea con Nuevo.') }}
           </p>
         </div>
       </template>
@@ -645,7 +645,7 @@ function fmtNum(n: number): string {
                     v-if="esNuevo"
                     type="button"
                     class="btn-lupa"
-                    title="Buscar articulo"
+                    :title="traducir('Buscar articulo')"
                     @click="buscarArticuloOpen = true"
                   >
                     <ToolIcon name="buscar" />
@@ -693,7 +693,7 @@ function fmtNum(n: number): string {
               <legend>{{ traducir('Escalados') }}</legend>
               <label class="check">
                 <input v-model="form.rappelPorDto" type="checkbox" :disabled="soloLectura" />
-                por descuento
+                {{ traducir('por descuento') }}
               </label>
               <table class="escalados">
                 <thead>
@@ -730,7 +730,7 @@ function fmtNum(n: number): string {
               <table class="ref-table">
                 <thead>
                   <tr>
-                    <th>T</th>
+                    <th>{{ traducir('T') }}</th>
                     <th>{{ traducir('Precio') }}</th>
                     <th>{{ traducir('Sin Iva') }}</th>
                   </tr>
@@ -747,7 +747,7 @@ function fmtNum(n: number): string {
           </div>
 
           <fieldset class="bloque bloque-empresas">
-            <legend>Excluir la aplicacion en las siguientes Empresas:</legend>
+            <legend>{{ traducir('Excluir la aplicacion en las siguientes Empresas:') }}</legend>
             <div class="empresas-grid">
               <div v-for="emp in empresas" :key="emp.i" class="emp-slot">
                 <input
@@ -777,37 +777,37 @@ function fmtNum(n: number): string {
       <EntidadBuscarModal
         :open="buscarArticuloOpen"
         entidad="articulos"
-        titulo="Buscar articulo"
+        :titulo="traducir('Buscar articulo')"
         @seleccionar="onArticuloSeleccionado"
         @cerrar="buscarArticuloOpen = false"
       />
       <EntidadBuscarModal
         :open="buscarClienteOpen"
         entidad="clientes"
-        titulo="Buscar cliente"
+        :titulo="traducir('Buscar cliente')"
         @seleccionar="onClienteSeleccionado"
         @cerrar="buscarClienteOpen = false"
       />
       <EntidadBuscarModal
         :open="buscarEmpresaOpen"
         entidad="tiendas"
-        titulo="Empresas"
+        :titulo="traducir('Empresas')"
         @seleccionar="onEmpresaSeleccionada"
         @cerrar="buscarEmpresaOpen = false"
       />
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar oferta"
+        :title="traducir('Eliminar oferta')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="confirmOpen = false"
       />
       <ConfirmDialog
         :open="avisoOpen"
-        title="Campo obligatorio"
+        :title="traducir('Campo obligatorio')"
         :message="avisoMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAviso"

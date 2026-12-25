@@ -15,7 +15,7 @@ withDefaults(
 <template>
   <section class="etiquetas-shell">
     <h2>{{ titulo }}</h2>
-    <p>Use el menú <strong>{{ traducir('Etiquetas') }}</strong> (cola de impresión).</p>
+    <p>{{ traducir('Use el menú') }} <strong>{{ traducir('Etiquetas') }}</strong> {{ traducir('(cola de impresión).') }}</p>
   </section>
 </template>
 

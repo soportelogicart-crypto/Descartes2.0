@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import { listarMensajesCocina } from '@/api/restaurante'
 import { extractApiError } from '@/composables/extractApiError'
@@ -45,7 +46,7 @@ watch(
       rapidas.value = await listarMensajesCocina(props.empresa, 'producto')
     } catch (e: unknown) {
       rapidas.value = []
-      error.value = extractApiError(e, 'No se pudieron cargar las notas rápidas')
+      error.value = extractApiError(e, traducir('No se pudieron cargar las notas rápidas'))
     } finally {
       cargando.value = false
     }
@@ -66,7 +67,7 @@ function anadirNota(texto: string): boolean {
   if (!limpio || notas.value.some((n) => igual(n, limpio))) return true
   const candidata = [...notas.value, limpio]
   if (unirNotas(candidata).length > MAX) {
-    error.value = `No caben más mensajes: el máximo es de ${MAX} caracteres entre todos.`
+    error.value = traducir('No caben más mensajes: el máximo es de {MAX} caracteres entre todos.', { MAX: MAX })
     return false
   }
   notas.value = candidata
@@ -115,12 +116,12 @@ function guardar() {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <form class="panel" @submit.prevent="guardar">
       <header>
-        <h2>Notas para cocina · {{ producto }}</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+        <h2>{{ traducir('Notas para cocina ·') }} {{ producto }}</h2>
+        <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </header>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <div v-if="rapidas.length" class="chips" aria-label="Notas rápidas">
+      <div v-if="rapidas.length" class="chips" :aria-label="traducir('Notas rápidas')">
         <button
           v-for="m in rapidas"
           :key="m.id"
@@ -134,36 +135,36 @@ function guardar() {
         </button>
       </div>
       <p v-else-if="!cargando" class="nota">
-        No hay notas rápidas. Puede crearlas en Restaurante → Salas y mesas, o escribir las notas aquí.
+        {{ traducir('No hay notas rápidas. Puede crearlas en Restaurante → Salas y mesas, o escribir las notas aquí.') }}
       </p>
 
-      <ul v-if="notas.length" class="tags" aria-label="Notas de este producto">
+      <ul v-if="notas.length" class="tags" :aria-label="traducir('Notas de este producto')">
         <li v-for="(n, i) in notas" :key="n" class="tag">
           <span>{{ n }}</span>
-          <button type="button" class="tag-quitar" :aria-label="`Quitar ${n}`" @click="quitar(i)">✕</button>
+          <button type="button" class="tag-quitar" :aria-label="traducir('Quitar {nota}', { nota: n })" @click="quitar(i)">✕</button>
         </li>
       </ul>
 
       <label>
-        Otra nota
+        {{ traducir('Otra nota') }}
         <span class="fila">
           <input
             ref="textoInput"
             v-model="libre"
             type="text"
             :maxlength="MAX"
-            placeholder="Ej.: sin cebolla"
+            :placeholder="traducir('Ej.: sin cebolla')"
             @keydown.enter.prevent="onIntro"
           />
-          <button type="button" class="anadir" :disabled="!libre.trim()" @click="anadirLibre">Añadir</button>
+          <button type="button" class="anadir" :disabled="!libre.trim()" @click="anadirLibre">{{ traducir('Añadir') }}</button>
         </span>
       </label>
-      <p class="contador" :class="{ 'contador--lleno': longitud >= MAX }">{{ longitud }} / {{ MAX }} caracteres</p>
+      <p class="contador" :class="{ 'contador--lleno': longitud >= MAX }">{{ longitud }} / {{ MAX }} {{ traducir('caracteres') }}</p>
 
       <footer>
-        <button v-if="inicial" type="button" class="peligro" @click="emit('guardar', '')">Quitar notas</button>
-        <button type="button" @click="emit('cerrar')">Cancelar</button>
-        <button type="submit" class="primary">Guardar notas</button>
+        <button v-if="inicial" type="button" class="peligro" @click="emit('guardar', '')">{{ traducir('Quitar notas') }}</button>
+        <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
+        <button type="submit" class="primary">{{ traducir('Guardar notas') }}</button>
       </footer>
     </form>
   </div>

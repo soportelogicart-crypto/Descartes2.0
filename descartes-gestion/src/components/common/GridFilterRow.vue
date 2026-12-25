@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed } from 'vue'
 import { type ColumnFilter } from '@/composables/useGridColumnFilters'
 
@@ -49,7 +50,7 @@ function onFiltroValor(key: string, valor: string) {
         :type="esFecha(col.key) ? 'date' : 'search'"
         class="filter-input"
         :value="filtroDe(col.key).valor"
-        :aria-label="`Filtrar por ${col.key}`"
+        :aria-label="traducir('Filtrar por {key}', { key: col.key })"
         @input="onFiltroValor(col.key, ($event.target as HTMLInputElement).value)"
         @keydown.enter.prevent="emit('search')"
       />

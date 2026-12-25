@@ -74,7 +74,7 @@ async function cargar() {
     datos.value = data as Consumo
   } catch (e) {
     datos.value = null
-    error.value = extractApiError(e, 'No se pudo cargar el consumo del cliente')
+    error.value = extractApiError(e, traducir('No se pudo cargar el consumo del cliente'))
   } finally {
     loading.value = false
   }
@@ -103,7 +103,7 @@ function fmtPorcentaje(n: number | null | undefined) {
     <div class="modal">
       <header class="modal-header">
         <h3>
-          Consumo — {{ clienteCodigo }}
+          {{ traducir('Consumo —') }} {{ clienteCodigo }}
           <span v-if="clienteNombre" class="nombre">{{ clienteNombre }}</span>
         </h3>
         <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
@@ -119,7 +119,7 @@ function fmtPorcentaje(n: number | null | undefined) {
           {{ traducir('Agrupacion') }}
           <select v-model="agrupacion" :disabled="loading" @change="cargar()">
             <option v-for="opt in AGRUPACIONES" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
+              {{ traducir(opt.label) }}
             </option>
           </select>
         </label>
@@ -137,7 +137,7 @@ function fmtPorcentaje(n: number | null | undefined) {
 
       <div v-else class="body">
         <p v-if="!datos?.columnas.length" class="vacio">
-          No hay agrupaciones definidas para esta seleccion.
+          {{ traducir('No hay agrupaciones definidas para esta seleccion.') }}
         </p>
 
         <table v-else class="grid">
@@ -161,7 +161,7 @@ function fmtPorcentaje(n: number | null | undefined) {
               <td class="num">{{ traducir('Total') }}</td>
             </tr>
             <tr v-for="fila in ejercicio.filas" :key="`${ejercicio.anio}-${fila.mes}`">
-              <td class="mes">{{ MESES[fila.mes - 1] }}</td>
+              <td class="mes">{{ traducir(MESES[fila.mes - 1]) }}</td>
               <td v-for="col in datos.columnas" :key="col.codigo" class="num">
                 {{ fmt(fila.valores[col.codigo]) }}
               </td>
@@ -188,9 +188,7 @@ function fmtPorcentaje(n: number | null | undefined) {
         </table>
 
         <p class="hint">
-          Lineas de albaranes de venta, con el descuento de cabecera aplicado y sin
-          rectificativas. Los dos bloques son {{ datos?.anioAnterior }} y {{ datos?.anio }}; la
-          ultima fila es la variacion porcentual entre ambos.
+          {{ traducir('Lineas de albaranes de venta, con el descuento de cabecera aplicado y sin rectificativas. Los dos bloques son') }} {{ datos?.anioAnterior }} {{ traducir('y') }} {{ datos?.anio }}{{ traducir('; la ultima fila es la variacion porcentual entre ambos.') }}
         </p>
       </div>
     </div>

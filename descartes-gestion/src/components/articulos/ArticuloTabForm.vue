@@ -308,11 +308,11 @@ function sectionZoneClass(section: ArticuloSection) {
               :value="String(modelValue[field.key] ?? '')"
               :readonly="isReadOnly(field)"
               :maxlength="field.maxLength"
-              placeholder="Ruta del fichero (p. ej. C:\Imagenes\LX003.jpg)"
+              :placeholder="traducir('Ruta del fichero (p. ej. C:\\Imagenes\\LX003.jpg)')"
               @input="updateField(field.key, ($event.target as HTMLInputElement).value)"
             />
             <div v-if="!isReadOnly(field) && puedeUsarImagenesTeclado()" class="imagen-botones">
-              <button type="button" @click="buscarImagen(field.key)">BUSCAR IMAGEN…</button>
+              <button type="button" @click="buscarImagen(field.key)">{{ traducir('BUSCAR IMAGEN…') }}</button>
               <button
                 v-if="String(modelValue[field.key] ?? '').trim()"
                 type="button"
@@ -325,14 +325,14 @@ function sectionZoneClass(section: ArticuloSection) {
               v-if="imagenUrl(String(modelValue[field.key] ?? ''))"
               type="button"
               class="imagen-vista imagen-vista--boton"
-              title="Ampliar la imagen"
+              :title="traducir('Ampliar la imagen')"
               @click="abrirImagenGrande(String(modelValue[field.key] ?? ''))"
             >
               <img :src="imagenUrl(String(modelValue[field.key] ?? ''))!" :alt="String(modelValue.descripcion ?? '')" />
             </button>
             <div v-else class="imagen-vista">
-              <span v-if="!String(modelValue[field.key] ?? '').trim()" class="imagen-aviso">Sin imagen</span>
-              <span v-else class="imagen-aviso">Sin vista previa</span>
+              <span v-if="!String(modelValue[field.key] ?? '').trim()" class="imagen-aviso">{{ traducir('Sin imagen') }}</span>
+              <span v-else class="imagen-aviso">{{ traducir('Sin vista previa') }}</span>
             </div>
             <p v-if="imagenError" class="imagen-error" role="alert">{{ imagenError }}</p>
           </div>
@@ -344,8 +344,8 @@ function sectionZoneClass(section: ArticuloSection) {
             :disabled="isReadOnly(field)"
             @change="updateField(field.key, Number(($event.target as HTMLSelectElement).value))"
           >
-            <option :value="0">— Sin cocina —</option>
-            <option v-for="o in opcionesSelect(field)" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option :value="0">{{ traducir('— Sin cocina —') }}</option>
+            <option v-for="o in opcionesSelect(field)" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
           </select>
 
           <input
@@ -371,7 +371,7 @@ function sectionZoneClass(section: ArticuloSection) {
         @click.self="imagenGrande = null"
       >
         <div class="imagen-grande-caja">
-          <button type="button" class="imagen-grande-cerrar" title="Cerrar" @click="imagenGrande = null">×</button>
+          <button type="button" class="imagen-grande-cerrar" :title="traducir('Cerrar')" @click="imagenGrande = null">×</button>
           <img :src="imagenUrl(imagenGrande)!" :alt="String(modelValue.descripcion ?? '')" />
           <p class="imagen-grande-ruta">{{ imagenGrande }}</p>
         </div>

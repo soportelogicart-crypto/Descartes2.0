@@ -14,15 +14,15 @@ const emit = defineEmits<{
 <template>
   <Teleport to="body">
     <div v-if="open && url" class="pdf-overlay" @click.self="emit('cerrar')">
-      <div class="pdf-modal" role="dialog" aria-modal="true" aria-label="Previsualización PDF">
+      <div class="pdf-modal" role="dialog" aria-modal="true" :aria-label="traducir('Previsualización PDF')">
         <header class="pdf-head">
-          <h3>{{ titulo || 'Previsualización PDF' }}</h3>
+          <h3>{{ titulo || traducir('Previsualización PDF') }}</h3>
           <div class="pdf-actions">
             <a class="btn" :href="url" target="_blank" rel="noopener">{{ traducir('Abrir en pestaña') }}</a>
             <button type="button" class="btn primary" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
           </div>
         </header>
-        <iframe class="pdf-frame" :src="url" title="Previsualización PDF" />
+        <iframe class="pdf-frame" :src="url" :title="traducir('Previsualización PDF')" />
       </div>
     </div>
   </Teleport>

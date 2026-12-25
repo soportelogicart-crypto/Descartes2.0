@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -89,7 +90,7 @@ async function cargarNivel(nivel: string): Promise<boolean> {
     nivelData.value = await obtenerNivelTeclado(general, nivel)
     return true
   } catch (e: unknown) {
-    cuenta.error = extractApiError(e, 'No se pudo cargar la carta')
+    cuenta.error = extractApiError(e, traducir('No se pudo cargar la carta'))
     return false
   } finally {
     cargandoCarta.value = false
@@ -97,7 +98,7 @@ async function cargarNivel(nivel: string): Promise<boolean> {
 }
 
 async function abrirGrupo(g: TpvBoton) {
-  const nivel = g.nivelDestino ?? String(g.posicion + 1).padStart(3, '0')
+  const nivel = g.nivelDestino ?? String(g.posicion + 1).padStart(3, traducir('0'))
   if (await cargarNivel(nivel)) pila.value = [{ nivel, etiqueta: etiquetaBoton(g, `Grupo ${g.posicion + 1}`) }]
 }
 
@@ -240,9 +241,16 @@ const lineasEnCocina = computed(() => cuenta.lineas.filter((l) => l.impresaCocin
 const mensajeAnularTodo = computed(() => {
   const n = cuenta.lineas.length
   const cocina = lineasEnCocina.value
-  let texto = `¿Anular TODA la cuenta de la ${titulo.value.toLowerCase()}?\nSe quitarán ${n} línea${n === 1 ? '' : 's'}.`
+  const mesa = titulo.value.toLowerCase()
+  let texto =
+    n === 1
+      ? traducir('¿Anular TODA la cuenta de la {mesa}?\nSe quitará {n} línea.', { mesa, n })
+      : traducir('¿Anular TODA la cuenta de la {mesa}?\nSe quitarán {n} líneas.', { mesa, n })
   if (cocina > 0) {
-    texto += `\n${cocina} ya ${cocina === 1 ? 'está' : 'están'} en cocina: también se anularán allí y se imprimirá la anulación.`
+    texto +=
+      cocina === 1
+        ? traducir('\n{cocina} ya está en cocina: también se anularán allí y se imprimirá la anulación.', { cocina })
+        : traducir('\n{cocina} ya están en cocina: también se anularán allí y se imprimirá la anulación.', { cocina })
   }
   return texto
 })
@@ -322,12 +330,12 @@ async function onClienteCreado(codigoCliente: string) {
     const encontrados = await buscarClientesTpv(codigoCliente)
     const c = encontrados.find((x) => x.codigo.trim() === codigoCliente) ?? encontrados[0]
     if (!c) {
-      cuenta.error = 'El cliente se creó, pero no se pudo recuperar para asignarlo.'
+      cuenta.error = traducir('El cliente se creó, pero no se pudo recuperar para asignarlo.')
       return
     }
     await cuenta.asignarCliente(c)
   } catch (e: unknown) {
-    cuenta.error = extractApiError(e, 'No se pudo asignar el cliente creado')
+    cuenta.error = extractApiError(e, traducir('No se pudo asignar el cliente creado'))
   }
 }
 
@@ -346,18 +354,18 @@ async function enviarACocina() {
   try {
     const r = await enviarComandaCuenta(v.empresa, v.tipo || 'A', v.albaran, codigoPuesto.value || v.puesto || '')
     const lineas = r.comandas.reduce((n, c) => n + c.lineas, 0)
-    const partes = [`Enviado a cocina: ${lineas} línea(s) en ${r.comandas.length} comanda(s).`]
+    const partes = [traducir('Enviado a cocina: {lineas} línea(s) en {comandas} comanda(s).', { lineas, comandas: r.comandas.length })]
     if (r.sinImpresora.length) {
-      partes.push(`Sin impresora en este puesto para: ${r.sinImpresora.join(', ')} (queda en la pantalla de cocina).`)
+      partes.push(traducir('Sin impresora en este puesto para: {destinos} (queda en la pantalla de cocina).', { destinos: r.sinImpresora.join(', traducir(') }))
     }
     if (r.sinCocina.length) {
-      partes.push(`Sin cocina asignada, no enviadas: ${r.sinCocina.map((l) => l.descripcion).join(', ')}.`)
+      partes.push(traducir(')Sin cocina asignada, no enviadas: {destinos}.', { destinos: r.sinCocina.map((l) => l.descripcion).join(', ') }))
     }
     cocinaAviso.value = partes.join(' ')
     // El envío marca las líneas como enviadas: se relee la cuenta para tener ese estado (y la huella).
     await cuenta.recargar()
   } catch (e: unknown) {
-    cocinaError.value = extractApiError(e, 'No se pudo enviar a cocina')
+    cocinaError.value = extractApiError(e, traducir('No se pudo enviar a cocina'))
   } finally {
     enviandoCocina.value = false
   }
@@ -366,9 +374,9 @@ async function enviarACocina() {
 function onMensajeCocinaEnviado(r: { envios: { cocinaDescripcion: string }[]; sinImpresora: string[] }) {
   mensajeCocinaAbierto.value = false
   const destinos = r.envios.map((e) => e.cocinaDescripcion).join(', ')
-  cocinaAviso.value = `Mensaje enviado a ${destinos}.`
+  cocinaAviso.value = traducir('Mensaje enviado a {destinos}.', { destinos: destinos })
   if (r.sinImpresora.length) {
-    cocinaAviso.value += ` Sin impresora en este puesto para: ${r.sinImpresora.join(', ')}.`
+    cocinaAviso.value += traducir(' Sin impresora en este puesto para: {destinos}.', { destinos: r.sinImpresora.join(', ') })
   }
 }
 
@@ -509,10 +517,10 @@ async function onCobroConfirmado(datos: {
       const r = await enviarComandaCuenta(v.empresa, v.tipo || 'A', v.albaran, codigoPuesto.value || v.puesto || '', true)
       enviadasACocina = r.comandas.reduce((n, c) => n + c.lineas, 0)
       // El envío marca las líneas: se relee la cuenta para que el cobro parta de su estado actual.
-      if (!(await cuenta.recargar())) throw new Error('No se pudo actualizar la cuenta')
+      if (!(await cuenta.recargar())) throw new Error(traducir('No se pudo actualizar la cuenta'))
     } catch (e: unknown) {
       cobroAbierto.value = false
-      cocinaError.value = `${extractApiError(e, 'No se pudo enviar a cocina')} No se ha cobrado: revise la cuenta e inténtelo de nuevo.`
+      cocinaError.value = traducir('{error} No se ha cobrado: revise la cuenta e inténtelo de nuevo.', { error: extractApiError(e, traducir('No se pudo enviar a cocina')) })
       await cuenta.recargar()
       return
     } finally {
@@ -539,7 +547,7 @@ async function onCobroConfirmado(datos: {
   cobroComensal.value = null
   cerrada.value = res
   tipoCerrado.value = datos.tipoDocumento
-  const etiqueta = datos.tipoDocumento === 'F' ? 'Factura' : 'Ticket'
+  const etiqueta = datos.tipoDocumento === 'F' ? traducir('Factura') : traducir('Ticket')
   documentoCerrado.value = `${etiqueta} ${res.factura ?? res.albaran}`
   abrirCajonPendiente.value = formaAbreCajon(datos.formaPago) || formaAbreCajon(datos.formaPago2)
   const cobradoCaja = datos.valeCodigo ? Math.max(0, total - Number(datos.valeImporte ?? 0)) : total
@@ -550,13 +558,13 @@ async function onCobroConfirmado(datos: {
   if (cambio > 0.005) visor.mostrarCambio(datos.entregado, cambio)
   else visor.mostrarPagado(cobradoCaja)
   mensajeCobro.value =
-    cambio > 0.005 ? `${documentoCerrado.value} finalizado. Cambio ${euros(cambio)}` : `${documentoCerrado.value} finalizado`
+    cambio > 0.005 ? traducir('{documento} finalizado. Cambio {cambio}', { documento: documentoCerrado.value, cambio: euros(cambio) }) : traducir('{documento} finalizado', { documento: documentoCerrado.value })
   if (enviadasACocina > 0) {
-    mensajeCobro.value += `. Enviado a cocina: ${enviadasACocina} línea${enviadasACocina === 1 ? '' : 's'} pendiente${enviadasACocina === 1 ? '' : 's'}.`
+    mensajeCobro.value += enviadasACocina === 1 ? traducir('. Enviado a cocina: {n} línea pendiente.', { n: enviadasACocina }) : traducir('. Enviado a cocina: {n} líneas pendientes.', { n: enviadasACocina })
   }
   if (comensalCobrando != null) {
     const quedan = cuenta.productos
-    mensajeCobro.value += `. Cuenta de C${comensalCobrando} cobrada: quedan ${quedan} producto${quedan === 1 ? '' : 's'} en la mesa.`
+    mensajeCobro.value += quedan === 1 ? traducir('. Cuenta de C{comensal} cobrada: queda {quedan} producto en la mesa.', { comensal: comensalCobrando, quedan }) : traducir('. Cuenta de C{comensal} cobrada: quedan {quedan} productos en la mesa.', { comensal: comensalCobrando, quedan })
   }
   errorImpresion.value = null
   postVentaError.value = null
@@ -581,12 +589,12 @@ async function imprimirTicket() {
       ...(cambioCobro.value ? cambioCobro.value : {}),
     })
     if (res.kind !== 'ticket') {
-      errorImpresion.value = 'El documento no salió como ticket térmico; revise la plantilla'
+      errorImpresion.value = traducir('El documento no salió como ticket térmico; revise la plantilla')
     } else {
       abrirCajonPendiente.value = false
     }
   } catch (e: unknown) {
-    errorImpresion.value = extractApiError(e, 'No se pudo imprimir el ticket')
+    errorImpresion.value = extractApiError(e, traducir('No se pudo imprimir el ticket'))
   } finally {
     imprimiendo.value = false
   }
@@ -594,7 +602,7 @@ async function imprimirTicket() {
 
 async function mostrarPreviewA4(prep: PrepImpresionA4) {
   if (!preview.abrir(prep.titulo)) {
-    throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+    throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
   }
   a4Prep.value = prep
   a4Open.value = true
@@ -602,7 +610,7 @@ async function mostrarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -614,7 +622,7 @@ async function prepararDocumentoA4(venta: VentaDetalle) {
     const res = await prepararOImprimirVenta(venta, { puestoCodigo: codigoPuesto.value })
     if (res.kind === 'a4') await mostrarPreviewA4(res.prep)
   } catch (e: unknown) {
-    errorImpresion.value = extractApiError(e, 'No se pudo preparar el documento')
+    errorImpresion.value = extractApiError(e, traducir('No se pudo preparar el documento'))
   } finally {
     imprimiendo.value = false
   }
@@ -631,7 +639,7 @@ async function imprimirDocumentoA4() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el documento')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el documento'))
     errorImpresion.value = msg
     preview.notificarError(msg)
   } finally {
@@ -656,7 +664,7 @@ async function omitirTrasCobro() {
   try {
     await abrirCajonSiProcede()
   } catch (e: unknown) {
-    errorImpresion.value = extractApiError(e, 'La venta está hecha, pero no se pudo abrir el cajón')
+    errorImpresion.value = extractApiError(e, traducir('La venta está hecha, pero no se pudo abrir el cajón'))
   }
 }
 
@@ -666,7 +674,7 @@ async function pdfParaEmail(venta: VentaDetalle): Promise<string | undefined> {
     return pdfBase64TicketVenta(venta, { puestoCodigo: codigoPuesto.value })
   }
   const res = await prepararOImprimirVenta(venta, { puestoCodigo: codigoPuesto.value, formato: 'a4' })
-  if (res.kind !== 'a4') throw new Error('No se pudo preparar la plantilla del documento')
+  if (res.kind !== 'a4') throw new Error(traducir('No se pudo preparar la plantilla del documento'))
   const abierto = a4Open.value
   const prep = a4Prep.value
   try {
@@ -690,14 +698,14 @@ async function enviarTrasCobro(email: string) {
     const pdf = await pdfParaEmail(venta)
     const res = await enviarVentaPorEmail(venta.empresa, venta.tipo, venta.albaran, email, 'tpv', pdf)
     postVentaOpen.value = false
-    mensajeCobro.value = `${res.documento} enviado a ${res.destinatario}`
+    mensajeCobro.value = traducir('{documento} enviado a {destinatario}', { documento: res.documento, destinatario: res.destinatario })
     try {
       await abrirCajonSiProcede()
     } catch (e: unknown) {
-      errorImpresion.value = extractApiError(e, 'El documento se envió, pero no se pudo abrir el cajón')
+      errorImpresion.value = extractApiError(e, traducir('El documento se envió, pero no se pudo abrir el cajón'))
     }
   } catch (e: unknown) {
-    postVentaError.value = extractApiError(e, 'No se pudo enviar el documento por email')
+    postVentaError.value = extractApiError(e, traducir('No se pudo enviar el documento por email'))
   } finally {
     postVentaEnviando.value = false
   }
@@ -736,11 +744,20 @@ async function enviarPendienteAlSalir(): Promise<boolean> {
     const r = await enviarComandaCuenta(v.empresa, v.tipo || 'A', v.albaran, codigoPuesto.value || v.puesto || '', true)
     const lineasEnviadas = r.comandas.reduce((n, c) => n + c.lineas, 0)
     if (lineasEnviadas > 0) {
-      cuenta.avisoMapa = `Mesa ${mesa.value?.nombre || mesaNumero.value}: enviado a cocina (${lineasEnviadas} línea${lineasEnviadas === 1 ? '' : 's'}).`
+      cuenta.avisoMapa =
+        lineasEnviadas === 1
+          ? traducir('Mesa {mesa}: enviado a cocina ({n} línea).', {
+              mesa: mesa.value?.nombre || mesaNumero.value,
+              n: lineasEnviadas,
+            })
+          : traducir('Mesa {mesa}: enviado a cocina ({n} líneas).', {
+              mesa: mesa.value?.nombre || mesaNumero.value,
+              n: lineasEnviadas,
+            })
     }
     return true
   } catch (e: unknown) {
-    cocinaError.value = `${extractApiError(e, 'No se pudo enviar a cocina')} Pulse otra vez para salir sin enviar.`
+    cocinaError.value = traducir('{error} Pulse otra vez para salir sin enviar.', { error: extractApiError(e, traducir('No se pudo enviar a cocina')) })
     envioSalidaFallido = true
     // El envío puede haber fallado porque otro terminal cambió la cuenta: se muestra lo que hay ahora.
     await cuenta.recargar()
@@ -763,10 +780,10 @@ async function liberarSiSinProductos(): Promise<boolean> {
   if (!v || cerrada.value || cuenta.productos > 0) return true
   try {
     await liberarMesaRestaurante(empresa.value, codigoPuesto.value, v.tipo, v.albaran)
-    cuenta.avisoMapa = `Mesa ${mesa.value?.nombre || mesaNumero.value} libre: la cuenta no tenía productos.`
+    cuenta.avisoMapa = traducir('Mesa {mesa} libre: la cuenta no tenía productos.', { mesa: mesa.value?.nombre || mesaNumero.value })
     return true
   } catch (e: unknown) {
-    cocinaError.value = extractApiError(e, 'No se pudo liberar la mesa')
+    cocinaError.value = extractApiError(e, traducir('No se pudo liberar la mesa'))
     return false
   }
 }
@@ -812,7 +829,7 @@ async function reservarCuenta(c: CuentaReservada, forzar = false): Promise<boole
   } catch (e: unknown) {
     if (!esConflicto(e)) throw e
     reservada = null
-    bloqueo.value = { mensaje: extractApiError(e, 'La cuenta la está usando otro terminal.'), cuenta: c, perdido: false }
+    bloqueo.value = { mensaje: extractApiError(e, traducir('La cuenta la está usando otro terminal.')), cuenta: c, perdido: false }
     return false
   }
 }
@@ -838,7 +855,7 @@ async function latido() {
     if (!esConflicto(e)) return
     reservada = null
     bloqueo.value = {
-      mensaje: extractApiError(e, 'Otro terminal ha tomado el control de esta cuenta.'),
+      mensaje: extractApiError(e, traducir('Otro terminal ha tomado el control de esta cuenta.')),
       cuenta: c,
       perdido: true,
     }
@@ -852,7 +869,7 @@ async function tomarControl() {
   try {
     if (await reservarCuenta(b.cuenta, true)) await cargar()
   } catch (e: unknown) {
-    cuenta.error = extractApiError(e, 'No se pudo tomar el control de la cuenta')
+    cuenta.error = extractApiError(e, traducir('No se pudo tomar el control de la cuenta'))
   } finally {
     tomandoControl.value = false
   }
@@ -881,7 +898,7 @@ function arrancarSondeo() {
     const ocupado = !cuenta.venta || !!cerrada.value || bloqueo.value || enviandoCocina.value || cobroAbierto.value
     if (ocupado || document.hidden) return
     if (await cuenta.comprobarCambios()) {
-      cuenta.aviso = 'La cuenta se ha actualizado: otro terminal ha hecho cambios.'
+      cuenta.aviso = traducir('La cuenta se ha actualizado: otro terminal ha hecho cambios.')
     }
   }, INTERVALO_SONDEO_MS)
 }
@@ -911,14 +928,14 @@ async function liberarMesa() {
     await liberarMesaRestaurante(empresa.value, codigoPuesto.value, v.tipo, v.albaran)
     volverAlMapa()
   } catch (e: unknown) {
-    cocinaError.value = extractApiError(e, 'No se pudo liberar la mesa')
+    cocinaError.value = extractApiError(e, traducir('No se pudo liberar la mesa'))
   } finally {
     liberando.value = false
   }
 }
 
 /* ---------- Carga inicial ---------- */
-const titulo = computed(() => `Mesa ${mesa.value?.nombre || mesaNumero.value}`)
+const titulo = computed(() => traducir('Mesa {mesa}', { mesa: mesa.value?.nombre || mesaNumero.value }))
 const comensales = computed(() => mesa.value?.cuenta?.comensales ?? 0)
 
 async function cargar() {
@@ -927,18 +944,18 @@ async function cargar() {
   envioSalidaFallido = false
   cerrada.value = null
   if (!empresa.value || !codigoPuesto.value) {
-    errorInicial.value = 'Configure la tienda y el puesto del equipo para usar el restaurante.'
+    errorInicial.value = traducir('Configure la tienda y el puesto del equipo para usar el restaurante.')
     return
   }
   try {
     const mapa = await obtenerMapaRestaurante(empresa.value)
     mesa.value = mapa.mesas.find((m) => m.mesa === mesaNumero.value) ?? null
     if (!mesa.value) {
-      errorInicial.value = 'La mesa no existe.'
+      errorInicial.value = traducir('La mesa no existe.')
       return
     }
     if (!mesa.value.ocupada || !mesa.value.cuenta) {
-      errorInicial.value = 'Esta mesa no tiene una cuenta abierta. Ábrala desde el mapa.'
+      errorInicial.value = traducir('Esta mesa no tiene una cuenta abierta. Ábrala desde el mapa.')
       return
     }
     const c = mesa.value.cuenta
@@ -952,7 +969,7 @@ async function cargar() {
     await cuenta.abrir(empresa.value, codigoPuesto.value, c.tipo, c.albaran, sala?.tarifa)
     await iniciarCarta()
   } catch (e: unknown) {
-    errorInicial.value = extractApiError(e, 'No se pudo abrir la cuenta de la mesa')
+    errorInicial.value = extractApiError(e, traducir('No se pudo abrir la cuenta de la mesa'))
   }
 }
 
@@ -989,53 +1006,53 @@ watch(cerrada, (c) => {
 <template>
   <div class="cta" :class="`cta--${vista}`" :style="skinTienda.skin.vars">
     <header class="cta-cab">
-      <button type="button" class="cta-btn cta-btn--sec" :disabled="enviandoCocina" @click="guardarYVolver">← Mapa</button>
+      <button type="button" class="cta-btn cta-btn--sec" :disabled="enviandoCocina" @click="guardarYVolver">{{ traducir('← Mapa') }}</button>
       <div class="cta-titulo">
         <strong>{{ titulo }}</strong>
-        <span v-if="cuenta.venta">Cuenta {{ cuenta.venta.albaran }} · {{ comensales }} comensales</span>
+        <span v-if="cuenta.venta">{{ traducir('Cuenta') }} {{ cuenta.venta.albaran }} · {{ comensales }} {{ traducir('comensales') }}</span>
       </div>
       <div class="cta-pestanas" role="tablist">
-        <button type="button" role="tab" :class="{ activa: vista === 'carta' }" @click="vista = 'carta'">Carta</button>
+        <button type="button" role="tab" :class="{ activa: vista === 'carta' }" @click="vista = 'carta'">{{ traducir('Carta') }}</button>
         <button type="button" role="tab" :class="{ activa: vista === 'cuenta' }" @click="vista = 'cuenta'">
-          Cuenta · {{ euros(cuenta.total) }}
+          {{ traducir('Cuenta ·') }} {{ euros(cuenta.total) }}
         </button>
       </div>
     </header>
 
     <p v-if="errorInicial" class="cta-error" role="alert">
       {{ errorInicial }}
-      <RouterLink to="/restaurante">Volver al mapa</RouterLink>
+      <RouterLink to="/restaurante">{{ traducir('Volver al mapa') }}</RouterLink>
     </p>
-    <p v-else-if="cuenta.cargando" class="cta-info">Abriendo la cuenta…</p>
+    <p v-else-if="cuenta.cargando" class="cta-info">{{ traducir('Abriendo la cuenta…') }}</p>
 
     <p v-if="cuenta.error" class="cta-error" role="alert" @click="cuenta.error = null">{{ cuenta.error }}</p>
     <p v-if="cuenta.aviso" class="cta-info" role="status" @click="cuenta.aviso = null">{{ cuenta.aviso }}</p>
 
-    <div v-if="bloqueo" class="cta-bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="cta-bloqueo-titulo">
+    <div v-if="bloqueo" class="cta-bloqueo" role="alertdialog" aria-modal="true" :aria-labelledby="traducir('cta-bloqueo-titulo')">
       <div class="cta-bloqueo-caja">
-        <h2 id="cta-bloqueo-titulo">{{ bloqueo.perdido ? 'Cuenta en uso en otro terminal' : 'Cuenta en uso' }}</h2>
-        <p>{{ bloqueo.mensaje }}</p>
+        <h2 id="cta-bloqueo-titulo">{{ bloqueo.perdido ? traducir('Cuenta en uso en otro terminal') : traducir('Cuenta en uso') }}</h2>
+        <p>{{ traducir(bloqueo.mensaje) }}</p>
         <p v-if="bloqueo.perdido" class="cta-bloqueo-nota">
-          Los cambios de esta pantalla que no se hubieran guardado se perderán si toma el control.
+          {{ traducir('Los cambios de esta pantalla que no se hubieran guardado se perderán si toma el control.') }}
         </p>
         <p v-else class="cta-bloqueo-nota">
-          Si ese terminal se ha quedado colgado, puede tomar el control; el otro dejará de poder editar la cuenta.
+          {{ traducir('Si ese terminal se ha quedado colgado, puede tomar el control; el otro dejará de poder editar la cuenta.') }}
         </p>
         <div class="cta-bloqueo-acciones">
           <button type="button" class="cta-btn" :disabled="tomandoControl" @click="tomarControl">
-            {{ tomandoControl ? 'Tomando el control…' : 'Tomar el control' }}
+            {{ tomandoControl ? traducir('Tomando el control…') : traducir('Tomar el control') }}
           </button>
-          <RouterLink class="cta-btn cta-btn--sec" to="/restaurante" @click="cuenta.cerrar()">Volver al mapa</RouterLink>
+          <RouterLink class="cta-btn cta-btn--sec" to="/restaurante" @click="cuenta.cerrar()">{{ traducir('Volver al mapa') }}</RouterLink>
         </div>
       </div>
     </div>
 
     <div v-if="cuenta.venta" class="cta-cuerpo">
       <!-- Carta -->
-      <section class="cta-panel cta-carta" aria-label="Carta">
+      <section class="cta-panel cta-carta" :aria-label="traducir('Carta')">
         <div class="cta-entrada">
           <label class="cta-cant">
-            <span>Cant.</span>
+            <span>{{ traducir('Cant.') }}</span>
             <input v-model="cantidad" inputmode="decimal" :disabled="!!cerrada" />
           </label>
           <input
@@ -1044,24 +1061,24 @@ watch(cerrada, (c) => {
             class="cta-codigo"
             type="text"
             autocomplete="off"
-            placeholder="Código, EAN o nombre"
+            :placeholder="traducir('Código, EAN o nombre')"
             :disabled="!!cerrada"
             @keydown.enter.prevent="anadirCodigo"
           />
           <button type="button" class="cta-btn" :disabled="!!cerrada || !codigo.trim()" @click="anadirCodigo">
-            Añadir
+            {{ traducir('Añadir') }}
           </button>
           <button type="button" class="cta-btn cta-btn--sec" :disabled="!!cerrada" @click="abrirBuscador">
-            Buscar
+            {{ traducir('Buscar') }}
           </button>
           <button
             type="button"
             class="cta-btn cta-btn--sec"
             :disabled="!!cerrada || cuenta.guardando"
-            title="Mensaje en el ticket (ENTRANTES, PRIMEROS…) que separa los productos por apartados"
+            :title="traducir('Mensaje en el ticket (ENTRANTES, PRIMEROS…) que separa los productos por apartados')"
             @click="abrirApartado"
           >
-            Apartado
+            {{ traducir('Apartado') }}
           </button>
         </div>
 
@@ -1071,7 +1088,7 @@ watch(cerrada, (c) => {
           class="cta-mesa-figura"
           :style="figuraEstilo"
           role="group"
-          aria-label="Comensal que pide los productos"
+          :aria-label="traducir('Comensal que pide los productos')"
         >
           <RestauranteMesaFigura
             :forma="mesa?.forma || 'cuadrada'"
@@ -1088,8 +1105,8 @@ watch(cerrada, (c) => {
           </RestauranteMesaFigura>
         </div>
         <!-- Botones C1, C2…: siempre disponibles (además de las sillas) para elegir el comensal sin depender del dibujo. -->
-        <div v-if="cuenta.pideComensal" class="cta-comensales" role="group" aria-label="Comensal que pide los productos">
-          <span class="cta-etq">Comensal</span>
+        <div v-if="cuenta.pideComensal" class="cta-comensales" role="group" :aria-label="traducir('Comensal que pide los productos')">
+          <span class="cta-etq">{{ traducir('Comensal') }}</span>
           <button
             v-for="n in comensalesOpciones"
             :key="n"
@@ -1100,13 +1117,13 @@ watch(cerrada, (c) => {
             :aria-pressed="cuenta.comensalActivo === n"
             @click="cuenta.fijarComensal(n)"
           >
-            C{{ n }}
+            {{ traducir('C') }}{{ n }}
           </button>
         </div>
 
         <div class="cta-niveles">
           <button type="button" class="cta-btn cta-btn--sec" :disabled="pila.length < 2" @click="volverNivel">
-            ← Atrás
+            {{ traducir('← Atrás') }}
           </button>
           <span class="cta-ruta">{{ pila.map((p) => p.etiqueta).join(' › ') }}</span>
         </div>
@@ -1116,7 +1133,7 @@ watch(cerrada, (c) => {
           v-if="cuenta.ultimasLineas.length"
           type="button"
           class="cta-ultimas"
-          aria-label="Últimas líneas de la cuenta. Pulse para ver la cuenta completa"
+          :aria-label="traducir('Últimas líneas de la cuenta. Pulse para ver la cuenta completa')"
           @click="vista = 'cuenta'"
         >
           <span
@@ -1139,19 +1156,19 @@ watch(cerrada, (c) => {
       </section>
 
       <!-- Cuenta -->
-      <section class="cta-panel cta-lista" aria-label="Cuenta">
+      <section class="cta-panel cta-lista" :aria-label="traducir('Cuenta')">
         <div class="cta-cliente">
           <div class="cta-cliente-dato">
-            <span class="cta-etq">Cliente</span>
-            <strong>{{ cuenta.cliente?.razonSocial || cuenta.cliente?.codigo || 'Sin cliente (ticket anónimo)' }}</strong>
+            <span class="cta-etq">{{ traducir('Cliente') }}</span>
+            <strong>{{ cuenta.cliente?.razonSocial || cuenta.cliente?.codigo || traducir('Sin cliente (ticket anónimo)') }}</strong>
             <small v-if="cuenta.cliente">{{ cuenta.cliente.nif }} {{ cuenta.cliente.email }}</small>
           </div>
           <div class="cta-cliente-acc">
             <button type="button" class="cta-btn cta-btn--sec" :disabled="!!cerrada" @click="clienteAbierto = true">
-              {{ cuenta.cliente ? 'Cambiar' : 'Cliente' }}
+              {{ cuenta.cliente ? traducir('Cambiar') : traducir('Cliente') }}
             </button>
             <button type="button" class="cta-btn cta-btn--sec" :disabled="!!cerrada" @click="altaClienteAbierta = true">
-              Nuevo
+              {{ traducir('Nuevo') }}
             </button>
           </div>
         </div>
@@ -1168,16 +1185,16 @@ watch(cerrada, (c) => {
         />
 
         <ul v-show="!(dividiendo && !cerrada)" ref="listaLineas" class="cta-lineas">
-          <li v-if="!cuenta.lineas.length" class="cta-vacia">Aún no hay productos. Elíjalos en la carta.</li>
+          <li v-if="!cuenta.lineas.length" class="cta-vacia">{{ traducir('Aún no hay productos. Elíjalos en la carta.') }}</li>
           <template v-for="(l, i) in cuenta.lineas" :key="`${l.articulo}-${l.precio}-${i}`">
           <li v-if="esLineaMensaje(l)" class="cta-linea-mensaje" @click="seleccionarLinea(i)">
             <span class="cta-linea-mensaje-texto">{{ l.descripcion }}</span>
-            <small v-if="l.impresaCocina" class="cta-en-cocina">✓ en cocina</small>
+            <small v-if="l.impresaCocina" class="cta-en-cocina">{{ traducir('✓ en cocina') }}</small>
             <button
               type="button"
               class="cta-linea-del"
               :disabled="!!cerrada || cuenta.guardando"
-              aria-label="Quitar mensaje"
+              :aria-label="traducir('Quitar mensaje')"
               @click.stop="quitar(i)"
             >
               ×
@@ -1189,25 +1206,25 @@ watch(cerrada, (c) => {
             @click="seleccionarLinea(i)"
           >
             <div class="cta-linea-desc">
-              <span v-if="l.impresaCocina" class="cta-badge-cocina">✓ Ya en cocina</span>
-              <span class="cta-linea-nombre"><span v-if="cuenta.pideComensal && l.comensal" class="cta-linea-com">C{{ l.comensal }}</span> {{ l.descripcion || l.articulo }}</span>
+              <span v-if="l.impresaCocina" class="cta-badge-cocina">{{ traducir('✓ Ya en cocina') }}</span>
+              <span class="cta-linea-nombre"><span v-if="cuenta.pideComensal && l.comensal" class="cta-linea-com">{{ traducir('C') }}{{ l.comensal }}</span> {{ l.descripcion || l.articulo }}</span>
               <small>
                 {{ euros(l.precio) }}
-                <template v-if="l.pjeDto > 0"> · dto {{ l.pjeDto }}%</template>
+                <template v-if="l.pjeDto > 0"> {{ traducir('· dto') }} {{ l.pjeDto }}%</template>
               </small>
               <small v-for="(nota, n) in dividirNotas(l.anotacion)" :key="n" class="cta-linea-nota">» {{ nota }}</small>
             </div>
             <div class="cta-linea-cant" @click.stop>
-              <button type="button" :disabled="!!cerrada || cuenta.guardando" aria-label="Quitar una unidad" @click="cuenta.cambiarCantidad(i, -1)">−</button>
+              <button type="button" :disabled="!!cerrada || cuenta.guardando" :aria-label="traducir('Quitar una unidad')" @click="cuenta.cambiarCantidad(i, -1)">−</button>
               <span>{{ l.cantidad }}</span>
-              <button type="button" :disabled="!!cerrada || cuenta.guardando" aria-label="Añadir una unidad" @click="cuenta.cambiarCantidad(i, 1)">+</button>
+              <button type="button" :disabled="!!cerrada || cuenta.guardando" :aria-label="traducir('Añadir una unidad')" @click="cuenta.cambiarCantidad(i, 1)">+</button>
             </div>
             <span class="cta-linea-imp">{{ euros(l.importe) }}</span>
             <button
               type="button"
               class="cta-linea-del"
               :disabled="!!cerrada || cuenta.guardando"
-              aria-label="Quitar producto"
+              :aria-label="traducir('Quitar producto')"
               @click.stop="quitar(i)"
             >
               ×
@@ -1217,31 +1234,31 @@ watch(cerrada, (c) => {
         </ul>
 
         <div v-if="seleccion >= 0 && cuenta.lineas[seleccion] && !cerrada" class="cta-edicion">
-          <button type="button" class="cta-btn cta-btn--sec" @click="editandoPrecio = seleccion">Precio</button>
-          <button type="button" class="cta-btn cta-btn--sec" @click="editandoDescuento = seleccion">Descuento</button>
+          <button type="button" class="cta-btn cta-btn--sec" @click="editandoPrecio = seleccion">{{ traducir('Precio') }}</button>
+          <button type="button" class="cta-btn cta-btn--sec" @click="editandoDescuento = seleccion">{{ traducir('Descuento') }}</button>
           <button
             v-if="cuenta.pideComensal"
             type="button"
             class="cta-btn cta-btn--sec"
-            title="Pasar al comensal siguiente"
+            :title="traducir('Pasar al comensal siguiente')"
             @click="comensalSiguiente(seleccion)"
           >
-            Comensal C{{ cuenta.lineas[seleccion]?.comensal ?? 1 }}
+            {{ traducir('Comensal C') }}{{ cuenta.lineas[seleccion]?.comensal ?? 1 }}
           </button>
           <button
             type="button"
             class="cta-btn cta-btn--sec"
             :disabled="cuenta.lineas[seleccion]?.impresaCocina"
-            :title="cuenta.lineas[seleccion]?.impresaCocina ? 'Ya está en cocina: use Mensaje' : 'Nota para cocina sobre este producto'"
+            :title="cuenta.lineas[seleccion]?.impresaCocina ? traducir('Ya está en cocina: use Mensaje') : traducir('Nota para cocina sobre este producto')"
             @click="editandoNota = seleccion"
           >
-            Nota
+            {{ traducir('Nota') }}
           </button>
         </div>
 
         <footer class="cta-pie">
           <div class="cta-total">
-            <span>TOTAL</span>
+            <span>{{ traducir('TOTAL') }}</span>
             <strong>{{ euros(cuenta.total) }}</strong>
           </div>
 
@@ -1256,7 +1273,7 @@ watch(cerrada, (c) => {
                 :disabled="liberando"
                 @click="liberarMesa"
               >
-                {{ liberando ? 'Liberando…' : 'Liberar mesa' }}
+                {{ liberando ? traducir('Liberando…') : traducir('Liberar mesa') }}
               </button>
               <button
                 v-if="cuenta.lineas.length > 0"
@@ -1265,7 +1282,7 @@ watch(cerrada, (c) => {
                 :disabled="anulandoTodo || cuenta.guardando"
                 @click="pedirAnularTodo"
               >
-                {{ anulandoTodo ? 'Anulando…' : 'Anular todo' }}
+                {{ anulandoTodo ? traducir('Anulando…') : traducir('Anular todo') }}
               </button>
               <button
                 type="button"
@@ -1273,7 +1290,7 @@ watch(cerrada, (c) => {
                 :disabled="!cuenta.venta"
                 @click="mensajeCocinaAbierto = true"
               >
-                Mensaje
+                {{ traducir('Mensaje') }}
               </button>
               <button
                 type="button"
@@ -1281,7 +1298,7 @@ watch(cerrada, (c) => {
                 :disabled="!cuenta.venta || enviandoCocina"
                 @click="enviarACocina"
               >
-                {{ enviandoCocina ? 'Enviando…' : 'A cocina' }}
+                {{ enviandoCocina ? traducir('Enviando…') : traducir('A cocina') }}
               </button>
               <button
                 type="button"
@@ -1289,7 +1306,7 @@ watch(cerrada, (c) => {
                 :disabled="cuenta.guardando"
                 @click="guardarYVolver"
               >
-                {{ cuenta.guardando ? 'Guardando…' : 'Guardar' }}
+                {{ cuenta.guardando ? traducir('Guardando…') : traducir('Guardar') }}
               </button>
               <button
                 v-if="cuenta.lineas.length > 0"
@@ -1298,10 +1315,10 @@ watch(cerrada, (c) => {
                 :disabled="cuenta.guardando"
                 @click="dividiendo = !dividiendo"
               >
-                {{ dividiendo ? 'Ocultar división' : 'Dividir cuenta' }}
+                {{ dividiendo ? traducir('Ocultar división') : traducir('Dividir cuenta') }}
               </button>
               <button type="button" class="cta-btn cta-btn--cobrar" :disabled="!cuenta.puedeCobrar" @click="abrirCobro">
-                Cobrar
+                {{ traducir('Cobrar') }}
               </button>
             </div>
           </template>
@@ -1310,13 +1327,13 @@ watch(cerrada, (c) => {
             <p v-if="errorImpresion" class="cta-error" role="alert">{{ errorImpresion }}</p>
             <div class="cta-cerrada-acc">
               <button type="button" class="cta-btn" :disabled="imprimiendo" @click="imprimirCerrada">
-                {{ imprimiendo ? 'Imprimiendo…' : 'Imprimir' }}
+                {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir') }}
               </button>
-              <button type="button" class="cta-btn cta-btn--sec" @click="postVentaOpen = true">Enviar por email</button>
+              <button type="button" class="cta-btn cta-btn--sec" @click="postVentaOpen = true">{{ traducir('Enviar por email') }}</button>
               <button v-if="cobroParcial" type="button" class="cta-btn cta-btn--cobrar" @click="seguirCuenta">
-                Seguir con la cuenta
+                {{ traducir('Seguir con la cuenta') }}
               </button>
-              <button v-else type="button" class="cta-btn cta-btn--cobrar" @click="volverAlMapa">Volver al mapa</button>
+              <button v-else type="button" class="cta-btn cta-btn--cobrar" @click="volverAlMapa">{{ traducir('Volver al mapa') }}</button>
             </div>
           </template>
         </footer>
@@ -1352,17 +1369,17 @@ watch(cerrada, (c) => {
       :puesto="codigoPuesto || cuenta.venta?.puesto || ''"
       :tipo="cuenta.venta?.tipo || 'A'"
       :albaran="cuenta.venta?.albaran ?? 0"
-      :mesa-nombre="mesa?.nombre || 'Mesa ' + mesaNumero"
+      :mesa-nombre="mesa?.nombre || traducir('Mesa {mesa}', { mesa: mesaNumero })"
       @cerrar="mensajeCocinaAbierto = false"
       @enviado="onMensajeCocinaEnviado"
     />
 
     <ConfirmDialog
       :open="confirmAnularTodoOpen"
-      title="Anular todo"
+      :title="traducir('Anular todo')"
       :message="mensajeAnularTodo"
-      confirm-label="Sí, anular todo"
-      cancel-label="No"
+      :confirm-label="traducir('Sí, anular todo')"
+      :cancel-label="traducir('No')"
       focus-cancel
       @confirm="confirmarAnularTodo"
       @cancel="confirmAnularTodoOpen = false"
@@ -1377,7 +1394,7 @@ watch(cerrada, (c) => {
 
     <TpvPrecioModal
       :open="!!precioPendiente"
-      titulo="PRECIO DEL ARTÍCULO"
+      :titulo="traducir('PRECIO DEL ARTÍCULO')"
       :articulo="precioPendiente?.articulo ?? ''"
       :descripcion="precioPendiente?.descripcion ?? ''"
       :cantidad="precioPendiente?.cantidad ?? 1"
@@ -1387,7 +1404,7 @@ watch(cerrada, (c) => {
 
     <TpvPrecioModal
       :open="editandoPrecio >= 0"
-      titulo="CAMBIAR PRECIO"
+      :titulo="traducir('CAMBIAR PRECIO')"
       :articulo="cuenta.lineas[editandoPrecio]?.articulo ?? ''"
       :descripcion="cuenta.lineas[editandoPrecio]?.descripcion ?? ''"
       :cantidad="cuenta.lineas[editandoPrecio]?.cantidad ?? 1"
@@ -1429,7 +1446,7 @@ watch(cerrada, (c) => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Documento'"
+      :titulo="a4Prep?.titulo || traducir('Documento')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"

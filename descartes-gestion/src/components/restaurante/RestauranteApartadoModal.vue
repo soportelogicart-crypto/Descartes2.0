@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import { MAX_MENSAJE_TICKET } from '@/composables/restauranteNotas'
 
@@ -36,33 +37,33 @@ function anadir(t: string) {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <form class="panel" @submit.prevent="anadir(texto)">
       <header>
-        <h2>Mensaje en el ticket</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+        <h2>{{ traducir('Mensaje en el ticket') }}</h2>
+        <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </header>
       <p class="nota">
-        Separa los productos por apartados: sale en la comanda encima de los productos que añada después.
+        {{ traducir('Separa los productos por apartados: sale en la comanda encima de los productos que añada después.') }}
       </p>
 
-      <div class="chips" aria-label="Apartados habituales">
+      <div class="chips" :aria-label="traducir('Apartados habituales')">
         <button v-for="a in apartados" :key="a" type="button" class="chip" @click="anadir(a)">
           {{ a }}
         </button>
       </div>
 
       <label>
-        Otro mensaje
+        {{ traducir('Otro mensaje') }}
         <input
           ref="textoInput"
           v-model="texto"
           type="text"
           :maxlength="MAX_MENSAJE_TICKET"
-          placeholder="Ej.: MENÚ INFANTIL"
+          :placeholder="traducir('Ej.: MENÚ INFANTIL')"
         />
       </label>
 
       <footer>
-        <button type="button" @click="emit('cerrar')">Cancelar</button>
-        <button type="submit" class="primary" :disabled="!texto.trim()">Añadir al ticket</button>
+        <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
+        <button type="submit" class="primary" :disabled="!texto.trim()">{{ traducir('Añadir al ticket') }}</button>
       </footer>
     </form>
   </div>

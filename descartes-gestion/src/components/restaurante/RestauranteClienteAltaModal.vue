@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { extractApiError } from '@/composables/useMantenimiento'
@@ -107,7 +108,7 @@ async function cargarCodigo() {
       codigoAutomatico.value = true
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo obtener el código de cliente')
+    error.value = extractApiError(e, traducir('No se pudo obtener el código de cliente'))
   }
 }
 
@@ -136,13 +137,13 @@ async function guardar() {
   const nif = form.value.nif.trim()
   const codigo = form.value.codigo.trim()
   const email = form.value.email.trim()
-  if (!codigo) return void (error.value = 'El código de cliente es obligatorio.')
-  if (!nombre) return void (error.value = 'La razón social es obligatoria.')
-  if (!nif) return void (error.value = 'El NIF es obligatorio.')
+  if (!codigo) return void (error.value = traducir('El código de cliente es obligatorio.'))
+  if (!nombre) return void (error.value = traducir('La razón social es obligatoria.'))
+  if (!nif) return void (error.value = traducir('El NIF es obligatorio.'))
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return void (error.value = 'El email no es válido.')
+    return void (error.value = traducir('El email no es válido.'))
   }
-  if (!form.value.formaPago.trim()) return void (error.value = 'Debe asignar una forma de pago.')
+  if (!form.value.formaPago.trim()) return void (error.value = traducir('Debe asignar una forma de pago.'))
 
   const direccion = form.value.direccion.trim()
   const codigoPostal = form.value.codigoPostal.trim()
@@ -169,7 +170,7 @@ async function guardar() {
     })
     emit('creado', String(data?.codigo ?? codigo).trim())
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el cliente')
+    error.value = extractApiError(e, traducir('No se pudo crear el cliente'))
   } finally {
     guardando.value = false
   }
@@ -180,63 +181,63 @@ async function guardar() {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <form class="panel" :class="{ ancha: tecladoVisible }" @submit.prevent="guardar">
       <header>
-        <h2>Nuevo cliente</h2>
+        <h2>{{ traducir('Nuevo cliente') }}</h2>
         <div class="header-acciones">
           <button
             type="button"
             class="teclado-btn"
             :class="{ activo: tecladoVisible }"
-            title="Teclado en pantalla"
+            :title="traducir('Teclado en pantalla')"
             @click="tecladoVisible = !tecladoVisible"
           >
-            TECLADO
+            {{ traducir('TECLADO') }}
           </button>
-          <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+          <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
         </div>
       </header>
-      <p class="nota">Alta corta: NIF y razón social son obligatorios. El resto se completa en Mantenimiento.</p>
+      <p class="nota">{{ traducir('Alta corta: NIF y razón social son obligatorios. El resto se completa en Mantenimiento.') }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="campos">
         <label v-if="!codigoAutomatico">
-          Código
+          {{ traducir('Código') }}
           <input ref="codigoInput" v-model="form.codigo" maxlength="9" required @focus="enfocarCampo('codigo', $event)" />
         </label>
         <label v-else>
-          Código
+          {{ traducir('Código') }}
           <input :value="form.codigo" readonly />
         </label>
         <label>
-          NIF
+          {{ traducir('NIF') }}
           <input v-model="form.nif" maxlength="15" required @focus="enfocarCampo('nif', $event)" />
         </label>
         <label class="ancho">
-          Razón social
+          {{ traducir('Razón social') }}
           <input ref="nombreInput" v-model="form.nombre" maxlength="50" required @focus="enfocarCampo('nombre', $event)" />
         </label>
         <label class="ancho">
-          Email
+          {{ traducir('Email') }}
           <input v-model="form.email" type="email" maxlength="100" inputmode="email" @focus="enfocarCampo('email', $event)" />
         </label>
         <label>
-          Teléfono
+          {{ traducir('Teléfono') }}
           <input v-model="form.telefono1" maxlength="15" inputmode="tel" @focus="enfocarCampo('telefono1', $event)" />
         </label>
         <label>
-          Código postal
+          {{ traducir('Código postal') }}
           <input v-model="form.codigoPostal" maxlength="8" @focus="enfocarCampo('codigoPostal', $event)" />
         </label>
         <label class="ancho">
-          Dirección
+          {{ traducir('Dirección') }}
           <input v-model="form.direccion" maxlength="50" @focus="enfocarCampo('direccion', $event)" />
         </label>
         <label>
-          Población
+          {{ traducir('Población') }}
           <input v-model="form.poblacion" maxlength="50" @focus="enfocarCampo('poblacion', $event)" />
         </label>
         <label>
-          Forma de pago
+          {{ traducir('Forma de pago') }}
           <select v-model="form.formaPago" required>
-            <option value="">Seleccione</option>
+            <option value="">{{ traducir('Seleccione') }}</option>
             <option v-for="f in formas" :key="f.codigo" :value="f.codigo">
               {{ f.codigo }} — {{ f.descripcion }}
             </option>
@@ -250,9 +251,9 @@ async function guardar() {
         @limpiar="limpiarCampo"
       />
       <footer>
-        <button type="button" @click="emit('cerrar')">Cancelar</button>
+        <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
         <button type="submit" class="primary" :disabled="guardando">
-          {{ guardando ? 'Guardando…' : 'Crear y asignar a la mesa' }}
+          {{ guardando ? traducir('Guardando…') : traducir('Crear y asignar a la mesa') }}
         </button>
       </footer>
     </form>

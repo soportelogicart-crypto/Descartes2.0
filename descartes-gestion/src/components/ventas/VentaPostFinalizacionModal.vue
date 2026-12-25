@@ -51,7 +51,7 @@ function enviar() {
 <template>
   <Teleport to="body">
     <div v-if="open" class="overlay">
-      <section class="ventana" role="dialog" aria-modal="true" aria-labelledby="post-venta-titulo">
+      <section class="ventana" role="dialog" aria-modal="true" :aria-labelledby="traducir('post-venta-titulo')">
         <header id="post-venta-titulo">{{ titulo }}</header>
         <div class="cuerpo">
           <strong>{{ documento }}</strong>
@@ -71,7 +71,7 @@ function enviar() {
               :disabled="procesando"
               @click="emit('etiquetas')"
             >
-              IMPRIMIR ETIQUETAS DEL SOBRE
+              {{ traducir('IMPRIMIR ETIQUETAS DEL SOBRE') }}
             </button>
             <button type="button" :disabled="procesando" @click="emit('omitir')">
               {{ traducir('NO IMPRIMIR') }}
@@ -95,7 +95,7 @@ function enviar() {
                 {{ traducir('ATRÁS') }}
               </button>
               <button type="submit" class="email" :disabled="procesando || !email.trim()">
-                {{ procesando ? 'ENVIANDO…' : 'ENVIAR' }}
+                {{ procesando ? traducir('ENVIANDO…') : traducir('ENVIAR') }}
               </button>
             </div>
           </form>

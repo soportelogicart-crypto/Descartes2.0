@@ -190,7 +190,7 @@ async function cargarOpciones() {
       form.value.empresaHasta = emp
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar opciones'))
   } finally {
     loadingOpts.value = false
   }
@@ -198,11 +198,11 @@ async function cargarOpciones() {
 
 async function buscar() {
   if (!puede('facturacion-diario', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!form.value.empresaDesde.trim()) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   loading.value = true
@@ -214,9 +214,9 @@ async function buscar() {
     marcarFechaImpresion()
     const base = Number(data.totales.baseImponible ?? 0).toFixed(2)
     const cuota = Number(data.totales.cuotaIva ?? 0).toFixed(2)
-    mensaje.value = `${data.totales.facturas} facturas · base ${base} € · IVA ${cuota} € · total ${data.totales.importe.toFixed(2)} €`
+    mensaje.value = traducir('{facturas} facturas · base {base} € · IVA {cuota} € · total {toFixed} €', { facturas: data.totales.facturas, base: base, cuota: cuota, toFixed: data.totales.importe.toFixed(2) })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el diario')
+    error.value = extractApiError(e, traducir('No se pudo cargar el diario'))
     items.value = []
   } finally {
     loading.value = false
@@ -276,11 +276,11 @@ function construirHtmlDiario(): string {
 
 async function previsualizar() {
   if (!puede('facturacion-diario', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!items.value.length) {
-    error.value = 'Pulse Buscar antes de previsualizar'
+    error.value = traducir('Pulse Buscar antes de previsualizar')
     return
   }
   saving.value = true
@@ -292,7 +292,7 @@ async function previsualizar() {
     })
     mensaje.value = res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la previsualización')
+    error.value = extractApiError(e, traducir('No se pudo preparar la previsualización'))
   } finally {
     saving.value = false
   }
@@ -301,7 +301,7 @@ async function previsualizar() {
 function exportarExcel() {
   const filas = items.value
   if (!filas.length) {
-    error.value = 'No hay filas para exportar'
+    error.value = traducir('No hay filas para exportar')
     return
   }
   const esc = (v: string | number) => {
@@ -368,7 +368,7 @@ function exportarExcel() {
   a.click()
   a.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
-  mensaje.value = `Excel (CSV) de ${filas.length} factura(s)`
+  mensaje.value = traducir('Excel (CSV) de {valor} factura(s)', { valor: filas.length })
 }
 
 onMounted(async () => {
@@ -391,7 +391,7 @@ onMounted(async () => {
           :disabled="saving || loading || loadingOpts || !items.length"
           @click="previsualizar"
         >
-          {{ saving ? 'Preparando…' : 'Previsualizar' }}
+          {{ saving ? traducir('Preparando…') : traducir('Previsualizar') }}
         </button>
         <button
           type="button"
@@ -491,7 +491,7 @@ onMounted(async () => {
           </label>
         </fieldset>
         <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
-          {{ loading ? 'Buscando…' : 'Buscar' }}
+          {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
         </button>
       </form>
 
@@ -513,7 +513,7 @@ onMounted(async () => {
                   <span class="legacy-fecha-val">{{ fmtFechaCab(form.fechaHasta) }} 23:59</span>
                 </div>
               </div>
-              <p class="legacy-impresion">Fecha de Impresión: {{ fechaImpresionAhora }}</p>
+              <p class="legacy-impresion">{{ traducir('Fecha de Impresión:') }} {{ fechaImpresionAhora }}</p>
               <hr class="legacy-sep" />
             </header>
             <div class="table-scroll">
@@ -585,7 +585,7 @@ onMounted(async () => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      :titulo="buscarClienteCampo === 'desde' ? 'Buscar cliente desde' : 'Buscar cliente hasta'"
+      :titulo="buscarClienteCampo === 'desde' ? traducir('Buscar cliente desde') : traducir('Buscar cliente hasta')"
       :busqueda-inicial="buscarClienteInicial"
       @seleccionar="onClienteSeleccionado"
       @cerrar="buscarClienteOpen = false"

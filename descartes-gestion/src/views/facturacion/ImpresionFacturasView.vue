@@ -96,7 +96,7 @@ async function descargarXmlFace(r: FacturaImpresionItem) {
     a.download = `facturae-${r.facturaTipo}${r.factura}.xml`
     a.click()
     URL.revokeObjectURL(url)
-    mensaje.value = `XML de la factura ${r.facturaTipo}/${r.factura} descargado. Falta firmarlo.`
+    mensaje.value = traducir('XML de la factura {facturaTipo}/{factura} descargado. Falta firmarlo.', { facturaTipo: r.facturaTipo, factura: r.factura })
   } catch (e: unknown) {
     const data = (e as { response?: { data?: Blob } }).response?.data
     if (data instanceof Blob) {
@@ -108,7 +108,7 @@ async function descargarXmlFace(r: FacturaImpresionItem) {
         /* el mensaje genérico vale */
       }
     }
-    error.value = extractApiError(e, 'No se pudo generar el XML')
+    error.value = extractApiError(e, traducir('No se pudo generar el XML'))
   } finally {
     descargandoFace.value = ''
   }
@@ -293,7 +293,7 @@ async function cargarOpciones() {
       form.value.empresaHasta = emp
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar opciones'))
   } finally {
     loadingOpts.value = false
   }
@@ -301,11 +301,11 @@ async function cargarOpciones() {
 
 async function buscar() {
   if (!puede('facturacion-impresion', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!form.value.empresaDesde.trim()) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   if (
@@ -313,7 +313,7 @@ async function buscar() {
     !form.value.clienteDesde.trim() &&
     !form.value.clienteHasta.trim()
   ) {
-    error.value = 'Con «Clientes seleccionados» indique Cliente Desde/Hasta'
+    error.value = traducir('Con «Clientes seleccionados» indique Cliente Desde/Hasta')
     return
   }
   loading.value = true
@@ -325,12 +325,12 @@ async function buscar() {
     selected.value = {}
     if (data.items.length === 0 && form.value.estadoImpresion === 'pendientes') {
       mensaje.value =
-        '0 facturas pendientes de imprimir. Pruebe Estado = Todas o Impresas.'
+        traducir('0 facturas pendientes de imprimir. Pruebe Estado = Todas o Impresas.')
     } else {
-      mensaje.value = `${data.totales.facturas} facturas · ${data.totales.importe.toFixed(2)} €`
+      mensaje.value = traducir('{facturas} facturas · {toFixed} €', { facturas: data.totales.facturas, toFixed: data.totales.importe.toFixed(2) })
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar facturas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar facturas'))
     items.value = []
   } finally {
     loading.value = false
@@ -339,11 +339,11 @@ async function buscar() {
 
 function onImprimir() {
   if (!puede('facturacion-impresion', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (seleccionados.value.length === 0) {
-    error.value = 'Seleccione al menos una factura'
+    error.value = traducir('Seleccione al menos una factura')
     return
   }
   error.value = null
@@ -364,7 +364,7 @@ function quererEmail() {
   error.value = null
   if (sel.length === 0) {
     emailOpen.value = false
-    error.value = 'Seleccione al menos una factura'
+    error.value = traducir('Seleccione al menos una factura')
   }
 }
 
@@ -376,7 +376,7 @@ function resumenEmail(r: {
 }) {
   const enviada = r.detalles?.find((d) => d.estado === 'enviada')
   if (r.enviadas === 1 && enviada?.destinatario) {
-    return `Factura enviada a ${enviada.destinatario}`
+    return traducir('Factura enviada a {destinatario}', { destinatario: enviada.destinatario })
   }
   const partes = [`Enviadas ${r.enviadas}`]
   if (r.omitidas) partes.push(`${r.omitidas} sin email`)
@@ -441,7 +441,7 @@ async function confirmarEmail() {
     const aviso = motivoEnvio(result)
     if (aviso) error.value = aviso
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron enviar las facturas')
+    error.value = extractApiError(e, traducir('No se pudieron enviar las facturas'))
     return
   } finally {
     saving.value = false
@@ -457,13 +457,13 @@ async function previsualizar() {
 
 async function cargarPreview(ventanaYaAbierta: boolean) {
   if (!puede('facturacion-impresion', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     if (ventanaYaAbierta) preview.cerrar()
     return
   }
   const sel = seleccionados.value
   if (sel.length === 0) {
-    error.value = 'Seleccione al menos una factura'
+    error.value = traducir('Seleccione al menos una factura')
     if (ventanaYaAbierta) preview.cerrar()
     return
   }
@@ -472,7 +472,7 @@ async function cargarPreview(ventanaYaAbierta: boolean) {
       sel.length === 1 ? `Factura ${sel[0].facturaTipo}-${sel[0].factura}` : 'Facturas'
     )
     if (!abierta) {
-      error.value = 'Permita las ventanas emergentes para previsualizar la factura'
+      error.value = traducir('Permita las ventanas emergentes para previsualizar la factura')
       return
     }
     mensaje.value = null
@@ -496,7 +496,7 @@ async function cargarPreview(ventanaYaAbierta: boolean) {
     await nextTick()
     const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
     if (!html) {
-      throw new Error('No hay plantilla configurada para estas facturas en el puesto')
+      throw new Error(traducir('No hay plantilla configurada para estas facturas en el puesto'))
     }
     preview.mostrar(html, {
       impresoraNombre: a4Prep.value.impresoraNombre,
@@ -505,7 +505,7 @@ async function cargarPreview(ventanaYaAbierta: boolean) {
   } catch (e: unknown) {
     preview.cerrar()
     a4Open.value = false
-    error.value = extractApiError(e, 'No se pudo preparar la impresión')
+    error.value = extractApiError(e, traducir('No se pudo preparar la impresión'))
   } finally {
     saving.value = false
   }
@@ -525,7 +525,7 @@ async function imprimirDocumentos() {
     a4Open.value = false
     await buscar()
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir')
+    const msg = extractApiError(e, traducir('No se pudo imprimir'))
     error.value = msg
     preview.notificarError(msg)
   } finally {
@@ -535,12 +535,12 @@ async function imprimirDocumentos() {
 
 async function marcarSolo() {
   if (!puede('facturacion-impresion', 'crear')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   const sel = seleccionados.value
   if (sel.length === 0) {
-    error.value = 'Seleccione al menos una factura'
+    error.value = traducir('Seleccione al menos una factura')
     return
   }
   saving.value = true
@@ -553,10 +553,10 @@ async function marcarSolo() {
         factura: x.factura,
       })),
     })
-    mensaje.value = `Marcadas ${r.marcadas} factura(s) como impresas`
+    mensaje.value = traducir('Marcadas {marcadas} factura(s) como impresas', { marcadas: r.marcadas })
     await buscar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo marcar')
+    error.value = extractApiError(e, traducir('No se pudo marcar'))
   } finally {
     saving.value = false
   }
@@ -575,9 +575,7 @@ onMounted(async () => {
       <div class="toolbar-title">
         <h2>{{ traducir('Impresión de facturas') }}</h2>
         <p class="hint">
-          Diferidas = crédito (Estado G). Imprimir abre la factura A4 (plantilla del
-          diseñador del puesto) y pregunta si quiere enviarla por email. Al imprimir, la
-          columna «Imp.» pasa a Sí. Previsualizar no marca nada.
+          {{ traducir('Diferidas = crédito (Estado G). Imprimir abre la factura A4 (plantilla del diseñador del puesto) y pregunta si quiere enviarla por email. Al imprimir, la columna «Imp.» pasa a Sí. Previsualizar no marca nada.') }}
         </p>
       </div>
       <div class="toolbar-actions">
@@ -587,7 +585,7 @@ onMounted(async () => {
           :disabled="saving || loading || seleccionados.length === 0"
           @click="onImprimir"
         >
-          {{ saving ? 'Generando…' : 'Imprimir' }}
+          {{ saving ? traducir('Generando…') : traducir('Imprimir') }}
         </button>
         <button
           type="button"
@@ -618,7 +616,7 @@ onMounted(async () => {
               <span>{{ traducir('Tipo cobro') }}</span>
               <select
                 v-model="form.tipoCobro"
-                title="Diferidas = Estado G (crédito). Contado = Estado F. Contado diferido TPV también es diferida."
+                :title="traducir('Diferidas = Estado G (crédito). Contado = Estado F. Contado diferido TPV también es diferida.')"
               >
                 <option value="todas">{{ traducir('Todas') }}</option>
                 <option value="diferidas">{{ traducir('Diferidas (crédito / Est. G)') }}</option>
@@ -648,7 +646,7 @@ onMounted(async () => {
               <span>{{ traducir('Idioma de los rótulos') }}</span>
               <select v-model="idiomaFactura">
                 <option value="">{{ traducir('Según el país') }}</option>
-                <option value="es">Español</option>
+                <option value="es">{{ traducir('Español') }}</option>
                 <option value="fr">{{ traducir('Francés') }}</option>
                 <option value="en">{{ traducir('Inglés') }}</option>
               </select>
@@ -746,7 +744,7 @@ onMounted(async () => {
           </fieldset>
 
           <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
-            {{ loading ? 'Buscando…' : 'Buscar' }}
+            {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
           </button>
 
           <div class="resumen">
@@ -767,7 +765,7 @@ onMounted(async () => {
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
         <p v-if="loading" class="hint">{{ traducir('Cargando…') }}</p>
         <p v-if="!items.length && !loading && !error" class="empty">
-          No hay facturas con estas opciones e intervalos.
+          {{ traducir('No hay facturas con estas opciones e intervalos.') }}
         </p>
 
         <div v-if="items.length" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
@@ -781,15 +779,15 @@ onMounted(async () => {
                     @change="toggleTodos(($event.target as HTMLInputElement).checked)"
                   />
                 </th>
-                <th class="col-face">FACe</th>
+                <th class="col-face">{{ traducir('FACe') }}</th>
                 <th v-for="c in COLUMNAS" :key="c.key" :class="c.clase">
                   <span
                     class="th-titulo"
                     :class="{ num: c.num }"
-                    :title="`Ordenar por ${c.label}`"
+                    :title="traducir('Ordenar por {label}', { label: c.label })"
                     @click="clicarColumna(c.key)"
                   >
-                    {{ c.label }}
+                    {{ traducir(c.label) }}
                     <span v-if="orden?.key === c.key" class="marca-orden">{{
                       orden.dir === 'asc' ? '▲' : '▼'
                     }}</span>
@@ -798,8 +796,8 @@ onMounted(async () => {
                     v-model="filtrosColumna[c.key]"
                     type="search"
                     class="filtro-col"
-                    :title="`Filtrar por ${c.label}`"
-                    :aria-label="`Filtrar por ${c.label}`"
+                    :title="traducir('Filtrar por {label}', { label: c.label })"
+                    :aria-label="traducir('Filtrar por {label}', { label: c.label })"
                   />
                 </th>
               </tr>
@@ -823,7 +821,7 @@ onMounted(async () => {
                     :title="traducir('Descargar el XML para firmarlo y enviarlo a FACe')"
                     @click="descargarXmlFace(r)"
                   >
-                    {{ descargandoFace === rowKey(r) ? '…' : 'XML' }}
+                    {{ descargandoFace === rowKey(r) ? '…' : traducir('XML') }}
                   </button>
                 </td>
                 <td>{{ r.fecha }}</td>
@@ -832,10 +830,10 @@ onMounted(async () => {
                 <td class="clip">{{ r.razonSocial }}</td>
                 <td>{{ r.nif }}</td>
                 <td class="num">{{ r.importe.toFixed(2) }}</td>
-                <td :title="r.facturaContadoDiferida ? 'Contado diferido TPV' : ''">
-                  {{ r.tipoCobro === 'diferida' ? 'Diferida' : 'Contado' }}
+                <td :title="r.facturaContadoDiferida ? traducir('Contado diferido TPV') : ''">
+                  {{ r.tipoCobro === 'diferida' ? traducir('Diferida') : traducir('Contado') }}
                 </td>
-                <td>{{ r.impresa ? 'Sí' : 'No' }}</td>
+                <td>{{ r.impresa ? traducir('Sí') : traducir('No') }}</td>
               </tr>
               <tr v-if="!itemsFiltrados.length">
                 <td :colspan="COLUMNAS.length + 2" class="sin-filtro">
@@ -854,7 +852,7 @@ onMounted(async () => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      :titulo="buscarClienteCampo === 'desde' ? 'Buscar cliente desde' : 'Buscar cliente hasta'"
+      :titulo="buscarClienteCampo === 'desde' ? traducir('Buscar cliente desde') : traducir('Buscar cliente hasta')"
       :busqueda-inicial="buscarClienteInicial"
       @seleccionar="onClienteSeleccionado"
       @cerrar="buscarClienteOpen = false"
@@ -874,8 +872,8 @@ onMounted(async () => {
           <p class="modal-hint">
             {{
               seleccionados.length === 1
-                ? '¿Quiere enviar esta factura por email?'
-                : `¿Quiere enviar estas ${seleccionados.length} facturas por email?`
+                ? traducir('¿Quiere enviar esta factura por email?')
+                : traducir('¿Quiere enviar estas {valor} facturas por email?', { valor: seleccionados.length })
             }}
           </p>
           <div class="modal-actions">
@@ -899,17 +897,17 @@ onMounted(async () => {
         <div class="modal">
           <h3>{{ traducir('Enviar por email') }}</h3>
           <p v-if="seleccionados.length === 1" class="modal-hint">
-            Factura {{ seleccionados[0].facturaTipo }}/{{ seleccionados[0].factura }}
+            {{ traducir('Factura') }} {{ seleccionados[0].facturaTipo }}/{{ seleccionados[0].factura }}
             · {{ seleccionados[0].razonSocial || seleccionados[0].cliente }}
           </p>
           <p v-else class="modal-hint">
-            {{ seleccionados.length }} facturas. Si deja el email vacío, cada una irá al correo del cliente.
+            {{ seleccionados.length }} {{ traducir('facturas. Si deja el email vacío, cada una irá al correo del cliente.') }}
           </p>
           <label>
             <span>{{
               seleccionados.length === 1
-                ? 'Dirección de email (vacío = la del cliente)'
-                : 'Email (opcional, el mismo para todas)'
+                ? traducir('Dirección de email (vacío = la del cliente)')
+                : traducir('Email (opcional, el mismo para todas)')
             }}</span>
             <input v-model="emailDestino" type="text" :placeholder="traducir('varios, separados por coma')" />
           </label>
@@ -919,7 +917,7 @@ onMounted(async () => {
               {{ traducir('Cancelar') }}
             </button>
             <button type="button" class="btn primary" :disabled="saving" @click="confirmarEmail">
-              {{ saving ? 'Enviando…' : 'Enviar e imprimir' }}
+              {{ saving ? traducir('Enviando…') : traducir('Enviar e imprimir') }}
             </button>
           </div>
         </div>

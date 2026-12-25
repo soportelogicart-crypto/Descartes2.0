@@ -128,7 +128,7 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
             <span
               v-if="configurando"
               class="lapiz"
-              title="Editar o eliminar este grupo"
+              :title="traducir('Editar o eliminar este grupo')"
               @click.stop="emit('editar', g, 'grupo')"
             >✎</span>
           </template>
@@ -167,7 +167,7 @@ function pulsar(b: TpvBoton, zona: TpvZonaTeclado) {
             <span
               v-if="configurando && !automatico && (b.tipo === 'grupo' || b.tipo === 'grupoVuelta')"
               class="lapiz"
-              title="Editar o eliminar este grupo"
+              :title="traducir('Editar o eliminar este grupo')"
               @click.stop="emit('editar', b, 'boton')"
             >✎</span>
           </template>

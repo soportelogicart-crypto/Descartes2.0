@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import MantenimientoListadoButton from '@/components/mantenimiento/MantenimientoListadoButton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -110,7 +111,7 @@ const indiceSeleccionado = ref(0)
 const mensaje = ref<string | null>(null)
 const confirmBorrarFichaOpen = ref(false)
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -312,7 +313,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     mensaje.value = null
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -320,7 +321,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un usuario existente'
+    mensaje.value = traducir('Seleccione un usuario existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -403,7 +404,7 @@ async function onGuardarFicha() {
     const msg = extractApiError(e, t('usuarios.errorGuardar'))
     mensaje.value = msg
     if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal(t('usuarios.codigoDuplicado'), msg, 'codigo')
+      mostrarAvisoModal(t('usuarios.codigoDuplicado'), msg, traducir('codigo'))
     } else {
       mostrarAvisoModal(t('usuarios.errorTitulo'), msg)
     }
@@ -431,11 +432,11 @@ async function confirmarBorrarFicha() {
   if (!ficha.value.codigo) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Usuario eliminado'
+    mensaje.value = traducir('Usuario eliminado')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -580,10 +581,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -592,7 +593,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -600,7 +601,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -663,7 +664,7 @@ async function onUltimo() {
                 >
                   <option value="">-- {{ t('usuarios.seleccionar') }} --</option>
                   <option v-for="opt in rolesOpciones" :key="opt.value" :value="opt.value">
-                    {{ opt.label }}
+                    {{ traducir(opt.label) }}
                   </option>
                 </select>
               </label>
@@ -688,7 +689,7 @@ async function onUltimo() {
                 {{ t('usuarios.idioma') }}
                 <select v-model="ficha.idioma" :disabled="soloLecturaFicha">
                   <option v-for="idioma in idiomas" :key="idioma.id" :value="idioma.id">
-                    {{ idioma.etiqueta }}
+                    {{ traducir(idioma.etiqueta) }}
                   </option>
                 </select>
               </label>
@@ -718,7 +719,7 @@ async function onUltimo() {
                   :disabled="soloLecturaFicha"
                   @change="toggleTiendaExtra(tienda.value, ($event.target as HTMLInputElement).checked)"
                 />
-                {{ tienda.label }}
+                {{ traducir(tienda.label) }}
               </label>
             </div>
           </fieldset>

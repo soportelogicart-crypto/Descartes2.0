@@ -82,7 +82,7 @@ async function cargarOpciones() {
       puestoSeleccion.value = puestosOpciones.value[0].value
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las opciones'))
   } finally {
     loading.value = false
   }
@@ -98,7 +98,7 @@ async function onEquipoBlur() {
     empresaSeleccion.value = data.empresaCodigo
     puestoSeleccion.value = data.puestoCodigo
     equipoIdInput.value = data.equipoId
-    avisoRecuperado.value = 'Configuracion recuperada desde el servidor.'
+    avisoRecuperado.value = traducir('Configuracion recuperada desde el servidor.')
   }
 }
 
@@ -107,15 +107,15 @@ async function confirmar() {
   avisoRecuperado.value = null
 
   if (!enElectron.value && !equipoIdInput.value.trim()) {
-    error.value = 'Indique el identificador de este equipo'
+    error.value = traducir('Indique el identificador de este equipo')
     return
   }
   if (!empresaSeleccion.value) {
-    error.value = 'Seleccione la empresa'
+    error.value = traducir('Seleccione la empresa')
     return
   }
   if (!puestoSeleccion.value) {
-    error.value = 'Seleccione el puesto'
+    error.value = traducir('Seleccione el puesto')
     return
   }
 
@@ -126,7 +126,7 @@ async function confirmar() {
     emit('confirmado')
     emit('cerrar')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar la configuracion')
+    error.value = extractApiError(e, traducir('No se pudo guardar la configuracion'))
   } finally {
     guardando.value = false
   }
@@ -146,13 +146,10 @@ function onCancelar() {
       </header>
 
       <p v-if="enElectron" class="hint">
-        Configuracion de instalacion (una vez por PC). Se guarda en el disco de esta maquina
-        (<code>{{ hostname || '...' }}</code>). El cajero no necesita conocerla; limpia la cache del navegador
-        no la borra.
+        {{ traducir('Configuracion de instalacion (una vez por PC). Se guarda en el disco de esta maquina (') }}<code>{{ hostname || '...' }}</code>{{ traducir('). El cajero no necesita conocerla; limpia la cache del navegador no la borra.') }}
       </p>
       <p v-else class="hint">
-        Indique un identificador fijo para este PC (ej. CAIXA21), la empresa y el puesto. Se guarda en el servidor;
-        si limpia la cache del navegador, vuelva a escribir el mismo identificador para recuperarla.
+        {{ traducir('Indique un identificador fijo para este PC (ej. CAIXA21), la empresa y el puesto. Se guarda en el servidor; si limpia la cache del navegador, vuelva a escribir el mismo identificador para recuperarla.') }}
       </p>
 
       <p v-if="error" class="error">{{ error }}</p>
@@ -164,7 +161,7 @@ function onCancelar() {
           v-model="equipoIdInput"
           type="text"
           maxlength="50"
-          placeholder="Ej. CAIXA21"
+          :placeholder="traducir('Ej. CAIXA21')"
           :disabled="loading || guardando"
           @blur="onEquipoBlur"
           @keyup.enter="onEquipoBlur"
@@ -172,21 +169,21 @@ function onCancelar() {
       </label>
       <div v-else class="field">
         <span>{{ traducir('PC (automatico)') }}</span>
-        <p class="hostname">{{ hostname || 'Detectando...' }}</p>
+        <p class="hostname">{{ hostname || traducir('Detectando...') }}</p>
       </div>
 
       <label class="field">
         <span>{{ traducir('Empresa') }}</span>
         <select v-model="empresaSeleccion" :disabled="loading || guardando">
-          <option value="">— Seleccione —</option>
-          <option v-for="opt in empresasOpciones" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          <option value="">{{ traducir('— Seleccione —') }}</option>
+          <option v-for="opt in empresasOpciones" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
         </select>
       </label>
       <label class="field">
         <span>{{ traducir('Puesto') }}</span>
         <select v-model="puestoSeleccion" :disabled="loading || guardando">
-          <option value="">— Seleccione —</option>
-          <option v-for="opt in puestosOpciones" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          <option value="">{{ traducir('— Seleccione —') }}</option>
+          <option v-for="opt in puestosOpciones" :key="opt.value" :value="opt.value">{{ traducir(opt.label) }}</option>
         </select>
       </label>
       <footer class="modal-footer">
@@ -205,7 +202,7 @@ function onCancelar() {
           "
           @click="confirmar"
         >
-          {{ guardando ? 'Guardando...' : 'Guardar' }}
+          {{ guardando ? traducir('Guardando...') : traducir('Guardar') }}
         </button>
       </footer>
     </div>

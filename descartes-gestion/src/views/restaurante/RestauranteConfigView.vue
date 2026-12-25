@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -85,7 +86,7 @@ const adornosDeSala = computed<RestAdorno[]>(() =>
 
 async function cargar() {
   if (!empresa.value) {
-    error.value = 'Configure la tienda del equipo para editar las salas.'
+    error.value = traducir('Configure la tienda del equipo para editar las salas.')
     return
   }
   try {
@@ -95,7 +96,7 @@ async function cargar() {
       salaSel.value = salas.value[0]?.sala ?? null
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar las salas')
+    error.value = extractApiError(e, traducir('No se pudo cargar las salas'))
   }
   // Los artículos se cargan solo la primera vez: cada guardado vuelve a pasar por aquí y no debe
   // descartar los cambios aún sin guardar de otras filas de la matriz.
@@ -122,7 +123,7 @@ async function cargarCocinas() {
   try {
     cocinas.value = await listarCocinasRestaurante(empresa.value)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las cocinas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las cocinas'))
   }
 }
 
@@ -160,14 +161,14 @@ async function guardarCocina() {
       nueva
         ? crearCocinaRestaurante(empresa.value, datos)
         : guardarCocinaRestaurante(empresa.value, b.codigo!, datos),
-    'Cocina guardada.'
+    traducir('Cocina guardada.')
   )
   if (ok) cocinaBorrador.codigo = null
 }
 
 async function borrarCocina(c: RestCocina) {
-  if (!window.confirm(`¿Eliminar la cocina ${c.descripcion || c.codigo}?`)) return
-  await ejecutar(() => eliminarCocinaRestaurante(empresa.value, c.codigo), 'Cocina eliminada.')
+  if (!window.confirm(traducir('¿Eliminar la cocina {cocina}?', { cocina: c.descripcion || c.codigo }))) return
+  await ejecutar(() => eliminarCocinaRestaurante(empresa.value, c.codigo), traducir('Cocina eliminada.'))
   if (cocinaBorrador.codigo === c.codigo) cocinaBorrador.codigo = null
 }
 
@@ -192,7 +193,7 @@ async function buscarArticulos() {
     )
     busquedaArticuloHecha.value = true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron buscar los artículos')
+    error.value = extractApiError(e, traducir('No se pudieron buscar los artículos'))
   } finally {
     buscandoArticulos.value = false
   }
@@ -201,7 +202,7 @@ async function buscarArticulos() {
 async function guardarCocinasArticulo(a: RestArticuloCocina) {
   const ok = await ejecutar(
     () => guardarCocinasArticuloRest(empresa.value, a.codigo, a.cocina, a.cocina2),
-    `Cocinas de ${a.descripcion || a.codigo} guardadas.`
+    traducir('Cocinas de {cocina} guardadas.', { cocina: a.descripcion || a.codigo })
   )
   if (ok) guardadas.value = { ...guardadas.value, [a.codigo]: { cocina: a.cocina, cocina2: a.cocina2 } }
 }
@@ -360,7 +361,7 @@ async function cargarImpresorasPuesto() {
   try {
     impresorasPuesto.value = await listarImpresorasCocinaPuesto(empresa.value, puestoCodigo.value)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las impresoras de cocina')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las impresoras de cocina'))
   }
   void cargarImpresorasSistema()
 }
@@ -372,7 +373,7 @@ async function guardarImpresorasPuesto(f: RestImpresoraCocinaPuesto) {
         impresora: f.impresora,
         impresora2: f.impresora2,
       }),
-    `Impresoras de ${f.descripcion || 'cocina ' + f.cocina} guardadas en el puesto ${puestoCodigo.value}.`
+    traducir('Impresoras de {cocina} guardadas en el puesto {puesto}.', { cocina: f.descripcion || traducir('cocina {codigo}', { codigo: f.cocina }), puesto: puestoCodigo.value })
   )
 }
 
@@ -390,7 +391,7 @@ const nuevaNota = ref('')
 async function anadirApartado() {
   const t = nuevoApartado.value.trim()
   if (!t) return
-  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'apartado'), 'Apartado añadido.')
+  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'apartado'), traducir('Apartado añadido.'))
   if (ok) nuevoApartado.value = ''
 }
 
@@ -399,27 +400,27 @@ async function cargarMensajes() {
   try {
     todosMensajes.value = await listarMensajesCocina(empresa.value)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar los mensajes')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los mensajes'))
   }
 }
 
 async function anadirMensaje() {
   const t = nuevoMensaje.value.trim()
   if (!t) return
-  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'mesa'), 'Mensaje añadido.')
+  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'mesa'), traducir('Mensaje añadido.'))
   if (ok) nuevoMensaje.value = ''
 }
 
 async function anadirNota() {
   const t = nuevaNota.value.trim()
   if (!t) return
-  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'producto'), 'Nota añadida.')
+  const ok = await ejecutar(() => crearMensajeCocina(empresa.value, t, 'producto'), traducir('Nota añadida.'))
   if (ok) nuevaNota.value = ''
 }
 
 async function borrarMensaje(m: RestMensajePredefinido) {
-  if (!window.confirm(`¿Eliminar el mensaje «${m.texto}»?`)) return
-  await ejecutar(() => eliminarMensajeCocina(empresa.value, m.id), 'Mensaje eliminado.')
+  if (!window.confirm(traducir('¿Eliminar el mensaje «{texto}»?', { texto: m.texto }))) return
+  await ejecutar(() => eliminarMensajeCocina(empresa.value, m.id), traducir('Mensaje eliminado.'))
 }
 
 async function ejecutar(accion: () => Promise<unknown>, mensajeOk: string): Promise<boolean> {
@@ -431,7 +432,7 @@ async function ejecutar(accion: () => Promise<unknown>, mensajeOk: string): Prom
     await cargar()
     return true
   } catch (e: unknown) {
-    aviso.value = extractApiError(e, 'No se pudo guardar')
+    aviso.value = extractApiError(e, traducir('No se pudo guardar'))
     return false
   } finally {
     guardando.value = false
@@ -441,7 +442,7 @@ async function ejecutar(accion: () => Promise<unknown>, mensajeOk: string): Prom
 async function crearSala() {
   const nombre = nuevaSala.nombre.trim()
   if (!nombre) {
-    aviso.value = 'Escriba el nombre de la sala.'
+    aviso.value = traducir('Escriba el nombre de la sala.')
     return
   }
   await ejecutar(async () => {
@@ -452,12 +453,12 @@ async function crearSala() {
     })
     salaSel.value = sala.sala
     nuevaSala.nombre = ''
-  }, 'Sala creada.')
+  }, traducir('Sala creada.'))
 }
 
 async function borrarSala(s: RestSala) {
-  if (!window.confirm(`¿Eliminar la sala ${s.nombre || s.sala}?`)) return
-  await ejecutar(() => eliminarSalaRestaurante(empresa.value, s.sala), 'Sala eliminada.')
+  if (!window.confirm(traducir('¿Eliminar la sala {sala}?', { sala: s.nombre || s.sala }))) return
+  await ejecutar(() => eliminarSalaRestaurante(empresa.value, s.sala), traducir('Sala eliminada.'))
 }
 
 async function renombrarSala(s: RestSala, nombre: string) {
@@ -489,7 +490,7 @@ async function cambiarTarifaSala(s: RestSala, valor: string) {
         alto: s.alto,
         tarifa,
       }),
-    `Tarifa ${tarifa} guardada para ${s.nombre || 'la sala ' + s.sala}.`
+    traducir('Tarifa {tarifa} guardada para {sala}.', { tarifa, sala: s.nombre || traducir('la sala {sala}', { sala: s.sala }) })
   )
 }
 
@@ -743,7 +744,7 @@ async function anadirAdorno(tipo: RestTipoAdorno) {
   const ok = await ejecutar(async () => {
     const a = await crearAdornoRestaurante(empresa.value, { sala: sala.sala, tipo, x, y, ancho, alto })
     creado = a.id
-  }, 'Adorno añadido.')
+  }, traducir('Adorno añadido.'))
   if (ok) adornoSel.value = creado
 }
 
@@ -751,7 +752,7 @@ async function borrarAdorno() {
   const id = adornoSel.value
   if (id === null) return
   adornoSel.value = null
-  await ejecutar(() => eliminarAdornoRestaurante(empresa.value, id), 'Adorno eliminado.')
+  await ejecutar(() => eliminarAdornoRestaurante(empresa.value, id), traducir('Adorno eliminado.'))
 }
 
 async function girarAdorno() {
@@ -761,7 +762,7 @@ async function girarAdorno() {
   const ancho = a.alto
   const alto = a.ancho
   if (ancho > sala.ancho || alto > sala.alto) {
-    aviso.value = 'Girado no cabe en la sala.'
+    aviso.value = traducir('Girado no cabe en la sala.')
     return
   }
   const x = acotar(a.x, 0, sala.ancho - ancho)
@@ -785,7 +786,7 @@ async function girarMesa(m: RestMesa) {
   }
   const choca = mesaQueSolapa(m.mesa, sala.sala, caja)
   if (choca) {
-    aviso.value = `No se puede girar: la mesa chocaría con la mesa ${choca.mesa}.`
+    aviso.value = traducir('No se puede girar: la mesa chocaría con la mesa {mesa}.', { mesa: choca.mesa })
     return
   }
   const ok = await guardarCaja(m, caja, 'Mesa girada.')
@@ -860,8 +861,8 @@ async function guardarMesa() {
 }
 
 async function borrarMesa(m: RestMesa) {
-  if (!window.confirm(`¿Eliminar la mesa ${m.nombre || m.mesa}?`)) return
-  await ejecutar(() => eliminarMesaRestaurante(empresa.value, m.mesa), 'Mesa eliminada.')
+  if (!window.confirm(traducir('¿Eliminar la mesa {mesa}?', { mesa: m.nombre || m.mesa }))) return
+  await ejecutar(() => eliminarMesaRestaurante(empresa.value, m.mesa), traducir('Mesa eliminada.'))
   if (borrador.mesa === m.mesa) borrador.mesa = null
 }
 
@@ -873,61 +874,61 @@ onMounted(() => {
 <template>
   <div class="conf" :style="skinTienda.skin.vars">
     <header class="conf-cabecera">
-      <h1>Salas y mesas</h1>
-      <RouterLink class="conf-enlace" to="/restaurante">Volver al restaurante</RouterLink>
+      <h1>{{ traducir('Salas y mesas') }}</h1>
+      <RouterLink class="conf-enlace" to="/restaurante">{{ traducir('Volver al restaurante') }}</RouterLink>
     </header>
 
     <p v-if="error" class="conf-error" role="alert">{{ error }}</p>
     <p v-if="aviso" class="conf-aviso" role="status" @click="aviso = null">{{ aviso }}</p>
 
     <section class="conf-bloque">
-      <h2>Salas</h2>
+      <h2>{{ traducir('Salas') }}</h2>
       <ul class="conf-salas">
         <li v-for="s in salas" :key="s.sala" :class="{ activa: salaSel === s.sala }">
           <button type="button" class="conf-sala-sel" @click="salaSel = s.sala">
-            Sala {{ s.sala }}
+            {{ traducir('Sala') }} {{ s.sala }}
           </button>
           <input
             class="conf-input"
             :value="s.nombre"
             :disabled="guardando"
             maxlength="50"
-            aria-label="Nombre de la sala"
+            :aria-label="traducir('Nombre de la sala')"
             @change="renombrarSala(s, ($event.target as HTMLInputElement).value)"
           />
           <label class="conf-tarifa">
-            Tarifa
+            {{ traducir('Tarifa') }}
             <select
               class="conf-input"
               :value="s.tarifa"
               :disabled="guardando"
-              aria-label="Tarifa de precios de la sala"
+              :aria-label="traducir('Tarifa de precios de la sala')"
               @change="cambiarTarifaSala(s, ($event.target as HTMLSelectElement).value)"
             >
               <option v-for="t in TARIFAS" :key="t" :value="t">{{ t }}</option>
             </select>
           </label>
           <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarSala(s)">
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </li>
       </ul>
       <form class="conf-fila" @submit.prevent="crearSala">
-        <input v-model="nuevaSala.nombre" class="conf-input" maxlength="50" placeholder="Nombre de la nueva sala" />
+        <input v-model="nuevaSala.nombre" class="conf-input" maxlength="50" :placeholder="traducir('Nombre de la nueva sala')" />
         <label class="conf-tarifa">
-          Tarifa
-          <select v-model.number="nuevaSala.tarifa" class="conf-input" aria-label="Tarifa de la nueva sala">
+          {{ traducir('Tarifa') }}
+          <select v-model.number="nuevaSala.tarifa" class="conf-input" :aria-label="traducir('Tarifa de la nueva sala')">
             <option v-for="t in TARIFAS" :key="t" :value="t">{{ t }}</option>
           </select>
         </label>
-        <button type="submit" class="conf-btn" :disabled="guardando">Añadir sala</button>
+        <button type="submit" class="conf-btn" :disabled="guardando">{{ traducir('Añadir sala') }}</button>
       </form>
     </section>
 
     <section v-if="salaActual" class="conf-bloque">
-      <h2>Mesas de {{ salaActual.nombre || 'la sala ' + salaActual.sala }}</h2>
+      <h2>{{ traducir('Mesas de') }} {{ salaActual.nombre || traducir('la sala ') + salaActual.sala }}</h2>
 
-      <div class="conf-paleta" aria-label="Adornos del plano">
+      <div class="conf-paleta" :aria-label="traducir('Adornos del plano')">
         <button
           v-for="a in ADORNOS_PLANO"
           :key="a.tipo"
@@ -936,7 +937,7 @@ onMounted(() => {
           :disabled="guardando"
           @click="anadirAdorno(a.tipo)"
         >
-          {{ a.etiqueta }}
+          {{ traducir(a.etiqueta) }}
         </button>
         <button
           v-if="adornoSel !== null"
@@ -945,7 +946,7 @@ onMounted(() => {
           :disabled="guardando"
           @click="girarAdorno"
         >
-          Girar
+          {{ traducir('Girar') }}
         </button>
         <button
           v-if="adornoSel !== null"
@@ -954,7 +955,7 @@ onMounted(() => {
           :disabled="guardando"
           @click="borrarAdorno"
         >
-          Quitar adorno
+          {{ traducir('Quitar adorno') }}
         </button>
       </div>
 
@@ -981,7 +982,7 @@ onMounted(() => {
             <span
               v-if="adornoSel === a.id"
               class="conf-asa"
-              title="Arrastre la esquina para cambiar el tamaño"
+              :title="traducir('Arrastre la esquina para cambiar el tamaño')"
               aria-hidden="true"
               @pointerdown="alPulsarAsaAdorno(a, $event)"
             ></span>
@@ -993,7 +994,7 @@ onMounted(() => {
             class="conf-mesa"
             :class="{ seleccionada: borrador.mesa === m.mesa, arrastrando: arrastre.mesa === m.mesa && arrastre.movida }"
             :style="estiloMesa(m, salaActual)"
-            :title="`Arrastre para colocar. Toque para editar.`"
+            :title="traducir('Arrastre para colocar. Toque para editar.')"
             @pointerdown="alPulsarMesa(m, $event)"
             @pointermove="alMoverMesa(m, $event)"
             @pointerup="alSoltarMesa(m)"
@@ -1006,26 +1007,24 @@ onMounted(() => {
             <span
               v-if="borrador.mesa === m.mesa"
               class="conf-asa"
-              title="Arrastre la esquina para cambiar el tamaño"
+              :title="traducir('Arrastre la esquina para cambiar el tamaño')"
               aria-hidden="true"
               @pointerdown="alPulsarAsa(m, $event)"
             ></span>
           </button>
         </div>
         <p class="conf-nota">
-          Arrastre las mesas para colocarlas. Toque una mesa para editarla y arrastre su esquina para cambiar el tamaño.
-          Se alinean a una rejilla de 10 y no pueden solaparse con otra mesa de la sala. Los adornos (planta, muro,
-          barra, puerta, ventana, columna) sí pueden quedar junto a las mesas: selecciónelo para girarlo o quitarlo.
+          {{ traducir('Arrastre las mesas para colocarlas. Toque una mesa para editarla y arrastre su esquina para cambiar el tamaño. Se alinean a una rejilla de 10 y no pueden solaparse con otra mesa de la sala. Los adornos (planta, muro, barra, puerta, ventana, columna) sí pueden quedar junto a las mesas: selecciónelo para girarlo o quitarlo.') }}
         </p>
       </div>
 
       <table class="conf-tabla">
         <thead>
           <tr>
-            <th>Mesa</th>
-            <th>Nombre</th>
-            <th>Asientos</th>
-            <th>Forma</th>
+            <th>{{ traducir('Mesa') }}</th>
+            <th>{{ traducir('Nombre') }}</th>
+            <th>{{ traducir('Asientos') }}</th>
+            <th>{{ traducir('Forma') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -1036,34 +1035,34 @@ onMounted(() => {
             <td>{{ m.asientos }}</td>
             <td>{{ m.forma }}</td>
             <td class="conf-acciones">
-              <button type="button" class="conf-btn conf-btn--sec" @click="editarMesa(m)">Editar</button>
+              <button type="button" class="conf-btn conf-btn--sec" @click="editarMesa(m)">{{ traducir('Editar') }}</button>
               <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarMesa(m)">
-                Eliminar
+                {{ traducir('Eliminar') }}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
 
-      <button type="button" class="conf-btn" @click="nuevaMesa">Nueva mesa</button>
+      <button type="button" class="conf-btn" @click="nuevaMesa">{{ traducir('Nueva mesa') }}</button>
 
       <form v-if="borrador.mesa !== null" class="conf-form" @submit.prevent="guardarMesa">
-        <h3>Mesa {{ borrador.mesa }}</h3>
-        <label>Número <input v-model.number="borrador.mesa" type="number" min="1" max="32767" class="conf-input" :disabled="!borrador.esNueva" /></label>
-        <label>Nombre (opcional) <input v-model="borrador.nombre" class="conf-input" maxlength="20" /></label>
-        <label>Asientos <input v-model.number="borrador.asientos" type="number" min="1" max="50" class="conf-input" /></label>
+        <h3>{{ traducir('Mesa') }} {{ borrador.mesa }}</h3>
+        <label>{{ traducir('Número') }} <input v-model.number="borrador.mesa" type="number" min="1" max="32767" class="conf-input" :disabled="!borrador.esNueva" /></label>
+        <label>{{ traducir('Nombre (opcional)') }} <input v-model="borrador.nombre" class="conf-input" maxlength="20" /></label>
+        <label>{{ traducir('Asientos') }} <input v-model.number="borrador.asientos" type="number" min="1" max="50" class="conf-input" /></label>
         <label>
-          Forma
+          {{ traducir('Forma') }}
           <select v-model="borrador.forma" class="conf-input">
-            <option v-for="f in formaOpciones" :key="f.valor" :value="f.valor">{{ f.etiqueta }}</option>
+            <option v-for="f in formaOpciones" :key="f.valor" :value="f.valor">{{ traducir(f.etiqueta) }}</option>
           </select>
         </label>
-        <label>Posición X <input v-model.number="borrador.x" type="number" min="0" class="conf-input" /></label>
-        <label>Posición Y <input v-model.number="borrador.y" type="number" min="0" class="conf-input" /></label>
-        <label>Ancho <input v-model.number="borrador.ancho" type="number" min="40" class="conf-input" /></label>
-        <label>Alto <input v-model.number="borrador.alto" type="number" min="40" class="conf-input" /></label>
+        <label>{{ traducir('Posición X') }} <input v-model.number="borrador.x" type="number" min="0" class="conf-input" /></label>
+        <label>{{ traducir('Posición Y') }} <input v-model.number="borrador.y" type="number" min="0" class="conf-input" /></label>
+        <label>{{ traducir('Ancho') }} <input v-model.number="borrador.ancho" type="number" min="40" class="conf-input" /></label>
+        <label>{{ traducir('Alto') }} <input v-model.number="borrador.alto" type="number" min="40" class="conf-input" /></label>
         <div class="conf-fila">
-          <button type="submit" class="conf-btn" :disabled="guardando">Guardar mesa</button>
+          <button type="submit" class="conf-btn" :disabled="guardando">{{ traducir('Guardar mesa') }}</button>
           <button
             v-if="puedeGirar && mesaEditada"
             type="button"
@@ -1071,30 +1070,30 @@ onMounted(() => {
             :disabled="guardando"
             @click="girarMesa(mesaEditada)"
           >
-            Girar 90°
+            {{ traducir('Girar 90°') }}
           </button>
-          <button type="button" class="conf-btn conf-btn--sec" @click="borrador.mesa = null">Cancelar</button>
+          <button type="button" class="conf-btn conf-btn--sec" @click="borrador.mesa = null">{{ traducir('Cancelar') }}</button>
         </div>
       </form>
       <p class="conf-nota">
-        Las coordenadas están en las mismas unidades que el ancho y alto de la sala.
+        {{ traducir('Las coordenadas están en las mismas unidades que el ancho y alto de la sala.') }}
       </p>
     </section>
 
     <section class="conf-bloque">
-      <h2>Cocinas</h2>
+      <h2>{{ traducir('Cocinas') }}</h2>
       <p class="conf-nota">
-        Cada cocina imprime sus comandas en su impresora. Las cocinas son comunes a todas las tiendas.
+        {{ traducir('Cada cocina imprime sus comandas en su impresora. Las cocinas son comunes a todas las tiendas.') }}
       </p>
       <table class="conf-tabla">
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Descripción</th>
-            <th>Impresora</th>
-            <th>Impresora 2</th>
-            <th>Líneas de salto</th>
-            <th>Corte por plato</th>
+            <th>{{ traducir('Código') }}</th>
+            <th>{{ traducir('Descripción') }}</th>
+            <th>{{ traducir('Impresora') }}</th>
+            <th>{{ traducir('Impresora 2') }}</th>
+            <th>{{ traducir('Líneas de salto') }}</th>
+            <th>{{ traducir('Corte por plato') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -1105,44 +1104,43 @@ onMounted(() => {
             <td>{{ c.impresora }}</td>
             <td>{{ c.impresora2 }}</td>
             <td>{{ c.lineasSalto }}</td>
-            <td>{{ c.cortePorPlato ? 'Sí' : 'No' }}</td>
+            <td>{{ c.cortePorPlato ? traducir('Sí') : traducir('No') }}</td>
             <td class="conf-acciones">
-              <button type="button" class="conf-btn conf-btn--sec" @click="editarCocina(c)">Editar</button>
+              <button type="button" class="conf-btn conf-btn--sec" @click="editarCocina(c)">{{ traducir('Editar') }}</button>
               <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarCocina(c)">
-                Eliminar
+                {{ traducir('Eliminar') }}
               </button>
             </td>
           </tr>
           <tr v-if="!cocinas.length">
-            <td colspan="7" class="conf-nota">No hay cocinas configuradas.</td>
+            <td colspan="7" class="conf-nota">{{ traducir('No hay cocinas configuradas.') }}</td>
           </tr>
         </tbody>
       </table>
 
-      <button type="button" class="conf-btn" @click="nuevaCocina">Nueva cocina</button>
+      <button type="button" class="conf-btn" @click="nuevaCocina">{{ traducir('Nueva cocina') }}</button>
 
       <form v-if="cocinaBorrador.codigo !== null" class="conf-form" @submit.prevent="guardarCocina">
-        <h3>{{ cocinaBorrador.codigo === 0 ? 'Nueva cocina' : 'Cocina ' + cocinaBorrador.codigo }}</h3>
-        <label>Descripción <input v-model="cocinaBorrador.descripcion" class="conf-input" maxlength="50" required /></label>
-        <label>Impresora <input v-model="cocinaBorrador.impresora" class="conf-input" maxlength="30" /></label>
-        <label>Impresora 2 (opcional) <input v-model="cocinaBorrador.impresora2" class="conf-input" maxlength="30" /></label>
-        <label>Líneas de salto <input v-model.number="cocinaBorrador.lineasSalto" type="number" min="0" max="99" class="conf-input" /></label>
+        <h3>{{ cocinaBorrador.codigo === 0 ? traducir('Nueva cocina') : traducir('Cocina ') + cocinaBorrador.codigo }}</h3>
+        <label>{{ traducir('Descripción') }} <input v-model="cocinaBorrador.descripcion" class="conf-input" maxlength="50" required /></label>
+        <label>{{ traducir('Impresora') }} <input v-model="cocinaBorrador.impresora" class="conf-input" maxlength="30" /></label>
+        <label>{{ traducir('Impresora 2 (opcional)') }} <input v-model="cocinaBorrador.impresora2" class="conf-input" maxlength="30" /></label>
+        <label>{{ traducir('Líneas de salto') }} <input v-model.number="cocinaBorrador.lineasSalto" type="number" min="0" max="99" class="conf-input" /></label>
         <label class="conf-check">
           <input v-model="cocinaBorrador.cortePorPlato" type="checkbox" />
-          Corte de papel por plato
+          {{ traducir('Corte de papel por plato') }}
         </label>
         <div class="conf-fila">
-          <button type="submit" class="conf-btn" :disabled="guardando">Guardar cocina</button>
-          <button type="button" class="conf-btn conf-btn--sec" @click="cocinaBorrador.codigo = null">Cancelar</button>
+          <button type="submit" class="conf-btn" :disabled="guardando">{{ traducir('Guardar cocina') }}</button>
+          <button type="button" class="conf-btn conf-btn--sec" @click="cocinaBorrador.codigo = null">{{ traducir('Cancelar') }}</button>
         </div>
       </form>
     </section>
 
     <section class="conf-bloque">
-      <h2>Pantallas de cocina</h2>
+      <h2>{{ traducir('Pantallas de cocina') }}</h2>
       <p class="conf-nota">
-        Abra cada pantalla en el monitor de la cocina. Muestra las comandas abiertas y permite marcarlas como
-        preparando, listo o servido. Se actualiza sola cada pocos segundos.
+        {{ traducir('Abra cada pantalla en el monitor de la cocina. Muestra las comandas abiertas y permite marcarlas como preparando, listo o servido. Se actualiza sola cada pocos segundos.') }}
       </p>
       <div class="conf-linea">
         <RouterLink
@@ -1151,32 +1149,31 @@ onMounted(() => {
           class="conf-btn conf-btn--sec"
           :to="`/restaurante/cocina/${c.codigo}`"
         >
-          {{ c.descripcion || 'Cocina ' + c.codigo }}
+          {{ c.descripcion || traducir('Cocina ') + c.codigo }}
         </RouterLink>
-        <span v-if="!cocinas.length" class="conf-nota">Cree primero una cocina.</span>
+        <span v-if="!cocinas.length" class="conf-nota">{{ traducir('Cree primero una cocina.') }}</span>
       </div>
     </section>
 
     <section class="conf-bloque">
-      <h2>Artículos por cocina</h2>
+      <h2>{{ traducir('Artículos por cocina') }}</h2>
       <p class="conf-nota">
-        Cada línea se envía a la cocina principal del artículo y, si tiene, también a la secundaria. Los artículos sin
-        cocina no se envían a cocina.
+        {{ traducir('Cada línea se envía a la cocina principal del artículo y, si tiene, también a la secundaria. Los artículos sin cocina no se envían a cocina.') }}
       </p>
       <form class="conf-linea" @submit.prevent="buscarArticulos">
         <input
           v-model="busquedaArticulo"
           class="conf-input"
-          placeholder="Código o descripción del artículo"
-          aria-label="Buscar artículo"
+          :placeholder="traducir('Código o descripción del artículo')"
+          :aria-label="traducir('Buscar artículo')"
         />
-        <button type="submit" class="conf-btn" :disabled="buscandoArticulos">Buscar</button>
+        <button type="submit" class="conf-btn" :disabled="buscandoArticulos">{{ traducir('Buscar') }}</button>
       </form>
       <p v-if="articulos.length" class="conf-nota">
-        Mostrando {{ articulosVisibles.length }} de {{ articulos.length }} artículos.
-        <template v-if="articulos.length >= 1000"> Hay más de 1000: afine la búsqueda para ver el resto.</template>
+        {{ traducir('Mostrando') }} {{ articulosVisibles.length }} {{ traducir('de') }} {{ articulos.length }} {{ traducir('artículos.') }}
+        <template v-if="articulos.length >= 1000"> {{ traducir('Hay más de 1000: afine la búsqueda para ver el resto.') }}</template>
         <button v-if="hayFiltroArt" type="button" class="conf-btn conf-btn--sec conf-btn--mini" @click="limpiarFiltrosArt">
-          Quitar filtros
+          {{ traducir('Quitar filtros') }}
         </button>
       </p>
       <table v-if="articulos.length" class="conf-tabla">
@@ -1192,36 +1189,36 @@ onMounted(() => {
           </tr>
           <tr class="conf-filtros">
             <th>
-              <input v-model="filtroArt.codigo" class="conf-input conf-input--filtro" placeholder="Filtrar" aria-label="Filtrar por código" />
+              <input v-model="filtroArt.codigo" class="conf-input conf-input--filtro" :placeholder="traducir('Filtrar')" :aria-label="traducir('Filtrar por código')" />
             </th>
             <th>
-              <input v-model="filtroArt.descripcion" class="conf-input conf-input--filtro" placeholder="Filtrar" aria-label="Filtrar por descripción" />
+              <input v-model="filtroArt.descripcion" class="conf-input conf-input--filtro" :placeholder="traducir('Filtrar')" :aria-label="traducir('Filtrar por descripción')" />
             </th>
             <th>
-              <select v-model="filtroArt.familia" class="conf-input conf-input--filtro" aria-label="Filtrar por familia">
-                <option value="">Todas</option>
-                <option value="sin">— Sin familia —</option>
-                <option v-for="f in familiasFiltro" :key="f.codigo" :value="f.codigo">{{ f.etiqueta }}</option>
+              <select v-model="filtroArt.familia" class="conf-input conf-input--filtro" :aria-label="traducir('Filtrar por familia')">
+                <option value="">{{ traducir('Todas') }}</option>
+                <option value="sin">{{ traducir('— Sin familia —') }}</option>
+                <option v-for="f in familiasFiltro" :key="f.codigo" :value="f.codigo">{{ traducir(f.etiqueta) }}</option>
               </select>
             </th>
             <th>
-              <select v-model="filtroArt.subfamilia" class="conf-input conf-input--filtro" aria-label="Filtrar por subfamilia">
-                <option value="">Todas</option>
-                <option value="sin">— Sin subfamilia —</option>
-                <option v-for="s in subfamiliasFiltro" :key="s.clave" :value="s.clave">{{ s.etiqueta }}</option>
+              <select v-model="filtroArt.subfamilia" class="conf-input conf-input--filtro" :aria-label="traducir('Filtrar por subfamilia')">
+                <option value="">{{ traducir('Todas') }}</option>
+                <option value="sin">{{ traducir('— Sin subfamilia —') }}</option>
+                <option v-for="s in subfamiliasFiltro" :key="s.clave" :value="s.clave">{{ traducir(s.etiqueta) }}</option>
               </select>
             </th>
             <th>
-              <select v-model="filtroArt.cocina" class="conf-input conf-input--filtro" aria-label="Filtrar por cocina">
-                <option value="">Todas</option>
-                <option value="sin">— Sin cocina —</option>
+              <select v-model="filtroArt.cocina" class="conf-input conf-input--filtro" :aria-label="traducir('Filtrar por cocina')">
+                <option value="">{{ traducir('Todas') }}</option>
+                <option value="sin">{{ traducir('— Sin cocina —') }}</option>
                 <option v-for="c in cocinas" :key="c.codigo" :value="String(c.codigo)">{{ c.codigo }} · {{ c.descripcion }}</option>
               </select>
             </th>
             <th>
-              <select v-model="filtroArt.cocina2" class="conf-input conf-input--filtro" aria-label="Filtrar por cocina 2">
-                <option value="">Todas</option>
-                <option value="sin">— Ninguna —</option>
+              <select v-model="filtroArt.cocina2" class="conf-input conf-input--filtro" :aria-label="traducir('Filtrar por cocina 2')">
+                <option value="">{{ traducir('Todas') }}</option>
+                <option value="sin">{{ traducir('— Ninguna —') }}</option>
                 <option v-for="c in cocinas" :key="c.codigo" :value="String(c.codigo)">{{ c.codigo }} · {{ c.descripcion }}</option>
               </select>
             </th>
@@ -1230,7 +1227,7 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-if="!articulosVisibles.length">
-            <td colspan="7" class="conf-nota">Ningún artículo coincide con los filtros.</td>
+            <td colspan="7" class="conf-nota">{{ traducir('Ningún artículo coincide con los filtros.') }}</td>
           </tr>
           <tr v-for="a in articulosVisibles" :key="a.codigo">
             <td>{{ a.codigo }}</td>
@@ -1238,35 +1235,34 @@ onMounted(() => {
             <td>{{ etiquetaFamilia(a) }}</td>
             <td>{{ etiquetaSubfamilia(a) }}</td>
             <td>
-              <select v-model.number="a.cocina" class="conf-input" :aria-label="'Cocina de ' + a.codigo">
-                <option :value="0">— Sin cocina —</option>
+              <select v-model.number="a.cocina" class="conf-input" :aria-label="traducir('Cocina de ') + a.codigo">
+                <option :value="0">{{ traducir('— Sin cocina —') }}</option>
                 <option v-for="c in cocinas" :key="c.codigo" :value="c.codigo">{{ c.codigo }} · {{ c.descripcion }}</option>
               </select>
             </td>
             <td>
-              <select v-model.number="a.cocina2" class="conf-input" :aria-label="'Cocina 2 de ' + a.codigo">
-                <option :value="0">— Ninguna —</option>
+              <select v-model.number="a.cocina2" class="conf-input" :aria-label="traducir('Cocina 2 de ') + a.codigo">
+                <option :value="0">{{ traducir('— Ninguna —') }}</option>
                 <option v-for="c in cocinas" :key="c.codigo" :value="c.codigo">{{ c.codigo }} · {{ c.descripcion }}</option>
               </select>
             </td>
             <td>
               <button type="button" class="conf-btn" :disabled="guardando" @click="guardarCocinasArticulo(a)">
-                Guardar
+                {{ traducir('Guardar') }}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
       <p v-else-if="busquedaArticuloHecha && !buscandoArticulos" class="conf-nota">
-        {{ busquedaArticulo.trim() ? 'No hay artículos con ese texto.' : 'No hay artículos.' }}
+        {{ busquedaArticulo.trim() ? traducir('No hay artículos con ese texto.') : traducir('No hay artículos.') }}
       </p>
     </section>
 
     <section class="conf-bloque">
-      <h2>Impresoras de cocina de este puesto</h2>
+      <h2>{{ traducir('Impresoras de cocina de este puesto') }}</h2>
       <p class="conf-nota">
-        Puesto {{ puestoCodigo || '—' }}. Indique la impresora térmica de cada cocina conectada a este equipo. Si una
-        cocina no tiene impresora en el puesto, se usa la impresora general de la cocina.
+        {{ traducir('Puesto') }} {{ puestoCodigo || '—' }}{{ traducir('. Indique la impresora térmica de cada cocina conectada a este equipo. Si una cocina no tiene impresora en el puesto, se usa la impresora general de la cocina.') }}
       </p>
       <datalist id="impresoras-sistema">
         <option v-for="n in impresorasSistema" :key="n" :value="n" />
@@ -1274,9 +1270,9 @@ onMounted(() => {
       <table v-if="impresorasPuesto.length" class="conf-tabla">
         <thead>
           <tr>
-            <th>Cocina</th>
-            <th>Impresora</th>
-            <th>Impresora 2</th>
+            <th>{{ traducir('Cocina') }}</th>
+            <th>{{ traducir('Impresora') }}</th>
+            <th>{{ traducir('Impresora 2') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -1291,74 +1287,72 @@ onMounted(() => {
             </td>
             <td>
               <button type="button" class="conf-btn" :disabled="guardando" @click="guardarImpresorasPuesto(f)">
-                Guardar
+                {{ traducir('Guardar') }}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-else class="conf-nota">No hay cocinas configuradas.</p>
+      <p v-else class="conf-nota">{{ traducir('No hay cocinas configuradas.') }}</p>
     </section>
 
     <section class="conf-bloque">
-      <h2>Apartados del ticket</h2>
+      <h2>{{ traducir('Apartados del ticket') }}</h2>
       <p class="conf-nota">
-        Botones de «Apartado» en la cuenta. Cada uno separa los productos que se añaden detrás en la comanda
-        (ENTRANTES, PRIMEROS, SEGUNDOS…). Si no hay ninguno, se usan ENTRANTES, PRIMEROS, SEGUNDOS, POSTRES y BEBIDAS.
+        {{ traducir('Botones de «Apartado» en la cuenta. Cada uno separa los productos que se añaden detrás en la comanda (ENTRANTES, PRIMEROS, SEGUNDOS…). Si no hay ninguno, se usan ENTRANTES, PRIMEROS, SEGUNDOS, POSTRES y BEBIDAS.') }}
       </p>
       <ul class="conf-lista">
         <li v-for="m in apartados" :key="m.id">
           <span>{{ m.texto }}</span>
           <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarMensaje(m)">
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </li>
-        <li v-if="!apartados.length" class="conf-nota">Se usan los apartados habituales.</li>
+        <li v-if="!apartados.length" class="conf-nota">{{ traducir('Se usan los apartados habituales.') }}</li>
       </ul>
       <form class="conf-linea" @submit.prevent="anadirApartado">
-        <input v-model="nuevoApartado" class="conf-input" maxlength="50" placeholder="Nuevo apartado" aria-label="Nuevo apartado" />
-        <button type="submit" class="conf-btn" :disabled="guardando || !nuevoApartado.trim()">Añadir</button>
+        <input v-model="nuevoApartado" class="conf-input" maxlength="50" :placeholder="traducir('Nuevo apartado')" :aria-label="traducir('Nuevo apartado')" />
+        <button type="submit" class="conf-btn" :disabled="guardando || !nuevoApartado.trim()">{{ traducir('Añadir') }}</button>
       </form>
     </section>
 
     <section class="conf-bloque">
-      <h2>Mensajes de mesa para cocina</h2>
+      <h2>{{ traducir('Mensajes de mesa para cocina') }}</h2>
       <p class="conf-nota">
-        Mensaje general de la cuenta, no ligado a un producto: «marchen segundos», «urgente», «mesa con prisa».
+        {{ traducir('Mensaje general de la cuenta, no ligado a un producto: «marchen segundos», «urgente», «mesa con prisa».') }}
       </p>
       <ul class="conf-lista">
         <li v-for="m in mensajes" :key="m.id">
           <span>{{ m.texto }}</span>
           <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarMensaje(m)">
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </li>
-        <li v-if="!mensajes.length" class="conf-nota">No hay mensajes predefinidos.</li>
+        <li v-if="!mensajes.length" class="conf-nota">{{ traducir('No hay mensajes predefinidos.') }}</li>
       </ul>
       <form class="conf-linea" @submit.prevent="anadirMensaje">
-        <input v-model="nuevoMensaje" class="conf-input" maxlength="200" placeholder="Nuevo mensaje" aria-label="Nuevo mensaje" />
-        <button type="submit" class="conf-btn" :disabled="guardando || !nuevoMensaje.trim()">Añadir</button>
+        <input v-model="nuevoMensaje" class="conf-input" maxlength="200" :placeholder="traducir('Nuevo mensaje')" :aria-label="traducir('Nuevo mensaje')" />
+        <button type="submit" class="conf-btn" :disabled="guardando || !nuevoMensaje.trim()">{{ traducir('Añadir') }}</button>
       </form>
     </section>
 
     <section class="conf-bloque">
-      <h2>Notas rápidas para productos</h2>
+      <h2>{{ traducir('Notas rápidas para productos') }}</h2>
       <p class="conf-nota">
-        Se ofrecen al añadir una nota a un producto de la cuenta y salen impresas bajo ese producto en la comanda:
-        «sin cebolla», «poco hecho», «para compartir».
+        {{ traducir('Se ofrecen al añadir una nota a un producto de la cuenta y salen impresas bajo ese producto en la comanda: «sin cebolla», «poco hecho», «para compartir».') }}
       </p>
       <ul class="conf-lista">
         <li v-for="m in notasProducto" :key="m.id">
           <span>{{ m.texto }}</span>
           <button type="button" class="conf-btn conf-btn--peligro" :disabled="guardando" @click="borrarMensaje(m)">
-            Eliminar
+            {{ traducir('Eliminar') }}
           </button>
         </li>
-        <li v-if="!notasProducto.length" class="conf-nota">No hay notas rápidas.</li>
+        <li v-if="!notasProducto.length" class="conf-nota">{{ traducir('No hay notas rápidas.') }}</li>
       </ul>
       <form class="conf-linea" @submit.prevent="anadirNota">
-        <input v-model="nuevaNota" class="conf-input" maxlength="80" placeholder="Nueva nota" aria-label="Nueva nota de producto" />
-        <button type="submit" class="conf-btn" :disabled="guardando || !nuevaNota.trim()">Añadir</button>
+        <input v-model="nuevaNota" class="conf-input" maxlength="80" :placeholder="traducir('Nueva nota')" :aria-label="traducir('Nueva nota de producto')" />
+        <button type="submit" class="conf-btn" :disabled="guardando || !nuevaNota.trim()">{{ traducir('Añadir') }}</button>
       </form>
     </section>
   </div>

@@ -30,7 +30,7 @@ const emit = defineEmits<{
             :title="f.ayuda || ''"
             @click="emit('ejecutar', f.id)"
           >
-            <span class="etiqueta">{{ f.etiqueta }}</span>
+            <span class="etiqueta">{{ traducir(f.etiqueta) }}</span>
             <small v-if="f.ayuda">{{ f.ayuda }}</small>
           </button>
         </div>

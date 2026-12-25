@@ -54,7 +54,7 @@ async function cargar() {
     page.value = data.page
     pageSize.value = data.pageSize
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las facturas de proveedor')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las facturas de proveedor'))
   } finally {
     loading.value = false
   }
@@ -117,7 +117,7 @@ onActivated(() => {
     <div class="head">
       <div>
         <h2>{{ traducir('Facturas de proveedor') }}</h2>
-        <p class="hint">Consulta solo lectura — doble clic o el nº de factura para abrir el detalle</p>
+        <p class="hint">{{ traducir('Consulta solo lectura — doble clic o el nº de factura para abrir el detalle') }}</p>
       </div>
     </div>
 
@@ -138,19 +138,19 @@ onActivated(() => {
 
         <FiltroLupaField
           v-model="filtros.proveedor"
-          label="Proveedor"
+          :label="traducir('Proveedor')"
           :placeholder="traducir('Código / nombre')"
           @buscar="buscarOpen = true"
         />
 
         <label>
           {{ traducir('Factura') }}
-          <input v-model="filtros.factura" type="text" inputmode="numeric" placeholder="Nº" />
+          <input v-model="filtros.factura" type="text" inputmode="numeric" :placeholder="traducir('Nº')" />
         </label>
 
         <label>
           {{ traducir('Su factura') }}
-          <input v-model="filtros.suFactura" type="text" placeholder="Nº proveedor" />
+          <input v-model="filtros.suFactura" type="text" :placeholder="traducir('Nº proveedor')" />
         </label>
 
         <label>
@@ -219,7 +219,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarOpen"
       entidad="proveedores"
-      titulo="Buscar proveedor"
+      :titulo="traducir('Buscar proveedor')"
       :busqueda-inicial="filtros.proveedor"
       @seleccionar="onProveedorSeleccionado"
       @cerrar="buscarOpen = false"

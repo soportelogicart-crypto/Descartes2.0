@@ -63,7 +63,7 @@ function abrirSelector() {
       @change="onInputChange"
     />
     <p class="drop-title">{{ traducir('Arrastre el albarán del proveedor aquí') }}</p>
-    <p class="drop-hint">PDF digital o CSV · el proveedor ya debe estar indicado arriba</p>
+    <p class="drop-hint">{{ traducir('PDF digital o CSV · el proveedor ya debe estar indicado arriba') }}</p>
   </div>
 </template>
 

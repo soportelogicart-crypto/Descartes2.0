@@ -57,8 +57,8 @@ const estadoTxt: Record<string, string> = {
 }
 
 function textoEstado(e: EncargoAlbaran): string {
-  if (e.estado === 'pendiente_revelar' && e.tipo === 'impresion') return 'Pendiente de imprimir'
-  if (e.estado === 'pendiente_entrega' && e.tipo === 'impresion') return 'Pendiente de entrega'
+  if (e.estado === 'pendiente_revelar' && e.tipo === 'impresion') return traducir('Pendiente de imprimir')
+  if (e.estado === 'pendiente_entrega' && e.tipo === 'impresion') return traducir('Pendiente de entrega')
   return estadoTxt[e.estado] || e.estado
 }
 
@@ -73,7 +73,7 @@ const sinImprimir = computed(() => {
 const textoBotonEtiquetas = computed(() => {
   const e = encargo.value
   if (!e) return ''
-  if (e.etiquetasImpresas <= 0) return `Imprimir ${e.etiquetasPedidas} etiqueta(s)`
+  if (e.etiquetasImpresas <= 0) return traducir('Imprimir {etiquetasPedidas} etiqueta(s)', { etiquetasPedidas: e.etiquetasPedidas })
   return sinImprimir.value > 0
     ? `Imprimir etiquetas (${e.etiquetasPedidas}, hay cambios)`
     : `Reimprimir ${e.etiquetasPedidas} etiqueta(s)`
@@ -118,7 +118,7 @@ function mostrarAvisoDeGuardado() {
   if (store.aviso) {
     error.value = store.aviso
   } else if (sinImprimir.value > 0) {
-    mensaje.value = `Este albarán lleva ${encargo.value?.etiquetasPedidas} sobre(s): imprima las etiquetas.`
+    mensaje.value = traducir('Este albarán lleva {etiquetasPedidas} sobre(s): imprima las etiquetas.', { etiquetasPedidas: encargo.value?.etiquetasPedidas })
   }
   store.consumir()
 }
@@ -144,7 +144,7 @@ async function cargar(conservar = false) {
     emit('encargo', encargo.value !== null)
     mostrarAvisoDeGuardado()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo leer el encargo de este albarán')
+    error.value = extractApiError(e, traducir('No se pudo leer el encargo de este albarán'))
   }
 }
 
@@ -177,10 +177,10 @@ async function imprimirEtiquetas() {
       String(puesto.empresaCodigo ?? e.albaranEmpresa ?? props.empresa),
       seleccion
     )
-    mensaje.value = `${res.etiquetas} etiqueta(s) enviadas${res.impresora ? ` a ${res.impresora}` : ''}.`
+    mensaje.value = traducir('{etiquetas} etiqueta(s) enviadas{sufijoImpresora}.', { etiquetas: res.etiquetas, sufijoImpresora: res.impresora ? traducir(' a {impresora}', { impresora: res.impresora }) : '' })
     await cargar(true)
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudieron imprimir las etiquetas')
+    error.value = extractApiError(err, traducir('No se pudieron imprimir las etiquetas'))
   } finally {
     ocupado.value = false
   }
@@ -189,16 +189,16 @@ async function imprimirEtiquetas() {
 async function entregar() {
   const e = encargo.value
   if (!e || ocupado.value) return
-  if (!window.confirm('¿Marcar este encargo como entregado al cliente? Ya no se podrán imprimir etiquetas.')) return
+  if (!window.confirm(traducir('¿Marcar este encargo como entregado al cliente? Ya no se podrán imprimir etiquetas.'))) return
   ocupado.value = true
   error.value = null
   mensaje.value = null
   try {
     await api.post(`/api/encargos/${e.numero}/entregar`)
-    mensaje.value = 'Encargo entregado.'
+    mensaje.value = traducir('Encargo entregado.')
     await cargar(true)
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudo marcar como entregado')
+    error.value = extractApiError(err, traducir('No se pudo marcar como entregado'))
   } finally {
     ocupado.value = false
   }
@@ -213,7 +213,7 @@ async function cambiarModalidad(valor: string) {
     await api.post(`/api/encargos/${e.numero}/modalidad`, { modalidad: valor })
     await cargar(true)
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudo cambiar la modalidad')
+    error.value = extractApiError(err, traducir('No se pudo cambiar la modalidad'))
   } finally {
     ocupado.value = false
   }
@@ -232,8 +232,8 @@ function volver() {
       <div class="cuerpo">
         <div class="datos">
           <div class="titulo">
-            <span class="etiqueta-tipo">{{ encargo.tipo === 'impresion' ? 'Impresión' : 'Revelado' }}</span>
-            <strong>Encargo {{ encargo.albaranEmpresa }}{{ encargo.albaran }}</strong>
+            <span class="etiqueta-tipo">{{ encargo.tipo === 'impresion' ? traducir('Impresión') : traducir('Revelado') }}</span>
+            <strong>{{ traducir('Encargo') }} {{ encargo.albaranEmpresa }}{{ encargo.albaran }}</strong>
             <span class="estado" :class="`estado-${encargo.estado}`">{{ textoEstado(encargo) }}</span>
           </div>
           <div class="cliente">
@@ -241,7 +241,7 @@ function volver() {
           </div>
           <div class="detalles">
             <span>{{ encargo.origenNombre }} → {{ encargo.destinoNombre }}</span>
-            <span v-if="llevaEtiquetas">{{ encargo.etiquetasPedidas }} sobre(s)</span>
+            <span v-if="llevaEtiquetas">{{ encargo.etiquetasPedidas }} {{ traducir('sobre(s)') }}</span>
             <label v-if="encargo.estado !== 'entregado'" class="modalidad">
               {{ traducir('Entrega') }}
               <select
@@ -253,20 +253,20 @@ function volver() {
                 <option value="envio">{{ traducir('Mensajero') }}</option>
               </select>
             </label>
-            <span v-else>{{ encargo.modalidad === 'envio' ? 'Mensajero' : 'Recogida en tienda' }}</span>
+            <span v-else>{{ encargo.modalidad === 'envio' ? traducir('Mensajero') : traducir('Recogida en tienda') }}</span>
           </div>
           <div class="dinero">
-            <span>Total {{ importeFmt(totalEncargo) }}</span>
-            <span>A cuenta {{ importeFmt(aCuenta) }}</span>
-            <span class="pendiente">Pendiente {{ importeFmt(pendiente) }}</span>
+            <span>{{ traducir('Total') }} {{ importeFmt(totalEncargo) }}</span>
+            <span>{{ traducir('A cuenta') }} {{ importeFmt(aCuenta) }}</span>
+            <span class="pendiente">{{ traducir('Pendiente') }} {{ importeFmt(pendiente) }}</span>
           </div>
           <p v-if="encargo.estado !== 'entregado' && pendiente > 0.004" class="pista">
-            El adelanto se anota al finalizar, con una sola forma de pago.
+            {{ traducir('El adelanto se anota al finalizar, con una sola forma de pago.') }}
           </p>
           <p class="pista">
             {{ encargo.estado !== 'entregado'
-              ? 'Se entrega cuando el cliente recoge el carrete; el cobro no lo marca como entregado.'
-              : 'Entregado al cliente.' }}
+              ? traducir('Se entrega cuando el cliente recoge el carrete; el cobro no lo marca como entregado.')
+              : traducir('Entregado al cliente.') }}
           </p>
         </div>
         <div class="acciones">
@@ -278,7 +278,7 @@ function volver() {
             :disabled="ocupado"
             @click="imprimirEtiquetas"
           >
-            {{ ocupado ? 'Imprimiendo…' : textoBotonEtiquetas }}
+            {{ ocupado ? traducir('Imprimiendo…') : textoBotonEtiquetas }}
           </button>
           <button
             v-if="encargo.estado !== 'entregado'"

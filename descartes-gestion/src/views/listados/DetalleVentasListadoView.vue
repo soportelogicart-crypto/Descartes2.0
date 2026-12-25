@@ -113,11 +113,11 @@ function construirParams(): DetalleVentasParams {
 let seq = 0
 async function generar() {
   if (!form.fechaDesde || !form.fechaHasta) {
-    error.value = 'Indique la fecha desde y la fecha hasta.'
+    error.value = traducir('Indique la fecha desde y la fecha hasta.')
     return
   }
   if (form.fechaDesde > form.fechaHasta) {
-    error.value = 'La fecha desde no puede ser posterior a la fecha hasta.'
+    error.value = traducir('La fecha desde no puede ser posterior a la fecha hasta.')
     return
   }
   const id = ++seq
@@ -129,15 +129,15 @@ async function generar() {
     if (id !== seq) return
     resultado.value = data
     if (!data.grupos.length) {
-      mensaje.value = 'No hay ventas con los filtros indicados.'
+      mensaje.value = traducir('No hay ventas con los filtros indicados.')
     } else if (data.truncado) {
-      mensaje.value = `Se muestran las primeras ${data.limite} líneas. Acote el periodo o los filtros.`
+      mensaje.value = traducir('Se muestran las primeras {limite} líneas. Acote el periodo o los filtros.', { limite: data.limite })
     } else {
-      mensaje.value = `${data.totales.lineas} línea(s) de ${data.totales.clientes} cliente(s).`
+      mensaje.value = traducir('{lineas} línea(s) de {clientes} cliente(s).', { lineas: data.totales.lineas, clientes: data.totales.clientes })
     }
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el detalle de ventas')
+    error.value = extractApiError(e, traducir('No se pudo generar el detalle de ventas'))
     resultado.value = null
   } finally {
     if (id === seq) generando.value = false
@@ -185,7 +185,7 @@ function exportarExcel() {
       .join(';')
   )
   descargarCsv('detalle-ventas.csv', lines)
-  mensaje.value = 'Excel (CSV) exportado'
+  mensaje.value = traducir('Excel (CSV) exportado')
 }
 
 async function imprimir() {
@@ -237,8 +237,8 @@ onMounted(() => {
 
 <template>
   <ListadoInformeLayout
-    titulo="Detalle de ventas"
-    descripcion="Cada venta de los artículos elegidos, agrupada por cliente: albaranes y tickets, con precio, unidades, descuento e importe. Los filtros siguen el formulario de legacy."
+    :titulo="traducir('Detalle de ventas')"
+    :descripcion="traducir('Cada venta de los artículos elegidos, agrupada por cliente: albaranes y tickets, con precio, unidades, descuento e importe. Los filtros siguen el formulario de legacy.')"
     :generando="generando"
     :tiene-datos="tieneDatos"
     @generar="generar"
@@ -258,7 +258,7 @@ onMounted(() => {
         <span>{{ traducir('Tienda') }}</span>
         <select v-model="form.tienda" :disabled="loadingOpts">
           <option value="">{{ traducir('Todas') }}</option>
-          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+          <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
         </select>
       </label>
       <label>
@@ -274,10 +274,10 @@ onMounted(() => {
     <template #mas-filtros>
       <div class="rangos">
         <div v-for="r in RANGOS" :key="r.key" class="rango">
-          <span class="rango-titulo">{{ r.label }}</span>
+          <span class="rango-titulo">{{ traducir(r.label) }}</span>
           <template v-if="r.entidad">
-            <EntidadLookupField v-model="rangos[r.key].desde" :entidad="r.entidad" titulo-modal="Buscar" />
-            <EntidadLookupField v-model="rangos[r.key].hasta" :entidad="r.entidad" titulo-modal="Buscar" />
+            <EntidadLookupField v-model="rangos[r.key].desde" :entidad="r.entidad" :titulo-modal="traducir('Buscar')" />
+            <EntidadLookupField v-model="rangos[r.key].hasta" :entidad="r.entidad" :titulo-modal="traducir('Buscar')" />
           </template>
           <template v-else>
             <input v-model="rangos[r.key].desde" :placeholder="traducir('Desde')" />
@@ -309,7 +309,7 @@ onMounted(() => {
         <template v-for="g in resultado!.grupos" :key="g.clienteCodigo">
           <tbody>
             <tr class="cabecera-cliente">
-              <td colspan="8"><strong>Cliente {{ g.clienteCodigo }}</strong> {{ g.clienteNombre }}</td>
+              <td colspan="8"><strong>{{ traducir('Cliente') }} {{ g.clienteCodigo }}</strong> {{ g.clienteNombre }}</td>
             </tr>
             <tr v-for="(l, i) in g.lineas" :key="`${g.clienteCodigo}-${l.empresa}-${l.albaran}-${i}`">
               <td>{{ l.fecha }}</td>
@@ -339,7 +339,7 @@ onMounted(() => {
         </tfoot>
       </table>
     </div>
-    <p v-else-if="resultado && !generando" class="sin-datos">No hay ventas con los filtros indicados.</p>
+    <p v-else-if="resultado && !generando" class="sin-datos">{{ traducir('No hay ventas con los filtros indicados.') }}</p>
   </ListadoInformeLayout>
 </template>
 

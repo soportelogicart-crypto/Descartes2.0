@@ -158,11 +158,11 @@ async function imprimirHoja() {
   try {
     lineas = (await obtenerHojaRecuento(empresa.value, almacen.value)).lineas
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo preparar la hoja de recuento')
+    error.value = extractApiError(e, traducir('No se pudo preparar la hoja de recuento'))
     return
   }
   if (!lineas.length) {
-    error.value = 'No hay artículos activos en este almacén para la hoja'
+    error.value = traducir('No hay artículos activos en este almacén para la hoja')
     return
   }
   const porDescripcion = hojaOrden.value === 'descripcion'
@@ -225,7 +225,7 @@ function abrirCorreccion(lin: InventarioLinea) {
 /** Fija la cantidad contada de la línea. «Sin contar» la deja en cero (pasará a cero al actualizar). */
 async function guardarCorreccion(sinContar = false) {
   if (!puedeEditar.value) {
-    error.value = 'Sin permiso para corregir el recuento'
+    error.value = traducir('Sin permiso para corregir el recuento')
     return
   }
   const articulo = corrigiendo.value
@@ -236,10 +236,10 @@ async function guardarCorreccion(sinContar = false) {
   try {
     const data = await corregirRecuento(empresa.value, almacen.value, articulo, sinContar ? '0' : corregirValor.value)
     aplicarEstado(data)
-    mensaje.value = `${articulo}: contado ${uds(Number(data.contado ?? 0))}`
+    mensaje.value = traducir('{articulo}: contado {contado}', { articulo: articulo, contado: uds(Number(data.contado ?? 0)) })
     corrigiendo.value = null
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo corregir la cantidad')
+    error.value = extractApiError(e, traducir('No se pudo corregir la cantidad'))
   } finally {
     guardando.value = false
   }
@@ -297,7 +297,7 @@ async function cargar() {
   try {
     aplicarEstado(await obtenerRecuento(empresa.value, almacen.value))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el recuento')
+    error.value = extractApiError(e, traducir('No se pudo cargar el recuento'))
   } finally {
     cargando.value = false
   }
@@ -305,11 +305,11 @@ async function cargar() {
 
 async function congelar() {
   if (!puedeCrear.value) {
-    error.value = 'Sin permiso para congelar el stock'
+    error.value = traducir('Sin permiso para congelar el stock')
     return
   }
   if (almacen.value <= 0) {
-    error.value = 'Elija el almacén'
+    error.value = traducir('Elija el almacén')
     return
   }
   const hay = (estado.value?.resumen.filas ?? 0) > 0
@@ -329,7 +329,7 @@ async function congelar() {
     aplicarEstado(await congelarRecuento(empresa.value, almacen.value, hay, filtros.value))
     await enfocarArticulo()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo congelar el stock')
+    error.value = extractApiError(e, traducir('No se pudo congelar el stock'))
   } finally {
     guardando.value = false
   }
@@ -337,11 +337,11 @@ async function congelar() {
 
 async function anotar() {
   if (!puedeCrear.value) {
-    error.value = 'Sin permiso para contar'
+    error.value = traducir('Sin permiso para contar')
     return
   }
   if (almacen.value <= 0) {
-    error.value = 'Elija el almacén'
+    error.value = traducir('Elija el almacén')
     return
   }
   guardando.value = true
@@ -357,7 +357,7 @@ async function anotar() {
     cantidad.value = '1'
     await enfocarArticulo()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo anotar el artículo')
+    error.value = extractApiError(e, traducir('No se pudo anotar el artículo'))
   } finally {
     guardando.value = false
   }
@@ -365,14 +365,14 @@ async function anotar() {
 
 async function descartar() {
   if (!puedeEditar.value) {
-    error.value = 'Sin permiso para descartar el recuento'
+    error.value = traducir('Sin permiso para descartar el recuento')
     return
   }
   if ((estado.value?.resumen.filas ?? 0) <= 0) {
-    error.value = 'No hay recuento que descartar'
+    error.value = traducir('No hay recuento que descartar')
     return
   }
-  if (!window.confirm('Se borra el recuento de este almacén. El stock no cambia. ¿Continuar?')) {
+  if (!window.confirm(traducir('Se borra el recuento de este almacén. El stock no cambia. ¿Continuar?'))) {
     return
   }
   guardando.value = true
@@ -381,7 +381,7 @@ async function descartar() {
   try {
     aplicarEstado(await descartarRecuento(empresa.value, almacen.value))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo descartar el recuento')
+    error.value = extractApiError(e, traducir('No se pudo descartar el recuento'))
   } finally {
     guardando.value = false
   }
@@ -390,7 +390,7 @@ async function descartar() {
 /** Calcula la vista previa con el stock real de este momento. Devuelve null si falla. */
 async function cargarPrevia(): Promise<InventarioPrevia | null> {
   if (almacen.value <= 0) {
-    error.value = 'Elija el almacén'
+    error.value = traducir('Elija el almacén')
     return null
   }
   previaCargando.value = true
@@ -399,7 +399,7 @@ async function cargarPrevia(): Promise<InventarioPrevia | null> {
     previa.value = await obtenerPreviaRecuento(empresa.value, almacen.value)
     return previa.value
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo calcular la vista previa')
+    error.value = extractApiError(e, traducir('No se pudo calcular la vista previa'))
     return null
   } finally {
     previaCargando.value = false
@@ -408,12 +408,12 @@ async function cargarPrevia(): Promise<InventarioPrevia | null> {
 
 async function actualizar() {
   if (!puedeEditar.value) {
-    error.value = 'Sin permiso para actualizar el stock'
+    error.value = traducir('Sin permiso para actualizar el stock')
     return
   }
   const resumen = estado.value?.resumen
   if (!resumen || resumen.filas <= 0) {
-    error.value = 'No hay recuento que actualizar'
+    error.value = traducir('No hay recuento que actualizar')
     return
   }
   // La confirmación usa la vista previa de este momento: lo que se va a aplicar, no una estimación.
@@ -421,7 +421,7 @@ async function actualizar() {
   if (!p) return
   if (
     !window.confirm(
-      `Se regulariza el stock de ${p.resumen.conDiferencia} artículos ` +
+      traducir('Se regulariza el stock de {conDiferencia} artículos ', { conDiferencia: p.resumen.conDiferencia }) +
         `(${uds(p.resumen.unidades)} uds, ${eur(p.resumen.importe)}).` +
         (resumen.sinContar > 0
           ? `\n${resumen.sinContar} sin contar pasarán a cero.`
@@ -439,7 +439,7 @@ async function actualizar() {
     mensaje.value = result.mensaje
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo actualizar el stock')
+    error.value = extractApiError(e, traducir('No se pudo actualizar el stock'))
   } finally {
     guardando.value = false
   }
@@ -469,7 +469,7 @@ onMounted(async () => {
       <div>
         <h2>{{ traducir('Recuento de inventario') }}</h2>
         <p class="hint">
-          Congela el stock, anota lo contado y actualiza la diferencia. Lo no contado se da por cero.
+          {{ traducir('Congela el stock, anota lo contado y actualiza la diferencia. Lo no contado se da por cero.') }}
         </p>
       </div>
       <div class="head-actions">
@@ -488,7 +488,7 @@ onMounted(async () => {
           :aria-expanded="hojaAbierta"
           @click="hojaAbierta = !hojaAbierta"
         >
-          Hoja de recuento
+          {{ traducir('Hoja de recuento') }}
         </button>
         <button
           type="button"
@@ -496,7 +496,7 @@ onMounted(async () => {
           :disabled="cargando || guardando || !almacen || !(puedeCrear && puedeEditar)"
           @click="capturaAbierta = true"
         >
-          Leer hoja (foto / PDF)
+          {{ traducir('Leer hoja (foto / PDF)') }}
         </button>
         <button
           type="button"
@@ -504,7 +504,7 @@ onMounted(async () => {
           :disabled="cargando || guardando || previaCargando || !(estado && estado.resumen.filas > 0)"
           @click="cargarPrevia"
         >
-          {{ previaCargando ? 'Calculando…' : 'Vista previa' }}
+          {{ previaCargando ? traducir('Calculando…') : traducir('Vista previa') }}
         </button>
         <button
           type="button"
@@ -512,7 +512,7 @@ onMounted(async () => {
           :disabled="cargando || guardando || !puedeEditar"
           @click="actualizar"
         >
-          {{ guardando ? 'Procesando…' : 'Actualizar stock' }}
+          {{ guardando ? traducir('Procesando…') : traducir('Actualizar stock') }}
         </button>
       </div>
     </div>
@@ -555,7 +555,7 @@ onMounted(async () => {
               <span>{{ traducir('Hasta') }}</span>
             </div>
             <div v-for="row in rangos" :key="row.key" class="rango-row">
-              <span class="rango-label">{{ row.label }}</span>
+              <span class="rango-label">{{ traducir(row.label) }}</span>
               <div class="celda-intervalo">
                 <div class="con-lupa">
                   <input
@@ -569,7 +569,7 @@ onMounted(async () => {
                   <button
                     type="button"
                     class="btn-lupa"
-                    :title="`Buscar ${row.label} desde`"
+                    :title="traducir('Buscar {label} desde', { label: row.label })"
                     :disabled="guardando"
                     @click="abrirBuscar(row.key, row.entidad, 'Desde')"
                   >
@@ -590,7 +590,7 @@ onMounted(async () => {
                   <button
                     type="button"
                     class="btn-lupa"
-                    :title="`Buscar ${row.label} hasta`"
+                    :title="traducir('Buscar {label} hasta', { label: row.label })"
                     :disabled="guardando"
                     @click="abrirBuscar(row.key, row.entidad, 'Hasta')"
                   >
@@ -607,7 +607,7 @@ onMounted(async () => {
           class="btn-buscar btn-buscar-compact"
           :disabled="cargando || guardando || !puedeCrear"
         >
-          {{ guardando ? 'Congelando…' : 'Congelar stock' }}
+          {{ guardando ? traducir('Congelando…') : traducir('Congelar stock') }}
         </button>
       </form>
 
@@ -640,36 +640,36 @@ onMounted(async () => {
           </label>
         </form>
 
-        <div v-if="hojaAbierta" class="hoja-opciones" aria-label="Opciones de la hoja de recuento">
+        <div v-if="hojaAbierta" class="hoja-opciones" :aria-label="traducir('Opciones de la hoja de recuento')">
           <label class="check">
             <input v-model="hojaConStock" type="checkbox" />
-            <span>Mostrar stock teórico</span>
+            <span>{{ traducir('Mostrar stock teórico') }}</span>
           </label>
           <label>
-            <span>Ordenar dentro de la familia por</span>
+            <span>{{ traducir('Ordenar dentro de la familia por') }}</span>
             <select v-model="hojaOrden">
-              <option value="codigo">Código</option>
-              <option value="descripcion">Descripción</option>
+              <option value="codigo">{{ traducir('Código') }}</option>
+              <option value="descripcion">{{ traducir('Descripción') }}</option>
             </select>
           </label>
           <button type="button" class="btn-accion btn-primary" :disabled="!almacen" @click="imprimirHoja">
-            Imprimir hoja
+            {{ traducir('Imprimir hoja') }}
           </button>
         </div>
 
         <p v-if="error" class="error">{{ error }}</p>
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
         <p v-if="estado" class="resumen">
-          {{ estado.resumen.filas }} artículos · {{ estado.resumen.sinContar }} sin contar ·
-          {{ estado.resumen.conDiferencia }} con diferencia
+          {{ estado.resumen.filas }} {{ traducir('artículos ·') }} {{ estado.resumen.sinContar }} {{ traducir('sin contar ·') }}
+          {{ estado.resumen.conDiferencia }} {{ traducir('con diferencia') }}
         </p>
 
-        <section v-if="previa" class="previa" aria-label="Vista previa de la actualización">
-          <h3>Vista previa de la actualización</h3>
+        <section v-if="previa" class="previa" :aria-label="traducir('Vista previa de la actualización')">
+          <h3>{{ traducir('Vista previa de la actualización') }}</h3>
           <p class="resumen">
-            {{ previa.resumen.conDiferencia }} artículos cambian · {{ uds(previa.resumen.unidades) }} uds ·
+            {{ previa.resumen.conDiferencia }} {{ traducir('artículos cambian ·') }} {{ uds(previa.resumen.unidades) }} {{ traducir('uds ·') }}
             {{ eur(previa.resumen.importe) }}
-            <small>Sobrante (+) y falta (−), valorados a precio medio. Lo no contado pasa a cero.</small>
+            <small>{{ traducir('Sobrante (+) y falta (−), valorados a precio medio. Lo no contado pasa a cero.') }}</small>
           </p>
           <div v-if="previaLineas.length" class="grid-wrap">
             <table class="grid">
@@ -678,10 +678,10 @@ onMounted(async () => {
                   <th>{{ traducir('Artículo') }}</th>
                   <th>{{ traducir('Descripción') }}</th>
                   <th class="num">{{ traducir('Congelado') }}</th>
-                  <th class="num">Stock real</th>
+                  <th class="num">{{ traducir('Stock real') }}</th>
                   <th class="num">{{ traducir('Contado') }}</th>
                   <th class="num">{{ traducir('Diferencia') }}</th>
-                  <th class="num">Importe</th>
+                  <th class="num">{{ traducir('Importe') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -697,11 +697,11 @@ onMounted(async () => {
               </tbody>
             </table>
           </div>
-          <p v-else class="empty">Sin diferencias: al actualizar el stock no cambia.</p>
+          <p v-else class="empty">{{ traducir('Sin diferencias: al actualizar el stock no cambia.') }}</p>
           <div class="acciones-previa">
-            <button type="button" class="btn-accion" @click="imprimirPrevia">Imprimir informe</button>
-            <button type="button" class="btn-accion" @click="exportarPreviaCsv">Exportar CSV</button>
-            <button type="button" class="btn-accion" @click="previa = null">Cerrar vista previa</button>
+            <button type="button" class="btn-accion" @click="imprimirPrevia">{{ traducir('Imprimir informe') }}</button>
+            <button type="button" class="btn-accion" @click="exportarPreviaCsv">{{ traducir('Exportar CSV') }}</button>
+            <button type="button" class="btn-accion" @click="previa = null">{{ traducir('Cerrar vista previa') }}</button>
           </div>
         </section>
 
@@ -729,7 +729,7 @@ onMounted(async () => {
                       type="text"
                       inputmode="decimal"
                       autocomplete="off"
-                      aria-label="Cantidad contada"
+                      :aria-label="traducir('Cantidad contada')"
                       class="input-correccion"
                       @keydown.enter.prevent="guardarCorreccion()"
                     />
@@ -739,9 +739,9 @@ onMounted(async () => {
                 <td class="num">{{ uds(lin.diferencia) }}</td>
                 <td class="acciones-linea">
                   <template v-if="corrigiendo === lin.articulo">
-                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion()">Guardar</button>
-                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion(true)">Sin contar</button>
-                    <button type="button" class="btn-accion" :disabled="guardando" @click="corrigiendo = null">Cancelar</button>
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion()">{{ traducir('Guardar') }}</button>
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="guardarCorreccion(true)">{{ traducir('Sin contar') }}</button>
+                    <button type="button" class="btn-accion" :disabled="guardando" @click="corrigiendo = null">{{ traducir('Cancelar') }}</button>
                   </template>
                   <button
                     v-else
@@ -750,7 +750,7 @@ onMounted(async () => {
                     :disabled="guardando || !puedeEditar"
                     @click="abrirCorreccion(lin)"
                   >
-                    Corregir
+                    {{ traducir('Corregir') }}
                   </button>
                 </td>
               </tr>
@@ -758,7 +758,7 @@ onMounted(async () => {
           </table>
         </div>
         <p v-else-if="!cargando" class="empty">
-          No hay líneas. Congele el stock o anote un artículo.
+          {{ traducir('No hay líneas. Congele el stock o anote un artículo.') }}
         </p>
       </div>
     </div>

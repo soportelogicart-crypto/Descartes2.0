@@ -420,7 +420,7 @@ onUnmounted(() => {
               @change="patch('empresa', ($event.target as HTMLSelectElement).value)"
             >
               <option value="">--</option>
-              <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+              <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
             </select>
           </label>
           <label class="field">
@@ -444,7 +444,7 @@ onUnmounted(() => {
               :value="fechaInput()"
               type="date"
               :readonly="fechaBloqueada"
-              :title="fechaBloqueada ? undefined : 'Fecha del documento'"
+              :title="fechaBloqueada ? undefined : traducir('Fecha del documento')"
               @input="setFecha(($event.target as HTMLInputElement).value)"
             />
           </label>
@@ -493,7 +493,7 @@ onUnmounted(() => {
             <strong>{{ Number(totales.basRetIrpf || 0).toFixed(2) }}</strong>
           </div>
           <div>
-            <span>Ret. IRPF {{ Number(totales.pjeRetIrpf || 0).toFixed(2) }}%</span>
+            <span>{{ traducir('Ret. IRPF') }} {{ Number(totales.pjeRetIrpf || 0).toFixed(2) }}%</span>
             <strong>{{ (-Number(totales.impRetIrpf || 0)).toFixed(2) }}</strong>
           </div>
           <div class="imp">
@@ -541,7 +541,7 @@ onUnmounted(() => {
                 v-if="puedeAbrirFichaCliente"
                 type="button"
                 class="btn-buscar btn-ficha"
-                title="Abrir la ficha del cliente"
+                :title="traducir('Abrir la ficha del cliente')"
                 @click="emit('abrir-ficha-cliente')"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -587,7 +587,7 @@ onUnmounted(() => {
                 maxlength="4"
                 :placeholder="traducir('Cód.')"
                 :readonly="readonly"
-                :title="vendedorNombre || 'Por defecto el del puesto. Intro / F4 para cambiar.'"
+                :title="vendedorNombre || traducir('Por defecto el del puesto. Intro / F4 para cambiar.')"
                 @input="patch('vendedor', ($event.target as HTMLInputElement).value)"
                 @keydown="emit('vendedor-keydown', $event)"
                 @blur="emit('vendedor-blur')"
@@ -597,7 +597,7 @@ onUnmounted(() => {
                 type="button"
                 class="btn-buscar"
                 :disabled="readonly"
-                :title="vendedorNombre ? `Cambiar vendedor — ${vendedorNombre}` : 'Buscar vendedor (Intro / F4)'"
+                :title="vendedorNombre ? traducir('Cambiar vendedor — {vendedorNombre}', { vendedorNombre: vendedorNombre }) : traducir('Buscar vendedor (Intro / F4)')"
                 @click="emit('buscar-vendedor')"
               >
                 ...
@@ -612,7 +612,7 @@ onUnmounted(() => {
                 :value="fpagoCodigo(0)"
                 readonly
                 :placeholder="traducir('Cód.')"
-                :title="fpagoDescripcion || 'Buscar forma de pago'"
+                :title="fpagoDescripcion || traducir('Buscar forma de pago')"
               />
               <span class="combo-nombre" :title="fpagoDescripcion">{{ fpagoDescripcion }}</span>
               <button
@@ -667,8 +667,8 @@ onUnmounted(() => {
               :disabled="!puedeElegirDireccion"
               :title="
                 puedeElegirDireccion
-                  ? 'Elegir otra direccion de envio del cliente'
-                  : 'Este cliente no tiene direcciones en ClientesDirecciones'
+                  ? traducir('Elegir otra direccion de envio del cliente')
+                  : traducir('Este cliente no tiene direcciones en ClientesDirecciones')
               "
               @click.stop="toggleDirMenu"
             >
@@ -870,8 +870,8 @@ onUnmounted(() => {
             @borrar-pago="emit('borrar-pago', $event)"
           />
           <template v-else>
-            <span class="label">Pago a cuenta</span>
-            <p class="pagos-nota">Sin pagos a cuenta. El adelanto se anota al finalizar.</p>
+            <span class="label">{{ traducir('Pago a cuenta') }}</span>
+            <p class="pagos-nota">{{ traducir('Sin pagos a cuenta. El adelanto se anota al finalizar.') }}</p>
           </template>
         </div>
         <label class="field">
@@ -881,7 +881,7 @@ onUnmounted(() => {
             :disabled="extraBloqueado"
             @change="patch('idioma', Number(($event.target as HTMLSelectElement).value))"
           >
-            <option value="0">Español</option>
+            <option value="0">{{ traducir('Español') }}</option>
             <option value="1">{{ traducir('Francés') }}</option>
             <option value="2">{{ traducir('Inglés') }}</option>
           </select>
@@ -937,7 +937,7 @@ onUnmounted(() => {
     <EntidadBuscarModal
       :open="buscarFpagoOpen"
       entidad="formas-pago"
-      titulo="Seleccionar forma de pago"
+      :titulo="traducir('Seleccionar forma de pago')"
       :codigo-actual="fpagoCodigo(0)"
       @seleccionar="onFpagoSeleccionado"
       @cerrar="buscarFpagoOpen = false"

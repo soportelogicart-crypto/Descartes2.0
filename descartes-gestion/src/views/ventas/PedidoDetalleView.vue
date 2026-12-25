@@ -385,7 +385,7 @@ function prepararNuevo() {
     pjeComision2: null,
     lineas: [lineaVacia()],
   }
-  msg.value = 'Elija la tienda y pulse Intro para reservar el número de pedido'
+  msg.value = traducir('Elija la tienda y pulse Intro para reservar el número de pedido')
   void cargarTiendas().then(() => focusTienda())
   void puestoContexto.cargarVendedorPuesto().then(() => {
     if (puestoContexto.puestoAviso) {
@@ -422,7 +422,7 @@ async function cargar() {
     editando.value = true
     pasoAlta.value = 'listo'
     if (!editForm.value.lineas.length) editForm.value.lineas = [lineaVacia()]
-    msg.value = 'Introduzca artículos y pulse Grabar'
+    msg.value = traducir('Introduzca artículos y pulse Grabar')
     return
   }
 
@@ -433,7 +433,7 @@ async function cargar() {
       if (!esNuevo.value) prepararNuevo()
       return
     }
-    error.value = 'Pedido no válido'
+    error.value = traducir('Pedido no válido')
     detalle.value = null
     esNuevo.value = false
     return
@@ -457,7 +457,7 @@ async function cargar() {
     editando.value = forzarEdicion && !!detalle.value.editable
     if (editando.value) {
       if (!editForm.value.lineas.length) editForm.value.lineas = [lineaVacia()]
-      msg.value = 'Introduzca artículos y pulse Grabar'
+      msg.value = traducir('Introduzca artículos y pulse Grabar')
       await focusArticuloLinea(0)
     } else if (
       detalle.value.editable &&
@@ -465,10 +465,10 @@ async function cargar() {
     ) {
       msg.value = null
     } else if (detalle.value.editable && !tieneLineasArticulo()) {
-      msg.value = 'Pedido sin líneas. Pulse Modificar para añadir artículos'
+      msg.value = traducir('Pedido sin líneas. Pulse Modificar para añadir artículos')
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el pedido')
+    error.value = extractApiError(e, traducir('No se pudo cargar el pedido'))
     detalle.value = null
   } finally {
     loading.value = false
@@ -493,11 +493,11 @@ async function onIntroCabecera() {
 
   if (pasoAlta.value === 'tienda') {
     if (!editForm.value.empresa.trim()) {
-      error.value = 'Seleccione la tienda'
+      error.value = traducir('Seleccione la tienda')
       return
     }
     if (!puedeCrear.value) {
-      error.value = 'No tiene permiso para crear pedidos'
+      error.value = traducir('No tiene permiso para crear pedidos')
       return
     }
     loading.value = true
@@ -511,12 +511,12 @@ async function onIntroCabecera() {
       editForm.value.vendedor = reserva.vendedor || editForm.value.vendedor
       void resolverNombreVendedor(editForm.value.vendedor)
       pasoAlta.value = 'cliente'
-      msg.value = `Pedido ${reserva.pedido} reservado. Pulse Intro o Buscar para elegir cliente`
+      msg.value = traducir('Pedido {pedido} reservado. Pulse Intro o Buscar para elegir cliente', { pedido: reserva.pedido })
       await nextTick()
       clienteInput.value?.focus()
       clienteInput.value?.select()
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo reservar el número de pedido')
+      error.value = extractApiError(e, traducir('No se pudo reservar el número de pedido'))
     } finally {
       loading.value = false
     }
@@ -582,7 +582,7 @@ async function resolverClienteEscrito() {
     }
     abrirBuscarCliente(texto)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo buscar el cliente')
+    error.value = extractApiError(e, traducir('No se pudo buscar el cliente'))
   }
 }
 
@@ -903,11 +903,11 @@ function aplicarClienteEnForm(cli: Record<string, unknown>, sel: { codigo: strin
 async function onClienteSeleccionado(sel: { codigo: string; etiqueta: string }) {
   buscarClienteOpen.value = false
   if (esNuevo.value && !puedeCrear.value) {
-    error.value = 'No tiene permiso para crear pedidos'
+    error.value = traducir('No tiene permiso para crear pedidos')
     return
   }
   if (!editForm.value.empresa.trim() || !pedidoNum.value) {
-    error.value = 'Reserve primero el número de pedido (tienda + Intro)'
+    error.value = traducir('Reserve primero el número de pedido (tienda + Intro)')
     pasoAlta.value = 'tienda'
     return
   }
@@ -920,7 +920,7 @@ async function onClienteSeleccionado(sel: { codigo: string; etiqueta: string }) 
     )
     const { codigo, razon } = aplicarClienteEnForm(cli as Record<string, unknown>, sel)
     if (!esNuevo.value) {
-      msg.value = `Cliente ${codigo} — ${razon}. Pulse Grabar para guardarlo.`
+      msg.value = traducir('Cliente {codigo} — {razon}. Pulse Grabar para guardarlo.', { codigo: codigo, razon: razon })
       return
     }
 
@@ -955,7 +955,7 @@ async function onClienteSeleccionado(sel: { codigo: string; etiqueta: string }) 
       empresa: created.empresa,
       pedido: created.pedido,
     })
-    msg.value = `Pedido ${created.pedido} creado. Introduzca artículos y pulse Grabar`
+    msg.value = traducir('Pedido {pedido} creado. Introduzca artículos y pulse Grabar', { pedido: created.pedido })
     const mismaRuta =
       route.name === 'ventas-pedidos-detalle' &&
       String(route.params.empresa) === String(created.empresa).trim() &&
@@ -973,7 +973,7 @@ async function onClienteSeleccionado(sel: { codigo: string; etiqueta: string }) 
       )
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el pedido')
+    error.value = extractApiError(e, traducir('No se pudo crear el pedido'))
   } finally {
     loading.value = false
   }
@@ -1022,7 +1022,7 @@ function empezarEditar() {
   if (!editForm.value.lineas.length) editForm.value.lineas = [lineaVacia()]
   editando.value = true
   error.value = null
-  msg.value = 'Introduzca artículos y pulse Grabar'
+  msg.value = traducir('Introduzca artículos y pulse Grabar')
   void focusArticuloLinea(0)
 }
 
@@ -1079,7 +1079,7 @@ function ordenarLineasPorZona() {
     return a.zona.localeCompare(b.zona, 'es', { numeric: true, sensitivity: 'base' })
   })
   editForm.value.lineas = bloques.flatMap((b) => b.lineas)
-  msg.value = 'Líneas ordenadas por zona. Pulse Grabar para conservarlo.'
+  msg.value = traducir('Líneas ordenadas por zona. Pulse Grabar para conservarlo.')
 }
 
 function insertarLinea(i: number) {
@@ -1113,7 +1113,7 @@ function servirTodoPendiente() {
     if (!String(l.articulo ?? '').trim() || esLineaComentario(l)) continue
     l.cantidadAServir = pendienteDe(l)
   }
-  msg.value = 'Cantidades a servir rellenadas con el pendiente'
+  msg.value = traducir('Cantidades a servir rellenadas con el pendiente')
 }
 
 function resumentLineasAServir(usarPendiente: boolean) {
@@ -1168,14 +1168,14 @@ const mensajeConfirmConvertir = computed(() => {
   const base = confirmConvertirPendiente.value
     ? `Se generará un albarán con todo el pendiente: ${r.lineas} línea(s), ${r.unidades.toFixed(2)} uds.`
     : `Se generará un albarán con las cantidades a servir: ${r.lineas} línea(s), ${r.unidades.toFixed(2)} uds.`
-  if (totalACuenta.value <= 0.004) return `${base} ¿Continuar?`
-  return `${base} Los pagos a cuenta (${totalACuenta.value.toFixed(2)} €) pasan al albarán hasta cubrir su importe. Si sobra, sigue en el pedido. ¿Continuar?`
+  if (totalACuenta.value <= 0.004) return traducir('{base} ¿Continuar?', { base: base })
+  return traducir('{base} Los pagos a cuenta ({toFixed} €) pasan al albarán hasta cubrir su importe. Si sobra, sigue en el pedido. ¿Continuar?', { base: base, toFixed: totalACuenta.value.toFixed(2) })
 })
 
 const mensajeVentaCreada = computed(() => {
   const v = ventaCreadaRef.value
-  if (!v) return 'Albarán generado.'
-  return `Venta ${v.tipo}-${v.albaran} creada. ¿Abrirla ahora?`
+  if (!v) return traducir('Albarán generado.')
+  return traducir('Venta {tipo}-{albaran} creada. ¿Abrirla ahora?', { tipo: v.tipo, albaran: v.albaran })
 })
 
 function puestoDelPago() {
@@ -1194,7 +1194,7 @@ async function cargarPagosPedido(ped: PedidoDetalle | null) {
       detalle.value = { ...detalle.value, pagoACuenta: lista.total, pendienteCobro: Math.max(0, detalle.value.importe - lista.total) }
     }
   } catch (e: unknown) {
-    pagosError.value = extractApiError(e, 'No se pudieron cargar los pagos a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudieron cargar los pagos a cuenta'))
   }
 }
 
@@ -1212,7 +1212,7 @@ async function guardarPagoPedido(payload: { nro: number | null; importe: number;
     detalle.value = { ...ped, pagoACuenta: lista.total }
     return true
   } catch (e: unknown) {
-    pagosError.value = extractApiError(e, 'No se pudo guardar el pago a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudo guardar el pago a cuenta'))
     return false
   } finally {
     pagosOcupado.value = false
@@ -1229,7 +1229,7 @@ async function borrarPagoPedido(nro: number) {
     pagosACuenta.value = lista
     detalle.value = { ...ped, pagoACuenta: lista.total }
   } catch (e: unknown) {
-    pagosError.value = extractApiError(e, 'No se pudo borrar el pago a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudo borrar el pago a cuenta'))
   } finally {
     pagosOcupado.value = false
   }
@@ -1242,7 +1242,7 @@ function pedirConvertir(servirPendiente: boolean) {
 
   if (servirPendiente) {
     if (totalPendiente.value <= 0.00001) {
-      error.value = 'No hay cantidad pendiente para servir'
+      error.value = traducir('No hay cantidad pendiente para servir')
       return
     }
   } else {
@@ -1252,17 +1252,17 @@ function pedirConvertir(servirPendiente: boolean) {
       }
       servirTodoPendiente()
       if (totalAServir.value <= 0.00001) {
-        error.value = 'No hay cantidad pendiente para servir'
+        error.value = traducir('No hay cantidad pendiente para servir')
         return
       }
-      msg.value = 'Cantidades a servir rellenadas con el pendiente'
+      msg.value = traducir('Cantidades a servir rellenadas con el pendiente')
     }
     for (const l of editForm.value.lineas) {
       if (!String(l.articulo ?? '').trim() || esLineaComentario(l)) continue
       const aServir = Number(l.cantidadAServir) || 0
       const pend = pendienteDe(l)
       if (aServir > pend + 0.0001) {
-        error.value = `«${l.articulo}»: a servir (${aServir}) supera el pendiente (${pend})`
+        error.value = traducir('«{articulo}»: a servir ({aServir}) supera el pendiente ({pend})', { articulo: l.articulo, aServir: aServir, pend: pend })
         return
       }
     }
@@ -1318,7 +1318,7 @@ async function ejecutarConvertir(servirPendiente: boolean) {
     }
     ventaCreadaOpen.value = true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el albarán')
+    error.value = extractApiError(e, traducir('No se pudo generar el albarán'))
   } finally {
     saving.value = false
   }
@@ -1424,7 +1424,7 @@ function payloadCab() {
 
 async function onGuardar() {
   if (esNuevo.value) {
-    error.value = 'Complete tienda y cliente (Intro) antes de grabar líneas'
+    error.value = traducir('Complete tienda y cliente (Intro) antes de grabar líneas')
     return
   }
   if (!(puedeEditar.value || puedeCrear.value) || !detalle.value) return
@@ -1447,9 +1447,9 @@ async function onGuardar() {
     })
     cargarEnForm(detalle.value)
     editando.value = false
-    msg.value = `Pedido ${detalle.value.pedido} guardado. Use Albarán para generar venta al cliente.`
+    msg.value = traducir('Pedido {pedido} guardado. Use Albarán para generar venta al cliente.', { pedido: detalle.value.pedido })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el pedido')
+    error.value = extractApiError(e, traducir('No se pudo guardar el pedido'))
   } finally {
     saving.value = false
   }
@@ -1468,7 +1468,7 @@ async function mostrarPreviewPedido(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   a4Open.value = false
   if (!html) {
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   previewHtml.value = html
   previewError.value = ''
@@ -1505,7 +1505,7 @@ async function onImpreso() {
       })
     )
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la impresión A4')
+    error.value = extractApiError(e, traducir('No se pudo preparar la impresión A4'))
   }
 }
 
@@ -1521,7 +1521,7 @@ async function confirmarImpresionPedido() {
     busqueda.upsertResumen(detalle.value)
     cerrarPreviewPedido()
   } catch (e: unknown) {
-    previewError.value = extractApiError(e, 'No se pudo imprimir el pedido')
+    previewError.value = extractApiError(e, traducir('No se pudo imprimir el pedido'))
   } finally {
     a4Imprimiendo.value = false
   }
@@ -1599,7 +1599,7 @@ onActivated(() => {
       :puede-guardar="editando && !esNuevo && (puedeEditar || puedeCrear)"
       :puede-imprimir="!!detalle && (puedeEditar || puedeCrear)"
       :puede-generar-albaran="puedeGenerarAlbaranCliente"
-      generar-albaran-label="Albarán"
+      :generar-albaran-label="traducir('Albarán')"
       :puede-buscar="true"
       :puede-navegar="!esNuevo && !editando && totalNav > 0"
       :modo-edicion="editando"
@@ -1628,18 +1628,18 @@ onActivated(() => {
 
     <div class="head">
       <div>
-        <h2>{{ esNuevo ? 'Nuevo pedido' : `Pedido ${detalle?.pedido ?? pedidoNum ?? ''}` }}</h2>
+        <h2>{{ esNuevo ? traducir('Nuevo pedido') : traducir('Pedido {pedidoNum}', { pedidoNum: detalle?.pedido ?? pedidoNum ?? '' }) }}</h2>
         <p v-if="detalle" class="hint">
-          {{ detalle.actualizado ? 'CERRADO' : 'ABIERTO' }}
-          — Impreso: {{ detalle.impreso ? 'Sí' : 'No' }}
+          {{ detalle.actualizado ? traducir('CERRADO') : traducir('ABIERTO') }}
+          {{ traducir('— Impreso:') }} {{ detalle.impreso ? traducir('Sí') : traducir('No') }}
           <template v-if="!editando && puedeGenerarAlbaranCliente">
-            — Tras guardar, use <strong>{{ traducir('Albarán') }}</strong> para pasar a venta al cliente.
+            {{ traducir('— Tras guardar, use') }} <strong>{{ traducir('Albarán') }}</strong> {{ traducir('para pasar a venta al cliente.') }}
           </template>
           <template v-else-if="editando && !esNuevo">
-            — Guarde el pedido para habilitar <strong>{{ traducir('Albarán') }}</strong>.
+            {{ traducir('— Guarde el pedido para habilitar') }} <strong>{{ traducir('Albarán') }}</strong>.
           </template>
           <template v-if="detalle.ventaAsociada">
-            — Última venta:
+            {{ traducir('— Última venta:') }}
             <button type="button" class="linkish" @click="irVenta">
               {{ detalle.ventaAsociada.tipo }}-{{ detalle.ventaAsociada.albaran }}
             </button>
@@ -1674,11 +1674,11 @@ onActivated(() => {
     </div>
 
     <p v-if="esNuevo && pasoAlta === 'tienda'" class="ok">
-      Elija la <strong>{{ traducir('tienda') }}</strong> y pulse <strong>{{ traducir('Intro') }}</strong> para reservar el número de pedido.
+      {{ traducir('Elija la') }} <strong>{{ traducir('tienda') }}</strong> {{ traducir('y pulse') }} <strong>{{ traducir('Intro') }}</strong> {{ traducir('para reservar el número de pedido.') }}
     </p>
     <p v-else-if="esNuevo && pasoAlta === 'cliente'" class="ok">
-      {{ traducir('Pedido') }} <strong>{{ pedidoNum }}</strong> reservado. Pulse <strong>{{ traducir('Intro') }}</strong> o
-      <strong>{{ traducir('Buscar') }}</strong> para elegir el cliente.
+      {{ traducir('Pedido') }} <strong>{{ pedidoNum }}</strong> {{ traducir('reservado. Pulse') }} <strong>{{ traducir('Intro') }}</strong> {{ traducir('o') }}
+      <strong>{{ traducir('Buscar') }}</strong> {{ traducir('para elegir el cliente.') }}
     </p>
     <p v-if="msg && !(esNuevo && (pasoAlta === 'tienda' || pasoAlta === 'cliente'))" class="ok">
       {{ msg }}
@@ -1695,10 +1695,10 @@ onActivated(() => {
             <span>{{ traducir('Importe') }}</span><strong>{{ importe.toFixed(2) }}</strong>
           </div>
           <div v-if="!esNuevo && detalle" class="row">
-            <span>A cuenta</span><strong>{{ totalACuenta.toFixed(2) }}</strong>
+            <span>{{ traducir('A cuenta') }}</span><strong>{{ totalACuenta.toFixed(2) }}</strong>
           </div>
           <div v-if="!esNuevo && detalle" class="row">
-            <span>Pendiente cobro</span><strong>{{ pendienteCobro.toFixed(2) }}</strong>
+            <span>{{ traducir('Pendiente cobro') }}</span><strong>{{ pendienteCobro.toFixed(2) }}</strong>
           </div>
         </div>
 
@@ -1736,8 +1736,8 @@ onActivated(() => {
               {{ traducir('Todo pendiente') }}
             </button>
             <p class="hint-mini">
-              <strong>{{ traducir('Generar albarán') }}</strong> usa la columna «A servir».
-              <strong> {{ traducir('Todo pendiente') }}</strong> sirve el resto de golpe.
+              <strong>{{ traducir('Generar albarán') }}</strong> {{ traducir('usa la columna «A servir».') }}
+              <strong> {{ traducir('Todo pendiente') }}</strong> {{ traducir('sirve el resto de golpe.') }}
             </p>
             </template>
           </template>
@@ -1820,7 +1820,7 @@ onActivated(() => {
             {{ traducir('Tienda') }}
             <select ref="tiendaSelect" v-model="editForm.empresa" :disabled="!tiendaEditable">
               <option value="">--</option>
-              <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+              <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
             </select>
           </label>
           <label>
@@ -1928,7 +1928,7 @@ onActivated(() => {
                 :disabled="!editando"
                 maxlength="4"
                 :placeholder="traducir('Código')"
-                :title="vendedorNombre || 'Código de vendedor'"
+                :title="vendedorNombre || traducir('Código de vendedor')"
                 @keydown="onVendedorKeydown"
                 @blur="resolverNombreVendedor(editForm.vendedor)"
               />
@@ -1936,7 +1936,7 @@ onActivated(() => {
                 type="button"
                 class="btn-buscar"
                 :disabled="!editando || loading"
-                :title="vendedorNombre ? `Buscar vendedor — ${vendedorNombre}` : 'Buscar vendedor (Intro / F4)'"
+                :title="vendedorNombre ? traducir('Buscar vendedor — {vendedorNombre}', { vendedorNombre: vendedorNombre }) : traducir('Buscar vendedor (Intro / F4)')"
                 @click="abrirBuscarVendedor"
               >
                 ...
@@ -2097,7 +2097,7 @@ onActivated(() => {
                     :ref="(el) => setArticuloInputRef(el, i)"
                     v-model="l.articulo"
                     maxlength="18"
-                    :placeholder="esLineaComentario(l) ? 'NO' : 'Código / buscar...'"
+                    :placeholder="esLineaComentario(l) ? traducir('NO') : traducir('Código / buscar...')"
                     @input="onArticuloInput(i)"
                     @keydown="onArticuloKeydown($event, i)"
                     @dblclick="abrirBuscarArticulo(i)"
@@ -2118,7 +2118,7 @@ onActivated(() => {
                 <input
                   v-if="editando"
                   v-model="l.descripcion"
-                  :placeholder="esLineaComentario(l) ? 'Texto explicativo…' : ''"
+                  :placeholder="esLineaComentario(l) ? traducir('Texto explicativo…') : ''"
                 />
                 <span v-else>{{ l.descripcion }}</span>
               </td>
@@ -2212,7 +2212,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      titulo="Buscar cliente"
+      :titulo="traducir('Buscar cliente')"
       :busqueda-inicial="clienteBusquedaInicial"
       @seleccionar="onClienteSeleccionado"
       @cerrar="buscarClienteOpen = false"
@@ -2221,7 +2221,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarArticuloOpen"
       entidad="articulos"
-      titulo="Buscar artículo"
+      :titulo="traducir('Buscar artículo')"
       :busqueda-inicial="articuloBusquedaInicial"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarArticuloOpen = false"
@@ -2230,7 +2230,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarVendedorOpen"
       entidad="trabajadores"
-      titulo="Buscar vendedor"
+      :titulo="traducir('Buscar vendedor')"
       :busqueda-inicial="editForm.vendedor"
       @seleccionar="onVendedorSeleccionado"
       @cerrar="buscarVendedorOpen = false"
@@ -2240,8 +2240,8 @@ onActivated(() => {
       :open="confirmConvertirOpen"
       :title="traducir('Generar albarán')"
       :message="mensajeConfirmConvertir"
-      confirm-label="Generar"
-      cancel-label="Cancelar"
+      :confirm-label="traducir('Generar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="false"
       @confirm="confirmarConvertir"
       @cancel="confirmConvertirOpen = false"
@@ -2250,7 +2250,7 @@ onActivated(() => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Pedido'"
+      :titulo="a4Prep?.titulo || traducir('Pedido')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :datos-segundos="a4Prep?.datosSegundos ?? null"
@@ -2269,7 +2269,7 @@ onActivated(() => {
 
     <VentaVistaPreviewHtml
       :open="previewAbierta"
-      :titulo="a4Prep?.titulo || 'Pedido'"
+      :titulo="a4Prep?.titulo || traducir('Pedido')"
       :html="previewHtml"
       :impresora-nombre="a4Prep?.impresoraNombre || ''"
       :imprimiendo="a4Imprimiendo"
@@ -2282,8 +2282,8 @@ onActivated(() => {
       :open="ventaCreadaOpen"
       :title="traducir('Albarán generado')"
       :message="mensajeVentaCreada"
-      confirm-label="Abrir venta"
-      cancel-label="Seguir en pedido"
+      :confirm-label="traducir('Abrir venta')"
+      :cancel-label="traducir('Seguir en pedido')"
       :danger="false"
       @confirm="abrirVentaCreada"
       @cancel="cerrarVentaCreada"

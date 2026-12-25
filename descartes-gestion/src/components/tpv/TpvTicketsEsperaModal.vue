@@ -36,8 +36,8 @@ function euros(value: number): string {
         <header class="barra">{{ traducir('TICKETS EN ESPERA') }}</header>
 
         <div class="cuerpo">
-          <p v-if="cargando" class="estado">Cargando tickets…</p>
-          <p v-else-if="!tickets.length" class="estado">No hay tickets en espera en este puesto.</p>
+          <p v-if="cargando" class="estado">{{ traducir('Cargando tickets…') }}</p>
+          <p v-else-if="!tickets.length" class="estado">{{ traducir('No hay tickets en espera en este puesto.') }}</p>
           <template v-else>
             <button
               v-for="ticket in tickets"
@@ -46,12 +46,12 @@ function euros(value: number): string {
               class="ticket"
               @click="emit('recuperar', ticket)"
             >
-              <span class="numero">Ticket {{ ticket.albaran }}</span>
+              <span class="numero">{{ traducir('Ticket') }} {{ ticket.albaran }}</span>
               <span class="importe">{{ euros(ticket.importe) }}</span>
               <span class="cliente">
-                {{ ticket.razonSocial || ticket.cliente || 'Sin cliente identificado' }}
+                {{ ticket.razonSocial || ticket.cliente || traducir('Sin cliente identificado') }}
               </span>
-              <span class="detalle">{{ fecha(ticket.fecha) }} · {{ ticket.lineas }} líneas</span>
+              <span class="detalle">{{ fecha(ticket.fecha) }} · {{ ticket.lineas }} {{ traducir('líneas') }}</span>
             </button>
           </template>
         </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -66,7 +67,7 @@ onMounted(async () => {
   try {
     definicion.value = await obtenerDefinicionImportacion()
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo cargar la definición de la importación')
+    error.value = extractApiError(e, traducir('No se pudo cargar la definición de la importación'))
   } finally {
     cargando.value = false
   }
@@ -112,7 +113,7 @@ async function descargarPlantilla(tipo: TipoPlantilla) {
       blob
     )
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'No se pudo generar la plantilla'
+    error.value = e instanceof Error ? e.message : traducir('No se pudo generar la plantilla')
   } finally {
     descargandoPlantilla.value = null
   }
@@ -129,14 +130,14 @@ async function alElegirArchivo(ev: Event) {
   archivo.value = f
   fase.value = 'inicio'
   trabajando.value = true
-  progreso.value = 'Leyendo el archivo…'
+  progreso.value = traducir('Leyendo el archivo…')
   try {
     lectura.value = await leerLibroXlsx(f, definicion.value)
     fase.value = 'leido'
   } catch (e) {
     archivo.value = null
     error.value =
-      'No se pudo leer el archivo. Compruebe que es un Excel .xlsx (no .xls ni .csv). ' +
+      traducir('No se pudo leer el archivo. Compruebe que es un Excel .xlsx (no .xls ni .csv). ') +
       (e instanceof Error ? e.message : '')
   } finally {
     trabajando.value = false
@@ -170,7 +171,7 @@ function separarRepetidas(
           hoja: def.hoja,
           fila: f.fila,
           campo: def.claveCodigo,
-          mensaje: `Esta combinación ya aparece en la fila ${previa}`,
+          mensaje: traducir('Esta combinación ya aparece en la fila {previa}', { previa }),
         }
       }
     } else if (codigo !== '') {
@@ -181,7 +182,7 @@ function separarRepetidas(
           hoja: def.hoja,
           fila: f.fila,
           campo: def.claveCodigo,
-          mensaje: `Código repetido en el archivo (ya aparece en la fila ${previa})`,
+          mensaje: traducir('Código repetido en el archivo (ya aparece en la fila {previa})', { previa }),
         }
       }
     }
@@ -196,7 +197,7 @@ function separarRepetidas(
             hoja: def.hoja,
             fila: f.fila,
             campo,
-            mensaje: `${cab} repetido en el archivo (ya aparece en la fila ${previa})`,
+            mensaje: traducir('{cabecera} repetido en el archivo (ya aparece en la fila {previa})', { cabecera: cab, previa }),
           }
           break
         }
@@ -277,7 +278,7 @@ async function ejecutar(simulacro: boolean) {
           hoja: def.hoja,
           fila: 0,
           campo: '',
-          mensaje: `No tiene permiso para ${def.permiso === 'editar' ? 'modificar' : 'crear'} ${def.titulo.toLowerCase()}: la hoja no se procesa`,
+          mensaje: traducir('No tiene permiso para {accion} {hoja}: la hoja no se procesa', { accion: traducir(def.permiso === 'editar' ? 'modificar' : 'crear'), hoja: def.titulo.toLowerCase() }),
         })
         resumen.errores = hoja.filas.length
         continue
@@ -289,7 +290,7 @@ async function ejecutar(simulacro: boolean) {
 
       for (let i = 0; i < enviar.length; i += TAMANO_LOTE) {
         const lote = enviar.slice(i, i + TAMANO_LOTE)
-        progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${def.hoja}: ${Math.min(i + lote.length, enviar.length)} de ${enviar.length}`
+        progreso.value = traducir('{accion} {hoja}: {actual} de {total}', { accion: traducir(simulacro ? 'Simulando' : 'Importando'), hoja: def.hoja, actual: Math.min(i + lote.length, enviar.length), total: enviar.length })
         const r = await importarLote(def.entidad, lote, {
           simulacro,
           contexto,
@@ -306,7 +307,7 @@ async function ejecutar(simulacro: boolean) {
     await ejecutarTablas(simulacro, empresaCodigo)
     fase.value = simulacro ? 'simulado' : 'importado'
   } catch (e) {
-    error.value = extractApiError(e, 'Se interrumpió el proceso')
+    error.value = extractApiError(e, traducir('Se interrumpió el proceso'))
   } finally {
     trabajando.value = false
     progreso.value = ''
@@ -316,7 +317,7 @@ async function ejecutar(simulacro: boolean) {
 /** Texto de progreso cuando el hosting corta un lote y se vuelve a enviar. */
 function avisarReintento(hoja: string) {
   return (intento: number, estado: number | undefined) => {
-    progreso.value = `${hoja}: el servidor no respondió (${estado ?? 'sin conexión'}), reintento ${intento}…`
+    progreso.value = traducir('{hoja}: el servidor no respondió ({estado}), reintento {intento}…', { hoja, estado: estado ?? traducir('sin conexión'), intento })
   }
 }
 
@@ -338,7 +339,7 @@ async function ejecutarTablas(simulacro: boolean, empresaCodigo: string) {
         hoja: def.hoja,
         fila: 0,
         campo: '',
-        mensaje: `No tiene permiso para ${def.permiso === 'editar' ? 'modificar' : 'crear'} ${def.titulo.toLowerCase()}: la hoja no se procesa`,
+        mensaje: traducir('No tiene permiso para {accion} {hoja}: la hoja no se procesa', { accion: traducir(def.permiso === 'editar' ? 'modificar' : 'crear'), hoja: def.titulo.toLowerCase() }),
       })
       resumen.errores = 1
       continue
@@ -350,21 +351,21 @@ async function ejecutarTablas(simulacro: boolean, empresaCodigo: string) {
     let sinClave = false
     for (const hojaExcel of tabla.hojasExcel) {
       if (omitida) break
-      progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${hojaExcel}: leyendo hoja…`
+      progreso.value = traducir('{accion} {hoja}: leyendo hoja…', { accion: traducir(simulacro ? 'Simulando' : 'Importando'), hoja: hojaExcel })
       const { columnas, filas, desconocidas } = await leerFilasTabla(lect.lector as LibroXlsxLector, hojaExcel, def)
       if (desconocidas.length > 0) {
         avisos.value.push({
           hoja: hojaExcel,
           fila: 0,
           campo: '',
-          mensaje: `Columnas que no existen en la base de datos (no se importan): ${desconocidas.join(', ')}`,
+          mensaje: traducir('Columnas que no existen en la base de datos (no se importan): {columnas}', { columnas: desconocidas.join(', traducir(') }),
         })
       }
       resumen.total += filas.length
 
       for (let i = 0; i < filas.length; i += TAMANO_LOTE_TABLA) {
         const lote = filas.slice(i, i + TAMANO_LOTE_TABLA)
-        progreso.value = `${simulacro ? 'Simulando' : 'Importando'} ${hojaExcel}: ${Math.min(i + lote.length, filas.length)} de ${filas.length}`
+        progreso.value = traducir('){accion} {hoja}: {actual} de {total}', { accion: traducir(simulacro ? 'Simulando' : 'Importando'), hoja: hojaExcel, actual: Math.min(i + lote.length, filas.length), total: filas.length })
         const r = await importarLote(def.entidad, lote, {
           simulacro,
           empresaCodigo,
@@ -403,28 +404,24 @@ function columnasDe(entidad: ImportacionEntidad) {
 }
 
 const etiquetaImportar = computed(() =>
-  hayErrores.value ? 'Importar solo las filas correctas' : 'Importar'
+  hayErrores.value ? traducir('Importar solo las filas correctas') : traducir('Importar')
 )
 </script>
 
 <template>
   <section class="importacion">
-    <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
-    <h2>Importación de datos</h2>
+    <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
+    <h2>{{ traducir('Importación de datos') }}</h2>
     <p class="intro">
-      Cargue impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo, macrofamilias, familias,
-      subfamilias, proveedores, artículos, teclados del TPV, clientes y los contadores de documentos desde un Excel.
-      Un Excel de migración también puede traer tablas completas (ventas, líneas, facturas con Verifactu, stock, códigos de
-      barras…), una fila del Excel por fila de la base de datos. Primero se hace una
-      simulación (no guarda nada) y después la importación. Lo que ya existe no se modifica (los contadores solo suben).
+      {{ traducir('Cargue impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo, macrofamilias, familias, subfamilias, proveedores, artículos, teclados del TPV, clientes y los contadores de documentos desde un Excel. Un Excel de migración también puede traer tablas completas (ventas, líneas, facturas con Verifactu, stock, códigos de barras…), una fila del Excel por fila de la base de datos. Primero se hace una simulación (no guarda nada) y después la importación. Lo que ya existe no se modifica (los contadores solo suben).') }}
     </p>
 
-    <p v-if="cargando">Cargando…</p>
+    <p v-if="cargando">{{ traducir('Cargando…') }}</p>
     <template v-else-if="definicion">
       <div class="panel">
-        <h3>1. Descargar plantilla</h3>
+        <h3>{{ traducir('1. Descargar plantilla') }}</h3>
         <p class="nota">
-          Una hoja por tipo de dato y una hoja «Instrucciones». Las columnas con * son obligatorias.
+          {{ traducir('Una hoja por tipo de dato y una hoja «Instrucciones». Las columnas con * son obligatorias.') }}
         </p>
         <div class="fila">
           <button
@@ -433,30 +430,28 @@ const etiquetaImportar = computed(() =>
             :disabled="descargandoPlantilla !== null"
             @click="descargarPlantilla('nueva')"
           >
-            {{ descargandoPlantilla === 'nueva' ? 'Generando…' : 'Plantilla para empresa nueva (.xlsx)' }}
+            {{ descargandoPlantilla === 'nueva' ? traducir('Generando…') : traducir('Plantilla para empresa nueva (.xlsx)') }}
           </button>
           <button
             type="button"
             :disabled="descargandoPlantilla !== null"
             @click="descargarPlantilla('migracion')"
           >
-            {{ descargandoPlantilla === 'migracion' ? 'Generando…' : 'Plantilla de migración (.xlsx)' }}
+            {{ descargandoPlantilla === 'migracion' ? traducir('Generando…') : traducir('Plantilla de migración (.xlsx)') }}
           </button>
         </div>
         <p class="nota">
-          <strong>Empresa nueva:</strong> impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo,
-          macrofamilias, familias, subfamilias, proveedores, artículos, teclados TPV, clientes y contadores.
-          <strong>Migración:</strong> lo mismo más las tablas completas del programa anterior (ventas, facturas con
-          Verifactu, stock, códigos de barras…), que se rellenan con el programa de migración.
+          <strong>{{ traducir('Empresa nueva:') }}</strong> {{ traducir('impuestos, formas de pago, almacenes, tiendas, vendedores, puestos de trabajo, macrofamilias, familias, subfamilias, proveedores, artículos, teclados TPV, clientes y contadores.') }}
+          <strong>{{ traducir('Migración:') }}</strong> {{ traducir('lo mismo más las tablas completas del programa anterior (ventas, facturas con Verifactu, stock, códigos de barras…), que se rellenan con el programa de migración.') }}
         </p>
       </div>
 
       <div class="panel">
-        <h3>2. Subir el Excel rellenado</h3>
+        <h3>{{ traducir('2. Subir el Excel rellenado') }}</h3>
         <label class="archivo">
           <input type="file" accept=".xlsx" :disabled="trabajando" @change="alElegirArchivo" />
         </label>
-        <p v-if="archivo" class="nota">Archivo: {{ archivo.name }}</p>
+        <p v-if="archivo" class="nota">{{ traducir('Archivo:') }} {{ archivo.name }}</p>
 
         <ul v-if="lectura && lectura.avisos.length > 0" class="avisos">
           <li v-for="(a, i) in lectura.avisos" :key="i">{{ a }}</li>
@@ -464,27 +459,26 @@ const etiquetaImportar = computed(() =>
 
         <template v-if="lectura">
           <p v-if="!hayDatos" class="aviso">
-            El archivo no tiene filas para importar.
+            {{ traducir('El archivo no tiene filas para importar.') }}
           </p>
           <template v-else>
             <p v-if="hojasConDatos.length > 0" class="ok">
-              {{ totalFilas }} filas leídas en {{ hojasConDatos.length }} hoja(s).
+              {{ totalFilas }} {{ traducir('filas leídas en') }} {{ hojasConDatos.length }} {{ traducir('hoja(s).') }}
             </p>
             <p v-if="tablasDelArchivo.length > 0" class="ok">
-              {{ tablasDelArchivo.length }} tabla(s) completas (ventas, stock, códigos de barras…) en
-              {{ tablasDelArchivo.reduce((n, t) => n + t.hojasExcel.length, 0) }} hoja(s): se leen y envían por trozos
-              al simular e importar, así que puede tardar varios minutos.
+              {{ tablasDelArchivo.length }} {{ traducir('tabla(s) completas (ventas, stock, códigos de barras…) en') }}
+              {{ tablasDelArchivo.reduce((n, t) => n + t.hojasExcel.length, 0) }} {{ traducir('hoja(s): se leen y envían por trozos al simular e importar, así que puede tardar varios minutos.') }}
             </p>
             <p v-if="sinPermiso.length > 0" class="aviso">
-              Sin permiso para crear en: {{ sinPermiso.join(', ') }}. Esas hojas no se procesarán.
+              {{ traducir('Sin permiso para crear en:') }} {{ sinPermiso.join(', ') }}{{ traducir('. Esas hojas no se procesarán.') }}
             </p>
             <details v-for="h in hojasConDatos" :key="h.entidad" class="previa">
-              <summary>{{ h.hoja }} — {{ h.filas.length }} filas (vista previa de las 5 primeras)</summary>
+              <summary>{{ h.hoja }} — {{ h.filas.length }} {{ traducir('filas (vista previa de las 5 primeras)') }}</summary>
               <div class="tabla-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Fila</th>
+                      <th>{{ traducir('Fila') }}</th>
                       <th v-for="c in columnasDe(h.entidad)" :key="c.clave">{{ c.cabecera }}</th>
                     </tr>
                   </thead>
@@ -502,14 +496,14 @@ const etiquetaImportar = computed(() =>
       </div>
 
       <div v-if="hayDatos" class="panel">
-        <h3>3. Simular e importar</h3>
+        <h3>{{ traducir('3. Simular e importar') }}</h3>
         <div class="fila">
-          <button type="button" :disabled="trabajando" @click="ejecutar(true)">Simular (no guarda)</button>
+          <button type="button" :disabled="trabajando" @click="ejecutar(true)">{{ traducir('Simular (no guarda)') }}</button>
           <button
             type="button"
             class="principal"
             :disabled="trabajando || fase !== 'simulado'"
-            :title="fase !== 'simulado' ? 'Primero haga la simulación' : ''"
+            :title="fase !== 'simulado' ? traducir('Primero haga la simulación') : ''"
             @click="ejecutar(false)"
           >
             {{ etiquetaImportar }}
@@ -517,25 +511,24 @@ const etiquetaImportar = computed(() =>
         </div>
         <p v-if="progreso" class="nota">{{ progreso }}</p>
         <p v-if="fase === 'simulado' && hayErrores" class="aviso">
-          La simulación ha encontrado errores. Puede corregir el Excel y volver a subirlo, o importar solo
-          las filas correctas.
+          {{ traducir('La simulación ha encontrado errores. Puede corregir el Excel y volver a subirlo, o importar solo las filas correctas.') }}
         </p>
         <p v-if="fase === 'simulado' && !hayErrores" class="ok">
-          Simulación correcta: no se ha guardado nada. Ya puede importar.
+          {{ traducir('Simulación correcta: no se ha guardado nada. Ya puede importar.') }}
         </p>
-        <p v-if="fase === 'importado'" class="ok">Importación terminada.</p>
+        <p v-if="fase === 'importado'" class="ok">{{ traducir('Importación terminada.') }}</p>
       </div>
 
       <div v-if="resumenes.length > 0" class="panel">
-        <h3>{{ fase === 'importado' ? 'Resultado de la importación' : 'Resultado de la simulación' }}</h3>
+        <h3>{{ fase === 'importado' ? traducir('Resultado de la importación') : traducir('Resultado de la simulación') }}</h3>
         <table class="resumen">
           <thead>
             <tr>
-              <th>Hoja</th>
-              <th>Filas</th>
-              <th>{{ fase === 'importado' ? 'Creadas' : 'Se crearían' }}</th>
-              <th>Omitidas (ya existen)</th>
-              <th>Con error</th>
+              <th>{{ traducir('Hoja') }}</th>
+              <th>{{ traducir('Filas') }}</th>
+              <th>{{ fase === 'importado' ? traducir('Creadas') : traducir('Se crearían') }}</th>
+              <th>{{ traducir('Omitidas (ya existen)') }}</th>
+              <th>{{ traducir('Con error') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -549,26 +542,24 @@ const etiquetaImportar = computed(() =>
           </tbody>
         </table>
         <p v-if="hayContadores" class="nota">
-          En «Contadores», «{{ fase === 'importado' ? 'Creadas' : 'Se crearían' }}» son las tiendas cuyo contador se
-          actualiza y «Omitidas» las que ya estaban iguales o por encima.
+          {{ traducir('En «Contadores», «') }}{{ fase === 'importado' ? traducir('Creadas') : traducir('Se crearían') }}{{ traducir('» son las tiendas cuyo contador se actualiza y «Omitidas» las que ya estaban iguales o por encima.') }}
         </p>
         <p v-if="hayTeclados" class="nota">
-          En «Teclados TPV», cada fila es un botón: «{{ fase === 'importado' ? 'Creadas' : 'Se crearían' }}» cuenta los
-          botones. El teclado se crea la primera vez que aparece.
+          {{ traducir('En «Teclados TPV», cada fila es un botón: «') }}{{ fase === 'importado' ? traducir('Creadas') : traducir('Se crearían') }}{{ traducir('» cuenta los botones. El teclado se crea la primera vez que aparece.') }}
         </p>
 
         <template v-if="errores.length > 0 || avisos.length > 0">
           <div class="fila informe">
-            <button type="button" @click="descargarInforme">Descargar informe (CSV)</button>
+            <button type="button" @click="descargarInforme">{{ traducir('Descargar informe (CSV)') }}</button>
           </div>
           <div v-if="errores.length > 0" class="tabla-wrap">
             <table class="errores">
               <thead>
                 <tr>
-                  <th>Hoja</th>
-                  <th>Fila</th>
-                  <th>Campo</th>
-                  <th>Error</th>
+                  <th>{{ traducir('Hoja') }}</th>
+                  <th>{{ traducir('Fila') }}</th>
+                  <th>{{ traducir('Campo') }}</th>
+                  <th>{{ traducir('Error') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -576,14 +567,13 @@ const etiquetaImportar = computed(() =>
                   <td>{{ e.hoja }}</td>
                   <td>{{ e.fila || '—' }}</td>
                   <td>{{ e.campo }}</td>
-                  <td>{{ e.mensaje }}</td>
+                  <td>{{ traducir(e.mensaje) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p v-if="errores.length > MAX_ERRORES_VISIBLES" class="nota">
-            Se muestran los primeros {{ MAX_ERRORES_VISIBLES }} de {{ errores.length }} errores. Descargue el
-            informe para verlos todos.
+            {{ traducir('Se muestran los primeros') }} {{ MAX_ERRORES_VISIBLES }} {{ traducir('de') }} {{ errores.length }} {{ traducir('errores. Descargue el informe para verlos todos.') }}
           </p>
         </template>
       </div>

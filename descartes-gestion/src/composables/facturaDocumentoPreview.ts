@@ -23,6 +23,11 @@ function piePasaporte(idioma: IdiomaDocumento, numero: string, hay: boolean): st
       ? `Items marked with an asterisk are covered by plant passport ${num}`
       : 'Items marked with an asterisk are covered by plant passport.'
   }
+  if (idioma === 'ca') {
+    return num
+      ? `Els articles amb asterisc estan emparats pel passaport fitosanitari ${num}`
+      : 'Els articles amb asterisc estan emparats pel passaport fitosanitari.'
+  }
   return anotacionPiePasaporteFitosanitario(num, true)
 }
 

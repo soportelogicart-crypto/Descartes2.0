@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { nextTick, ref, watch } from 'vue'
 import {
   enviarMensajeCuenta,
@@ -45,7 +46,7 @@ watch(
       cocinas.value = c
       predefinidos.value = m
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudieron cargar las cocinas o los mensajes')
+      error.value = extractApiError(e, traducir('No se pudieron cargar las cocinas o los mensajes'))
     } finally {
       cargando.value = false
     }
@@ -68,7 +69,7 @@ function elegir(m: RestMensajePredefinido) {
 async function enviar() {
   const t = texto.value.trim()
   if (!t) {
-    error.value = 'Escriba o elija un mensaje'
+    error.value = traducir('Escriba o elija un mensaje')
     return
   }
   enviando.value = true
@@ -84,7 +85,7 @@ async function enviar() {
     )
     emit('enviado', resultado)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo enviar el mensaje')
+    error.value = extractApiError(e, traducir('No se pudo enviar el mensaje'))
   } finally {
     enviando.value = false
   }
@@ -95,17 +96,17 @@ async function enviar() {
   <div v-if="open" class="overlay" @click.self="emit('cerrar')">
     <form class="panel" @submit.prevent="enviar">
       <header>
-        <h2>Mensaje a cocina · {{ mesaNombre || 'Mesa' }}</h2>
-        <button type="button" class="cerrar" @click="emit('cerrar')">Cerrar</button>
+        <h2>{{ traducir('Mensaje a cocina ·') }} {{ mesaNombre || traducir('Mesa') }}</h2>
+        <button type="button" class="cerrar" @click="emit('cerrar')">{{ traducir('Cerrar') }}</button>
       </header>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="cargando" class="nota">Cargando…</p>
+      <p v-if="cargando" class="nota">{{ traducir('Cargando…') }}</p>
 
       <fieldset class="cocinas">
-        <legend>Enviar a</legend>
+        <legend>{{ traducir('Enviar a') }}</legend>
         <label class="cocina-op" :class="{ marcada: seleccion.length === 0 }">
           <input type="checkbox" :checked="seleccion.length === 0" @change="seleccion = []" />
-          Todas las cocinas
+          {{ traducir('Todas las cocinas') }}
         </label>
         <label
           v-for="c in cocinas"
@@ -114,28 +115,28 @@ async function enviar() {
           :class="{ marcada: seleccion.includes(c.codigo) }"
         >
           <input type="checkbox" :checked="seleccion.includes(c.codigo)" @change="alternarCocina(c.codigo)" />
-          {{ c.descripcion || 'Cocina ' + c.codigo }}
+          {{ c.descripcion || traducir('Cocina ') + c.codigo }}
         </label>
       </fieldset>
 
-      <div v-if="predefinidos.length" class="chips" aria-label="Mensajes predefinidos">
+      <div v-if="predefinidos.length" class="chips" :aria-label="traducir('Mensajes predefinidos')">
         <button v-for="m in predefinidos" :key="m.id" type="button" class="chip" @click="elegir(m)">
           {{ m.texto }}
         </button>
       </div>
       <p v-else-if="!cargando" class="nota">
-        No hay mensajes predefinidos. Puede crearlos en Restaurante → Salas y mesas.
+        {{ traducir('No hay mensajes predefinidos. Puede crearlos en Restaurante → Salas y mesas.') }}
       </p>
 
       <label>
-        Mensaje
-        <input ref="textoInput" v-model="texto" type="text" maxlength="200" placeholder="Ej.: sin sal en la mesa 4" />
+        {{ traducir('Mensaje') }}
+        <input ref="textoInput" v-model="texto" type="text" maxlength="200" :placeholder="traducir('Ej.: sin sal en la mesa 4')" />
       </label>
 
       <footer>
-        <button type="button" @click="emit('cerrar')">Cancelar</button>
+        <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
         <button type="submit" class="primary" :disabled="enviando || !texto.trim()">
-          {{ enviando ? 'Enviando…' : 'Enviar a cocina' }}
+          {{ enviando ? traducir('Enviando…') : traducir('Enviar a cocina') }}
         </button>
       </footer>
     </form>

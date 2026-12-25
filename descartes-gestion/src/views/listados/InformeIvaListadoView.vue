@@ -243,7 +243,7 @@ function onEntidadSeleccionada(r: EntidadBuscarResultado) {
 let seq = 0
 async function generar() {
   if (form.value.fechaDesde > form.value.fechaHasta) {
-    error.value = 'La fecha desde no puede ser posterior a la fecha hasta.'
+    error.value = traducir('La fecha desde no puede ser posterior a la fecha hasta.')
     return
   }
   const id = ++seq
@@ -255,14 +255,14 @@ async function generar() {
     if (id !== seq) return
     resultado.value = data
     if (!data.items.length) {
-      mensaje.value = 'Sin documentos en el periodo seleccionado.'
+      mensaje.value = traducir('Sin documentos en el periodo seleccionado.')
     } else {
       const t = data.totales
-      mensaje.value = `${t.tickets} documento(s). Total: ${numCsv(t.importeTotal)} € (base ${numCsv(t.baseImponible)} · IVA ${numCsv(t.cuotaIva)})`
+      mensaje.value = traducir('{tickets} documento(s). Total: {importeTotal} € (base {baseImponible} · IVA {cuotaIva})', { tickets: t.tickets, importeTotal: numCsv(t.importeTotal), baseImponible: numCsv(t.baseImponible), cuotaIva: numCsv(t.cuotaIva) })
     }
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el informe')
+    error.value = extractApiError(e, traducir('No se pudo generar el informe'))
     resultado.value = null
   } finally {
     if (id === seq) generando.value = false
@@ -271,12 +271,12 @@ async function generar() {
 
 async function vistaPreviaPdf() {
   if (form.value.fechaDesde > form.value.fechaHasta) {
-    error.value = 'La fecha desde no puede ser posterior a la fecha hasta.'
+    error.value = traducir('La fecha desde no puede ser posterior a la fecha hasta.')
     return
   }
   const ventana = abrirVentanaPreview('Informe de IVA')
   if (!ventana) {
-    error.value = 'Permita las ventanas emergentes para previsualizar el PDF'
+    error.value = traducir('Permita las ventanas emergentes para previsualizar el PDF')
     return
   }
   generandoPdf.value = true
@@ -285,16 +285,16 @@ async function vistaPreviaPdf() {
   try {
     const blob = await descargarInformeIvaPdf(paramsConsulta())
     if (blob.type && blob.type.includes('json')) {
-      throw new Error('Error al generar PDF')
+      throw new Error(traducir('Error al generar PDF'))
     }
     escribirVentanaPdf(ventana, blob, 'Informe de IVA')
-    mensaje.value = 'PDF del informe listo para previsualizar'
+    mensaje.value = traducir('PDF del informe listo para previsualizar')
     if (!resultado.value) {
       await generar()
     }
   } catch (e: unknown) {
     if (!ventana.closed) ventana.close()
-    error.value = extractApiError(e, 'No se pudo generar el PDF')
+    error.value = extractApiError(e, traducir('No se pudo generar el PDF'))
   } finally {
     generandoPdf.value = false
   }
@@ -345,7 +345,7 @@ function exportarExcel() {
   lines.push('')
   lines.push(['TOTAL', '', '', '', ...totDesglose, numCsv(t.importeTotal)].map(escCsv).join(';'))
   descargarCsv('informe-iva.csv', lines)
-  mensaje.value = 'Excel (CSV) exportado'
+  mensaje.value = traducir('Excel (CSV) exportado')
 }
 
 async function imprimir() {
@@ -390,11 +390,11 @@ onMounted(() => {
     <div class="head">
       <div>
         <h2>{{ traducir('Informe de IVA') }}</h2>
-        <p class="hint">Misma disposición que el listado de Ventas.</p>
+        <p class="hint">{{ traducir('Misma disposición que el listado de Ventas.') }}</p>
       </div>
       <div class="head-actions">
         <button type="button" class="btn-accion" :disabled="generandoPdf" @click="vistaPreviaPdf">
-          {{ generandoPdf ? 'PDF…' : 'Vista previa' }}
+          {{ generandoPdf ? traducir('PDF…') : traducir('Vista previa') }}
         </button>
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="exportarExcel">{{ traducir('Excel') }}</button>
         <button type="button" class="btn-accion" :disabled="!tieneDatos" @click="imprimir">{{ traducir('Imprimir') }}</button>
@@ -408,19 +408,19 @@ onMounted(() => {
           <label>
             <span>{{ traducir('Divisa') }}</span>
             <select v-model="form.divisa" disabled>
-              <option value="EU">EU</option>
+              <option value="EU">{{ traducir('EU') }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Estado') }}</span>
             <select v-model="form.estado">
-              <option v-for="o in INFORME_IVA_ESTADOS" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in INFORME_IVA_ESTADOS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
           <label>
             <span>{{ traducir('Formato') }}</span>
             <select v-model="form.formato">
-              <option v-for="o in INFORME_IVA_FORMATOS" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option v-for="o in INFORME_IVA_FORMATOS" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
             </select>
           </label>
         </fieldset>
@@ -465,17 +465,17 @@ onMounted(() => {
           </div>
           <div class="rango-row">
             <span class="rango-label">{{ traducir('Origen') }}</span>
-            <select v-model="form.origenDesde" :disabled="loadingOpts" title="Empresa origen">
+            <select v-model="form.origenDesde" :disabled="loadingOpts" :title="traducir('Empresa origen')">
               <option value="">—</option>
               <option v-for="t in tiendas" :key="`od-${t.value}`" :value="t.value">{{ t.value }}</option>
             </select>
-            <select v-model="form.origenHasta" :disabled="loadingOpts" title="Empresa origen">
+            <select v-model="form.origenHasta" :disabled="loadingOpts" :title="traducir('Empresa origen')">
               <option value="">—</option>
               <option v-for="t in tiendas" :key="`oh-${t.value}`" :value="t.value">{{ t.value }}</option>
             </select>
           </div>
           <div class="rango-row">
-            <span class="rango-label">Cierre ses.</span>
+            <span class="rango-label">{{ traducir('Cierre ses.') }}</span>
             <DecimalInput
               :model-value="form.cierreSesionDesde === '' ? null : Number(form.cierreSesionDesde)"
               :empty-as-null="true"
@@ -493,13 +493,13 @@ onMounted(() => {
             <span class="rango-label">{{ traducir('Puesto') }}</span>
             <div class="con-lupa">
               <input v-model="form.puestoDesde" maxlength="4" />
-              <button type="button" class="btn-lupa" title="Buscar puesto desde" @click="abrirBuscar('puestoDesde')">
+              <button type="button" class="btn-lupa" :title="traducir('Buscar puesto desde')" @click="abrirBuscar('puestoDesde')">
                 <ToolIcon name="buscar" />
               </button>
             </div>
             <div class="con-lupa">
               <input v-model="form.puestoHasta" maxlength="4" />
-              <button type="button" class="btn-lupa" title="Buscar puesto hasta" @click="abrirBuscar('puestoHasta')">
+              <button type="button" class="btn-lupa" :title="traducir('Buscar puesto hasta')" @click="abrirBuscar('puestoHasta')">
                 <ToolIcon name="buscar" />
               </button>
             </div>
@@ -537,7 +537,7 @@ onMounted(() => {
         </fieldset>
 
         <button type="submit" class="btn-buscar" :disabled="generando || loadingOpts">
-          {{ generando ? 'Generando…' : 'Generar' }}
+          {{ generando ? traducir('Generando…') : traducir('Generar') }}
         </button>
       </form>
 
@@ -546,7 +546,7 @@ onMounted(() => {
         <p v-else-if="mensaje" class="ok">{{ mensaje }}</p>
         <p v-if="generando" class="msg">{{ traducir('Generando informe…') }}</p>
         <p v-if="resultado?.truncado" class="msg">
-          Se muestran como máximo {{ resultado.limite }} documentos; acote fechas o tienda.
+          {{ traducir('Se muestran como máximo') }} {{ resultado.limite }} {{ traducir('documentos; acote fechas o tienda.') }}
         </p>
 
         <div v-if="tieneDatos" ref="gridEl" class="grid-wrap" @scroll.passive="onScrollGrid">
@@ -558,8 +558,8 @@ onMounted(() => {
                 <th>{{ traducir('Tienda') }}</th>
                 <th>{{ traducir('Cliente') }}</th>
                 <template v-for="t in tiposIva" :key="`h-${t.pjeIva}`">
-                  <th class="num col-iva">Base {{ etiquetaPje(t.pjeIva) }}</th>
-                  <th class="num col-iva">Cuota {{ etiquetaPje(t.pjeIva) }}</th>
+                  <th class="num col-iva">{{ traducir('Base') }} {{ etiquetaPje(t.pjeIva) }}</th>
+                  <th class="num col-iva">{{ traducir('Cuota') }} {{ etiquetaPje(t.pjeIva) }}</th>
                 </template>
                 <th class="num">{{ traducir('Total') }}</th>
               </tr>
@@ -591,8 +591,8 @@ onMounted(() => {
             </tfoot>
           </table>
         </div>
-        <p v-else-if="resultado && !generando" class="empty">No hay filas que mostrar.</p>
-        <p v-else-if="!generando && !error && !resultado" class="empty">Pulse Generar para cargar el informe.</p>
+        <p v-else-if="resultado && !generando" class="empty">{{ traducir('No hay filas que mostrar.') }}</p>
+        <p v-else-if="!generando && !error && !resultado" class="empty">{{ traducir('Pulse Generar para cargar el informe.') }}</p>
 
         <section v-if="resultado?.resumenPorIva.length" class="resumen-iva">
           <h3>{{ traducir('Resumen por % IVA') }}</h3>
@@ -621,12 +621,12 @@ onMounted(() => {
       :entidad="buscarEntidad"
       :titulo="
         buscarCampo === 'clienteDesde'
-          ? 'Buscar cliente desde'
+          ? traducir('Buscar cliente desde')
           : buscarCampo === 'clienteHasta'
-            ? 'Buscar cliente hasta'
+            ? traducir('Buscar cliente hasta')
             : buscarCampo === 'puestoDesde'
-              ? 'Buscar puesto desde'
-              : 'Buscar puesto hasta'
+              ? traducir('Buscar puesto desde')
+              : traducir('Buscar puesto hasta')
       "
       :busqueda-inicial="buscarInicial"
       @seleccionar="onEntidadSeleccionada"

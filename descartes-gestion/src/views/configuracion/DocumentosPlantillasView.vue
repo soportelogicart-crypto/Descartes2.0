@@ -228,7 +228,7 @@ async function init() {
   errorMsg.value = null
   mensaje.value = null
   if (!empresaCodigo.value) {
-    errorMsg.value = 'Configure la empresa del puesto para guardar plantillas en el servidor.'
+    errorMsg.value = traducir('Configure la empresa del puesto para guardar plantillas en el servidor.')
     return
   }
   const res = await cargarEmpresa(empresaCodigo.value)
@@ -273,7 +273,7 @@ async function onGuardar() {
   if (!draft.value || plantillaId.value == null) return
   const nombre = String(draft.value.nombre ?? '').trim()
   if (!nombre) {
-    errorMsg.value = 'Indique un nombre para la plantilla.'
+    errorMsg.value = traducir('Indique un nombre para la plantilla.')
     return
   }
   errorMsg.value = null
@@ -288,12 +288,12 @@ async function onGuardar() {
     return
   }
   if (res.item) aplicarItem(res.item)
-  mensaje.value = 'Plantilla actualizada en el servidor.'
+  mensaje.value = traducir('Plantilla actualizada en el servidor.')
 }
 
 function abrirModalNueva() {
   if (!empresaCodigo.value) {
-    errorMsg.value = 'Configure la empresa del puesto.'
+    errorMsg.value = traducir('Configure la empresa del puesto.')
     return
   }
   if (dirty.value) {
@@ -324,7 +324,7 @@ function abrirModalNueva() {
 function abrirModalGuardarComo() {
   if (!draft.value) return
   if (!empresaCodigo.value) {
-    errorMsg.value = 'Configure la empresa del puesto.'
+    errorMsg.value = traducir('Configure la empresa del puesto.')
     return
   }
   modalModo.value = 'como'
@@ -379,11 +379,11 @@ function cerrarModalCrear() {
 async function confirmarModalCrear() {
   const nombre = modalNombre.value.trim()
   if (!nombre) {
-    modalError.value = 'Indique un nombre.'
+    modalError.value = traducir('Indique un nombre.')
     return
   }
   if (!empresaCodigo.value) {
-    modalError.value = 'No hay empresa en el puesto.'
+    modalError.value = traducir('No hay empresa en el puesto.')
     return
   }
 
@@ -394,14 +394,14 @@ async function confirmarModalCrear() {
     }
     const base = esqueletoPorTipo(modalTipo.value, modalEsqueletoId.value || undefined)
     if (!base) {
-      modalError.value = 'Tipo no válido.'
+      modalError.value = traducir('Tipo no válido.')
       return
     }
     plantilla = { ...base, nombre }
     if (esTipoEtiqueta(modalTipo.value)) {
       const parsed = parseClaveTamanoEtiqueta(modalTamanoEtiqueta.value)
       if (!parsed) {
-        modalError.value = 'Seleccione un tamaño de etiqueta.'
+        modalError.value = traducir('Seleccione un tamaño de etiqueta.')
         return
       }
       plantilla = conTamanoEtiqueta({ ...plantilla, nombre }, parsed.widthMm, parsed.heightMm)
@@ -498,7 +498,7 @@ async function onProbarTicket() {
   if (!draft.value || !esPlantillaTicket(draft.value)) return
   const puesto = String(puestoContexto.puestoCodigo ?? '').trim()
   if (!puesto) {
-    errorMsg.value = 'Configure el puesto de este equipo para probar la impresión.'
+    errorMsg.value = traducir('Configure el puesto de este equipo para probar la impresión.')
     return
   }
   if (!impresoraPrueba.value) {
@@ -506,7 +506,7 @@ async function onProbarTicket() {
   }
   if (!impresoraPrueba.value) {
     errorMsg.value =
-      'No hay impresoras Windows detectadas. Ejecute Descartes Electron y elija una impresora real (no «TICKETS»).'
+      traducir('No hay impresoras Windows detectadas. Ejecute Descartes Electron y elija una impresora real (no «TICKETS»).')
     return
   }
   errorMsg.value = null
@@ -523,7 +523,7 @@ async function onProbarTicket() {
     })
     mensaje.value = res.stub ? `Stub: ${res.message}` : res.message
   } catch (e: unknown) {
-    errorMsg.value = extractApiError(e, 'No se pudo imprimir el ticket')
+    errorMsg.value = extractApiError(e, traducir('No se pudo imprimir el ticket'))
   } finally {
     imprimiendo.value = false
   }
@@ -533,7 +533,7 @@ function onResetearEsqueleto() {
   if (!draft.value) return
   const base = esqueletoPorTipo(draft.value.tipo, draft.value.id)
   if (!base) {
-    errorMsg.value = 'No hay esqueleto base para este tipo.'
+    errorMsg.value = traducir('No hay esqueleto base para este tipo.')
     return
   }
   draft.value = {
@@ -542,7 +542,7 @@ function onResetearEsqueleto() {
     descripcion: draft.value.descripcion,
   }
   dirty.value = true
-  mensaje.value = 'Diseño restaurado al esqueleto. Pulse Guardar para conservarlo en el servidor.'
+  mensaje.value = traducir('Diseño restaurado al esqueleto. Pulse Guardar para conservarlo en el servidor.')
 }
 
 function onDraftUpdate(v: DocumentoPlantilla) {
@@ -556,7 +556,7 @@ function marcarDirty() {
 
 function abrirModalImportar() {
   if (!empresaCodigo.value) {
-    errorMsg.value = 'Configure la empresa del puesto para importar plantillas.'
+    errorMsg.value = traducir('Configure la empresa del puesto para importar plantillas.')
     return
   }
   importPaquete.value = null
@@ -573,7 +573,7 @@ function cerrarModalImportar() {
 
 function onExportar() {
   if (!draft.value) {
-    errorMsg.value = 'Seleccione una plantilla para exportar.'
+    errorMsg.value = traducir('Seleccione una plantilla para exportar.')
     return
   }
   errorMsg.value = null
@@ -609,7 +609,7 @@ async function onImportFile(event: Event) {
     importPaquete.value = parsed.paquete
     importPreview.value = parsed.plantillas
   } catch {
-    importError.value = 'No se pudo leer el fichero.'
+    importError.value = traducir('No se pudo leer el fichero.')
   } finally {
     input.value = ''
   }
@@ -617,7 +617,7 @@ async function onImportFile(event: Event) {
 
 async function confirmarImportar() {
   if (!importPaquete.value || !empresaCodigo.value) {
-    importError.value = 'Seleccione un fichero JSON valido.'
+    importError.value = traducir('Seleccione un fichero JSON valido.')
     return
   }
   importError.value = null
@@ -642,10 +642,10 @@ async function confirmarImportar() {
       <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
       <div class="cab-row">
         <div>
-          <h2>{{ scopeMeta.titulo }}</h2>
+          <h2>{{ traducir(scopeMeta.titulo) }}</h2>
           <p class="intro">
             {{ scopeMeta.intro }}
-            <template v-if="empresaCodigo"> Empresa {{ empresaCodigo }}.</template>
+            <template v-if="empresaCodigo"> {{ traducir('Empresa') }} {{ empresaCodigo }}.</template>
           </p>
         </div>
         <div class="acciones">
@@ -664,7 +664,7 @@ async function confirmarImportar() {
             :disabled="!draft || guardando"
             @click="abrirModalGuardarComo"
           >
-            Guardar como…
+            {{ traducir('Guardar como…') }}
           </button>
           <button
             v-if="scope === 'tickets'"
@@ -673,13 +673,13 @@ async function confirmarImportar() {
             :disabled="!draft || !esPlantillaTicket(draft) || imprimiendo || guardando"
             @click="onProbarTicket"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : 'Probar ticket' }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Probar ticket') }}
           </button>
           <label v-if="scope === 'tickets' && draft && esPlantillaTicket(draft)" class="imp-prueba">
             {{ traducir('Impresora') }}
             <select v-model="impresoraPrueba">
-              <option disabled value="">— Elegir —</option>
-              <option v-for="p in impresorasPrueba" :key="p.name" :value="p.name">{{ p.label }}</option>
+              <option disabled value="">{{ traducir('— Elegir —') }}</option>
+              <option v-for="p in impresorasPrueba" :key="p.name" :value="p.name">{{ traducir(p.label) }}</option>
             </select>
           </label>
           <button type="button" class="btn" :disabled="!draft || guardando" @click="onResetearEsqueleto">
@@ -697,18 +697,16 @@ async function confirmarImportar() {
             {{ traducir('Eliminar') }}
           </button>
           <button type="button" class="btn primary" :disabled="!draft || guardando" @click="onGuardar">
-            {{ guardando ? 'Guardando…' : 'Guardar' }}
+            {{ guardando ? traducir('Guardando…') : traducir('Guardar') }}
           </button>
         </div>
       </div>
-      <p v-if="cargando" class="msg">Cargando plantillas del servidor…</p>
+      <p v-if="cargando" class="msg">{{ traducir('Cargando plantillas del servidor…') }}</p>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
       <p v-if="errorMsg" class="err">{{ errorMsg }}</p>
       <p v-if="dirty" class="aviso">{{ traducir('Cambios sin guardar') }}</p>
       <p v-if="esqueletoMasReciente" class="aviso">
-        Hay un diseño base más reciente (v{{ esqueletoMasReciente }}) para este tipo. Pulse
-        «Esqueleto base» y luego «Guardar» para adoptarlo; se perderán los ajustes hechos sobre
-        esta plantilla.
+        {{ traducir('Hay un diseño base más reciente (v') }}{{ esqueletoMasReciente }}{{ traducir(') para este tipo. Pulse «Esqueleto base» y luego «Guardar» para adoptarlo; se perderán los ajustes hechos sobre esta plantilla.') }}
       </p>
     </div>
 
@@ -727,15 +725,15 @@ async function confirmarImportar() {
         >
           <span class="tipo">
             {{ etiquetaTipo(p.tipo) }}
-            <em v-if="p.activa" class="activa">activa</em>
+            <em v-if="p.activa" class="activa">{{ traducir('activa') }}</em>
           </span>
           <strong>{{ p.nombre }}</strong>
           <span class="meta">
-            {{ p.definicion.blocks.length }} bloques · diseño v{{ p.definicion.version ?? 1 }}
+            {{ p.definicion.blocks.length }} {{ traducir('bloques · diseño v') }}{{ p.definicion.version ?? 1 }}
           </span>
         </button>
         <p v-if="!cargando && itemsFiltrados.length === 0" class="vacio">
-          No hay plantillas de {{ scopeMeta.titulo.toLowerCase() }} para esta empresa.
+          {{ traducir('No hay plantillas de') }} {{ scopeMeta.titulo.toLowerCase() }} {{ traducir('para esta empresa.') }}
         </p>
       </aside>
 
@@ -765,21 +763,15 @@ async function confirmarImportar() {
           <div class="tabs">
             <button type="button" :class="{ active: tab === 'diseno' }" @click="tab = 'diseno'">{{ traducir('Diseño') }}</button>
             <button type="button" :class="{ active: tab === 'preview' }" @click="tab = 'preview'">{{ traducir('Vista previa') }}</button>
-            <button type="button" :class="{ active: tab === 'json' }" @click="tab = 'json'">JSON</button>
+            <button type="button" :class="{ active: tab === 'json' }" @click="tab = 'json'">{{ traducir('JSON') }}</button>
           </div>
         </header>
 
         <p v-if="draft?.tipo === 'etiqueta-encargo'" class="hint-etiq">
-          Etiqueta del sobre de un encargo (una por sobre). Datos disponibles: encargo.cliente,
-          encargo.telefono, encargo.email, encargo.fecha, encargo.producto, encargo.sobre y
-          documento.codigoBarras (tienda + albarán, Code 128). «Activar» marca el default de la
-          empresa; en Puestos → Impresoras → Etiquetas encargo elija impresora y plantilla del puesto.
+          {{ traducir('Etiqueta del sobre de un encargo (una por sobre). Datos disponibles: encargo.cliente, encargo.telefono, encargo.email, encargo.fecha, encargo.producto, encargo.sobre y documento.codigoBarras (tienda + albarán, Code 128). «Activar» marca el default de la empresa; en Puestos → Impresoras → Etiquetas encargo elija impresora y plantilla del puesto.') }}
         </p>
         <p v-else-if="draft?.tipo === 'etiqueta'" class="hint-etiq">
-          Al crear una plantilla Etiqueta elija el tamaño en el desplegable (30×20 … 100×70). Puede
-          tener varias. «Activar» marca el default de la empresa; en Puestos → Generales II →
-          Etiquetas artículo elija la plantilla por defecto del puesto. Al imprimir se podrá elegir el
-          formato.
+          {{ traducir('Al crear una plantilla Etiqueta elija el tamaño en el desplegable (30×20 … 100×70). Puede tener varias. «Activar» marca el default de la empresa; en Puestos → Generales II → Etiquetas artículo elija la plantilla por defecto del puesto. Al imprimir se podrá elegir el formato.') }}
         </p>
 
         <DocumentoPlantillaDesigner
@@ -823,7 +815,7 @@ async function confirmarImportar() {
           <label v-if="modalModo === 'nueva' && !scopeUnicoTipo" class="campo">
             <span>{{ traducir('Tipo') }}</span>
             <select v-model="modalTipo" @change="onTipoModalChange">
-              <option v-for="t in TIPOS" :key="t.value" :value="t.value">{{ t.label }}</option>
+              <option v-for="t in TIPOS" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
             </select>
           </label>
           <p v-else-if="modalModo === 'nueva' && scopeUnicoTipo" class="campo-fijo">
@@ -848,7 +840,7 @@ async function confirmarImportar() {
                 :key="t.label"
                 :value="`${t.widthMm}x${t.heightMm}`"
               >
-                {{ t.label }}
+                {{ traducir(t.label) }}
               </option>
             </select>
           </label>
@@ -866,7 +858,7 @@ async function confirmarImportar() {
           <footer>
             <button type="button" class="btn" :disabled="guardando" @click="cerrarModalCrear">{{ traducir('Cancelar') }}</button>
             <button type="button" class="btn primary" :disabled="guardando" @click="confirmarModalCrear">
-              {{ guardando ? 'Creando…' : 'Crear' }}
+              {{ guardando ? traducir('Creando…') : traducir('Crear') }}
             </button>
           </footer>
         </div>
@@ -882,7 +874,7 @@ async function confirmarImportar() {
         <div class="modal-crear modal-importar">
           <h3>{{ traducir('Importar plantillas') }}</h3>
           <p class="intro-modal">
-            Destino: empresa <strong>{{ empresaCodigo }}</strong> (puesto actual).
+            {{ traducir('Destino: empresa') }} <strong>{{ empresaCodigo }}</strong> {{ traducir('(puesto actual).') }}
           </p>
           <label class="campo">
             <span>{{ traducir('Fichero JSON') }}</span>
@@ -891,11 +883,11 @@ async function confirmarImportar() {
           <ul v-if="importPreview.length" class="import-preview">
             <li v-for="(p, i) in importPreview" :key="i">
               <strong>{{ p.nombre }}</strong>
-              — {{ etiquetaTipo(p.tipo) }}, {{ p.definicion.blocks?.length ?? 0 }} bloques
+              — {{ etiquetaTipo(p.tipo) }}, {{ p.definicion.blocks?.length ?? 0 }} {{ traducir('bloques') }}
             </li>
           </ul>
           <p v-if="importPreview.length > 1" class="aviso-modal">
-            Varias plantillas: se importaran inactivas. Active cada una desde la lista cuando corresponda.
+            {{ traducir('Varias plantillas: se importaran inactivas. Active cada una desde la lista cuando corresponda.') }}
           </p>
           <label v-if="puedeActivarTrasImportar" class="campo-check">
             <input v-model="importActivar" type="checkbox" />
@@ -912,7 +904,7 @@ async function confirmarImportar() {
               :disabled="guardando || !importPaquete"
               @click="confirmarImportar"
             >
-              {{ guardando ? 'Importando…' : 'Importar' }}
+              {{ guardando ? traducir('Importando…') : traducir('Importar') }}
             </button>
           </footer>
         </div>
@@ -922,19 +914,19 @@ async function confirmarImportar() {
     <ConfirmDialog
       :open="confirmDescartar"
       :title="traducir('Cambios sin guardar')"
-      message="Hay cambios sin guardar. ¿Descartarlos?"
-      confirm-label="Descartar"
-      cancel-label="Cancelar"
+      :message="traducir('Hay cambios sin guardar. ¿Descartarlos?')"
+      :confirm-label="traducir('Descartar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="true"
       @confirm="onConfirmDescartar"
       @cancel="onCancelDescartar"
     />
     <ConfirmDialog
       :open="confirmEliminar"
-      title="Eliminar plantilla"
-      :message="`¿Eliminar la plantilla «${actual?.nombre ?? ''}»?`"
-      confirm-label="Eliminar"
-      cancel-label="Cancelar"
+      :title="traducir('Eliminar plantilla')"
+      :message="traducir('¿Eliminar la plantilla «{nombre}»?', { nombre: actual?.nombre ?? '' })"
+      :confirm-label="traducir('Eliminar')"
+      :cancel-label="traducir('Cancelar')"
       :danger="true"
       @confirm="confirmarEliminar"
       @cancel="confirmEliminar = false"

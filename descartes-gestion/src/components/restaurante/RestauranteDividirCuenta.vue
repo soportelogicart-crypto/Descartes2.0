@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import type { TpvLineaBorrador } from '@/types/tpv'
 import { esLineaMensaje } from '@/composables/restauranteNotas'
@@ -105,14 +106,14 @@ const productosEnCuenta = computed(() => props.lineas.filter((l) => !esLineaMens
 </script>
 
 <template>
-  <section class="divide" aria-label="Dividir cuenta por comensal">
+  <section class="divide" :aria-label="traducir('Dividir cuenta por comensal')">
     <header>
-      <h2>Dividir cuenta</h2>
-      <button type="button" class="cerrar" :disabled="ocupado" @click="emit('cerrar')">Salir de dividir</button>
+      <h2>{{ traducir('Dividir cuenta') }}</h2>
+      <button type="button" class="cerrar" :disabled="ocupado" @click="emit('cerrar')">{{ traducir('Salir de dividir') }}</button>
     </header>
 
     <p class="ayuda">
-      Marque los productos de cada persona y pulse su comensal. Después cobre a cada uno con su ticket o factura.
+      {{ traducir('Marque los productos de cada persona y pulse su comensal. Después cobre a cada uno con su ticket o factura.') }}
     </p>
 
     <!-- Totales por comensal: cada uno se puede cobrar cuando tenga productos. -->
@@ -122,15 +123,15 @@ const productosEnCuenta = computed(() => props.lineas.filter((l) => !esLineaMens
           type="button"
           class="asignar"
           :disabled="ocupado || seleccionadas.length === 0"
-          :title="seleccionadas.length ? `Asignar lo marcado a C${t.comensal}` : 'Marque productos primero'"
+          :title="seleccionadas.length ? traducir('Asignar lo marcado a C{comensal}', { comensal: t.comensal }) : traducir('Marque productos primero')"
           @click="asignar(t.comensal)"
         >
-          Asignar a C{{ t.comensal }}
+          {{ traducir('Asignar a C') }}{{ t.comensal }}
         </button>
         <div class="total">
-          <strong>C{{ t.comensal }}</strong>
+          <strong>{{ traducir('C') }}{{ t.comensal }}</strong>
           <span>{{ euros(t.importe) }}</span>
-          <small>{{ t.lineas }} prod.</small>
+          <small>{{ t.lineas }} {{ traducir('prod.') }}</small>
         </div>
         <button
           type="button"
@@ -138,19 +139,19 @@ const productosEnCuenta = computed(() => props.lineas.filter((l) => !esLineaMens
           :disabled="ocupado || !puedeCobrar || t.lineas === 0"
           @click="emit('cobrar', t.comensal)"
         >
-          Cobrar C{{ t.comensal }}
+          {{ traducir('Cobrar C') }}{{ t.comensal }}
         </button>
       </div>
     </div>
 
     <!-- Preguntar unidades cuando alguna línea marcada tiene varias. -->
-    <div v-if="pendiente != null" class="unidades" role="group" aria-label="Unidades para el comensal">
+    <div v-if="pendiente != null" class="unidades" role="group" :aria-label="traducir('Unidades para el comensal')">
       <p>
-        Cuántas unidades van a <strong>C{{ pendiente }}</strong>:
+        {{ traducir('Cuántas unidades van a') }} <strong>{{ traducir('C') }}{{ pendiente }}</strong>:
       </p>
       <ul>
         <li v-for="i in multiples" :key="i">
-          <span>{{ lineas[i].descripcion || lineas[i].articulo }} (de {{ lineas[i].cantidad }})</span>
+          <span>{{ lineas[i].descripcion || lineas[i].articulo }} {{ traducir('(de') }} {{ lineas[i].cantidad }})</span>
           <input
             v-model.number="unidades[i]"
             type="number"
@@ -158,27 +159,27 @@ const productosEnCuenta = computed(() => props.lineas.filter((l) => !esLineaMens
             :max="lineas[i].cantidad"
             step="1"
             inputmode="numeric"
-            :aria-label="`Unidades de ${lineas[i].descripcion || lineas[i].articulo} para C${pendiente}`"
+            :aria-label="traducir('Unidades de {producto} para C{comensal}', { producto: lineas[i].descripcion || lineas[i].articulo, comensal: pendiente })"
           />
         </li>
       </ul>
       <footer>
-        <button type="button" @click="cancelarUnidades">Cancelar</button>
+        <button type="button" @click="cancelarUnidades">{{ traducir('Cancelar') }}</button>
         <button type="button" class="primario" :disabled="!unidadesValidas || ocupado" @click="confirmarUnidades">
-          Asignar
+          {{ traducir('Asignar') }}
         </button>
       </footer>
     </div>
 
     <div class="lineas-bar">
-      <button type="button" :disabled="ocupado || productosEnCuenta === 0" @click="marcarTodas">Marcar todas</button>
+      <button type="button" :disabled="ocupado || productosEnCuenta === 0" @click="marcarTodas">{{ traducir('Marcar todas') }}</button>
       <button type="button" :disabled="ocupado || seleccionadas.length === 0" @click="quitarMarcas">
-        Desmarcar
+        {{ traducir('Desmarcar') }}
       </button>
-      <span>{{ seleccionadas.length }} marcadas</span>
+      <span>{{ seleccionadas.length }} {{ traducir('marcadas') }}</span>
     </div>
 
-    <ul class="lista" aria-label="Productos de la cuenta">
+    <ul class="lista" :aria-label="traducir('Productos de la cuenta')">
       <li v-for="(l, i) in lineas" :key="`${l.nroLin}-${i}`" :class="{ mensaje: esLineaMensaje(l) }">
         <template v-if="esProducto(i)">
           <label class="fila">
@@ -191,10 +192,10 @@ const productosEnCuenta = computed(() => props.lineas.filter((l) => !esLineaMens
             <span class="nombre">
               {{ l.descripcion || l.articulo }}
               <small v-if="l.cantidad > 1">× {{ l.cantidad }}</small>
-              <small v-if="l.impresaCocina" class="cocina">en cocina</small>
+              <small v-if="l.impresaCocina" class="cocina">{{ traducir('en cocina') }}</small>
             </span>
             <span class="com" :class="{ sin: comensalDe(i) == null }">
-              {{ comensalDe(i) != null ? `C${comensalDe(i)}` : 'sin asignar' }}
+              {{ comensalDe(i) != null ? traducir('C{i}', { i: comensalDe(i) }) : traducir('sin asignar') }}
             </span>
             <span class="importe">{{ euros(l.importe) }}</span>
           </label>

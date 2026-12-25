@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 /** Overlay modal sin cierre: bloquea la UI hasta que `open` pase a false. */
 withDefaults(
   defineProps<{
@@ -21,13 +22,13 @@ withDefaults(
       role="alertdialog"
       aria-modal="true"
       :aria-busy="open ? 'true' : 'false'"
-      :aria-label="titulo"
+      :aria-label="traducir(titulo)"
     >
       <div class="espera-card">
         <div class="espera-spinner" aria-hidden="true" />
-        <h3 class="espera-titulo">{{ titulo }}</h3>
-        <p class="espera-mensaje">{{ mensaje }}</p>
-        <p class="espera-aviso">No cierre esta ventana ni cambie de pantalla hasta que termine.</p>
+        <h3 class="espera-titulo">{{ traducir(titulo) }}</h3>
+        <p class="espera-mensaje">{{ traducir(mensaje) }}</p>
+        <p class="espera-aviso">{{ traducir('No cierre esta ventana ni cambie de pantalla hasta que termine.') }}</p>
       </div>
     </div>
   </Teleport>

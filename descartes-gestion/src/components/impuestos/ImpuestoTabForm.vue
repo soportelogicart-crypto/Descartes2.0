@@ -85,7 +85,7 @@ function cuentaModelValue(key: string): number | null {
             :readonly="isReadOnly(field)"
             :max-length="field.maxLength ?? 10"
             :field-key="field.key"
-            titulo-modal="Buscar cuenta contable"
+            :titulo-modal="traducir('Buscar cuenta contable')"
             @update:model-value="updateField(field.key, $event ?? 0)"
           />
 

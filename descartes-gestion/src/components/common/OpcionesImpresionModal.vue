@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import type { ModoImpresionPrecios } from '@/composables/impresionDocumentoA4Shared'
 
 export type { ModoImpresionPrecios }
@@ -30,27 +31,27 @@ const emit = defineEmits<{
       class="overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Opciones de impresión"
+      :aria-label="traducir('Opciones de impresión')"
       @click.self="emit('cancelar')"
     >
       <div class="modal">
-        <h3>Opciones de impresión</h3>
-        <p v-if="conTarifa">¿Con qué precios quiere imprimir? Los importes guardados no cambian.</p>
-        <p v-else>Este documento no tiene precios de tarifa. ¿Cómo quiere imprimirlo?</p>
+        <h3>{{ traducir('Opciones de impresión') }}</h3>
+        <p v-if="conTarifa">{{ traducir('¿Con qué precios quiere imprimir? Los importes guardados no cambian.') }}</p>
+        <p v-else>{{ traducir('Este documento no tiene precios de tarifa. ¿Cómo quiere imprimirlo?') }}</p>
         <div class="opciones">
           <template v-if="conTarifa">
             <button type="button" class="btn primary" @click="emit('elegir', 'cliente')">
-              Con tarifa del cliente
+              {{ traducir('Con tarifa del cliente') }}
             </button>
             <button type="button" class="btn" @click="emit('elegir', 'pvp')">
-              Sin tarifa (precio de venta al público)
+              {{ traducir('Sin tarifa (precio de venta al público)') }}
             </button>
             <button type="button" class="btn" @click="emit('elegir', 'ambas')">
-              Ambas versiones (con tarifa y después sin tarifa)
+              {{ traducir('Ambas versiones (con tarifa y después sin tarifa)') }}
             </button>
           </template>
           <button v-else type="button" class="btn primary" @click="emit('elegir', 'cliente')">
-            Imprimir con precios
+            {{ traducir('Imprimir con precios') }}
           </button>
           <button
             v-if="permitirSinValorar"
@@ -58,11 +59,11 @@ const emit = defineEmits<{
             class="btn"
             @click="emit('elegir', 'sin-valorar')"
           >
-            Albarán sin valorar (transportista)
+            {{ traducir('Albarán sin valorar (transportista)') }}
           </button>
         </div>
         <div class="acciones">
-          <button type="button" class="btn" @click="emit('cancelar')">Cancelar</button>
+          <button type="button" class="btn" @click="emit('cancelar')">{{ traducir('Cancelar') }}</button>
         </div>
       </div>
     </div>

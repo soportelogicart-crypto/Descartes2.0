@@ -47,11 +47,11 @@ defineEmits<{
         type="button"
         class="tool-btn primary"
         :disabled="loading"
-        title="Guardar cliente"
+        :title="traducir('Guardar cliente')"
         @click="$emit('guardar')"
       >
         <ToolIcon name="guardar" />
-        <span>{{ loading ? 'Guardando…' : 'Guardar' }}</span>
+        <span>{{ loading ? traducir('Guardando…') : traducir('Guardar') }}</span>
       </button>
       <button type="button" class="tool-btn" :disabled="loading" @click="$emit('cancelar')">
         {{ traducir('Cancelar') }}
@@ -91,8 +91,8 @@ defineEmits<{
     </div>
 
     <div v-if="(indice ?? -1) >= 0 && (total ?? 0) > 0" class="toolbar-group nav">
-      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) < 0" @click="$emit('primero')">|&lt;</button>
-      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" @click="$emit('anterior')">&lt;</button>
+      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) < 0" @click="$emit('primero')">{{ traducir('|&lt;') }}</button>
+      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" @click="$emit('anterior')">{{ traducir('&lt;') }}</button>
       <span class="nav-counter">{{ total ? ((indice ?? -1) + 1) : 0 }}/{{ total ?? 0 }}</span>
       <button
         type="button"
@@ -100,7 +100,7 @@ defineEmits<{
         :disabled="loading || total === 0 || (indice ?? -1) < 0 || (indice ?? -1) >= (total ?? 1) - 1"
         @click="$emit('siguiente')"
       >
-        &gt;
+        {{ traducir('&gt;') }}
       </button>
       <button
         type="button"
@@ -108,7 +108,7 @@ defineEmits<{
         :disabled="loading || total === 0 || (indice ?? -1) < 0 || (indice ?? -1) >= (total ?? 1) - 1"
         @click="$emit('ultimo')"
       >
-        &gt;|
+        {{ traducir('&gt;|') }}
       </button>
     </div>
 

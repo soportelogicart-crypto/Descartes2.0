@@ -33,7 +33,7 @@ const recargaAbierta = ref(false)
 const recargaDestino = ref(0)
 const recargaOrigenExterno = ref(true)
 const recargaOrigen = ref(0)
-const recargaObs = ref('Recarga automática al stock óptimo')
+const recargaObs = ref(tx('Recarga automática al stock óptimo'))
 const generandoRecarga = ref(false)
 
 async function cargar() {
@@ -54,7 +54,7 @@ async function cargar() {
       recargaDestino.value = res.almacenes[0].codigo
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo cargar el histórico de movimientos')
+    error.value = extractApiError(e, tx('No se pudo cargar el histórico de movimientos'))
   } finally {
     cargando.value = false
   }
@@ -74,14 +74,14 @@ function abrirMovimiento(m: MovimientoStockCabecera) {
 
 async function borrar(m: MovimientoStockCabecera) {
   if (m.actualizado) return
-  if (!window.confirm(`¿Eliminar el movimiento #${m.albaran}?`)) return
+  if (!window.confirm(tx('¿Eliminar el movimiento #{albaran}?', { albaran: m.albaran }))) return
   error.value = null
   try {
     await eliminarMovimientoStock(m.empresa, m.albaran)
-    aviso.value = `Movimiento #${m.albaran} eliminado`
+    aviso.value = tx('Movimiento #{albaran} eliminado', { albaran: m.albaran })
     await cargar()
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo eliminar el movimiento')
+    error.value = extractApiError(e, tx('No se pudo eliminar el movimiento'))
   }
 }
 
@@ -102,7 +102,7 @@ async function confirmarRecarga() {
       `/stocks/movimientos/${encodeURIComponent(res.cabecera.empresa)}/${res.cabecera.albaran}`
     )
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo generar el movimiento de recarga')
+    error.value = extractApiError(e, tx('No se pudo generar el movimiento de recarga'))
   } finally {
     generandoRecarga.value = false
   }
@@ -128,48 +128,48 @@ async function confirmarRecarga() {
 
     <section class="filtros">
       <select v-model.number="filtroAlmacen" class="ctrl" @change="cargar">
-        <option :value="0">Todos los almacenes</option>
+        <option :value="0">{{ tx('Todos los almacenes') }}</option>
         <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
           {{ a.codigo }} — {{ a.descripcion }}
         </option>
       </select>
 
       <select v-model="filtroEstado" class="ctrl" @change="cargar">
-        <option value="">Todos los estados</option>
-        <option value="0">Pendiente de actualizar</option>
-        <option value="1">Actualizado</option>
+        <option value="">{{ tx('Todos los estados') }}</option>
+        <option value="0">{{ tx('Pendiente de actualizar') }}</option>
+        <option value="1">{{ tx('Actualizado') }}</option>
       </select>
 
-      <input v-model="filtroDesde" type="date" class="ctrl" title="Desde" @change="cargar" />
-      <input v-model="filtroHasta" type="date" class="ctrl" title="Hasta" @change="cargar" />
+      <input v-model="filtroDesde" type="date" class="ctrl" :title="tx('Desde')" @change="cargar" />
+      <input v-model="filtroHasta" type="date" class="ctrl" :title="tx('Hasta')" @change="cargar" />
       <input
         v-model="filtroTexto"
         type="search"
         class="ctrl ctrl-q"
-        placeholder="Buscar nº, su albarán u observaciones…"
+        :placeholder="tx('Buscar nº, su albarán u observaciones…')"
         @keydown.enter.prevent="cargar"
       />
-      <button type="button" class="btn-sec" @click="cargar">Filtrar</button>
+      <button type="button" class="btn-sec" @click="cargar">{{ tx('Filtrar') }}</button>
     </section>
 
     <p v-if="error" class="msg msg-err">{{ error }}</p>
     <p v-else-if="aviso" class="msg msg-ok">{{ aviso }}</p>
 
-    <div v-if="cargando" class="vacio">Cargando movimientos…</div>
-    <div v-else-if="!items.length" class="vacio">No hay movimientos de stock con los filtros actuales.</div>
+    <div v-if="cargando" class="vacio">{{ tx('Cargando movimientos…') }}</div>
+    <div v-else-if="!items.length" class="vacio">{{ tx('No hay movimientos de stock con los filtros actuales.') }}</div>
 
     <div v-else class="tabla-wrap">
       <table class="tabla">
         <thead>
           <tr>
-            <th>Nº</th>
-            <th>Fecha</th>
-            <th>Origen</th>
-            <th>Destino</th>
-            <th>Líneas</th>
-            <th class="num">Importe coste</th>
-            <th>Estado</th>
-            <th>Observaciones</th>
+            <th>{{ tx('Nº') }}</th>
+            <th>{{ tx('Fecha') }}</th>
+            <th>{{ tx('Origen') }}</th>
+            <th>{{ tx('Destino') }}</th>
+            <th>{{ tx('Líneas') }}</th>
+            <th class="num">{{ tx('Importe coste') }}</th>
+            <th>{{ tx('Estado') }}</th>
+            <th>{{ tx('Observaciones') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -177,22 +177,22 @@ async function confirmarRecarga() {
           <tr v-for="m in items" :key="`${m.empresa}-${m.albaran}`">
             <td class="cod">#{{ m.albaran }}</td>
             <td>{{ m.fechaAlbaran }}</td>
-            <td>{{ m.almacenOrigenNombre || (m.almacenOrigen ? `Almacén ${m.almacenOrigen}` : 'Almacén exterior') }}</td>
-            <td>{{ m.almacenDestinoNombre || (m.almacenDestino ? `Almacén ${m.almacenDestino}` : 'Almacén exterior') }}</td>
+            <td>{{ m.almacenOrigenNombre || (m.almacenOrigen ? tx('Almacén {almacen}', { almacen: m.almacenOrigen }) : tx('Almacén exterior')) }}</td>
+            <td>{{ m.almacenDestinoNombre || (m.almacenDestino ? tx('Almacén {almacen}', { almacen: m.almacenDestino }) : tx('Almacén exterior')) }}</td>
             <td>{{ m.numLineas ?? 0 }}</td>
             <td class="num">{{ m.importeAlb.toFixed(2) }} €</td>
             <td>
               <span class="badge" :class="m.actualizado ? 'badge-ok' : 'badge-pend'">
-                {{ m.actualizado ? 'Actualizado' : 'Pendiente' }}
+                {{ m.actualizado ? tx('Actualizado') : tx('Pendiente') }}
               </span>
             </td>
             <td class="obs">{{ m.observaciones }}</td>
             <td class="acc">
               <button type="button" class="btn-sm" @click="abrirMovimiento(m)">
-                {{ m.actualizado ? 'Ver' : 'Editar' }}
+                {{ m.actualizado ? tx('Ver') : tx('Editar') }}
               </button>
               <button v-if="!m.actualizado" type="button" class="btn-sm btn-del" @click="borrar(m)">
-                Eliminar
+                {{ tx('Eliminar') }}
               </button>
             </td>
           </tr>
@@ -202,13 +202,13 @@ async function confirmarRecarga() {
 
     <div v-if="recargaAbierta" class="modal-bg" @click.self="recargaAbierta = false">
       <form class="modal-box" @submit.prevent="confirmarRecarga">
-        <h2>Generar recarga al stock óptimo</h2>
+        <h2>{{ tx('Generar recarga al stock óptimo') }}</h2>
         <p class="sub">
-          Crea un movimiento pendiente con las unidades que faltan desde el stock actual hasta el stock óptimo configurado.
+          {{ tx('Crea un movimiento pendiente con las unidades que faltan desde el stock actual hasta el stock óptimo configurado.') }}
         </p>
 
         <label class="campo">
-          Almacén de destino
+          {{ tx('Almacén de destino') }}
           <select v-model.number="recargaDestino" class="ctrl" required>
             <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
               {{ a.codigo }} — {{ a.descripcion }}
@@ -218,13 +218,13 @@ async function confirmarRecarga() {
 
         <label class="campo-chk">
           <input v-model="recargaOrigenExterno" type="checkbox" />
-          Entrada desde almacén exterior (no controlado)
+          {{ tx('Entrada desde almacén exterior (no controlado)') }}
         </label>
 
         <label v-if="!recargaOrigenExterno" class="campo">
-          Almacén de origen
+          {{ tx('Almacén de origen') }}
           <select v-model.number="recargaOrigen" class="ctrl" required>
-            <option :value="0">Seleccione almacén origen</option>
+            <option :value="0">{{ tx('Seleccione almacén origen') }}</option>
             <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
               {{ a.codigo }} — {{ a.descripcion }}
             </option>
@@ -232,14 +232,14 @@ async function confirmarRecarga() {
         </label>
 
         <label class="campo">
-          Observaciones
+          {{ tx('Observaciones') }}
           <input v-model="recargaObs" type="text" class="ctrl" />
         </label>
 
         <div class="modal-foot">
-          <button type="button" class="btn-sec" @click="recargaAbierta = false">Cancelar</button>
+          <button type="button" class="btn-sec" @click="recargaAbierta = false">{{ tx('Cancelar') }}</button>
           <button type="submit" class="btn-pri" :disabled="generandoRecarga">
-            {{ generandoRecarga ? 'Generando…' : 'Generar movimiento' }}
+            {{ generandoRecarga ? tx('Generando…') : tx('Generar movimiento') }}
           </button>
         </div>
       </form>

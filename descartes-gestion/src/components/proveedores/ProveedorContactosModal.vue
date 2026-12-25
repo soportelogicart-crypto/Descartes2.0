@@ -107,7 +107,7 @@ async function cargar(seleccionarPrimera = true) {
       vaciarFormulario()
     }
   } catch (e) {
-    error.value = extractApiError(e, 'Error al cargar contactos')
+    error.value = extractApiError(e, traducir('Error al cargar contactos'))
     items.value = []
     esNueva.value = true
     vaciarFormulario()
@@ -124,7 +124,7 @@ async function refrescarListaYLimpiar() {
     )
     items.value = data.items ?? []
   } catch (e) {
-    error.value = extractApiError(e, 'Error al cargar contactos')
+    error.value = extractApiError(e, traducir('Error al cargar contactos'))
   }
   seleccion.value = null
   esNueva.value = true
@@ -164,7 +164,7 @@ async function onGuardar() {
     }
     await refrescarListaYLimpiar()
   } catch (e) {
-    error.value = extractApiError(e, 'Error al guardar el contacto')
+    error.value = extractApiError(e, traducir('Error al guardar el contacto'))
   } finally {
     saving.value = false
   }
@@ -172,7 +172,7 @@ async function onGuardar() {
 
 async function onEliminar() {
   if (!puedeEscribir.value || !seleccion.value || esNueva.value) return
-  if (!confirm('Â¿Eliminar este contacto?')) return
+  if (!confirm(traducir('Â¿Eliminar este contacto?'))) return
   saving.value = true
   error.value = null
   try {
@@ -182,7 +182,7 @@ async function onEliminar() {
     )
     await refrescarListaYLimpiar()
   } catch (e) {
-    error.value = extractApiError(e, 'Error al eliminar el contacto')
+    error.value = extractApiError(e, traducir('Error al eliminar el contacto'))
   } finally {
     saving.value = false
   }
@@ -193,7 +193,7 @@ async function onEliminar() {
   <div v-if="open" class="overlay" role="dialog" aria-modal="true" @click.self="emit('cerrar')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Contactos — {{ proveedorCodigo }}</h3>
+        <h3>{{ traducir('Contactos —') }} {{ proveedorCodigo }}</h3>
         <button type="button" class="btn" @click="emit('cerrar')">{{ traducir('Salir') }}</button>
       </header>
 
@@ -235,7 +235,7 @@ async function onEliminar() {
         </section>
 
         <section class="formulario">
-          <h4>{{ esNueva || !seleccion ? 'Nuevo contacto' : 'Editar contacto' }}</h4>
+          <h4>{{ esNueva || !seleccion ? traducir('Nuevo contacto') : traducir('Editar contacto') }}</h4>
           <div class="fields">
             <label>
               {{ traducir('Departamento') }}

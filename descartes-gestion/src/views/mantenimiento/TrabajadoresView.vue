@@ -57,15 +57,15 @@ function tieneRolTrabajador(ficha: Record<string, unknown>): boolean {
 }
 
 function validarTrabajador(ficha: Record<string, unknown>): string | null {
-  if (!String(ficha.codigo ?? '').trim()) return 'El codigo es obligatorio'
-  if (!String(ficha.nombre ?? '').trim()) return 'La descripcion es obligatoria'
-  if (!String(ficha.usuarioCodigo ?? '').trim()) return 'El usuario es obligatorio'
+  if (!String(ficha.codigo ?? '').trim()) return traducir('El codigo es obligatorio')
+  if (!String(ficha.nombre ?? '').trim()) return traducir('La descripcion es obligatoria')
+  if (!String(ficha.usuarioCodigo ?? '').trim()) return traducir('El usuario es obligatorio')
   if (!tieneRolTrabajador(ficha)) {
-    return 'Debe marcar al menos un tipo: Agente, Vendedor, Operario o Tecnico'
+    return traducir('Debe marcar al menos un tipo: Agente, Vendedor, Operario o Tecnico')
   }
   const password = String(ficha.password ?? '').trim()
   if (password !== '' && !/^-?\d+$/.test(password)) {
-    return 'La contrasena debe ser numerica'
+    return traducir('La contrasena debe ser numerica')
   }
   return null
 }
@@ -112,7 +112,7 @@ const filtroActivo = ref<'activos' | 'todos' | 'inactivos'>('activos')
 const mensaje = ref<string | null>(null)
 const confirmBorrarFichaOpen = ref(false)
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Aviso')
+const avisoModalTitulo = ref(traducir('Aviso'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -277,7 +277,7 @@ function actualizarFila(index: number, fila: GridFila) {
 async function onGuardarGrid() {
   const dirty = filasTodas.value.filter((f) => f._dirty && !f._nuevo)
   if (dirty.length === 0) {
-    mensaje.value = 'No hay cambios para guardar'
+    mensaje.value = traducir('No hay cambios para guardar')
     return
   }
 
@@ -299,14 +299,14 @@ async function onGuardarGrid() {
     if (bajas > 0 && actualizadas === 0) {
       mensaje.value = bajas === 1 ? 'Trabajador dado de baja' : `${bajas} trabajadores dados de baja`
     } else if (bajas > 0) {
-      mensaje.value = `Guardado: ${actualizadas} reactivados, ${bajas} dados de baja`
+      mensaje.value = traducir('Guardado: {actualizadas} reactivados, {bajas} dados de baja', { actualizadas: actualizadas, bajas: bajas })
     } else {
       mensaje.value =
         actualizadas === 1 ? 'Trabajador actualizado' : `${actualizadas} trabajadores actualizados`
     }
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar el trabajador')
-    mostrarAvisoModal('Error al guardar', mensaje.value)
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar el trabajador'))
+    mostrarAvisoModal(traducir('Error al guardar'), mensaje.value)
   }
 }
 
@@ -337,14 +337,14 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione un trabajador existente'
+    mensaje.value = traducir('Seleccione un trabajador existente')
     return
   }
   try {
     const data = await obtener(String(fila.codigo))
     cargarFichaDesdeData(data, String(fila.codigo))
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -354,7 +354,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     cargarFichaDesdeData(data, codigo)
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -415,7 +415,7 @@ async function onGuardarFicha() {
         : `El campo "${label}" es obligatorio.`
     mensaje.value = msg
     mostrarAvisoModal(
-      primerVacio === 'roles' ? 'Tipo obligatorio' : 'Campo obligatorio',
+      primerVacio === 'roles' ? traducir('Tipo obligatorio') : traducir('Campo obligatorio'),
       msg,
       primerVacio
     )
@@ -426,15 +426,15 @@ async function onGuardarFicha() {
   const errorValidacion = validarTrabajador(ficha.value)
   if (errorValidacion) {
     mensaje.value = errorValidacion
-    mostrarAvisoModal('Datos incompletos', errorValidacion)
+    mostrarAvisoModal(traducir('Datos incompletos'), errorValidacion)
     return
   }
 
   const codigo = String(ficha.value.codigo ?? '').trim()
   if (esNuevo.value && codigoTrabajadorExiste(codigo)) {
-    const msg = `Ya existe un trabajador con el codigo "${codigo}".`
+    const msg = traducir('Ya existe un trabajador con el codigo "{codigo}".', { codigo: codigo })
     mensaje.value = msg
-    mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+    mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     return
   }
 
@@ -442,7 +442,7 @@ async function onGuardarFicha() {
     const payload = payloadFicha()
     if (esNuevo.value) {
       const creado = await crear(payload)
-      mensaje.value = 'Trabajador creado correctamente'
+      mensaje.value = traducir('Trabajador creado correctamente')
       camposInvalidos.value = []
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
@@ -450,14 +450,14 @@ async function onGuardarFicha() {
       else volverAlGrid()
     } else if (payload.activo === false) {
       await eliminar(codigo)
-      mensaje.value = 'Trabajador dado de baja'
+      mensaje.value = traducir('Trabajador dado de baja')
       camposInvalidos.value = []
       await cargar()
       volverAlGrid()
       return
     } else {
       await actualizar(codigo, payload)
-      mensaje.value = 'Trabajador actualizado'
+      mensaje.value = traducir('Trabajador actualizado')
       camposInvalidos.value = []
       await cargar()
       await abrirFichaPorCodigo(codigo)
@@ -465,12 +465,12 @@ async function onGuardarFicha() {
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar el trabajador')
+    const msg = extractApiError(e, traducir('No se pudo guardar el trabajador'))
     mensaje.value = msg
     if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     } else {
-      mostrarAvisoModal('Error al guardar', msg)
+      mostrarAvisoModal(traducir('Error al guardar'), msg)
     }
   }
 }
@@ -496,11 +496,11 @@ async function confirmarBorrarFicha() {
   if (!ficha.value.codigo) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Trabajador eliminado'
+    mensaje.value = traducir('Trabajador eliminado')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -540,7 +540,7 @@ async function onUltimo() {
   <section class="trabajadores-view">
     <h2>{{ traducir('Trabajadores') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver trabajadores.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver trabajadores.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -550,7 +550,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Trabajadores"
+            :titulo="traducir('Trabajadores')"
             :columnas="columns"
             :filas="filas"
             :options-map="optionsMap"
@@ -615,8 +615,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          Desmarque <strong>{{ traducir('Activo') }}</strong> y pulse <strong>{{ traducir('Guardar') }}</strong> para dar de baja. Filtro
-          <strong>{{ traducir('Estado') }}</strong> para ver activos, todos o inactivos.
+          {{ traducir('Desmarque') }} <strong>{{ traducir('Activo') }}</strong> {{ traducir('y pulse') }} <strong>{{ traducir('Guardar') }}</strong> {{ traducir('para dar de baja. Filtro') }}
+          <strong>{{ traducir('Estado') }}</strong> {{ traducir('para ver activos, todos o inactivos.') }}
         </p>
         </div>
       </template>
@@ -657,10 +657,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -669,7 +669,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -677,7 +677,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -747,7 +747,7 @@ async function onUltimo() {
               class="checks-row"
               :class="{ 'campo-invalido-roles': camposInvalidos.includes('roles') }"
             >
-              <span class="checks-label">{{ traducir('Tipo *') }} <small>(al menos uno)</small></span>
+              <span class="checks-label">{{ traducir('Tipo *') }} <small>{{ traducir('(al menos uno)') }}</small></span>
               <label class="check-field">
                 <input
                   v-model="ficha.agente"
@@ -794,7 +794,7 @@ async function onUltimo() {
                 >
                   <option value="">{{ traducir('-- Seleccionar --') }}</option>
                   <option v-for="opt in usuariosOpciones" :key="opt.value" :value="opt.value">
-                    {{ opt.label }}
+                    {{ traducir(opt.label) }}
                   </option>
                 </select>
               </label>
@@ -805,7 +805,7 @@ async function onUltimo() {
                   type="text"
                   inputmode="numeric"
                   :readonly="soloLecturaFicha"
-                  :placeholder="esNuevo ? 'Numerica (visible)' : 'Dejar vacio para no cambiar'"
+                  :placeholder="esNuevo ? traducir('Numerica (visible)') : traducir('Dejar vacio para no cambiar')"
                   autocomplete="off"
                 />
               </label>
@@ -855,15 +855,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar trabajador"
+        :title="traducir('Eliminar trabajador')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar trabajador"
-        message="Va a eliminar este trabajador. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar trabajador')"
+        :message="traducir('Va a eliminar este trabajador. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -871,7 +871,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

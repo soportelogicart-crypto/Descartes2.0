@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -57,7 +58,7 @@ async function cambiarAyudas(ev: Event) {
 
 <template>
   <section class="prefs">
-    <RouterLink to="/configuracion" class="volver">← Configuración</RouterLink>
+    <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
     <h2>{{ t('preferencias.titulo') }}</h2>
     <p class="intro">{{ t('preferencias.intro') }}</p>
 
@@ -73,7 +74,7 @@ async function cambiarAyudas(ev: Event) {
           :disabled="guardando"
           @click="cambiarIdioma(idioma.id)"
         >
-          {{ idioma.etiqueta }}
+          {{ traducir(idioma.etiqueta) }}
         </button>
       </div>
     </div>

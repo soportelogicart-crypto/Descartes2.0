@@ -121,7 +121,7 @@ async function cargarOpciones() {
       form.value.empresaHasta = emp
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar opciones'))
   } finally {
     loadingOpts.value = false
   }
@@ -129,7 +129,7 @@ async function cargarOpciones() {
 
 async function consultar() {
   if (!puede('ventas-arqueo-desglose', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   loading.value = true
@@ -137,9 +137,9 @@ async function consultar() {
   mensaje.value = null
   try {
     data.value = await obtenerDesgloseArqueoVentas(paramsConsulta())
-    mensaje.value = `${data.value.totales.documentos} documentos`
+    mensaje.value = traducir('{documentos} documentos', { documentos: data.value.totales.documentos })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el desglose')
+    error.value = extractApiError(e, traducir('No se pudo generar el desglose'))
     data.value = null
   } finally {
     loading.value = false
@@ -252,7 +252,7 @@ async function exportarPdf() {
     if (res.ok) mensaje.value = res.message
     else error.value = res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el listado')
+    error.value = extractApiError(e, traducir('No se pudo generar el listado'))
   } finally {
     saving.value = false
   }
@@ -304,7 +304,7 @@ function exportarExcel() {
     new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
     'desglose_arqueo.csv'
   )
-  mensaje.value = 'Excel (CSV) descargado'
+  mensaje.value = traducir('Excel (CSV) descargado')
 }
 
 async function imprimirTermica() {
@@ -324,7 +324,7 @@ async function imprimirTermica() {
     })
     mensaje.value = res.stub ? `Térmica (stub / Registradora): ${res.message}` : res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir en térmica')
+    error.value = extractApiError(e, traducir('No se pudo imprimir en térmica'))
   } finally {
     saving.value = false
   }
@@ -341,7 +341,7 @@ onMounted(async () => {
       <div class="toolbar-title">
         <h2>{{ traducir('Desglose de arqueo') }}</h2>
         <p class="hint">
-          Misma estructura que legacy. <strong>{{ traducir('Imprimir térmica') }}</strong> = Registradora.
+          {{ traducir('Misma estructura que legacy.') }} <strong>{{ traducir('Imprimir térmica') }}</strong> {{ traducir('= Registradora.') }}
         </p>
       </div>
       <div class="toolbar-actions">
@@ -388,7 +388,7 @@ onMounted(async () => {
             <label>
               {{ traducir('Divisa') }}
               <select v-model="form.divisa">
-                <option value="EU">EU</option>
+                <option value="EU">{{ traducir('EU') }}</option>
               </select>
             </label>
             <label>
@@ -508,7 +508,7 @@ onMounted(async () => {
           </fieldset>
 
           <button type="submit" class="btn primary btn-consultar" :disabled="loading || loadingOpts">
-            {{ loading ? 'Consultando…' : 'Consultar' }}
+            {{ loading ? traducir('Consultando…') : traducir('Consultar') }}
           </button>
         </form>
       </aside>
@@ -518,32 +518,31 @@ onMounted(async () => {
         <p v-if="mensaje && !error" class="ok">{{ mensaje }}</p>
         <p v-if="loading" class="hint">{{ traducir('Generando informe…') }}</p>
         <p v-if="!data && !loading && !error" class="empty">
-          Configure opciones e intervalos a la izquierda y pulse <strong>{{ traducir('Consultar') }}</strong>.
+          {{ traducir('Configure opciones e intervalos a la izquierda y pulse') }} <strong>{{ traducir('Consultar') }}</strong>.
         </p>
 
         <template v-if="data">
           <header class="informe-cab">
             <div>
               <strong>{{ traducir('DESGLOSE DE ARQUEO') }}</strong>
-              <span>{{ form.divisa }} · {{ data.formato }} · Subtotal {{ data.subtotal }}</span>
+              <span>{{ form.divisa }} · {{ data.formato }} {{ traducir('· Subtotal') }} {{ data.subtotal }}</span>
             </div>
             <div>
-              Docs {{ data.totales.documentos }} · Contado {{ data.totales.contado.toFixed(2) }} ·
-              Crédito {{ data.totales.credito.toFixed(2) }} · Total
+              {{ traducir('Docs') }} {{ data.totales.documentos }} {{ traducir('· Contado') }} {{ data.totales.contado.toFixed(2) }} {{ traducir('· Crédito') }} {{ data.totales.credito.toFixed(2) }} {{ traducir('· Total') }}
               {{ data.totales.total.toFixed(2) }}
             </div>
             <div class="agrup">
-              Efectivo {{ data.porAgrupacion.efectivo.toFixed(2) }} · Cheques
-              {{ data.porAgrupacion.cheques.toFixed(2) }} · Tarjetas
-              {{ data.porAgrupacion.tarjetas.toFixed(2) }} · Crédito
-              {{ data.porAgrupacion.credito.toFixed(2) }} · Vales
-              {{ data.porAgrupacion.vales.toFixed(2) }} · Otros
+              {{ traducir('Efectivo') }} {{ data.porAgrupacion.efectivo.toFixed(2) }} {{ traducir('· Cheques') }}
+              {{ data.porAgrupacion.cheques.toFixed(2) }} {{ traducir('· Tarjetas') }}
+              {{ data.porAgrupacion.tarjetas.toFixed(2) }} {{ traducir('· Crédito') }}
+              {{ data.porAgrupacion.credito.toFixed(2) }} {{ traducir('· Vales') }}
+              {{ data.porAgrupacion.vales.toFixed(2) }} {{ traducir('· Otros') }}
               {{ data.porAgrupacion.otros.toFixed(2) }}
             </div>
           </header>
 
           <div v-for="g in data.grupos" :key="g.clave" class="grupo">
-            <h3>{{ g.etiqueta }}</h3>
+            <h3>{{ traducir(g.etiqueta) }}</h3>
             <div v-if="data.formato === 'desglosado' && g.lineas.length" class="grid-wrap">
               <table>
                 <thead>
@@ -575,8 +574,7 @@ onMounted(async () => {
               </table>
             </div>
             <p class="subtot">
-              Subtotal — Contado {{ g.contado.toFixed(2) }} · Crédito {{ g.credito.toFixed(2) }} ·
-              Total {{ g.total.toFixed(2) }}
+              {{ traducir('Subtotal — Contado') }} {{ g.contado.toFixed(2) }} {{ traducir('· Crédito') }} {{ g.credito.toFixed(2) }} {{ traducir('· Total') }} {{ g.total.toFixed(2) }}
             </p>
           </div>
         </template>

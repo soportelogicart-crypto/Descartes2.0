@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, ref, watch } from 'vue'
 import type { LineaSobreEncargo, SeleccionEtiquetaEncargo } from '@/composables/useSeleccionEtiquetasEncargo'
 
@@ -49,18 +50,18 @@ const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 
 <template>
   <Teleport to="body">
   <div v-if="lineas" class="fondo">
-    <div class="dialogo" role="dialog" aria-modal="true" aria-label="Etiquetas del encargo">
-      <h3>Etiquetas del encargo</h3>
+    <div class="dialogo" role="dialog" aria-modal="true" :aria-label="traducir('Etiquetas del encargo')">
+      <h3>{{ traducir('Etiquetas del encargo') }}</h3>
       <p class="ayuda">
-        Elija cuántas etiquetas se imprimen de cada artículo. Con cantidad mayor que 1 puede sacar una sola.
+        {{ traducir('Elija cuántas etiquetas se imprimen de cada artículo. Con cantidad mayor que 1 puede sacar una sola.') }}
       </p>
       <table>
         <thead>
           <tr>
-            <th>Artículo</th>
-            <th class="num">Cantidad</th>
-            <th class="num">Sobres</th>
-            <th class="num">Etiquetas</th>
+            <th>{{ traducir('Artículo') }}</th>
+            <th class="num">{{ traducir('Cantidad') }}</th>
+            <th class="num">{{ traducir('Sobres') }}</th>
+            <th class="num">{{ traducir('Etiquetas') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -85,13 +86,13 @@ const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 
         </tbody>
       </table>
       <div class="rapidos">
-        <button type="button" class="btn btn-secundario" @click="todas">Todas</button>
-        <button type="button" class="btn btn-secundario" @click="unaPorArticulo">Una por artículo</button>
-        <strong class="total">{{ total }} etiqueta(s)</strong>
+        <button type="button" class="btn btn-secundario" @click="todas">{{ traducir('Todas') }}</button>
+        <button type="button" class="btn btn-secundario" @click="unaPorArticulo">{{ traducir('Una por artículo') }}</button>
+        <strong class="total">{{ total }} {{ traducir('etiqueta(s)') }}</strong>
       </div>
       <div class="acciones">
-        <button type="button" class="btn btn-secundario" @click="emit('cancelar')">Cancelar</button>
-        <button type="button" class="btn btn-principal" :disabled="total < 1" @click="imprimir">Imprimir</button>
+        <button type="button" class="btn btn-secundario" @click="emit('cancelar')">{{ traducir('Cancelar') }}</button>
+        <button type="button" class="btn btn-principal" :disabled="total < 1" @click="imprimir">{{ traducir('Imprimir') }}</button>
       </div>
     </div>
   </div>

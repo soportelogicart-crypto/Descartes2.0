@@ -116,13 +116,13 @@ function pjeFidelizacionDistintoDeCero() {
 
 function tituloCampo(field: ClienteField): string | undefined {
   if (vacioPorFaltaDeTarjeta(field)) {
-    return 'Sin tarjeta de fidelizacion'
+    return traducir('Sin tarjeta de fidelizacion')
   }
   if (field.key === 'tipoDescuentoFidelizacion' && pjeFidelizacionDistintoDeCero()) {
-    return 'Desactivado mientras % Fidelizacion sea distinto de 0'
+    return traducir('Desactivado mientras % Fidelizacion sea distinto de 0')
   }
   if (CAMPOS_FACTURAE.has(field.key) && sinFacturaE()) {
-    return 'Marque Factura-e para indicar los centros'
+    return traducir('Marque Factura-e para indicar los centros')
   }
   return undefined
 }
@@ -153,10 +153,10 @@ function fieldVisible(field: ClienteField) {
 
 function etiquetaMotorFidelizacion() {
   const motor = props.motorFidelizacion ?? 'NINGUNO'
-  if (motor === 'EUROS') return 'Método activo: saldo en euros'
-  if (motor === 'PUNTOS') return 'Método activo: puntos'
-  if (motor === 'VALE_SEMESTRAL') return 'Método activo: vale semestral. Acum. puntos es el total del semestre.'
-  return 'La tienda no tiene fidelización activa'
+  if (motor === 'EUROS') return traducir('Método activo: saldo en euros')
+  if (motor === 'PUNTOS') return traducir('Método activo: puntos')
+  if (motor === 'VALE_SEMESTRAL') return traducir('Método activo: vale semestral. Acum. puntos es el total del semestre.')
+  return traducir('La tienda no tiene fidelización activa')
 }
 
 function displayValue(field: ClienteField) {
@@ -303,12 +303,12 @@ function colsClass(section: ClienteSection) {
                   :disabled="!puedeCrearCuentaCtb || creandoCuentaCtb"
                   :title="
                     puedeCrearCuentaCtb
-                      ? 'Dar de alta la cuenta contable del cliente en el plan (430…)'
-                      : 'El cliente ya tiene cuenta contable'
+                      ? traducir('Dar de alta la cuenta contable del cliente en el plan (430…)')
+                      : traducir('El cliente ya tiene cuenta contable')
                   "
                   @click="emit('crear-cuenta-ctb')"
                 >
-                  {{ creandoCuentaCtb ? 'Creando…' : 'Crear cuenta' }}
+                  {{ creandoCuentaCtb ? traducir('Creando…') : traducir('Crear cuenta') }}
                 </button>
               </div>
 
@@ -336,7 +336,7 @@ function colsClass(section: ClienteSection) {
               >
                 <option value="">--</option>
                 <option v-for="opt in optionsFor(field)" :key="String(opt.value)" :value="opt.value">
-                  {{ opt.label }}
+                  {{ traducir(opt.label) }}
                 </option>
               </select>
 

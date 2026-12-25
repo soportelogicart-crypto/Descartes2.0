@@ -81,7 +81,7 @@ async function cargar() {
     datos.value = data as Estadistica
   } catch (e) {
     datos.value = null
-    error.value = extractApiError(e, 'No se pudo cargar la estadistica del cliente')
+    error.value = extractApiError(e, traducir('No se pudo cargar la estadistica del cliente'))
   } finally {
     loading.value = false
   }
@@ -105,7 +105,7 @@ async function guardarPrevision(mes: number, raw: string) {
     )
     datos.value = data as Estadistica
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo guardar la prevision')
+    error.value = extractApiError(e, traducir('No se pudo guardar la prevision'))
     await cargar()
   } finally {
     saving.value = false
@@ -181,7 +181,7 @@ const grafico = computed(() => {
     <div class="modal">
       <header class="modal-header">
         <h3>
-          Estadistica — {{ clienteCodigo }}
+          {{ traducir('Estadistica —') }} {{ clienteCodigo }}
           <span v-if="clienteNombre" class="nombre">{{ clienteNombre }}</span>
         </h3>
         <div class="anio-nav">
@@ -209,7 +209,7 @@ const grafico = computed(() => {
           </thead>
           <tbody>
             <tr v-for="fila in datos?.meses ?? []" :key="fila.mes">
-              <td>{{ MESES[fila.mes - 1] }}</td>
+              <td>{{ traducir(MESES[fila.mes - 1]) }}</td>
               <td class="num">{{ fila.numVentas }}</td>
               <td class="num">{{ fmt(fila.importe) }}</td>
               <td class="num prevision">
@@ -241,11 +241,11 @@ const grafico = computed(() => {
         </table>
 
         <figure class="chart">
-          <figcaption>Importe por mes {{ anio }}</figcaption>
+          <figcaption>{{ traducir('Importe por mes') }} {{ anio }}</figcaption>
           <svg
             :viewBox="`0 0 ${grafico.ancho} ${grafico.alto}`"
             role="img"
-            :aria-label="`Importe mensual de ${anio}`"
+            :aria-label="traducir('Importe mensual de {anio}', { anio: anio })"
           >
             <g class="ejes">
               <line
@@ -263,7 +263,7 @@ const grafico = computed(() => {
                 :y="marca.y + 3"
                 text-anchor="end"
               >
-                {{ marca.etiqueta }}
+                {{ traducir(marca.etiqueta) }}
               </text>
             </g>
             <g v-if="grafico.hayDatos">
@@ -296,10 +296,10 @@ const grafico = computed(() => {
               :y="grafico.y0 + 14"
               text-anchor="middle"
             >
-              {{ barra.etiqueta }}
+              {{ traducir(barra.etiqueta) }}
             </text>
           </svg>
-          <p v-if="!grafico.hayDatos" class="sin-datos">Sin ventas en {{ anio }}</p>
+          <p v-if="!grafico.hayDatos" class="sin-datos">{{ traducir('Sin ventas en') }} {{ anio }}</p>
           <p v-else-if="grafico.conPrevision" class="leyenda">
             <span class="marca importe"></span> {{ traducir('Importe') }}
             <span class="marca prevision"></span> {{ traducir('Prevision') }}
@@ -307,8 +307,7 @@ const grafico = computed(() => {
         </figure>
 
         <p class="hint">
-          Acumulados de ventas del cliente (tabla CliImpVentas), la misma fuente que el legacy. La
-          prevision se graba al salir de la casilla.
+          {{ traducir('Acumulados de ventas del cliente (tabla CliImpVentas), la misma fuente que el legacy. La prevision se graba al salir de la casilla.') }}
         </p>
       </div>
     </div>

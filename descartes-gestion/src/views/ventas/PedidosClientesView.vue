@@ -41,7 +41,7 @@ const tiendas = ref<{ value: string; label: string; corto: string }[]>([])
 const buscarOpen = ref(false)
 const buscarEntidad = ref<BuscarEntidad>('clientes')
 const buscarCampo = ref<'cliente' | 'vendedor' | 'puesto'>('cliente')
-const buscarTitulo = ref('Buscar')
+const buscarTitulo = ref(traducir('Buscar'))
 const buscarInicial = ref('')
 
 const hoy = new Date().toISOString().slice(0, 10)
@@ -124,7 +124,7 @@ async function cargar() {
       total: data.total,
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar los pedidos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los pedidos'))
   } finally {
     loading.value = false
   }
@@ -265,7 +265,7 @@ async function descargarComisiones() {
       ['', '', '', '', 'Total', '', '', Number(data.totalComision || 0).toFixed(2)],
     ])
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo sacar la liquidación de comisiones')
+    error.value = extractApiError(e, traducir('No se pudo sacar la liquidación de comisiones'))
   }
 }
 
@@ -295,7 +295,7 @@ onActivated(() => {
         <h2>{{ traducir('Pedidos') }}</h2>
         <p class="hint">
           {{ traducir('Tienda:') }} <strong class="tienda-activa">{{ tiendaLabel }}</strong>
-          — Doble clic para abrir
+          {{ traducir('— Doble clic para abrir') }}
         </p>
       </div>
       <button v-if="puedeCrear" type="button" class="btn-nuevo" @click="nuevo">{{ traducir('Nuevo pedido') }}</button>
@@ -309,7 +309,7 @@ onActivated(() => {
           {{ traducir('Tienda') }}
           <select v-model="filtros.empresa" :title="traducir('Tienda')">
             <option value="">{{ traducir('Todas') }}</option>
-            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+            <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
           </select>
         </label>
 
@@ -326,7 +326,7 @@ onActivated(() => {
 
         <FiltroLupaField
           v-model="filtros.puesto"
-          label="Puesto (caja/TPV)"
+          :label="traducir('Puesto (caja/TPV)')"
           :title="traducir('Código del puesto de trabajo (caja / TPV)')"
           :placeholder="traducir('Código')"
           maxlength="2"
@@ -334,14 +334,14 @@ onActivated(() => {
         />
         <FiltroLupaField
           v-model="filtros.vendedor"
-          label="Vendedor"
+          :label="traducir('Vendedor')"
           :placeholder="traducir('Código')"
           maxlength="4"
           @buscar="abrirBuscar('vendedor')"
         />
         <FiltroLupaField
           v-model="filtros.cliente"
-          label="Cliente"
+          :label="traducir('Cliente')"
           :placeholder="traducir('Código / nombre / NIF')"
           @buscar="abrirBuscar('cliente')"
         />
@@ -365,7 +365,7 @@ onActivated(() => {
           {{ traducir('Situación') }}
           <select v-model="filtros.situacion" :title="traducir('Situación del pedido')">
             <option v-for="s in SITUACIONES" :key="s.value || 'todas'" :value="s.value">
-              {{ s.label }}
+              {{ traducir(s.label) }}
             </option>
           </select>
         </label>

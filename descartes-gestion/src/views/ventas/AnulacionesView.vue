@@ -33,7 +33,7 @@ async function cargar() {
     page.value = data.page
     pageSize.value = data.pageSize
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el diario')
+    error.value = extractApiError(e, traducir('No se pudo cargar el diario'))
   } finally {
     loading.value = false
   }
@@ -91,7 +91,7 @@ onMounted(cargar)
             <td>{{ a.articulo }}</td>
             <td class="num">{{ a.cantidad }}</td>
             <td class="num">{{ a.importeLin.toFixed(2) }}</td>
-            <td>{{ a.motivo ?? 'Sin motivo' }}</td>
+            <td>{{ a.motivo ?? traducir('Sin motivo') }}</td>
             <td>{{ a.cajero }}</td>
             <td>{{ a.puesto }}</td>
             <td>{{ a.mesa ?? '—' }}</td>

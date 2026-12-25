@@ -231,7 +231,7 @@ async function ejecutarCobroEnDatafono(
 ): Promise<boolean> {
   const contexto = tpv.contexto
   if (!contexto) {
-    tpv.error = 'No hay contexto de TPV para el datáfono'
+    tpv.error = traducir('No hay contexto de TPV para el datáfono')
     return false
   }
   ultimoReceiptDatafono.value = null
@@ -261,7 +261,7 @@ async function ejecutarCobroEnDatafono(
     }
     return true
   } catch (e: unknown) {
-    tpv.error = extractApiError(e, 'No se pudo comunicar con el datáfono')
+    tpv.error = extractApiError(e, traducir('No se pudo comunicar con el datáfono'))
     return false
   } finally {
     cobrandoDatafono.value = false
@@ -274,7 +274,7 @@ async function onDevolucionDatafonoConfirmada(ctx: DevolucionDatafonoContexto) {
   const pending = cobroPendienteTrasDevolucion.value
   cobroPendienteTrasDevolucion.value = null
   if (!pending || !tpv.contexto || !tpv.venta) {
-    tpv.error = 'No se pudo continuar la devolución en datáfono'
+    tpv.error = traducir('No se pudo continuar la devolución en datáfono')
     cobroAbierto.value = true
     return
   }
@@ -303,7 +303,7 @@ async function onDevolucionDatafonoConfirmada(ctx: DevolucionDatafonoContexto) {
 function onDevolucionDatafonoCancelada() {
   devolucionDatafonoAbierto.value = false
   cobroPendienteTrasDevolucion.value = null
-  tpv.error = 'Devolución en datáfono cancelada'
+  tpv.error = traducir('Devolución en datáfono cancelada')
   cobroAbierto.value = true
 }
 const errorImpresion = ref<string | null>(null)
@@ -343,23 +343,23 @@ async function abrirCajonCobroPendiente(venta: VentaDetalle): Promise<void> {
 const cabecera = computed(() => {
   const c = tpv.contexto
   if (!c) return 'TPV'
-  return `TPV · ${traducir('Tienda')} ${c.empresa} · ${traducir('Puesto')} ${c.puesto} · ${traducir('Sesión')} ${c.sesion}`
+  return traducir('TPV · {traducir} {empresa} · {traducir2} {puesto} · {traducir3} {sesion}', { traducir: traducir('Tienda'), empresa: c.empresa, traducir2: traducir('Puesto'), puesto: c.puesto, traducir3: traducir('Sesión'), sesion: c.sesion })
 })
 
 function etiquetaDocumentoConsulta(venta: VentaDetalle): string {
   const ft = String(venta.facturaTipo ?? '').trim().toUpperCase()
   const factura = Number(venta.factura ?? 0)
-  if (ft === 'T' && factura > 0) return `Consulta · Ticket T-${factura}`
-  if (ft === 'F' && factura > 0) return `Consulta · Factura F-${factura}`
-  if (ft === 'A' && factura > 0) return `Consulta · Abono A-${factura}`
-  if (ft === 'R') return `Consulta · Presupuesto ${venta.albaran}`
-  return `Consulta · Albarán ${venta.tipo}-${venta.albaran}`
+  if (ft === 'T' && factura > 0) return traducir('Consulta · Ticket T-{factura}', { factura: factura })
+  if (ft === 'F' && factura > 0) return traducir('Consulta · Factura F-{factura}', { factura: factura })
+  if (ft === 'A' && factura > 0) return traducir('Consulta · Abono A-{factura}', { factura: factura })
+  if (ft === 'R') return traducir('Consulta · Presupuesto {albaran}', { albaran: venta.albaran })
+  return traducir('Consulta · Albarán {tipo}-{albaran}', { tipo: venta.tipo, albaran: venta.albaran })
 }
 
 const etiquetaTicket = computed(() => {
   if (tpv.enConsulta && tpv.venta) return etiquetaDocumentoConsulta(tpv.venta)
   if (tpv.numeroTicket === null) return traducir('Sin ticket')
-  if (tpv.venta?.numeroOffline) return `Ticket ${tpv.venta.numeroOffline}`
+  if (tpv.venta?.numeroOffline) return traducir('Ticket {numeroOffline}', { numeroOffline: tpv.venta.numeroOffline })
   // Borrador de la base local: el número definitivo se asigna al cobrar.
   if (tpv.venta?.tipo === 'L' || tpv.numeroTicket >= 900000000) return traducir('Ticket sin conexión')
   return tpv.ventaGrabada ? `Ticket ${tpv.numeroTicket}` : `Ticket ${tpv.numeroTicket} (propuesto)`
@@ -374,7 +374,7 @@ const lineaSeleccionada = computed(() => seleccion.value >= 0 && seleccion.value
 const etiquetaLineaMarcada = computed(() => {
   const l = lineaSeleccionada.value ? tpv.lineas[seleccion.value] : null
   if (!l) return traducir('Ninguna línea marcada')
-  return `Línea ${seleccion.value + 1}: ${l.descripcion || l.articulo}`
+  return traducir('Línea {valor}: {articulo}', { valor: seleccion.value + 1, articulo: l.descripcion || l.articulo })
 })
 const lineaEnEdicion = computed(() =>
   editandoPrecioLinea.value >= 0 ? tpv.lineas[editandoPrecioLinea.value] : null
@@ -423,7 +423,7 @@ async function cargarNivel(nivel: string): Promise<boolean> {
     nivelData.value = data
     return true
   } catch (e: unknown) {
-    tpv.error = extractApiError(e, 'No se pudo cargar el teclado')
+    tpv.error = extractApiError(e, traducir('No se pudo cargar el teclado'))
     return false
   } finally {
     cargandoTeclado.value = false
@@ -501,23 +501,23 @@ async function iniciarComplementos(b: TpvBoton) {
 
 async function editarBoton(boton: TpvBoton, zona: TpvZonaTeclado) {
   if (!puede('tpv', 'editar')) {
-    tpv.error = 'Su rol no tiene permiso para configurar los botones'
+    tpv.error = traducir('Su rol no tiene permiso para configurar los botones')
     return
   }
   if (!tpv.contexto || !nivelData.value) {
-    tpv.error = `No hay teclado ${tecladoActivo.value || 'asignado al puesto'} en esta instalación; no se pueden configurar sus botones`
+    tpv.error = traducir('No hay teclado {valor} en esta instalación; no se pueden configurar sus botones', { valor: tecladoActivo.value || traducir('asignado al puesto') })
     return
   }
   // Los botones de una familia o subfamilia salen del catálogo: se cambia la tecla que los abre.
   if (nivelData.value.automatico && zona === 'boton') {
-    tpv.aviso = 'Estos botones salen solos de la familia o subfamilia. Para cambiarlos, edite la tecla que abre este nivel.'
+    tpv.aviso = traducir('Estos botones salen solos de la familia o subfamilia. Para cambiarlos, edite la tecla que abre este nivel.')
     return
   }
   const mover = moviendoBoton.value
   if (mover) {
     moviendoBoton.value = null
     if (mover.zona !== zona) {
-      tpv.error = 'Un grupo solo se puede mover a otra casilla de grupos, y un botón a otra de botones'
+      tpv.error = traducir('Un grupo solo se puede mover a otra casilla de grupos, y un botón a otra de botones')
       return
     }
     if (mover.posicion === boton.posicion) return
@@ -530,7 +530,7 @@ async function editarBoton(boton: TpvBoton, zona: TpvZonaTeclado) {
       )
       await cargarNivel(nivelData.value.nivel)
     } catch (e: unknown) {
-      tpv.error = extractApiError(e, 'No se pudo mover el botón')
+      tpv.error = extractApiError(e, traducir('No se pudo mover el botón'))
     }
     return
   }
@@ -581,7 +581,7 @@ async function guardarConfiguracionBoton(asignacion: TpvBotonAsignacion) {
     }
     await cargarNivel(nivelData.value.nivel)
   } catch (e: unknown) {
-    tpv.error = extractApiError(e, 'No se pudo guardar el botón')
+    tpv.error = extractApiError(e, traducir('No se pudo guardar el botón'))
   }
 }
 
@@ -597,7 +597,7 @@ async function borrarConfiguracionBoton(confirmado: boolean) {
       const dentro = await contarSubnivelesTeclado(general, nivel, boton.posicion)
       if (dentro > 0) {
         avisoBorrarBoton.value =
-          `Este grupo tiene ${dentro} ${dentro === 1 ? 'botón' : 'botones'} dentro. ` +
+          traducir('Este grupo tiene {dentro} {dentro2} dentro. ', { dentro: dentro, dentro2: dentro === 1 ? traducir('botón') : traducir('botones') }) +
           'Se borrarán también.'
         return
       }
@@ -617,7 +617,7 @@ async function borrarConfiguracionBoton(confirmado: boolean) {
     }
     await cargarNivel(nivelData.value.nivel)
   } catch (e: unknown) {
-    tpv.error = extractApiError(e, 'No se pudo dejar vacío el botón')
+    tpv.error = extractApiError(e, traducir('No se pudo dejar vacío el botón'))
   }
 }
 
@@ -646,14 +646,14 @@ async function prepararModoConfiguracionTeclado() {
     listadoCargado = true
   } catch (e: unknown) {
     tecladosDisponibles.value = []
-    tpv.error = extractApiError(e, 'No se pudo cargar el listado de teclados')
+    tpv.error = extractApiError(e, traducir('No se pudo cargar el listado de teclados'))
   }
   // Instalación sin ningún teclado: se crea el 001 vacío para poder configurarlo.
   if (listadoCargado && !tecladosDisponibles.value.length && puede('tpv', 'editar')) {
     try {
       tecladosDisponibles.value = [await crearTecladoTpv({ codigo: TPV_NIVEL_INICIAL })]
     } catch (e: unknown) {
-      tpv.error = extractApiError(e, 'No se pudo crear el teclado inicial')
+      tpv.error = extractApiError(e, traducir('No se pudo crear el teclado inicial'))
     }
   }
   const delPuesto = tpv.contexto?.tecladoGeneral?.trim() ?? ''
@@ -675,9 +675,9 @@ async function crearTecladoNuevo(nombre: string) {
       a.codigo.localeCompare(b.codigo)
     )
     tecladoConfiguracion.value = creado.codigo
-    tpv.aviso = `Teclado ${creado.codigo} creado`
+    tpv.aviso = traducir('Teclado {codigo} creado', { codigo: creado.codigo })
   } catch (e: unknown) {
-    tpv.error = extractApiError(e, 'No se pudo crear el teclado')
+    tpv.error = extractApiError(e, traducir('No se pudo crear el teclado'))
   }
   await foco()
 }
@@ -708,7 +708,7 @@ watch(tecladoConfiguracion, async (nuevo, anterior) => {
  */
 async function abrirCaja() {
   if (!puede('tpv', 'ver')) {
-    initError.value = 'Sin permiso para usar el TPV'
+    initError.value = traducir('Sin permiso para usar el TPV')
     return
   }
 
@@ -716,7 +716,7 @@ async function abrirCaja() {
   try {
     await puestoStore.hydrateFromApi()
     if (!puestoStore.configurado || !puestoStore.empresaCodigo || !puestoStore.puestoCodigo) {
-      initError.value = 'Configure empresa y puesto del equipo antes de abrir el TPV'
+      initError.value = traducir('Configure empresa y puesto del equipo antes de abrir el TPV')
       return
     }
     await tpv.abrirCaja(puestoStore.empresaCodigo, puestoStore.puestoCodigo)
@@ -729,7 +729,7 @@ async function abrirCaja() {
       )
     }
   } catch (e: unknown) {
-    initError.value = extractApiError(e, 'No se pudo iniciar el TPV')
+    initError.value = extractApiError(e, traducir('No se pudo iniciar el TPV'))
   }
 }
 
@@ -740,7 +740,7 @@ async function nuevaVenta() {
   if (tpv.ticketListo) return
   if (
     tpv.lineas.length > 0 &&
-    !window.confirm('Se anulará el ticket en curso sin cobrar. ¿Iniciar una venta nueva?')
+    !window.confirm(traducir('Se anulará el ticket en curso sin cobrar. ¿Iniciar una venta nueva?'))
   ) {
     return
   }
@@ -785,11 +785,11 @@ function cancelarAnulacion() {
 
 function abrirAbono() {
   if (tpv.lineas.length || tpv.ventaGrabada) {
-    tpv.error = 'Finalice o anule la venta actual antes de realizar un abono'
+    tpv.error = traducir('Finalice o anule la venta actual antes de realizar un abono')
     return
   }
   if (!puede('ventas', 'crear')) {
-    tpv.error = 'Su rol no tiene permiso para crear abonos (ventas.crear)'
+    tpv.error = traducir('Su rol no tiene permiso para crear abonos (ventas.crear)')
     return
   }
   abonoAbierto.value = true
@@ -806,7 +806,7 @@ async function onAbonoCreado(abono: VentaDetalle) {
   const importe = Number(abono.importe ?? tpv.total)
   const eurosTxt = Math.abs(importe).toFixed(2).replace('.', ',')
   tpv.aviso =
-    `Abono ${abono.albaran} listo. Finalice como ticket y devuelva ${eurosTxt} €` +
+    traducir('Abono {albaran} listo. Finalice como ticket y devuelva {eurosTxt} €', { albaran: abono.albaran, eurosTxt: eurosTxt }) +
     (fp ? ` (forma sugerida: ${fp}).` : '.')
   cobrado.value = null
   cobroAbierto.value = true
@@ -974,7 +974,7 @@ async function onBoton(b: TpvBoton, zona: TpvZonaTeclado) {
 
   // Navegar por los grupos sí se permite sin ticket; vender, no.
   if (!tpv.ticketListo) {
-    tpv.error = 'Pulse NUEVA VENTA para abrir un ticket'
+    tpv.error = traducir('Pulse NUEVA VENTA para abrir un ticket')
     await foco()
     return
   }
@@ -1052,7 +1052,7 @@ async function borrarLinea() {
 async function cambiarCantidad(delta: number) {
   if (!lineaSeleccionada.value) return
   if (esLineaNota(seleccion.value)) {
-    tpv.error = 'Una nota no tiene cantidad. Use DESCRIP. para escribir el texto'
+    tpv.error = traducir('Una nota no tiene cantidad. Use DESCRIP. para escribir el texto')
     return
   }
   await tpv.cambiarCantidad(seleccion.value, delta)
@@ -1070,7 +1070,7 @@ function onSeleccionarLinea(indice: number) {
 function abrirPrecioLinea() {
   if (!lineaSeleccionada.value) return
   if (esLineaNota(seleccion.value)) {
-    tpv.error = 'Una nota no tiene precio. Use DESCRIP. para escribir el texto'
+    tpv.error = traducir('Una nota no tiene precio. Use DESCRIP. para escribir el texto')
     return
   }
   editandoPrecioLinea.value = seleccion.value
@@ -1096,19 +1096,19 @@ function onDescripcionCancelada() {
 function abrirDescuentoLinea() {
   // Sin feedback el cajero no distingue "no tengo permiso" de "no hay línea marcada".
   if (lineaSeleccionada.value && esLineaNota(seleccion.value)) {
-    tpv.error = 'Una nota no admite descuento'
+    tpv.error = traducir('Una nota no admite descuento')
     return
   }
   if (!tpv.lineas.length) {
-    tpv.error = 'Añada un artículo antes de aplicar un descuento'
+    tpv.error = traducir('Añada un artículo antes de aplicar un descuento')
     return
   }
   if (!lineaSeleccionada.value) {
-    tpv.error = 'Toque en el ticket la línea a la que aplicar el descuento'
+    tpv.error = traducir('Toque en el ticket la línea a la que aplicar el descuento')
     return
   }
   if (!puede('tpv', 'editar')) {
-    tpv.error = 'Su rol no tiene permiso para aplicar descuentos (tpv.editar)'
+    tpv.error = traducir('Su rol no tiene permiso para aplicar descuentos (tpv.editar)')
     return
   }
   editandoDescuentoLinea.value = seleccion.value
@@ -1183,7 +1183,7 @@ function abrirCobro() {
     return
   }
   if (enModoLocal.value && formasPagoCobro.value.length === 0 && !permiteAlbaran.value) {
-    tpv.error = 'No hay ninguna forma de pago disponible para cobrar sin conexión.'
+    tpv.error = traducir('No hay ninguna forma de pago disponible para cobrar sin conexión.')
     return
   }
   cobrado.value = null
@@ -1369,7 +1369,7 @@ async function finalizarVentaTrasCobro(
     try {
       await imprimirValesDeCierre(puestoVale, cerrada, cerrada.empresa)
     } catch (e: unknown) {
-      errorImpresion.value = extractApiError(e, 'La venta está hecha, pero no se pudo imprimir el vale')
+      errorImpresion.value = extractApiError(e, traducir('La venta está hecha, pero no se pudo imprimir el vale'))
     }
   }
   if (cerrada.clubFidelizacion) {
@@ -1467,7 +1467,7 @@ async function onCobroConfirmado(datos: {
   let descuentoPuntosPrevisto = 0
   let descuentoClubPrevisto = 0
   if (requierePago && enModoLocal.value && forma?.datafono && forma.chipAcumuladoMenu) {
-    tpv.error = 'Sin conexión no se puede cobrar con el datáfono integrado.'
+    tpv.error = traducir('Sin conexión no se puede cobrar con el datáfono integrado.')
     return
   }
   // Sin conexión no hay fidelización ni club: el ticket se cobra sin descuentos de socio.
@@ -1477,13 +1477,13 @@ async function onCobroConfirmado(datos: {
       if (disponible.saldo > 0) {
         const aplicable = Math.min(disponible.saldo, totalCobro)
         aplicarValeFidelizacion = window.confirm(
-          `Tiene ${disponible.saldo.toFixed(2).replace('.', ',')} € en vales de fidelización. ` +
+          traducir('Tiene {replace} € en vales de fidelización. ', { replace: disponible.saldo.toFixed(2).replace('.', ',') }) +
             `¿Aplicar ${aplicable.toFixed(2).replace('.', ',')} € de descuento a esta compra?`
         )
         descuentoValePrevisto = aplicarValeFidelizacion ? aplicable : 0
       }
     } catch (e: unknown) {
-      tpv.error = extractApiError(e, 'No se pudo consultar el vale de fidelización')
+      tpv.error = extractApiError(e, traducir('No se pudo consultar el vale de fidelización'))
       return
     }
     try {
@@ -1504,7 +1504,7 @@ async function onCobroConfirmado(datos: {
         }
         if (club.promoIncompatible) {
           const usarPromo = window.confirm(
-            `Hay promoción activa del ${club.promoIncompatible.pjeDescuento} % ` +
+            traducir('Hay promoción activa del {pjeDescuento} % ', { pjeDescuento: club.promoIncompatible.pjeDescuento }) +
               `(«${club.promoIncompatible.nombre}»). No se puede usar saldo ni vales del club. ` +
               '¿Aplicar la promoción en este ticket?'
           )
@@ -1515,7 +1515,7 @@ async function onCobroConfirmado(datos: {
             const maxCanje = Math.min(club.saldoEuros ?? 0, baseTrasVale)
             const euros = maxCanje.toFixed(2).replace('.', ',')
             aplicarClubSaldo = window.confirm(
-              `Saldo club: ${(club.saldoEuros ?? 0).toFixed(2).replace('.', ',')} €. ` +
+              traducir('Saldo club: {replace} €. ', { replace: (club.saldoEuros ?? 0).toFixed(2).replace('.', ',') }) +
                 `¿Canjear ${euros} € en esta compra?`
             )
             if (aplicarClubSaldo) {
@@ -1527,7 +1527,7 @@ async function onCobroConfirmado(datos: {
           const vale = (club.vales ?? []).find((v) => v.minCompraEuros <= trasCanje + 0.01)
           if (vale && trasCanje > 0.005) {
             const usarVale = window.confirm(
-              `Vale club ${vale.tipo} de ${vale.importeEuros.toFixed(2).replace('.', ',')} € ` +
+              traducir('Vale club {tipo} de {replace} € ', { tipo: vale.tipo, replace: vale.importeEuros.toFixed(2).replace('.', ',') }) +
                 `(mín. ${vale.minCompraEuros.toFixed(2).replace('.', ',')} €). ¿Aplicarlo?`
             )
             if (usarVale) {
@@ -1545,7 +1545,7 @@ async function onCobroConfirmado(datos: {
         if (puntos.aplica && puntos.euros > 0) {
           const euros = puntos.euros.toFixed(2).replace('.', ',')
           aplicarPuntosFidelizacion = window.confirm(
-            `Tiene ${puntos.puntos} puntos de fidelización. ` +
+            traducir('Tiene {puntos} puntos de fidelización. ', { puntos: puntos.puntos }) +
               `¿Usar ${puntos.puntosUsables} (${euros} €) en esta compra?`
           )
           descuentoPuntosPrevisto = aplicarPuntosFidelizacion ? puntos.euros : 0
@@ -1573,7 +1573,7 @@ async function onCobroConfirmado(datos: {
   const datafonoIntegrado = Boolean(forma?.datafono && forma.chipAcumuladoMenu)
   if (requierePago && datafonoIntegrado && Math.abs(importeDatafono) > 0.005) {
     if (!contexto || !tpv.venta) {
-      tpv.error = 'No se puede identificar la venta para iniciar el datáfono'
+      tpv.error = traducir('No se puede identificar la venta para iniciar el datáfono')
       return
     }
     if (importeDatafono < -0.005) {
@@ -1637,7 +1637,7 @@ async function omitirTrasCobro() {
     } catch (e: unknown) {
       errorImpresion.value = extractApiError(
         e,
-        'La venta está hecha, pero no se pudo abrir el cajón'
+        traducir('La venta está hecha, pero no se pudo abrir el cajón')
       )
     }
   }
@@ -1657,7 +1657,7 @@ async function pdfPlantillaParaEmail(venta: VentaDetalle): Promise<string | unde
     formato: 'a4',
   })
   if (res.kind !== 'a4') {
-    throw new Error('No se pudo preparar la plantilla del documento')
+    throw new Error(traducir('No se pudo preparar la plantilla del documento'))
   }
   const abierto = a4Open.value
   const prep = a4Prep.value
@@ -1688,11 +1688,11 @@ async function enviarTrasCobro(email: string) {
     } catch (e: unknown) {
       errorImpresion.value = extractApiError(
         e,
-        'El documento se envió, pero no se pudo abrir el cajón'
+        traducir('El documento se envió, pero no se pudo abrir el cajón')
       )
     }
   } catch (e: unknown) {
-    postVentaError.value = extractApiError(e, 'No se pudo enviar el documento por email')
+    postVentaError.value = extractApiError(e, traducir('No se pudo enviar el documento por email'))
   } finally {
     postVentaEnviando.value = false
   }
@@ -1740,7 +1740,7 @@ async function prepararDocumentoA4(venta: VentaDetalle) {
       await mostrarPreviewA4(res.prep)
     }
   } catch (e: unknown) {
-    errorImpresion.value = extractApiError(e, 'No se pudo preparar el documento')
+    errorImpresion.value = extractApiError(e, traducir('No se pudo preparar el documento'))
   } finally {
     imprimiendo.value = false
   }
@@ -1749,7 +1749,7 @@ async function prepararDocumentoA4(venta: VentaDetalle) {
 /** Previsualización en ventana aparte: el modal solo renderiza el folio oculto. */
 async function mostrarPreviewA4(prep: PrepImpresionA4) {
   if (!preview.abrir(prep.titulo)) {
-    throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+    throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
   }
   a4Prep.value = prep
   a4Open.value = true
@@ -1757,7 +1757,7 @@ async function mostrarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -1777,13 +1777,13 @@ async function imprimirDocumentoA4() {
     } catch (error) {
       errorImpresion.value = extractApiError(
         error,
-        'El documento se imprimió, pero no la copia del establecimiento'
+        traducir('El documento se imprimió, pero no la copia del establecimiento')
       )
     }
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el documento')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el documento'))
     errorImpresion.value = msg
     preview.notificarError(msg)
   } finally {
@@ -1811,7 +1811,7 @@ async function imprimirTicket() {
       ...(conCambio ? { entregado: conCambio.entregado, cambio: conCambio.cambio } : {}),
     })
     if (res.kind !== 'ticket') {
-      errorImpresion.value = 'El documento no salió como ticket térmico; revise la plantilla'
+      errorImpresion.value = traducir('El documento no salió como ticket térmico; revise la plantilla')
     } else if (
       marca &&
       marca.tipo === venta.tipo &&
@@ -1822,7 +1822,7 @@ async function imprimirTicket() {
     }
   } catch (e: unknown) {
     // El cobro ya está cerrado: un fallo de impresora no puede parecer un fallo de venta.
-    errorImpresion.value = extractApiError(e, 'No se pudo imprimir el ticket')
+    errorImpresion.value = extractApiError(e, traducir('No se pudo imprimir el ticket'))
   } finally {
     imprimiendo.value = false
   }
@@ -1953,9 +1953,9 @@ async function onOtraFuncion(id: string) {
     case 'abrir-cajon':
       try {
         await abrirCajonPuesto(puestoStore.puestoCodigo ?? '')
-        tpv.aviso = 'Cajón abierto'
+        tpv.aviso = traducir('Cajón abierto')
       } catch (e: unknown) {
-        tpv.error = extractApiError(e, 'No se pudo abrir el cajón')
+        tpv.error = extractApiError(e, traducir('No se pudo abrir el cajón'))
       }
       break
     case 'configurar':
@@ -1967,7 +1967,7 @@ async function onOtraFuncion(id: string) {
 
 async function verConsulta(venta: VentaResumen) {
   if (!tpv.enConsulta && (tpv.lineas.length > 0 || tpv.ventaGrabada)) {
-    consultaVentasError.value = 'Ponga primero la venta actual en espera o anúlela'
+    consultaVentasError.value = traducir('Ponga primero la venta actual en espera o anúlela')
     return
   }
   consultaVentasError.value = null
@@ -1987,7 +1987,7 @@ async function verConsulta(venta: VentaResumen) {
     codigoManual.value = ''
     cobrado.value = null
   } catch (e: unknown) {
-    consultaVentasError.value = extractApiError(e, 'No se pudo abrir el documento')
+    consultaVentasError.value = extractApiError(e, traducir('No se pudo abrir el documento'))
   }
 }
 
@@ -2095,7 +2095,7 @@ async function salir() {
   }
   if (
     (tpv.lineas.length > 0 || tpv.ventaGrabada) &&
-    !window.confirm('Hay una venta sin cobrar. ¿Anularla y salir del TPV?')
+    !window.confirm(traducir('Hay una venta sin cobrar. ¿Anularla y salir del TPV?'))
   ) {
     return
   }
@@ -2145,11 +2145,11 @@ onMounted(() => {
       </span>
       <span class="cliente-num">{{ etiquetaCliente }}</span>
       <span v-if="nivelData" class="nivel">
-        {{ nivelData.nombre }} · {{ grupoActual.etiqueta }}
+        {{ nivelData.nombre }} · {{ traducir(grupoActual.etiqueta) }}
       </span>
     </header>
 
-    <p v-if="tpv.loading" class="aviso">Abriendo caja…</p>
+    <p v-if="tpv.loading" class="aviso">{{ traducir('Abriendo caja…') }}</p>
     <p v-else-if="initError" class="aviso error">{{ initError }}</p>
 
     <template v-else-if="tpv.cajaAbierta">
@@ -2186,7 +2186,7 @@ onMounted(() => {
               >
                 {{ d }}
               </button>
-              <button type="button" class="btn-tpv num aux" :disabled="tpv.enConsulta" @click="limpiarCantidad">C</button>
+              <button type="button" class="btn-tpv num aux" :disabled="tpv.enConsulta" @click="limpiarCantidad">{{ traducir('C') }}</button>
               <button type="button" class="btn-tpv num" :disabled="tpv.enConsulta" @click="pulsarDigito('0')">0</button>
               <button type="button" class="btn-tpv num aux" :disabled="tpv.enConsulta" @click="borrarDigito">←</button>
             </div>
@@ -2207,18 +2207,18 @@ onMounted(() => {
             "
             :title="
               tpv.enConsulta
-                ? 'Abrir una venta nueva con las mismas líneas'
+                ? traducir('Abrir una venta nueva con las mismas líneas')
                 : tpv.ticketListo
-                  ? 'Ya hay una venta abierta'
-                  : 'Abrir una venta'
+                  ? traducir('Ya hay una venta abierta')
+                  : traducir('Abrir una venta')
             "
             @click="tpv.enConsulta ? repetirVenta() : nuevaVenta()"
           >
             {{
               tpv.enConsulta
-                ? 'REPETIR VENTA'
+                ? traducir('REPETIR VENTA')
                 : tpv.ticketListo
-                  ? 'VENTA ABIERTA'
+                  ? traducir('VENTA ABIERTA')
                   : traducir('NUEVA VENTA')
             }}
           </button>
@@ -2263,7 +2263,7 @@ onMounted(() => {
             :title="etiquetaLineaMarcada"
             @click="abrirDescuentoLinea"
           >
-            DTO.
+            {{ traducir('DTO.') }}
           </button>
           <button
             type="button"
@@ -2321,7 +2321,7 @@ onMounted(() => {
           <button
             type="button"
             class="btn-tpv salir"
-            :title="tpv.enConsulta ? 'Quitar el documento de la pantalla' : 'Salir del TPV'"
+            :title="tpv.enConsulta ? traducir('Quitar el documento de la pantalla') : traducir('Salir del TPV')"
             @click="tpv.enConsulta ? cerrarConsultaPantalla() : salir()"
           >
             {{ traducir('SALIR') }}
@@ -2333,7 +2333,7 @@ onMounted(() => {
             :disabled="tpv.enConsulta ? !tpv.venta : !puedeCobrar"
             @click="tpv.enConsulta ? abrirAccionesConsulta() : abrirCobro()"
           >
-            {{ tpv.enConsulta ? 'IMPRIMIR / EMAIL' : 'COBRAR' }}
+            {{ tpv.enConsulta ? traducir('IMPRIMIR / EMAIL') : traducir('COBRAR') }}
           </button>
         </div>
 
@@ -2350,9 +2350,9 @@ onMounted(() => {
               :disabled="!tpv.ticketListo || tpv.enConsulta"
               :placeholder="
                 tpv.enConsulta
-                  ? 'Consulta: el documento no se modifica'
+                  ? traducir('Consulta: el documento no se modifica')
                   : tpv.ticketListo
-                    ? 'Codigo, descripcion o pistola'
+                    ? traducir('Codigo, descripcion o pistola')
                     : traducir('Pulse NUEVA VENTA')
               "
               @input="onCodigoInput"
@@ -2362,7 +2362,7 @@ onMounted(() => {
               type="button"
               class="btn-tpv"
               :disabled="!tpv.ticketListo || tpv.guardando || tpv.enConsulta"
-              title="Buscar por descripción"
+              :title="traducir('Buscar por descripción')"
               @click="abrirBuscarArticulo"
             >
               {{ traducir('BUSCAR') }}
@@ -2371,7 +2371,7 @@ onMounted(() => {
               type="button"
               class="btn-tpv"
               :disabled="!tpv.ticketListo || tpv.guardando || tpv.enConsulta"
-              title="Teclear el código sin teclado físico"
+              :title="traducir('Teclear el código sin teclado físico')"
               @click="codigoTecladoAbierto = true"
             >
               {{ traducir('TECLADO') }}
@@ -2390,18 +2390,18 @@ onMounted(() => {
               :disabled="imprimiendo"
               @click="reimprimirUltimo"
             >
-              {{ imprimiendo ? 'IMPRIMIENDO…' : errorImpresion ? 'REINTENTAR' : 'REIMPRIMIR' }}
+              {{ imprimiendo ? traducir('IMPRIMIENDO…') : errorImpresion ? traducir('REINTENTAR') : traducir('REIMPRIMIR') }}
             </button>
           </p>
 
           <!-- Ruta de grupos: dentro de un grupo hay que ver por qué botón se
                entró, porque las teclas de dentro no lo dicen. -->
-          <nav class="ruta-teclado" aria-label="Grupo de teclas abierto">
+          <nav class="ruta-teclado" :aria-label="traducir('Grupo de teclas abierto')">
             <button
               type="button"
               class="ruta-inicio"
               :disabled="!puedeVolver"
-              title="Volver al primer grupo"
+              :title="traducir('Volver al primer grupo')"
               @click="volverAlInicio"
             >
               ⌂
@@ -2426,7 +2426,7 @@ onMounted(() => {
 
           <div v-if="complementoActual" class="acciones-teclado">
             <span class="pista-teclado">
-              {{ complementoActual.obligatorio ? 'Elija un complemento' : 'Complementos opcionales' }}
+              {{ complementoActual.obligatorio ? traducir('Elija un complemento') : traducir('Complementos opcionales') }}
             </span>
             <button type="button" class="btn-tpv atras-teclado" @click="salirComplementos">
               {{ traducir('SALIDA') }}
@@ -2466,21 +2466,21 @@ onMounted(() => {
                 :disabled="tpv.guardando"
                 @click="nombrandoTecladoNuevo = true"
               >
-                NUEVO TECLADO
+                {{ traducir('NUEVO TECLADO') }}
               </button>
               <span v-if="editandoOtroTecladoQuePuesto" class="pista-teclado aviso-teclado">
-                Editando {{ tecladoConfiguracion }}; en venta este puesto usa
+                {{ traducir('Editando') }} {{ tecladoConfiguracion }}{{ traducir('; en venta este puesto usa') }}
                 {{ tpv.contexto?.tecladoGeneral }}.
               </span>
               <span v-else class="pista-teclado">
-                Toque un grupo para entrar. El lápiz lo edita o lo elimina.
+                {{ traducir('Toque un grupo para entrar. El lápiz lo edita o lo elimina.') }}
               </span>
             </template>
             <span v-else class="pista-teclado">
-              {{ puedeVolver ? `Dentro de ${grupoActual.etiqueta}` : grupoActual.etiqueta }}
+              {{ puedeVolver ? traducir('Dentro de {etiqueta}', { etiqueta: grupoActual.etiqueta }) : grupoActual.etiqueta }}
             </span>
             <span v-if="moviendoBoton" class="pista-teclado">
-              Toque la casilla de destino
+              {{ traducir('Toque la casilla de destino') }}
               <button type="button" class="btn-tpv" @click="moviendoBoton = null">{{ traducir('CANCELAR') }}</button>
             </span>
             <button
@@ -2499,7 +2499,7 @@ onMounted(() => {
     <!-- Sin contexto de caja no hay nada que operar: se ofrece reintento y
          salida en vez de dejar la pantalla en blanco. -->
     <div v-else class="sin-ticket">
-      <p>{{ tpv.error || 'No se pudo abrir la caja de este puesto.' }}</p>
+      <p>{{ tpv.error || traducir('No se pudo abrir la caja de este puesto.') }}</p>
       <div class="sin-ticket-acciones">
         <button type="button" class="btn-tpv nueva" :disabled="tpv.loading" @click="abrirCaja">
           {{ traducir('REINTENTAR') }}
@@ -2542,9 +2542,9 @@ onMounted(() => {
         aria-live="polite"
       >
         <div class="overlay-datafono-panel">
-          <p class="overlay-datafono-titulo">Esperando datáfono…</p>
+          <p class="overlay-datafono-titulo">{{ traducir('Esperando datáfono…') }}</p>
           <p class="overlay-datafono-hint">
-            Siga las instrucciones en el pinpad. No cierre la aplicación.
+            {{ traducir('Siga las instrucciones en el pinpad. No cierre la aplicación.') }}
           </p>
           <p v-if="tpv.error" class="overlay-datafono-error">{{ tpv.error }}</p>
         </div>
@@ -2568,7 +2568,7 @@ onMounted(() => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Documento'"
+      :titulo="a4Prep?.titulo || traducir('Documento')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :datos-segundos="a4Prep?.datosSegundos ?? null"
@@ -2590,7 +2590,7 @@ onMounted(() => {
     <VentaPostFinalizacionModal
       :open="postVentaOpen"
       :documento="ultimoDocumento"
-      :titulo="tpv.enConsulta ? 'DOCUMENTO RECUPERADO' : 'VENTA FINALIZADA'"
+      :titulo="tpv.enConsulta ? traducir('DOCUMENTO RECUPERADO') : traducir('VENTA FINALIZADA')"
       :email-inicial="ultimoTicket?.email"
       :procesando="postVentaEnviando"
       :error="postVentaError"
@@ -2622,8 +2622,8 @@ onMounted(() => {
       :open="nombrandoTecladoNuevo"
       articulo=""
       descripcion=""
-      titulo="NUEVO TECLADO"
-      subtitulo="Nombre del teclado (el código se asigna solo)"
+      :titulo="traducir('NUEVO TECLADO')"
+      :subtitulo="traducir('Nombre del teclado (el código se asigna solo)')"
       :maximo="25"
       @confirmar="crearTecladoNuevo"
       @cancelar="nombrandoTecladoNuevo = false"
@@ -2640,10 +2640,10 @@ onMounted(() => {
 
     <ConfirmDialog
       :open="confirmarAnulacion"
-      title="Anular venta"
-      message="Se eliminará completamente el ticket en curso y se limpiará la pantalla. Esta acción no se puede deshacer."
-      confirm-label="Anular venta"
-      cancel-label="Continuar venta"
+      :title="traducir('Anular venta')"
+      :message="traducir('Se eliminará completamente el ticket en curso y se limpiará la pantalla. Esta acción no se puede deshacer.')"
+      :confirm-label="traducir('Anular venta')"
+      :cancel-label="traducir('Continuar venta')"
       danger
       @confirm="confirmarAnularVenta"
       @cancel="cancelarAnulacion"

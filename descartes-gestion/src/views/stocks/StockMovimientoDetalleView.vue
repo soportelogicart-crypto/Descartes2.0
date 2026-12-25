@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
@@ -73,7 +74,7 @@ async function cargar() {
       lineas.value = det.lineas.map((l) => ({ ...l }))
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo cargar el movimiento')
+    error.value = extractApiError(e, traducir('No se pudo cargar el movimiento'))
   } finally {
     cargando.value = false
   }
@@ -86,9 +87,9 @@ onMounted(() => {
 async function anadirLinea() {
   const refArt = nuevoCodigo.value.trim()
   if (!refArt || buscandoArt.value) return
-  const cant = Number(nuevaCantidad.value.replace(',', '.'))
+  const cant = Number(nuevaCantidad.value.replace(',traducir(', ').'))
   if (!Number.isFinite(cant) || cant <= 0) {
-    error.value = 'La cantidad debe ser mayor que cero'
+    error.value = traducir('La cantidad debe ser mayor que cero')
     return
   }
 
@@ -125,7 +126,7 @@ async function anadirLinea() {
     nuevaCantidad.value = '1'
     nuevoPrecio.value = ''
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo buscar el artículo')
+    error.value = extractApiError(e, traducir('No se pudo buscar el artículo'))
   } finally {
     buscandoArt.value = false
   }
@@ -161,17 +162,17 @@ async function guardar() {
 
     if (esNuevo.value) {
       const res = await crearMovimientoStock(payload)
-      aviso.value = `Movimiento #${res.cabecera.albaran} guardado`
+      aviso.value = traducir('Movimiento #{albaran} guardado', { albaran: res.cabecera.albaran })
       void router.replace(
         `/stocks/movimientos/${encodeURIComponent(res.cabecera.empresa)}/${res.cabecera.albaran}`
       )
     } else {
       const res = await editarMovimientoStock(empresa.value, albaran.value, payload)
       lineas.value = res.lineas.map((l) => ({ ...l }))
-      aviso.value = `Movimiento #${albaran.value} guardado`
+      aviso.value = traducir('Movimiento #{albaran} guardado', { albaran: albaran.value })
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo guardar el movimiento')
+    error.value = extractApiError(e, traducir('No se pudo guardar el movimiento'))
   } finally {
     guardando.value = false
   }
@@ -179,7 +180,7 @@ async function guardar() {
 
 async function actualizarStock() {
   if (actualizando.value || actualizado.value || esNuevo.value) return
-  if (!window.confirm('¿Actualizar este movimiento? Se modificará el stock y no podrá editarse después.')) {
+  if (!window.confirm(traducir('¿Actualizar este movimiento? Se modificará el stock y no podrá editarse después.'))) {
     return
   }
   actualizando.value = true
@@ -188,9 +189,9 @@ async function actualizarStock() {
   try {
     const res = await actualizarMovimientoStock(empresa.value, albaran.value)
     actualizado.value = res.cabecera.actualizado
-    aviso.value = res.mensaje || 'Movimiento actualizado y stock modificado'
+    aviso.value = res.mensaje || traducir('Movimiento actualizado y stock modificado')
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo actualizar el stock')
+    error.value = extractApiError(e, traducir('No se pudo actualizar el stock'))
   } finally {
     actualizando.value = false
   }
@@ -201,14 +202,14 @@ async function actualizarStock() {
   <div class="mov-page">
     <header class="page-head">
       <div>
-        <h1>{{ esNuevo ? 'Nuevo movimiento de stock' : `Movimiento de stock #${albaran}` }}</h1>
+        <h1>{{ esNuevo ? traducir('Nuevo movimiento de stock') : traducir('Movimiento de stock #{albaran}', { albaran }) }}</h1>
         <span class="badge" :class="actualizado ? 'badge-ok' : 'badge-pend'">
-          {{ actualizado ? 'Actualizado (stock modificado)' : 'Pendiente de actualizar' }}
+          {{ actualizado ? traducir('Actualizado (stock modificado)') : traducir('Pendiente de actualizar') }}
         </span>
       </div>
       <div class="head-acciones">
         <button type="button" class="btn-sec" @click="router.push('/stocks/movimientos')">
-          Volver al histórico
+          {{ traducir('Volver al histórico') }}
         </button>
         <button
           v-if="!actualizado"
@@ -217,7 +218,7 @@ async function actualizarStock() {
           :disabled="guardando || !lineas.length"
           @click="guardar"
         >
-          {{ guardando ? 'Guardando…' : 'Guardar movimiento' }}
+          {{ guardando ? traducir('Guardando…') : traducir('Guardar movimiento') }}
         </button>
         <button
           v-if="!esNuevo && !actualizado"
@@ -226,7 +227,7 @@ async function actualizarStock() {
           :disabled="actualizando"
           @click="actualizarStock"
         >
-          {{ actualizando ? 'Actualizando…' : 'Actualizar stock' }}
+          {{ actualizando ? traducir('Actualizando…') : traducir('Actualizar stock') }}
         </button>
       </div>
     </header>
@@ -234,28 +235,28 @@ async function actualizarStock() {
     <p v-if="error" class="msg msg-err">{{ error }}</p>
     <p v-else-if="aviso" class="msg msg-ok">{{ aviso }}</p>
 
-    <div v-if="cargando" class="vacio">Cargando…</div>
+    <div v-if="cargando" class="vacio">{{ traducir('Cargando…') }}</div>
 
     <template v-else>
       <section class="cabecera-grid">
         <label class="campo">
-          Fecha
+          {{ traducir('Fecha') }}
           <input v-model="fechaAlbaran" type="date" class="ctrl" :disabled="actualizado" />
         </label>
 
         <label class="campo">
-          Su albarán / referencia
+          {{ traducir('Su albarán / referencia') }}
           <input v-model="suAlbaran" type="text" class="ctrl" maxlength="20" :disabled="actualizado" />
         </label>
 
         <div class="campo">
-          <span>Origen</span>
+          <span>{{ traducir('Origen') }}</span>
           <label class="chk">
             <input v-model="origenExterno" type="checkbox" :disabled="actualizado" />
-            Almacén exterior (no controlado)
+            {{ traducir('Almacén exterior (no controlado)') }}
           </label>
           <select v-if="!origenExterno" v-model.number="almacenOrigen" class="ctrl" :disabled="actualizado">
-            <option :value="0">Seleccione almacén origen</option>
+            <option :value="0">{{ traducir('Seleccione almacén origen') }}</option>
             <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
               {{ a.codigo }} — {{ a.descripcion }}
             </option>
@@ -263,13 +264,13 @@ async function actualizarStock() {
         </div>
 
         <div class="campo">
-          <span>Destino</span>
+          <span>{{ traducir('Destino') }}</span>
           <label class="chk">
             <input v-model="destinoExterno" type="checkbox" :disabled="actualizado" />
-            Almacén exterior
+            {{ traducir('Almacén exterior') }}
           </label>
           <select v-if="!destinoExterno" v-model.number="almacenDestino" class="ctrl" :disabled="actualizado">
-            <option :value="0">Seleccione almacén destino</option>
+            <option :value="0">{{ traducir('Seleccione almacén destino') }}</option>
             <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
               {{ a.codigo }} — {{ a.descripcion }}
             </option>
@@ -277,7 +278,7 @@ async function actualizarStock() {
         </div>
 
         <label class="campo campo-ancho">
-          Observaciones
+          {{ traducir('Observaciones') }}
           <input v-model="observaciones" type="text" class="ctrl" :disabled="actualizado" />
         </label>
       </section>
@@ -287,7 +288,7 @@ async function actualizarStock() {
           v-model="nuevoCodigo"
           type="text"
           class="ctrl ctrl-art"
-          placeholder="Código de artículo o descripción…"
+          :placeholder="traducir('Código de artículo o descripción…')"
           @keydown.enter.prevent="anadirLinea"
         />
         <input
@@ -295,7 +296,7 @@ async function actualizarStock() {
           type="text"
           inputmode="decimal"
           class="ctrl ctrl-num"
-          placeholder="Cantidad"
+          :placeholder="traducir('Cantidad')"
           @keydown.enter.prevent="anadirLinea"
         />
         <input
@@ -303,11 +304,11 @@ async function actualizarStock() {
           type="text"
           inputmode="decimal"
           class="ctrl ctrl-num"
-          placeholder="Precio coste (auto)"
+          :placeholder="traducir('Precio coste (auto)')"
           @keydown.enter.prevent="anadirLinea"
         />
         <button type="button" class="btn-pri" :disabled="buscandoArt" @click="anadirLinea">
-          {{ buscandoArt ? '…' : 'Añadir producto' }}
+          {{ buscandoArt ? '…' : traducir('Añadir producto') }}
         </button>
       </section>
 
@@ -315,18 +316,18 @@ async function actualizarStock() {
         <table class="tabla">
           <thead>
             <tr>
-              <th>Artículo</th>
-              <th>Descripción</th>
-              <th class="num">Cantidad</th>
-              <th class="num">Precio coste (€)</th>
-              <th class="num">Importe (€)</th>
+              <th>{{ traducir('Artículo') }}</th>
+              <th>{{ traducir('Descripción') }}</th>
+              <th class="num">{{ traducir('Cantidad') }}</th>
+              <th class="num">{{ traducir('Precio coste (€)') }}</th>
+              <th class="num">{{ traducir('Importe (€)') }}</th>
               <th v-if="!actualizado"></th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!lineas.length">
               <td :colspan="actualizado ? 5 : 6" class="vacio-td">
-                Añade productos para valorar el movimiento.
+                {{ traducir('Añade productos para valorar el movimiento.') }}
               </td>
             </tr>
             <tr v-for="(l, idx) in lineas" :key="`${l.articulo}-${idx}`">
@@ -362,7 +363,7 @@ async function actualizarStock() {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="4" class="num"><strong>Total valorado a coste</strong></td>
+              <td colspan="4" class="num"><strong>{{ traducir('Total valorado a coste') }}</strong></td>
               <td class="num"><strong>{{ totalImporte.toFixed(2) }} €</strong></td>
               <td v-if="!actualizado"></td>
             </tr>

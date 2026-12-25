@@ -34,7 +34,7 @@ watch(
       <section class="ventana" role="dialog" aria-modal="true">
         <header class="barra">
           <span>{{ traducir('TICKET COMPLETO') }}</span>
-          <span class="conteo">{{ lineas.length }} líneas</span>
+          <span class="conteo">{{ lineas.length }} {{ traducir('líneas') }}</span>
         </header>
 
         <div ref="cuerpo" class="cuerpo">
@@ -59,8 +59,8 @@ watch(
                 <td class="c-pos">{{ i + 1 }}</td>
                 <td class="c-cant">{{ l.articulo === 'NO' ? '—' : l.cantidad }}</td>
                 <td class="c-desc">
-                  <span class="desc">{{ l.descripcion || (l.articulo === 'NO' ? 'Nota' : l.articulo) }}</span>
-                  <span class="cod">{{ l.articulo === 'NO' ? 'Nota' : l.articulo }}</span>
+                  <span class="desc">{{ l.descripcion || (l.articulo === 'NO' ? traducir('Nota') : l.articulo) }}</span>
+                  <span class="cod">{{ l.articulo === 'NO' ? traducir('Nota') : l.articulo }}</span>
                 </td>
                 <td class="c-num">{{ l.articulo === 'NO' ? '—' : l.precio.toFixed(2) }}</td>
                 <td class="c-dto">{{ l.articulo === 'NO' || !l.pjeDto ? '—' : `${l.pjeDto.toFixed(2)}%` }}</td>

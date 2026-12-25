@@ -54,7 +54,7 @@ const indiceSeleccionado = ref(0)
 const mensaje = ref<string | null>(null)
 const confirmBorrarFichaOpen = ref(false)
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -185,7 +185,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     mensaje.value = null
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -193,7 +193,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione una actividad existente'
+    mensaje.value = traducir('Seleccione una actividad existente')
     return
   }
   indiceSeleccionado.value = idx
@@ -242,9 +242,9 @@ function onModificar() {
 async function onGuardarFicha() {
   const codigo = String(ficha.value.codigo ?? '').trim()
   if (codigo.length > 6) {
-    const msg = 'El codigo admite como maximo 6 caracteres'
+    const msg = traducir('El codigo admite como maximo 6 caracteres')
     mensaje.value = msg
-    mostrarAvisoModal('Campo obligatorio', msg, 'codigo')
+    mostrarAvisoModal(traducir('Campo obligatorio'), msg, 'codigo')
     return
   }
   const vacios = camposActividadObligatoriosVacios(ficha.value)
@@ -253,7 +253,7 @@ async function onGuardarFicha() {
     const label = ACTIVIDAD_CAMPOS_OBLIGATORIOS.find((c) => c.key === key)?.label ?? key
     const msg = validarActividadObligatorios(ficha.value) ?? `El campo "${label}" es obligatorio.`
     mensaje.value = msg
-    mostrarAvisoModal('Campo obligatorio', msg, key)
+    mostrarAvisoModal(traducir('Campo obligatorio'), msg, key)
     return
   }
   camposInvalidos.value = []
@@ -262,16 +262,16 @@ async function onGuardarFicha() {
       (f) => String(f.codigo ?? '').trim().toLowerCase() === codigo.toLowerCase()
     )
     if (existe) {
-      const msg = `Ya existe una actividad con el codigo "${codigo}".`
+      const msg = traducir('Ya existe una actividad con el codigo "{codigo}".', { codigo: codigo })
       mensaje.value = msg
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
       return
     }
   }
   try {
     if (esNuevo.value) {
       const creado = await crear(payloadActividad(ficha.value))
-      mensaje.value = 'Actividad creada correctamente'
+      mensaje.value = traducir('Actividad creada correctamente')
       await cargar()
       const codigoCreado = String(creado.codigo ?? '').trim()
       const idx = filas.value.findIndex(
@@ -287,19 +287,19 @@ async function onGuardarFicha() {
       }
     } else {
       await actualizar(codigo, payloadActividad(ficha.value))
-      mensaje.value = 'Actividad actualizada'
+      mensaje.value = traducir('Actividad actualizada')
       await cargar()
       await abrirFichaPorCodigo(codigo)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar la actividad')
+    const msg = extractApiError(e, traducir('No se pudo guardar la actividad'))
     mensaje.value = msg
     if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     } else {
-      mostrarAvisoModal('Error al guardar', msg)
+      mostrarAvisoModal(traducir('Error al guardar'), msg)
     }
   }
 }
@@ -325,11 +325,11 @@ async function confirmarBorrarFicha() {
   if (!ficha.value.codigo) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Actividad eliminada'
+    mensaje.value = traducir('Actividad eliminada')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -369,7 +369,7 @@ async function onUltimo() {
   <section class="actividades-view">
     <h2>{{ traducir('Actividades') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver actividades.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver actividades.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -379,7 +379,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Actividades"
+            :titulo="traducir('Actividades')"
             :columnas="COLUMNAS_ACTIVIDADES_LISTADO"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -422,8 +422,7 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Descripcion') }}</strong> y <strong>{{ traducir('Centro coste') }}</strong> escribiendo
-          bajo cada columna. Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Descripcion') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Centro coste') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -464,10 +463,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -476,7 +475,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -484,7 +483,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -548,7 +547,7 @@ async function onUltimo() {
                 :readonly="soloLecturaFicha"
                 field-key="codigoCentroCoste"
                 empty-as-null
-                titulo-modal="Buscar centro de coste"
+                :titulo-modal="traducir('Buscar centro de coste')"
                 @update:model-value="onCodigoCentroCosteChange"
               />
             </label>
@@ -568,15 +567,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar actividad"
+        :title="traducir('Eliminar actividad')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar actividad"
-        message="Va a eliminar esta actividad de la base de datos. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar actividad')"
+        :message="traducir('Va a eliminar esta actividad de la base de datos. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -584,7 +583,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

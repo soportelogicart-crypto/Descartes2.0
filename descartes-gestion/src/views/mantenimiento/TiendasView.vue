@@ -118,7 +118,7 @@ const indiceFicha = ref(-1)
 const mostrarContadores = ref(false)
 const camposInvalidos = ref<string[]>([])
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const codigoInput = ref<HTMLInputElement | null>(null)
@@ -281,7 +281,7 @@ function filasPendientesGuardar(): GridFila[] {
 async function onGuardarGrid() {
   const pendientes = filasPendientesGuardar()
   if (pendientes.length === 0) {
-    mostrarAviso('No hay cambios para guardar', 'aviso')
+    mostrarAviso(traducir('No hay cambios para guardar'), 'aviso')
     return
   }
 
@@ -298,7 +298,7 @@ async function onGuardarGrid() {
 
       const codigo = String(fila.codigo ?? '').trim()
       if (!codigo) {
-        mostrarAviso('Codigo de tienda no valido', 'error')
+        mostrarAviso(traducir('Codigo de tienda no valido'), 'error')
         return
       }
 
@@ -315,14 +315,14 @@ async function onGuardarGrid() {
 
     await cargar()
     if (bajas > 0 && actualizadas === 0) {
-      mostrarAviso(bajas === 1 ? 'Tienda dada de baja' : `${bajas} tiendas dadas de baja`, 'ok')
+      mostrarAviso(bajas === 1 ? traducir('Tienda dada de baja') : traducir('{bajas} tiendas dadas de baja', { bajas: bajas }), 'ok')
     } else if (bajas > 0) {
-      mostrarAviso(`Guardado: ${actualizadas} actualizadas, ${bajas} dadas de baja`, 'ok')
+      mostrarAviso(traducir('Guardado: {actualizadas} actualizadas, {bajas} dadas de baja', { actualizadas: actualizadas, bajas: bajas }), 'ok')
     } else {
-      mostrarAviso(actualizadas === 1 ? 'Tienda actualizada' : `${actualizadas} tiendas actualizadas`, 'ok')
+      mostrarAviso(actualizadas === 1 ? traducir('Tienda actualizada') : traducir('{actualizadas} tiendas actualizadas', { actualizadas: actualizadas }), 'ok')
     }
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo guardar la tienda'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo guardar la tienda')), 'error')
   }
 }
 
@@ -337,7 +337,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     mostrarAviso(null)
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo cargar la ficha'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo cargar la ficha')), 'error')
   }
 }
 
@@ -345,7 +345,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mostrarAviso('Seleccione una tienda existente', 'aviso')
+    mostrarAviso(traducir('Seleccione una tienda existente'), 'aviso')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -383,16 +383,12 @@ async function onGuardarFicha() {
         page.value = 1
         await cargar()
         await abrirFichaPorCodigo(codigo)
-        mostrarAvisoModal(
-          'Tienda de baja',
-          `La tienda ${codigo}${nombre} ya existe, pero está de baja. El filtro Activos la oculta en la rejilla. La ficha queda abierta para reactivarla.`,
+        mostrarAvisoModal(traducir('Tienda de baja'),traducir('La tienda {codigo}{nombre} ya existe, pero está de baja. El filtro Activos la oculta en la rejilla. La ficha queda abierta para reactivarla.', { codigo: codigo, nombre: nombre }),
           'codigo'
         )
         return
       }
-      mostrarAvisoModal(
-        'Codigo duplicado',
-        `Ya existe una tienda con el codigo "${codigo}".`,
+      mostrarAvisoModal(traducir('Codigo duplicado'),traducir('Ya existe una tienda con el codigo "{codigo}".', { codigo: codigo }),
         'codigo'
       )
       return
@@ -404,17 +400,17 @@ async function onGuardarFicha() {
     const key = validacion.campos[0] ?? null
     const tab = tabDeCampoTienda(key ?? '')
     if (tab) tabActiva.value = tab
-    mostrarAvisoModal('Campo obligatorio', validacion.mensaje, key)
+    mostrarAvisoModal(traducir('Campo obligatorio'), validacion.mensaje, key)
     return
   }
   camposInvalidos.value = []
   try {
     if (esNuevo.value) {
       const creado = await crear(ficha.value)
-      mostrarAviso('Tienda creada correctamente', 'ok')
+      mostrarAviso(traducir('Tienda creada correctamente'), 'ok')
       await cargar()
       // cargar() limpia el mensaje; reponer confirmacion
-      mostrarAviso('Tienda creada correctamente', 'ok')
+      mostrarAviso(traducir('Tienda creada correctamente'), 'ok')
       const idx = filas.value.findIndex((t) => String(t.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
       else volverAlGrid()
@@ -423,19 +419,19 @@ async function onGuardarFicha() {
       await cargar()
       void usePuestoContextoStore().cargarTiendasPuesto()
       await abrirFichaPorCodigo(codigo)
-      mostrarAviso('Tienda actualizada', 'ok')
+      mostrarAviso(traducir('Tienda actualizada'), 'ok')
     }
     modoEdicion.value = false
     esNuevo.value = false
     mostrarContadores.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar la tienda')
+    const msg = extractApiError(e, traducir('No se pudo guardar la tienda'))
     if (/ya existe|duplicad/i.test(msg)) {
       tabActiva.value = 'generales'
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
       return
     }
-    mostrarAvisoModal('Error al guardar', msg)
+    mostrarAvisoModal(traducir('Error al guardar'), msg)
   }
 }
 
@@ -452,15 +448,15 @@ function onCancelarFicha() {
 
 async function onBorrarFicha() {
   if (!puedeEliminar.value) {
-    mostrarAviso('No tiene permiso para dar de baja tiendas', 'error')
+    mostrarAviso(traducir('No tiene permiso para dar de baja tiendas'), 'error')
     return
   }
   if (esNuevo.value) {
-    mostrarAviso('Guarde la tienda antes de darla de baja, o pulse Cancelar para salir', 'aviso')
+    mostrarAviso(traducir('Guarde la tienda antes de darla de baja, o pulse Cancelar para salir'), 'aviso')
     return
   }
   if (!ficha.value.codigo) {
-    mostrarAviso('No hay tienda seleccionada para dar de baja', 'aviso')
+    mostrarAviso(traducir('No hay tienda seleccionada para dar de baja'), 'aviso')
     return
   }
   confirmBajaFichaOpen.value = true
@@ -470,16 +466,16 @@ async function confirmarBajaFicha() {
   confirmBajaFichaOpen.value = false
   const codigo = String(ficha.value.codigo ?? '').trim()
   if (!codigo) {
-    mostrarAviso('No hay tienda seleccionada para dar de baja', 'aviso')
+    mostrarAviso(traducir('No hay tienda seleccionada para dar de baja'), 'aviso')
     return
   }
   try {
     await eliminar(codigo)
     await cargar()
     volverAlGrid()
-    mostrarAviso('Tienda dada de baja', 'ok')
+    mostrarAviso(traducir('Tienda dada de baja'), 'ok')
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudo dar de baja'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudo dar de baja')), 'error')
   }
 }
 
@@ -507,18 +503,18 @@ async function abrirContadores() {
     ficha.value = await obtener(String(ficha.value.codigo))
     mostrarContadores.value = true
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudieron cargar los contadores'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudieron cargar los contadores')), 'error')
   }
 }
 
 async function onGuardarContadores(payload: Record<string, unknown>) {
   if (!puedeEditar.value) {
-    mostrarAviso('No tiene permiso para modificar contadores', 'error')
+    mostrarAviso(traducir('No tiene permiso para modificar contadores'), 'error')
     return
   }
   const codigo = String(payload.codigo ?? ficha.value.codigo ?? '').trim()
   if (!codigo) {
-    mostrarAviso('No hay tienda seleccionada', 'aviso')
+    mostrarAviso(traducir('No hay tienda seleccionada'), 'aviso')
     return
   }
   const body: Record<string, unknown> = {}
@@ -530,9 +526,9 @@ async function onGuardarContadores(payload: Record<string, unknown>) {
     const actualizado = await actualizar(codigo, body)
     ficha.value = actualizado
     mostrarContadores.value = false
-    mostrarAviso('Contadores actualizados', 'ok')
+    mostrarAviso(traducir('Contadores actualizados'), 'ok')
   } catch (e: unknown) {
-    mostrarAviso(extractApiError(e, 'No se pudieron guardar los contadores'), 'error')
+    mostrarAviso(extractApiError(e, traducir('No se pudieron guardar los contadores')), 'error')
   } finally {
     guardandoContadores.value = false
   }
@@ -570,7 +566,7 @@ function tabTieneErrores(tabId: string): boolean {
   <section class="tiendas-view">
     <h2>{{ traducir('Tiendas') }}</h2>
 
-    <p v-if="!puedeVer" class="flash flash-error">No tiene permiso para ver tiendas.</p>
+    <p v-if="!puedeVer" class="flash flash-error">{{ traducir('No tiene permiso para ver tiendas.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="flash" :class="`flash-${mensajeTipo}`" role="alert">{{ mensaje }}</p>
@@ -580,7 +576,7 @@ function tabTieneErrores(tabId: string): boolean {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Tiendas"
+            :titulo="traducir('Tiendas')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -645,8 +641,8 @@ function tabTieneErrores(tabId: string): boolean {
 
         <p class="hint">
           {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong>, <strong>{{ traducir('Nombre') }}</strong>, <strong>{{ traducir('NIF') }}</strong>,
-          <strong>{{ traducir('Poblacion') }}</strong> y <strong>{{ traducir('Telefono') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          <strong>{{ traducir('Poblacion') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Telefono') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }}
+          <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -752,7 +748,7 @@ function tabTieneErrores(tabId: string): boolean {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Dar de baja tienda"
+        :title="traducir('Dar de baja tienda')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
@@ -760,8 +756,8 @@ function tabTieneErrores(tabId: string): boolean {
 
       <ConfirmDialog
         :open="confirmBajaFichaOpen"
-        title="Dar de baja tienda"
-        :message="`Va a dar de baja la tienda ${String(ficha.codigo ?? '').trim()}.`"
+        :title="traducir('Dar de baja tienda')"
+        :message="traducir('Va a dar de baja la tienda {valor}.', { valor: String(ficha.codigo ?? '').trim() })"
         @confirm="confirmarBajaFicha"
         @cancel="cancelarBajaFicha"
       />
@@ -770,7 +766,7 @@ function tabTieneErrores(tabId: string): boolean {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

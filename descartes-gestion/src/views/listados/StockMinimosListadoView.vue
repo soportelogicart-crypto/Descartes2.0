@@ -50,15 +50,15 @@ async function generar() {
     if (id !== seq) return
     resultado.value = data
     if (!data.items.length) {
-      mensaje.value = 'Ningún artículo está por debajo del mínimo con estos filtros.'
+      mensaje.value = traducir('Ningún artículo está por debajo del mínimo con estos filtros.')
     } else if (data.truncado) {
-      mensaje.value = `Se muestran las primeras ${data.limite} filas.`
+      mensaje.value = traducir('Se muestran las primeras {limite} filas.', { limite: data.limite })
     } else {
-      mensaje.value = `${data.items.length} artículo(s) bajo mínimo.`
+      mensaje.value = traducir('{valor} artículo(s) bajo mínimo.', { valor: data.items.length })
     }
   } catch (e: unknown) {
     if (id !== seq) return
-    error.value = extractApiError(e, 'No se pudo generar el listado')
+    error.value = extractApiError(e, traducir('No se pudo generar el listado'))
     resultado.value = null
   } finally {
     if (id === seq) generando.value = false
@@ -96,7 +96,7 @@ function exportarExcel() {
     )
   }
   descargarCsv('stock-bajo-minimos.csv', lines)
-  mensaje.value = `Excel (CSV) de ${filas.length} fila(s)`
+  mensaje.value = traducir('Excel (CSV) de {valor} fila(s)', { valor: filas.length })
 }
 
 async function imprimir() {
@@ -140,8 +140,8 @@ onMounted(() => {
 
 <template>
   <ListadoInformeLayout
-    titulo="Stock bajo mínimos"
-    descripcion="Artículos cuya existencia real está por debajo del mínimo definido en la tabla de mínimos (por almacén)."
+    :titulo="traducir('Stock bajo mínimos')"
+    :descripcion="traducir('Artículos cuya existencia real está por debajo del mínimo definido en la tabla de mínimos (por almacén).')"
     :generando="generando"
     :tiene-datos="tieneDatos"
     @generar="generar"
@@ -152,7 +152,7 @@ onMounted(() => {
       <label>
         <span>{{ traducir('Almacén') }}</span>
         <select v-model.number="almacen">
-          <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ a.label }}</option>
+          <option v-for="a in almacenes" :key="a.value" :value="a.value">{{ traducir(a.label) }}</option>
         </select>
       </label>
     </template>
@@ -168,12 +168,12 @@ onMounted(() => {
           <tr>
             <th>{{ traducir('Artículo') }}</th>
             <th>{{ traducir('Descripción') }}</th>
-            <th class="num">Alm.</th>
+            <th class="num">{{ traducir('Alm.') }}</th>
             <th class="num">{{ traducir('Stock') }}</th>
             <th class="num">{{ traducir('Mínimo') }}</th>
             <th class="num">{{ traducir('Óptimo') }}</th>
             <th class="num">{{ traducir('Faltan') }}</th>
-            <th>Prov.</th>
+            <th>{{ traducir('Prov.') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -190,12 +190,12 @@ onMounted(() => {
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="7"><strong>{{ resultado!.totales.filas }} filas</strong></td>
+            <td colspan="7"><strong>{{ resultado!.totales.filas }} {{ traducir('filas') }}</strong></td>
           </tr>
         </tfoot>
       </table>
     </div>
-    <p v-else-if="resultado && !generando" class="sin-datos">No hay filas que mostrar.</p>
+    <p v-else-if="resultado && !generando" class="sin-datos">{{ traducir('No hay filas que mostrar.') }}</p>
   </ListadoInformeLayout>
 </template>
 

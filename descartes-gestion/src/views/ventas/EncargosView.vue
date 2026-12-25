@@ -62,8 +62,8 @@ const estadoTxt: Record<string, string> = {
 }
 
 function textoEstado(e: { estado: string; tipo?: string }): string {
-  if (e.estado === 'pendiente_revelar' && e.tipo === 'impresion') return 'Pendiente de imprimir'
-  if (e.estado === 'pendiente_entrega' && e.tipo === 'impresion') return 'Pendiente de entrega'
+  if (e.estado === 'pendiente_revelar' && e.tipo === 'impresion') return traducir('Pendiente de imprimir')
+  if (e.estado === 'pendiente_entrega' && e.tipo === 'impresion') return traducir('Pendiente de entrega')
   return estadoTxt[e.estado] || e.estado
 }
 
@@ -124,7 +124,7 @@ function avisoDeOtraTienda(texto: string) {
   if (propios.length) return
   const e = lecturas[0]
   const donde = e.origenNombre || e.albaranEmpresa
-  error.value = `Este sobre es de la tienda ${donde}. No está en esta tienda.`
+  error.value = traducir('Este sobre es de la tienda {donde}. No está en esta tienda.', { donde: donde })
 }
 
 function lecturaNormalizada(texto: string): string {
@@ -153,7 +153,7 @@ async function cargar() {
     if (esQrAntiguo(texto)) {
       if (!qrAntiguoCompleto(texto)) {
         encargos.value = []
-        error.value = 'Lectura no reconocida'
+        error.value = traducir('Lectura no reconocida')
         return
       }
       const { data } = await api.get('/api/encargos/qr', { params: { codigo: lecturaNormalizada(texto) } })
@@ -167,22 +167,22 @@ async function cargar() {
         const res = await api.get('/api/encargos', { params: { cliente: String(data.cliente.codigo) } })
         if (seq !== listaSeq) return
         encargos.value = res.data.items ?? []
-        if (!encargos.value.length) aviso.value = `Cliente ${data.cliente.codigo} ${data.cliente.nombre}: sin encargos.`
+        if (!encargos.value.length) aviso.value = traducir('Cliente {codigo} {nombre}: sin encargos.', { codigo: data.cliente.codigo, nombre: data.cliente.nombre })
         return
       }
       encargos.value = []
-      error.value = 'Esta lectura no tiene encargo.'
+      error.value = traducir('Esta lectura no tiene encargo.')
       return
     }
     const { data } = await api.get('/api/encargos', { params: texto ? { q: texto } : {} })
     if (seq !== listaSeq) return
     encargos.value = data.items ?? []
-    if (texto && !encargos.value.length) aviso.value = 'No hay encargos con ese dato.'
+    if (texto && !encargos.value.length) aviso.value = traducir('No hay encargos con ese dato.')
     else if (texto) avisoDeOtraTienda(texto)
   } catch (e: unknown) {
     if (seq !== listaSeq) return
     encargos.value = []
-    error.value = extractApiError(e, 'No se pudieron cargar los encargos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar los encargos'))
   } finally {
     if (seq === listaSeq) cargando.value = false
   }
@@ -216,25 +216,25 @@ async function imprimir(e: Encargo) {
       String(puesto.empresaCodigo ?? e.albaranEmpresa),
       seleccion
     )
-    aviso.value = `${res.etiquetas} etiqueta(s) enviadas${res.impresora ? ` a ${res.impresora}` : ''}.`
+    aviso.value = traducir('{etiquetas} etiqueta(s) enviadas{sufijoImpresora}.', { etiquetas: res.etiquetas, sufijoImpresora: res.impresora ? traducir(' a {impresora}', { impresora: res.impresora }) : '' })
     await recargarLista()
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudieron imprimir las etiquetas')
+    error.value = extractApiError(err, traducir('No se pudieron imprimir las etiquetas'))
   } finally {
     imprimiendo.value = null
   }
 }
 
 async function entregar(e: Encargo) {
-  if (!window.confirm(`¿Marcar el encargo ${e.albaranEmpresa}${e.albaran} como entregado al cliente?`)) return
+  if (!window.confirm(traducir('¿Marcar el encargo {albaranEmpresa}{albaran} como entregado al cliente?', { albaranEmpresa: e.albaranEmpresa, albaran: e.albaran }))) return
   error.value = null
   aviso.value = null
   try {
     await api.post(`/api/encargos/${e.numero}/entregar`)
-    aviso.value = `Encargo ${e.albaranEmpresa}${e.albaran} entregado.`
+    aviso.value = traducir('Encargo {albaranEmpresa}{albaran} entregado.', { albaranEmpresa: e.albaranEmpresa, albaran: e.albaran })
     await recargarLista()
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudo marcar como entregado')
+    error.value = extractApiError(err, traducir('No se pudo marcar como entregado'))
   }
 }
 
@@ -263,7 +263,7 @@ async function imprimirTransporte(e: Encargo) {
       'body{font-family:Arial,sans-serif} section{width:90mm;margin:8mm auto} h1{font-size:18px}'
     )
   } catch (err: unknown) {
-    error.value = extractApiError(err, 'No se pudo imprimir la etiqueta de transporte')
+    error.value = extractApiError(err, traducir('No se pudo imprimir la etiqueta de transporte'))
   }
 }
 
@@ -307,8 +307,7 @@ function abrirAlbaran(e: Encargo) {
       <div>
         <h2>{{ traducir('Seguimiento de encargos') }}</h2>
         <p class="hint">
-          Los encargos nacen en la venta: un artículo «lleva sobre» crea el encargo y sus etiquetas.
-          Aquí se buscan, se reimprimen las etiquetas y se marcan como entregados.
+          {{ traducir('Los encargos nacen en la venta: un artículo «lleva sobre» crea el encargo y sus etiquetas. Aquí se buscan, se reimprimen las etiquetas y se marcan como entregados.') }}
         </p>
       </div>
     </header>
@@ -340,7 +339,7 @@ function abrirAlbaran(e: Encargo) {
           </button>
         </div>
       </div>
-      <span class="contador">{{ visibles.length }} {{ visibles.length === 1 ? 'encargo' : 'encargos' }}</span>
+      <span class="contador">{{ visibles.length }} {{ visibles.length === 1 ? traducir('encargo') : traducir('encargos') }}</span>
     </div>
 
     <div class="tabla-wrap">
@@ -376,7 +375,7 @@ function abrirAlbaran(e: Encargo) {
             <td class="euros">{{ euros(e.pagoACuenta) }}</td>
             <td class="euros">{{ euros(e.pendiente) }}</td>
             <td>
-              <span>{{ e.tipo === 'impresion' ? 'Impresión' : 'Revelado' }} · {{ e.modalidad === 'envio' ? 'Mensajero' : 'Recogida' }}</span>
+              <span>{{ e.tipo === 'impresion' ? traducir('Impresión') : traducir('Revelado') }} · {{ e.modalidad === 'envio' ? traducir('Mensajero') : traducir('Recogida') }}</span>
               <small>{{ e.origenNombre }} → {{ e.destinoNombre }}</small>
             </td>
             <td>
@@ -392,7 +391,7 @@ function abrirAlbaran(e: Encargo) {
                   :disabled="imprimiendo !== null"
                   @click="imprimir(e)"
                 >
-                  {{ imprimiendo === e.numero ? 'Imprimiendo…' : 'Etiquetas' }}
+                  {{ imprimiendo === e.numero ? traducir('Imprimiendo…') : traducir('Etiquetas') }}
                 </button>
                 <button
                   v-if="e.estado !== 'entregado'"

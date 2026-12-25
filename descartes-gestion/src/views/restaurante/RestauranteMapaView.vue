@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { abrirMesaRestaurante, obtenerMapaRestaurante } from '@/api/restaurante'
@@ -80,7 +81,7 @@ function importe(v: number): string {
 
 async function cargar(silencioso = false) {
   if (!empresa.value) {
-    error.value = 'Configure la tienda y el puesto del equipo para usar el restaurante.'
+    error.value = traducir('Configure la tienda y el puesto del equipo para usar el restaurante.')
     return
   }
   if (!silencioso) cargando.value = true
@@ -94,7 +95,7 @@ async function cargar(silencioso = false) {
       mesaSeleccionada.value = mapa.value.mesas.find((m) => m.mesa === mesaSeleccionada.value?.mesa) ?? null
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el restaurante')
+    error.value = extractApiError(e, traducir('No se pudo cargar el restaurante'))
   } finally {
     cargando.value = false
   }
@@ -120,7 +121,7 @@ async function abrir(comensales: number) {
   const m = mesaSeleccionada.value
   if (!m || abriendo.value) return
   if (!codigoPuesto.value) {
-    errorModal.value = 'Configure el puesto del equipo antes de abrir una mesa.'
+    errorModal.value = traducir('Configure el puesto del equipo antes de abrir una mesa.')
     return
   }
   errorModal.value = null
@@ -130,7 +131,7 @@ async function abrir(comensales: number) {
     await abrirMesaRestaurante(empresa.value, codigoPuesto.value, m.mesa, comensales, tarifa)
     await irACuenta(m.mesa)
   } catch (e: unknown) {
-    errorModal.value = extractApiError(e, 'No se pudo abrir la mesa')
+    errorModal.value = extractApiError(e, traducir('No se pudo abrir la mesa'))
     // El mapa estaba desactualizado (p. ej. otro equipo abrió la mesa): se refresca y, si ya
     // tiene cuenta, se entra directamente en ella.
     await cargar(true)
@@ -193,17 +194,17 @@ onUnmounted(pararTemporizador)
           :aria-selected="salaActual?.sala === s.sala"
           @click="salaActiva = s.sala"
         >
-          {{ s.nombre || `Sala ${s.sala}` }}
+          {{ s.nombre || traducir('Sala {sala}', { sala: s.sala }) }}
           <small
             class="rest-sala-abiertas"
             :class="{ ninguna: !abiertasPorSala.get(s.sala) }"
-            :title="`${abiertasPorSala.get(s.sala) ?? 0} mesa(s) abierta(s)`"
+            :title="traducir('{n} mesa(s) abierta(s)', { n: abiertasPorSala.get(s.sala) ?? 0 })"
           >{{ abiertasPorSala.get(s.sala) ?? 0 }}</small>
         </button>
       </div>
       <div class="rest-acciones">
         <button type="button" class="rest-btn" :disabled="cargando" @click="cargar()">
-          {{ cargando ? 'Cargando…' : 'Actualizar' }}
+          {{ cargando ? traducir('Cargando…') : traducir('Actualizar') }}
         </button>
       </div>
     </header>
@@ -211,13 +212,12 @@ onUnmounted(pararTemporizador)
 
     <p v-if="error" class="rest-error" role="alert">{{ error }}</p>
     <p v-if="mapa?.offline" class="rest-aviso" role="status">
-      Sin conexión: se muestra el plano guardado{{ horaPlano ? ` a las ${horaPlano}` : '' }}. Las cuentas abiertas
-      en otros equipos pueden no estar al día; las de este equipo se envían al cobrarlas.
+      {{ traducir('Sin conexión: se muestra el plano guardado') }}{{ horaPlano ? traducir(' a las {hora}', { hora: horaPlano }) : '' }}{{ traducir('. Las cuentas abiertas en otros equipos pueden no estar al día; las de este equipo se envían al cobrarlas.') }}
     </p>
     <p v-if="aviso" class="rest-aviso" role="status" @click="aviso = null">{{ aviso }}</p>
 
     <p v-if="!error && mapa && salas.length === 0" class="rest-vacio">
-      Esta tienda aún no tiene salas. Créelas desde el menú, en Restaurante › Salas y mesas.
+      {{ traducir('Esta tienda aún no tiene salas. Créelas desde el menú, en Restaurante › Salas y mesas.') }}
     </p>
 
     <div v-if="salaActual" class="rest-plano-wrap">
@@ -243,11 +243,11 @@ onUnmounted(pararTemporizador)
           class="rest-mesa"
           :class="{ 'en-uso': !!m.cuenta?.enUso }"
           :style="estilosMesa(m, salaActual)"
-          :title="m.cuenta?.enUso ? `En uso en el puesto ${m.cuenta.enUso.puesto || '?'}${m.cuenta.enUso.usuario ? ', ' + m.cuenta.enUso.usuario : ''}` : undefined"
-          :aria-label="`Mesa ${m.nombre || m.mesa}, ${m.ocupada ? 'ocupada' : 'libre'}${m.cuenta?.enUso ? ', en uso en otro terminal' : ''}`"
+          :title="m.cuenta?.enUso ? traducir('En uso en el puesto {puesto}{usuario}', { puesto: m.cuenta.enUso.puesto || '?', usuario: m.cuenta.enUso.usuario ? ', ' + m.cuenta.enUso.usuario : '' }) : undefined"
+          :aria-label="traducir('Mesa {mesa}, {estado}{enUso}', { mesa: m.nombre || m.mesa, estado: m.ocupada ? traducir('ocupada') : traducir('libre'), enUso: m.cuenta?.enUso ? traducir(', en uso en otro terminal') : '' })"
           @click="pulsarMesa(m)"
         >
-          <span v-if="m.cuenta?.enUso" class="rest-mesa-uso">En uso</span>
+          <span v-if="m.cuenta?.enUso" class="rest-mesa-uso">{{ traducir('En uso') }}</span>
           <RestauranteMesaFigura
             :forma="m.forma"
             :asientos="sillasDe(m)"
@@ -263,10 +263,10 @@ onUnmounted(pararTemporizador)
 
     <div v-if="mesaSeleccionada" class="rest-modal-fondo" @click.self="mesaSeleccionada = null">
       <div class="rest-modal" role="dialog" aria-modal="true">
-        <h2>Mesa {{ mesaSeleccionada.mesa }}<template v-if="mesaSeleccionada.nombre"> · {{ mesaSeleccionada.nombre }}</template></h2>
+        <h2>{{ traducir('Mesa') }} {{ mesaSeleccionada.mesa }}<template v-if="mesaSeleccionada.nombre"> · {{ mesaSeleccionada.nombre }}</template></h2>
         <p v-if="errorModal" class="rest-error" role="alert">{{ errorModal }}</p>
 
-        <p>¿Cuántos comensales?</p>
+        <p>{{ traducir('¿Cuántos comensales?') }}</p>
         <div class="rest-comensales">
           <button
             v-for="n in comensalesPosibles"
@@ -280,7 +280,7 @@ onUnmounted(pararTemporizador)
           </button>
         </div>
 
-        <button type="button" class="rest-btn rest-btn--cerrar" @click="mesaSeleccionada = null">Cerrar</button>
+        <button type="button" class="rest-btn rest-btn--cerrar" @click="mesaSeleccionada = null">{{ traducir('Cerrar') }}</button>
       </div>
     </div>
   </div>

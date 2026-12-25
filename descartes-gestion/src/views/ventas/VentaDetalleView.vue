@@ -273,7 +273,7 @@ async function resolverNombreVendedor(codigo: string) {
 const tieneVendedor = computed(() => Boolean(String(ficha.value?.vendedor ?? '').trim()))
 
 function avisoPuestoInexistente(codigo: string): string {
-  return `El puesto ${codigo} no existe. Créelo en Mantenimiento → Puestos o reconfigure este equipo.`
+  return traducir('El puesto {codigo} no existe. Créelo en Mantenimiento → Puestos o reconfigure este equipo.', { codigo: codigo })
 }
 
 /** Vendedor por defecto = trabajador del puesto (Mantenimiento → Puestos → Vendedor). */
@@ -281,7 +281,7 @@ async function precargarVendedorDelPuesto() {
   if (!ficha.value) return
   const codigoPuesto = String(ficha.value.puesto || puesto.puestoCodigo || '').trim()
   if (!codigoPuesto) {
-    error.value = 'No hay puesto configurado en este equipo.'
+    error.value = traducir('No hay puesto configurado en este equipo.')
     return
   }
   if (codigoPuesto === (puesto.puestoCodigo || '').trim() && puesto.puestoAviso) {
@@ -323,7 +323,7 @@ async function precargarVendedorDelPuesto() {
     vendedorNombre.value = String(data.vendedorNombre ?? '').trim()
     if (!vendedorNombre.value) await resolverNombreVendedor(vendedor)
   } catch {
-    error.value = `No se pudo comprobar el puesto ${codigoPuesto}.`
+    error.value = traducir('No se pudo comprobar el puesto {codigoPuesto}.', { codigoPuesto: codigoPuesto })
   }
 }
 
@@ -391,7 +391,7 @@ async function focusArticuloLinea(index = 0) {
 function abrirBuscarArticulo(index: number) {
   if (!puedeEditarLineas.value) {
     if (!tieneCliente.value) {
-      error.value = 'Seleccione el cliente antes de introducir artículos'
+      error.value = traducir('Seleccione el cliente antes de introducir artículos')
       abrirBuscarCliente()
     }
     return
@@ -442,12 +442,12 @@ function nifValidoParaFactura(nif: string | null | undefined): boolean {
 
 function faltanteDatosFactura(): string | null {
   const f = ficha.value
-  if (!f) return 'No hay documento'
+  if (!f) return traducir('No hay documento')
   if (!nifValidoParaFactura(f.nif)) {
-    return 'El NIF no es válido para factura (mínimo 7 caracteres, sin ceros o X de relleno).'
+    return traducir('El NIF no es válido para factura (mínimo 7 caracteres, sin ceros o X de relleno).')
   }
   if (!String(f.razonSocial ?? '').trim()) {
-    return 'Falta la razón social para facturar.'
+    return traducir('Falta la razón social para facturar.')
   }
   return null
 }
@@ -737,7 +737,7 @@ const docAviso = computed(() => {
   if (kind === 'ticket') {
     const convertida = Number(ficha.value?.facturaConversion) || 0
     if (convertida > 0) {
-      return `Este ticket ya se pasó a la factura ${convertida}. Puede imprimirlo.`
+      return traducir('Este ticket ya se pasó a la factura {convertida}. Puede imprimirlo.', { convertida: convertida })
     }
     return tieneDatosFactura.value
       ? 'Las líneas no se pueden cambiar. Puede pasarlo a factura o imprimirlo.'
@@ -749,16 +749,16 @@ const docAviso = computed(() => {
       : 'Solo consulta. Puede imprimir el documento.'
   }
   if (docDeEncargo.value && (kind === 'albaran' || kind === 'presupuesto') && !bloqueado.value) {
-    return 'Albarán de encargo pendiente de cobro. Pulse Finalizar para cobrarlo como ticket o factura.'
+    return traducir('Albarán de encargo pendiente de cobro. Pulse Finalizar para cobrarlo como ticket o factura.')
   }
   if (kind === 'presupuesto') {
-    return 'Presupuesto. Puede modificar las líneas. Imprimir permite pasarlo a ticket, albarán o factura.'
+    return traducir('Presupuesto. Puede modificar las líneas. Imprimir permite pasarlo a ticket, albarán o factura.')
   }
   if (esAbono.value && ficha.value) {
     const origen = ficha.value.origenDocumento?.etiqueta || `albarán ${ficha.value.albaranOrigenAbono}`
-    return `Albarán de abono de ${origen}. Pendiente de facturar.`
+    return traducir('Albarán de abono de {origen}. Pendiente de facturar.', { origen: origen })
   }
-  return 'Albarán de venta, pendiente de facturar. Imprimir saca el albarán. Imprimir permite elegir ticket, albarán o factura.'
+  return traducir('Albarán de venta, pendiente de facturar. Imprimir saca el albarán. Imprimir permite elegir ticket, albarán o factura.')
 })
 
 const mostrarModificarToolbar = computed(() => {
@@ -792,7 +792,7 @@ const imprimirEligeTipo = computed(
 )
 
 const etiquetaFinalizarToolbar = computed(() => {
-  if (esTicketCerrado.value) return 'A factura'
+  if (esTicketCerrado.value) return traducir('A factura')
   return ''
 })
 const puedePasarAFactura = computed(() => {
@@ -841,7 +841,7 @@ async function onClienteFacturaSeleccionado(sel: { codigo: string; etiqueta: str
       provincia: t(cli.provincia),
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el cliente')
+    error.value = extractApiError(e, traducir('No se pudo cargar el cliente'))
   }
 }
 const puedeFinalizar = computed(
@@ -1192,7 +1192,7 @@ async function cargar() {
     modoEdicion.value = true
     pasoAlta.value = 'listo'
     if (!lineas.value.length) lineas.value = [lineaVacia()]
-    mensaje.value = 'Introduzca articulos (Intro en codigo para buscar)'
+    mensaje.value = traducir('Introduzca articulos (Intro en codigo para buscar)')
     await focusArticuloLinea(0)
     return
   }
@@ -1266,7 +1266,7 @@ async function cargar() {
       if (!lineas.value.length || anadirLinea) lineas.value = [...lineas.value, lineaVacia()]
       if (sinCliente) {
         mensaje.value =
-          'Falta el cliente. Intro vacío en Código = venta rápida; F4 o … para buscar.'
+          traducir('Falta el cliente. Intro vacío en Código = venta rápida; F4 o … para buscar.')
       } else {
         mensaje.value = sinArticulos
           ? 'Puede completar cabecera (p. ej. Referencia) e introducir articulos. Luego Guardar y finalizar.'
@@ -1280,7 +1280,7 @@ async function cargar() {
     }
   } catch (e: unknown) {
     if (!esEstaInstanciaActiva() || seq !== cargaSeq) return
-    error.value = extractApiError(e, 'No se pudo cargar la venta')
+    error.value = extractApiError(e, traducir('No se pudo cargar la venta'))
     ficha.value = null
   } finally {
     if (esEstaInstanciaActiva() && seq === cargaSeq) {
@@ -1317,7 +1317,7 @@ async function cargarPagosACuenta(data: VentaDetalle) {
     ficha.value = { ...ficha.value, pagoACuenta: lista.total }
   } catch (e: unknown) {
     if (seq !== pagosCargaSeq) return
-    pagosError.value = extractApiError(e, 'No se pudieron cargar los pagos a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudieron cargar los pagos a cuenta'))
   }
 }
 
@@ -1328,7 +1328,7 @@ async function guardarPagoACuenta(payload: { nro: number | null; importe: number
   pagosError.value = null
   try {
     if (!String(venta.cliente ?? '').trim()) {
-      pagosError.value = 'Indique el cliente antes del adelanto'
+      pagosError.value = traducir('Indique el cliente antes del adelanto')
       return false
     }
     let empresa = venta.empresa
@@ -1337,12 +1337,12 @@ async function guardarPagoACuenta(payload: { nro: number | null; importe: number
     let altaDesdeAdelanto = false
     if (!(albaran > 0)) {
       if (!String(empresa).trim()) {
-        pagosError.value = 'Seleccione la tienda'
+        pagosError.value = traducir('Seleccione la tienda')
         return false
       }
       // Sin artículos el albarán nacería con importe 0: primero las líneas.
       if (!tieneLineas.value) {
-        pagosError.value = 'Introduzca al menos un artículo antes de anotar el adelanto'
+        pagosError.value = traducir('Introduzca al menos un artículo antes de anotar el adelanto')
         return false
       }
       const creada = await crearVenta(payloadAltaCompleto())
@@ -1376,7 +1376,7 @@ async function guardarPagoACuenta(payload: { nro: number | null; importe: number
       esNuevo.value = false
       modoEdicion.value = false
       pasoAlta.value = 'listo'
-      mensaje.value = `Albarán ${albaran} grabado con el adelanto.`
+      mensaje.value = traducir('Albarán {albaran} grabado con el adelanto.', { albaran: albaran })
       if (
         route.params.empresa !== empresa ||
         route.params.tipo !== tipo ||
@@ -1387,7 +1387,7 @@ async function guardarPagoACuenta(payload: { nro: number | null; importe: number
     }
     return true
   } catch (e: unknown) {
-    pagosError.value = extractApiError(e, 'No se pudo guardar el pago a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudo guardar el pago a cuenta'))
     return false
   } finally {
     pagosOcupado.value = false
@@ -1404,7 +1404,7 @@ async function borrarPagoACuenta(nro: number) {
     pagosACuenta.value = lista
     if (ficha.value) ficha.value = { ...ficha.value, pagoACuenta: lista.total }
   } catch (e: unknown) {
-    pagosError.value = extractApiError(e, 'No se pudo borrar el pago a cuenta')
+    pagosError.value = extractApiError(e, traducir('No se pudo borrar el pago a cuenta'))
   } finally {
     pagosOcupado.value = false
   }
@@ -1573,7 +1573,7 @@ async function aplicarAltaDesdeCopiaOtraVenta(copiaPendiente: {
   void resolverNombreVendedor(String(ficha.value.vendedor ?? ''))
   if (copiaPendiente.elegirCliente) {
     limpiarClienteEnFichaCopia()
-    mensaje.value = 'Copia del albarán: elija otro cliente (Intro, F4 o … para buscar).'
+    mensaje.value = traducir('Copia del albarán: elija otro cliente (Intro, F4 o … para buscar).')
     await nextTick()
     buscarClienteOpen.value = true
     await cabeceraForm.value?.focusCliente()
@@ -1581,7 +1581,7 @@ async function aplicarAltaDesdeCopiaOtraVenta(copiaPendiente: {
   }
   const fp = String(ficha.value.formasPago?.[0]?.codigo ?? '').trim()
   if (fp) await resolverFormaPagoContado(fp)
-  mensaje.value = 'Nueva venta copiada del albarán. Revise líneas y use Guardar y finalizar.'
+  mensaje.value = traducir('Nueva venta copiada del albarán. Revise líneas y use Guardar y finalizar.')
   await focusArticuloLinea(0)
 }
 
@@ -1625,7 +1625,7 @@ function iniciarNuevaVenta() {
     await precargarVendedorDelPuesto()
     if (esPlantillaAlta.value) {
       mensaje.value =
-        'Nueva plantilla periódica: elija cliente y líneas. Guarde y Finalice como Presupuesto.'
+        traducir('Nueva plantilla periódica: elija cliente y líneas. Guarde y Finalice como Presupuesto.')
     }
     try {
       await intentarAvanzarAlPasoCliente()
@@ -1687,7 +1687,7 @@ async function resolverDetalleParaOtraVenta(): Promise<{
       const data = await obtenerVenta(sel.empresa, sel.tipo, sel.albaran)
       return { orig: data, lineasOrigen: data.lineas ?? [] }
     } catch (e: unknown) {
-      error.value = extractApiError(e, 'No se pudo cargar el albarán seleccionado')
+      error.value = extractApiError(e, traducir('No se pudo cargar el albarán seleccionado'))
       return null
     }
   }
@@ -1703,7 +1703,7 @@ async function confirmarOtraVenta(elegirCliente: boolean) {
     if (!det) return
     const copia = clonarDetalleParaOtraVenta(det.orig, det.lineasOrigen)
     if (!copia) {
-      error.value = 'No hay líneas de artículo para copiar'
+      error.value = traducir('No hay líneas de artículo para copiar')
       return
     }
     copiaOtraVenta.preparar({
@@ -1719,7 +1719,7 @@ async function confirmarOtraVenta(elegirCliente: boolean) {
     router.push({ name: 'ventas-nuevo' })
   } catch (e: unknown) {
     copiaOtraVenta.cancelar()
-    error.value = extractApiError(e, 'No se pudo copiar el albarán')
+    error.value = extractApiError(e, traducir('No se pudo copiar el albarán'))
   } finally {
     loading.value = false
   }
@@ -1732,11 +1732,11 @@ async function avanzarDesdeTienda(): Promise<boolean> {
     return pasoAlta.value === 'cliente' || pasoAlta.value === 'listo'
   }
   if (!ficha.value.empresa.trim()) {
-    error.value = 'Seleccione la tienda'
+    error.value = traducir('Seleccione la tienda')
     return false
   }
   if (!puedeCrear.value) {
-    error.value = 'No tiene permiso para crear ventas (rol sin accion Crear en Ventas)'
+    error.value = traducir('No tiene permiso para crear ventas (rol sin accion Crear en Ventas)')
     return false
   }
   loading.value = true
@@ -1754,7 +1754,7 @@ async function avanzarDesdeTienda(): Promise<boolean> {
     mensaje.value = null
     return true
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo preparar la venta')
+    error.value = extractApiError(e, traducir('No se pudo preparar la venta'))
     return false
   } finally {
     loading.value = false
@@ -1928,7 +1928,7 @@ async function insertarLineaRegalo(posicion: number, articulo: string, cantidad:
     }
     lineas.value.splice(posicion, 0, linea)
   } catch (e: unknown) {
-    error.value = extractApiError(e, `No se pudo añadir el artículo regalo ${articulo}`)
+    error.value = extractApiError(e, traducir('No se pudo añadir el artículo regalo {articulo}', { articulo: articulo }))
   }
 }
 
@@ -2159,7 +2159,7 @@ function onLineasPanelKeydown(e: KeyboardEvent) {
       (esTeclaIntroLinea(e) || e.key === 'F4') &&
       !tieneCliente.value
     ) {
-      error.value = 'Seleccione el cliente antes de introducir artículos'
+      error.value = traducir('Seleccione el cliente antes de introducir artículos')
       abrirBuscarCliente()
     } else if (soloLectura.value && puedeEditar.value && !bloqueado.value) {
       modoEdicion.value = true
@@ -2322,7 +2322,7 @@ async function cargarDatosCliente(codigo: string): Promise<{
 }> {
   const cod = codigo.trim()
   if (!cod) {
-    throw new Error('Codigo de cliente vacio')
+    throw new Error(traducir('Codigo de cliente vacio'))
   }
   try {
     // El listado responde 200 aunque no coincida. El GET por código responde 404
@@ -2336,7 +2336,7 @@ async function cargarDatosCliente(codigo: string): Promise<{
     )
     const elegido = exacto ?? (items.length === 1 ? items[0] : null)
     if (!elegido) {
-      throw new Error('Cliente no encontrado')
+      throw new Error(traducir('Cliente no encontrado'))
     }
     const codigoReal = String(elegido.codigo ?? cod).trim()
     const { data: cli } = await api.get(
@@ -2487,7 +2487,7 @@ async function onClienteSeleccionado(
     if (esTicketCerrado.value) {
       if (tieneDatosFactura.value) {
         modoEdicion.value = false
-        mensaje.value = 'Datos fiscales guardados. Ya puede pasarlo a factura.'
+        mensaje.value = traducir('Datos fiscales guardados. Ya puede pasarlo a factura.')
       } else {
         modoEdicion.value = true
         mensaje.value = faltanteDatosFactura()
@@ -2498,15 +2498,15 @@ async function onClienteSeleccionado(
       return
     }
     modoEdicion.value = true
-    mensaje.value = 'Cliente asignado. Puede editar líneas y Guardar.'
+    mensaje.value = traducir('Cliente asignado. Puede editar líneas y Guardar.')
     busqueda.upsertResumen(resumenDesdeDetalle(saved))
     await focusArticuloLinea(0)
   } catch (e: unknown) {
     if (opts?.abrirBusquedaSiNoExiste) {
-      error.value = 'Cliente no encontrado. Selecciónelo en la búsqueda.'
+      error.value = traducir('Cliente no encontrado. Selecciónelo en la búsqueda.')
       await abrirBuscarCliente(sel.codigo)
     } else {
-      error.value = extractApiError(e, 'No se pudo asignar el cliente')
+      error.value = extractApiError(e, traducir('No se pudo asignar el cliente'))
     }
   } finally {
     loading.value = false
@@ -2538,7 +2538,7 @@ async function onClienteCreado(codigo: string) {
 
 function onModificar() {
   if (bloqueado.value) {
-    error.value = 'Documento facturado: no se puede modificar'
+    error.value = traducir('Documento facturado: no se puede modificar')
     return
   }
   modoEdicion.value = true
@@ -2588,20 +2588,20 @@ function confirmarCancelarVentaNueva() {
 async function onGuardar() {
   if (!ficha.value || !puedeGuardar.value) return
   if (pagosOcupado.value) {
-    error.value = 'Espere a que se anote el adelanto'
+    error.value = traducir('Espere a que se anote el adelanto')
     return
   }
   if (!ficha.value.empresa.trim()) {
-    error.value = 'Seleccione la tienda'
+    error.value = traducir('Seleccione la tienda')
     return
   }
   if (!tieneCliente.value) {
-    error.value = 'Indique el cliente antes de guardar'
+    error.value = traducir('Indique el cliente antes de guardar')
     abrirBuscarCliente()
     return
   }
   if (!tieneLineas.value && !esTicketCerrado.value) {
-    error.value = 'Introduzca al menos un articulo antes de guardar'
+    error.value = traducir('Introduzca al menos un articulo antes de guardar')
     return
   }
   loading.value = true
@@ -2641,7 +2641,7 @@ async function onGuardar() {
       router.replace(destinoVenta(saved.empresa, saved.tipo, saved.albaran))
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar')
+    error.value = extractApiError(e, traducir('No se pudo guardar'))
   } finally {
     loading.value = false
   }
@@ -2679,7 +2679,7 @@ async function confirmarBorrar() {
       router.push('/ventas')
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo borrar')
+    error.value = extractApiError(e, traducir('No se pudo borrar'))
   } finally {
     loading.value = false
   }
@@ -2704,7 +2704,7 @@ async function onFinalizar() {
         )
         aplicarDetalle(saved)
       } catch (e: unknown) {
-        error.value = extractApiError(e, 'No se pudo asignar el puesto al albarán')
+        error.value = extractApiError(e, traducir('No se pudo asignar el puesto al albarán'))
         return
       } finally {
         loading.value = false
@@ -2715,7 +2715,7 @@ async function onFinalizar() {
     await precargarVendedorDelPuesto()
   }
   if (!tieneVendedor.value) {
-    error.value = 'Seleccione el vendedor en la cabecera para finalizar.'
+    error.value = traducir('Seleccione el vendedor en la cabecera para finalizar.')
     finalizarTrasVendedor.value = true
     abrirBuscarVendedor()
     return
@@ -2838,7 +2838,7 @@ async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
         ? `Albarán · Alb. ${ficha.value.albaran}`
         : `${etiquetaA4Impresion.value} · Alb. ${ficha.value.albaran}`
     if (!preview.abrir(titulo)) {
-      error.value = 'Permita las ventanas emergentes para previsualizar el documento'
+      error.value = traducir('Permita las ventanas emergentes para previsualizar el documento')
       return
     }
   }
@@ -2858,7 +2858,7 @@ async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
     await completarPreviewA4(res.prep)
   } catch (e: unknown) {
     preview.cerrar()
-    error.value = extractApiError(e, 'No se pudo imprimir')
+    error.value = extractApiError(e, traducir('No se pudo imprimir'))
   } finally {
     loading.value = false
   }
@@ -2867,7 +2867,7 @@ async function onElegirFormatoImpresion(formato: 'ticket' | 'a4' | 'albaran') {
 /** Previsualización en ventana aparte: el modal solo renderiza el folio oculto. */
 async function mostrarPreviewA4(prep: PrepImpresionA4) {
   if (!preview.abrir(prep.titulo)) {
-    throw new Error('Permita las ventanas emergentes para previsualizar el documento')
+    throw new Error(traducir('Permita las ventanas emergentes para previsualizar el documento'))
   }
   await completarPreviewA4(prep)
 }
@@ -2879,7 +2879,7 @@ async function completarPreviewA4(prep: PrepImpresionA4) {
   const html = (await a4ModalRef.value?.capturarHtmlFolio()) || ''
   if (!html) {
     preview.cerrar()
-    throw new Error('No hay plantilla configurada para este documento en el puesto')
+    throw new Error(traducir('No hay plantilla configurada para este documento en el puesto'))
   }
   preview.mostrar(html, { impresoraNombre: prep.impresoraNombre })
 }
@@ -2897,7 +2897,7 @@ async function onImprimirA4Confirmado() {
     preview.cerrar()
     a4Open.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo imprimir el documento A4')
+    const msg = extractApiError(e, traducir('No se pudo imprimir el documento A4'))
     error.value = msg
     preview.notificarError(msg)
   } finally {
@@ -2937,7 +2937,7 @@ function consumirPostVentaPendiente(venta: VentaDetalle) {
 function abrirAccionesPostVenta(venta: VentaDetalle, opcionElegida: string) {
   const op = String(opcionElegida).toUpperCase()
   const etiqueta = TIPOS_FINAL.find((t) => t.codigo === op)?.label ?? 'Documento'
-  const numero = ['T', 'F', 'A'].includes(op) && Number(venta.factura) > 0
+  const numero = ['T', traducir('F'), 'A'].includes(op) && Number(venta.factura) > 0
     ? venta.factura
     : venta.albaran
   postVentaDocumento.value = `${etiqueta} ${numero ?? ''}`.trim()
@@ -2967,7 +2967,7 @@ async function imprimirTrasFinalizar() {
       await mostrarPreviewA4(res.prep)
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Documento finalizado, pero no se pudo imprimir')
+    error.value = extractApiError(e, traducir('Documento finalizado, pero no se pudo imprimir'))
   }
 }
 
@@ -2980,7 +2980,7 @@ async function pdfPlantillaParaEmail(venta: VentaDetalle): Promise<string | unde
   }
   const res = await prepararOImprimirVenta(venta, { puestoCodigo: pue, formato: 'a4' })
   if (res.kind !== 'a4') {
-    throw new Error('No se pudo preparar la plantilla del documento')
+    throw new Error(traducir('No se pudo preparar la plantilla del documento'))
   }
   const abierto = a4Open.value
   const prep = a4Prep.value
@@ -3005,9 +3005,9 @@ async function enviarTrasFinalizar(email: string) {
     const pdf = await pdfPlantillaParaEmail(venta)
     const res = await enviarVentaPorEmail(venta.empresa, venta.tipo, venta.albaran, email, 'ventas', pdf)
     postVentaOpen.value = false
-    mensaje.value = `${res.documento} enviado a ${res.destinatario}`
+    mensaje.value = traducir('{documento} enviado a {destinatario}', { documento: res.documento, destinatario: res.destinatario })
   } catch (e: unknown) {
-    postVentaError.value = extractApiError(e, 'No se pudo enviar el documento por email')
+    postVentaError.value = extractApiError(e, traducir('No se pudo enviar el documento por email'))
   } finally {
     postVentaEnviando.value = false
   }
@@ -3029,9 +3029,9 @@ async function enviarDesdeImpresion(email: string) {
       pdf
     )
     formatoImpresionOpen.value = false
-    mensaje.value = `${res.documento} enviado a ${res.destinatario}`
+    mensaje.value = traducir('{documento} enviado a {destinatario}', { documento: res.documento, destinatario: res.destinatario })
   } catch (e: unknown) {
-    postVentaError.value = extractApiError(e, 'No se pudo enviar el documento por email')
+    postVentaError.value = extractApiError(e, traducir('No se pudo enviar el documento por email'))
   } finally {
     postVentaEnviando.value = false
   }
@@ -3054,14 +3054,14 @@ async function buscarValeFinal() {
     const faltaCompra = Math.round((venta - aplicable) * 100) / 100
     const fmt = (n: number) => n.toFixed(2).replace('.', ',')
     if (faltaCompra > 0.005) {
-      valeAvisoFinal.value = `Vale ${vale.codigo}: se aplican ${fmt(aplicable)} €. Faltan ${fmt(faltaCompra)} €.`
+      valeAvisoFinal.value = traducir('Vale {codigo}: se aplican {aplicable} €. Faltan {faltaCompra} €.', { codigo: vale.codigo, aplicable: fmt(aplicable), faltaCompra: fmt(faltaCompra) })
     } else if (sobraVale > 0.005) {
-      valeAvisoFinal.value = `Vale ${vale.codigo}: se aplican ${fmt(aplicable)} € y se imprime otro de ${fmt(sobraVale)} €.`
+      valeAvisoFinal.value = traducir('Vale {codigo}: se aplican {aplicable} € y se imprime otro de {sobraVale} €.', { codigo: vale.codigo, aplicable: fmt(aplicable), sobraVale: fmt(sobraVale) })
     } else {
-      valeAvisoFinal.value = `Vale ${vale.codigo}: se aplican ${fmt(aplicable)} €.`
+      valeAvisoFinal.value = traducir('Vale {codigo}: se aplican {aplicable} €.', { codigo: vale.codigo, aplicable: fmt(aplicable) })
     }
   } catch (e: unknown) {
-    valeAvisoFinal.value = extractApiError(e, 'Vale no encontrado')
+    valeAvisoFinal.value = extractApiError(e, traducir('Vale no encontrado'))
   } finally {
     valeBuscandoFinal.value = false
   }
@@ -3071,7 +3071,7 @@ async function confirmarFinalizar() {
   if (!ficha.value) return
   if (!String(ficha.value.vendedor ?? '').trim()) {
     finalizarOpen.value = false
-    error.value = 'No se puede finalizar la venta sin vendedor. Selecciónelo en la cabecera.'
+    error.value = traducir('No se puede finalizar la venta sin vendedor. Selecciónelo en la cabecera.')
     return
   }
   if ((mostrarSelectorFpago.value || adelantoParcial.value) && !String(fpagoFinal.value).trim()) {
@@ -3081,34 +3081,34 @@ async function confirmarFinalizar() {
     return
   }
   if (ticketDeshabilitado.value && tipoFinal.value === 'T') {
-    error.value = 'Con un adelanto parcial no se puede hacer ticket. Deje el importe vacío y elija Ticket para cobrar lo pendiente.'
+    error.value = traducir('Con un adelanto parcial no se puede hacer ticket. Deje el importe vacío y elija Ticket para cobrar lo pendiente.')
     return
   }
   if (adelantoExcede.value) {
-    error.value = 'El importe no puede superar lo pendiente'
+    error.value = traducir('El importe no puede superar lo pendiente')
     return
   }
   if (adelantoCubrePendiente.value && tipoFinal.value === 'A') {
-    error.value = 'Ese importe es todo lo pendiente. Elija Ticket para liquidarlo, sin dejarlo como adelanto.'
+    error.value = traducir('Ese importe es todo lo pendiente. Elija Ticket para liquidarlo, sin dejarlo como adelanto.')
     return
   }
   if (pedirNumeroValeFinal.value && valeCodigoFinal.value <= 0) {
-    error.value = 'Compruebe el número del vale'
+    error.value = traducir('Compruebe el número del vale')
     return
   }
   if (faltaFormaDiferencia.value) {
-    error.value = 'Seleccione la forma de pago de la diferencia'
+    error.value = traducir('Seleccione la forma de pago de la diferencia')
     return
   }
   if (faltaSegundaForma.value) {
-    error.value = 'Seleccione la segunda forma de pago'
+    error.value = traducir('Seleccione la segunda forma de pago')
     return
   }
   if (esTicketCerrado.value && !datosFacturaFinalOk.value) {
     return
   }
   if (pagosOcupado.value) {
-    error.value = 'Espere a que se anote el adelanto'
+    error.value = traducir('Espere a que se anote el adelanto')
     return
   }
   // Se congela antes de grabar: al volver la ficha, llevaSobre puede desaparecer
@@ -3204,14 +3204,12 @@ async function confirmarFinalizar() {
     await bannerEncargo.value?.recargar()
     if (done.ticketNegativo) {
       mensaje.value =
-        `Ticket ${ticketOrigen} compensado con el ticket negativo ${done.ticketNegativo}. ` +
+        traducir('Ticket {ticketOrigen} compensado con el ticket negativo {ticketNegativo}. ', { ticketOrigen: ticketOrigen, ticketNegativo: done.ticketNegativo }) +
         `Factura ${done.factura ?? ''}.`
     } else {
-      mensaje.value = `Documento tipificado como ${
-        TIPOS_FINAL.find((t) => t.codigo === (done.facturaTipo || opcion))?.label ??
+      mensaje.value = traducir('Documento tipificado como {opcion}', { opcion: TIPOS_FINAL.find((t) => t.codigo === (done.facturaTipo || opcion))?.label ??
         done.facturaTipo ??
-        opcion
-      }`
+        opcion })
     }
     if (done.fidelizacionPuntos && !done.fidelizacionPuntos.fechaInicio) {
       mensaje.value +=
@@ -3238,7 +3236,7 @@ async function confirmarFinalizar() {
       try {
         await imprimirValesDeCierre(puestoVale, done, done.empresa)
       } catch (e: unknown) {
-        error.value = extractApiError(e, 'El documento está hecho, pero no se pudo imprimir el vale')
+        error.value = extractApiError(e, traducir('El documento está hecho, pero no se pudo imprimir el vale'))
       }
     }
     if (done.puntosCanje) {
@@ -3275,12 +3273,12 @@ async function confirmarFinalizar() {
     if (esPlantillaAlta.value) {
       plantillaPeriodicaForm.ultimaGeneracion = new Date().toISOString().slice(0, 10)
       plantillaPeriodicaOpen.value = true
-      mensaje.value = 'Documento listo. Indique la periodicidad y pulse Crear plantilla.'
+      mensaje.value = traducir('Documento listo. Indique la periodicidad y pulse Crear plantilla.')
     } else if (!done.ticketNegativo) {
       abrirAccionesPostVenta(done, opcion)
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo finalizar')
+    error.value = extractApiError(e, traducir('No se pudo finalizar'))
   } finally {
     loading.value = false
   }
@@ -3289,7 +3287,7 @@ async function confirmarFinalizar() {
 async function confirmarPlantillaPeriodica() {
   if (!ficha.value || plantillaPeriodicaSaving.value) return
   if (periodicidadPlantilla.value <= 0) {
-    error.value = 'La periodicidad debe ser mayor que 0'
+    error.value = traducir('La periodicidad debe ser mayor que 0')
     return
   }
   plantillaPeriodicaSaving.value = true
@@ -3307,7 +3305,7 @@ async function confirmarPlantillaPeriodica() {
     plantillaPeriodica.cancelar()
     router.push({ name: 'albaranes-periodicos' })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo registrar la plantilla periódica')
+    error.value = extractApiError(e, traducir('No se pudo registrar la plantilla periódica'))
   } finally {
     plantillaPeriodicaSaving.value = false
   }
@@ -3316,7 +3314,7 @@ async function confirmarPlantillaPeriodica() {
 function cancelarPlantillaPeriodica() {
   plantillaPeriodicaOpen.value = false
   mensaje.value =
-    'Documento guardado en Ventas. Puede volver a Albaranes periódicos o registrarlo más tarde.'
+    traducir('Documento guardado en Ventas. Puede volver a Albaranes periódicos o registrarlo más tarde.')
 }
 
 function onBuscarListado() {
@@ -3356,7 +3354,7 @@ function abrirAbono() {
   if (!puedeAbonar.value || !ficha.value) return
   const abonables = lineasAbonables()
   if (!abonables.length) {
-    error.value = 'No hay líneas abonables en este albarán'
+    error.value = traducir('No hay líneas abonables en este albarán')
     return
   }
   abonoNroLins.value = abonables.map((l) => Number(l.nroLin))
@@ -3382,7 +3380,7 @@ function seleccionarTodasAbono(todas: boolean) {
 async function confirmarAbono() {
   if (!ficha.value) return
   if (!abonoNroLins.value.length) {
-    error.value = 'Seleccione al menos una línea para abonar'
+    error.value = traducir('Seleccione al menos una línea para abonar')
     return
   }
   abonoOpen.value = false
@@ -3399,12 +3397,12 @@ async function confirmarAbono() {
       }
     )
     busqueda.upsertResumen(resumenDesdeDetalle(done))
-    mensaje.value = `Albarán de abono ${done.albaran} creado (origen ${ficha.value.albaran})`
+    mensaje.value = traducir('Albarán de abono {albaran} creado (origen {albaran2})', { albaran: done.albaran, albaran2: ficha.value.albaran })
     await router.push(
       `/ventas/${encodeURIComponent(done.empresa)}/${encodeURIComponent(done.tipo)}/${done.albaran}`
     )
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear el abono')
+    error.value = extractApiError(e, traducir('No se pudo crear el abono'))
   } finally {
     loading.value = false
   }
@@ -3520,12 +3518,12 @@ onActivated(() => {
     </ol>
 
     <p v-if="esPlantillaConsulta" class="banner-plantilla">
-      <strong>{{ traducir('Plantilla periódica') }}</strong> — consulta o edición de líneas. Use
-      <strong>{{ traducir('Modificar') }}</strong> / <strong>{{ traducir('Guardar') }}</strong> para cambios; <strong>{{ traducir('Volver') }}</strong> al grid.
+      <strong>{{ traducir('Plantilla periódica') }}</strong> {{ traducir('— consulta o edición de líneas. Use') }}
+      <strong>{{ traducir('Modificar') }}</strong> / <strong>{{ traducir('Guardar') }}</strong> {{ traducir('para cambios;') }} <strong>{{ traducir('Volver') }}</strong> {{ traducir('al grid.') }}
     </p>
     <p v-else-if="esPlantillaAlta" class="banner-plantilla">
-      {{ traducir('Creando') }} <strong>{{ traducir('plantilla periódica') }}</strong>: complete cliente y líneas, guarde el documento y
-      <strong>{{ traducir('Finalice') }}</strong> como Presupuesto (recomendado) o Albarán. Después indicará la periodicidad.
+      {{ traducir('Creando') }} <strong>{{ traducir('plantilla periódica') }}</strong>{{ traducir(': complete cliente y líneas, guarde el documento y') }}
+      <strong>{{ traducir('Finalice') }}</strong> {{ traducir('como Presupuesto (recomendado) o Albarán. Después indicará la periodicidad.') }}
       <button type="button" class="link-inline" @click="onCancelar">{{ traducir('Volver a Albaranes periódicos') }}</button>
     </p>
 
@@ -3547,22 +3545,20 @@ onActivated(() => {
         </button>
       </div>
       <p class="paso-nota">
-        Venta rápida usa el cliente ZZZZZZZZZ. Después puede escribir nombre, NIF, teléfono y dirección en la cabecera: se guardan en el documento.
+        {{ traducir('Venta rápida usa el cliente ZZZZZZZZZ. Después puede escribir nombre, NIF, teléfono y dirección en la cabecera: se guardan en el documento.') }}
       </p>
     </div>
     <p v-if="esNuevo && pasoAlta === 'listo' && !tieneVendedor" class="error">
-      Falta vendedor. Si el puesto no lo tiene asignado, selecciónelo en cabecera (F4) o al pulsar
-      Guardar y finalizar.
+      {{ traducir('Falta vendedor. Si el puesto no lo tiene asignado, selecciónelo en cabecera (F4) o al pulsar Guardar y finalizar.') }}
     </p>
     <p v-else-if="modoEdicion && !esNuevo && !tieneLineas" class="ok">
-      Introduzca articulos: codigo + <strong>{{ traducir('Intro') }}</strong> (o F4 / … para buscar). Luego <strong>{{ traducir('Guardar') }}</strong>.
+      {{ traducir('Introduzca articulos: codigo +') }} <strong>{{ traducir('Intro') }}</strong> {{ traducir('(o F4 / … para buscar). Luego') }} <strong>{{ traducir('Guardar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && !esNuevo && tieneLineas && !esPlantillaConsulta" class="ok">
-      Líneas listas. Puede <strong>{{ traducir('Guardar') }}</strong> el borrador o <strong>{{ traducir('Guardar y finalizar') }}</strong>.
+      {{ traducir('Líneas listas. Puede') }} <strong>{{ traducir('Guardar') }}</strong> {{ traducir('el borrador o') }} <strong>{{ traducir('Guardar y finalizar') }}</strong>.
     </p>
     <p v-else-if="modoEdicion && esTicketCerrado" class="ok">
-      {{ traducir('Complete') }} <strong>cliente, NIF y razón social</strong> y pulse <strong>{{ traducir('Guardar') }}</strong>. Las
-      líneas del ticket no se pueden cambiar.
+      {{ traducir('Complete') }} <strong>{{ traducir('cliente, NIF y razón social') }}</strong> {{ traducir('y pulse') }} <strong>{{ traducir('Guardar') }}</strong>{{ traducir('. Las líneas del ticket no se pueden cambiar.') }}
     </p>
     <p
       v-else-if="
@@ -3575,7 +3571,7 @@ onActivated(() => {
       "
       class="ok"
     >
-      Albaran listo. Puede <strong>{{ traducir('Finalizar') }}</strong> (tipificar) o <strong>{{ traducir('Imprimir') }}</strong>.
+      {{ traducir('Albaran listo. Puede') }} <strong>{{ traducir('Finalizar') }}</strong> {{ traducir('(tipificar) o') }} <strong>{{ traducir('Imprimir') }}</strong>.
     </p>
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje && !esNuevo" class="ok">{{ mensaje }}</p>
@@ -3634,10 +3630,10 @@ onActivated(() => {
           <button v-if="puedeEditarLineas" type="button" class="btn-add" @click="addLinea">{{ traducir('+ Linea') }}</button>
         </div>
         <p v-if="!tieneCliente && !soloLectura" class="hint">
-          Confirme el <strong>{{ traducir('cliente') }}</strong> (Intro vacío = venta rápida, F4 / … para buscar, o Nuevo cliente) antes de añadir artículos.
+          {{ traducir('Confirme el') }} <strong>{{ traducir('cliente') }}</strong> {{ traducir('(Intro vacío = venta rápida, F4 / … para buscar, o Nuevo cliente) antes de añadir artículos.') }}
         </p>
         <p v-else-if="esVentaRapida && !soloLectura" class="hint">
-          Venta rápida (ZZZZZZZZZ). Nombre, NIF, teléfono y dirección de la cabecera se guardan en este documento, sin ficha de cliente.
+          {{ traducir('Venta rápida (ZZZZZZZZZ). Nombre, NIF, teléfono y dirección de la cabecera se guardan en este documento, sin ficha de cliente.') }}
         </p>
         <div class="grid-wrap">
           <table class="tabla-lineas">
@@ -3677,7 +3673,7 @@ onActivated(() => {
                       v-model="l.articulo"
                       maxlength="18"
                       :readonly="!puedeEditarLineas"
-                      :placeholder="esLineaComentario(l) ? 'NO' : 'Codigo / buscar...'"
+                      :placeholder="esLineaComentario(l) ? traducir('NO') : traducir('Codigo / buscar...')"
                       @input="onArticuloInput(i)"
                       @keydown="onArticuloKeydown($event, i)"
                       @dblclick="puedeEditarLineas && abrirBuscarArticulo(i)"
@@ -3699,7 +3695,7 @@ onActivated(() => {
                     v-model="l.descripcion"
                     maxlength="80"
                     :readonly="!puedeEditarLineas"
-                    :placeholder="esLineaComentario(l) ? 'Texto del comentario…' : ''"
+                    :placeholder="esLineaComentario(l) ? traducir('Texto del comentario…') : ''"
                   />
                 </td>
                 <td data-linea-field="lote">
@@ -3763,13 +3759,13 @@ onActivated(() => {
 
     <ConfirmDialog
       :open="confirmBorrar"
-      :title="esPlantillaConsulta ? 'Borrar plantilla periódica' : 'Borrar venta'"
+      :title="esPlantillaConsulta ? traducir('Borrar plantilla periódica') : traducir('Borrar venta')"
       :message="
         esPlantillaConsulta
-          ? 'Eliminar la base periódica del grid y el documento en Ventas con sus líneas?'
-          : 'Eliminar este albaran y sus lineas?'
+          ? traducir('Eliminar la base periódica del grid y el documento en Ventas con sus líneas?')
+          : traducir('Eliminar este albaran y sus lineas?')
       "
-      confirm-label="Borrar"
+      :confirm-label="traducir('Borrar')"
       @confirm="confirmarBorrar"
       @cancel="confirmBorrar = false"
     />
@@ -3777,8 +3773,8 @@ onActivated(() => {
     <ConfirmDialog
       :open="confirmCancelarAlta"
       :title="traducir('Descartar la venta')"
-      message="La venta no se ha grabado. Se perderán el cliente y las líneas introducidas. ¿Desea descartarla?"
-      confirm-label="Descartar"
+      :message="traducir('La venta no se ha grabado. Se perderán el cliente y las líneas introducidas. ¿Desea descartarla?')"
+      :confirm-label="traducir('Descartar')"
       @confirm="confirmarCancelarVentaNueva"
       @cancel="confirmCancelarAlta = false"
     />
@@ -3792,8 +3788,7 @@ onActivated(() => {
         <div class="modal-abono modal-otra-venta">
           <h3>{{ traducir('Albarán a copiar') }}</h3>
           <p>
-            Esta factura incluye <strong>{{ albaranesFacturaOtraVenta.length }}</strong> albaranes.
-            Elija cuál desea replicar en la nueva venta.
+            {{ traducir('Esta factura incluye') }} <strong>{{ albaranesFacturaOtraVenta.length }}</strong> {{ traducir('albaranes. Elija cuál desea replicar en la nueva venta.') }}
           </p>
           <div class="otra-venta-alb-tabla-wrap">
             <table class="abono-tabla otra-venta-alb-tabla">
@@ -3853,8 +3848,7 @@ onActivated(() => {
         <div class="modal-abono modal-otra-venta">
           <h3>{{ traducir('Otra venta') }}</h3>
           <p>
-            Se creará un <strong>{{ traducir('albarán nuevo') }}</strong> con la misma tienda, cabecera (referencias, envío…)
-            y las mismas líneas de artículo.
+            {{ traducir('Se creará un') }} <strong>{{ traducir('albarán nuevo') }}</strong> {{ traducir('con la misma tienda, cabecera (referencias, envío…) y las mismas líneas de artículo.') }}
           </p>
           <p v-if="otraVentaAlbaranSeleccionado" class="hint">
             {{ traducir('Albarán origen:') }} <strong>{{ otraVentaAlbaranSeleccionado.albaran }}</strong>
@@ -3887,7 +3881,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarClienteOpen"
       entidad="clientes"
-      titulo="Buscar cliente"
+      :titulo="traducir('Buscar cliente')"
       :busqueda-inicial="clienteBusquedaInicial"
       :codigo-actual="ficha?.cliente || ''"
       @seleccionar="onClienteSeleccionado"
@@ -3897,7 +3891,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarClienteFacturaOpen"
       entidad="clientes"
-      titulo="Buscar cliente para la factura"
+      :titulo="traducir('Buscar cliente para la factura')"
       :codigo-actual="datosFacturaFinal.cliente"
       @seleccionar="onClienteFacturaSeleccionado"
       @cerrar="buscarClienteFacturaOpen = false"
@@ -3906,7 +3900,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarArticuloOpen"
       entidad="articulos"
-      titulo="Buscar articulo"
+      :titulo="traducir('Buscar articulo')"
       :busqueda-inicial="articuloBusquedaInicial"
       @seleccionar="onArticuloSeleccionado"
       @cerrar="buscarArticuloOpen = false"
@@ -3915,7 +3909,7 @@ onActivated(() => {
     <EntidadBuscarModal
       :open="buscarVendedorOpen"
       entidad="trabajadores"
-      titulo="Buscar vendedor"
+      :titulo="traducir('Buscar vendedor')"
       :busqueda-inicial="ficha?.vendedor || ''"
       @seleccionar="onVendedorSeleccionado"
       @cerrar="buscarVendedorOpen = false; finalizarTrasVendedor = false"
@@ -3927,19 +3921,18 @@ onActivated(() => {
           <h3>
             {{
               esTicketCerrado
-                ? 'Pasar ticket a factura'
+                ? traducir('Pasar ticket a factura')
                 : esPlantillaAlta
-                  ? 'Finalizar plantilla'
-                  : 'Finalizar documento'
+                  ? traducir('Finalizar plantilla')
+                  : traducir('Finalizar documento')
             }}
           </h3>
           <p v-if="esPlantillaAlta && !esTicketCerrado" class="ok">
-            Elija Presupuesto (recomendado) o Albarán. A continuación registrará la periodicidad.
+            {{ traducir('Elija Presupuesto (recomendado) o Albarán. A continuación registrará la periodicidad.') }}
           </p>
           <template v-else-if="esTicketCerrado">
             <p>
-              El ticket {{ ficha?.factura }} se conserva. Se creará un ticket negativo que lo compensa
-              y una factura de contado con la misma forma de pago. No se vuelve a cobrar ni se mueve el stock.
+              {{ traducir('El ticket') }} {{ ficha?.factura }} {{ traducir('se conserva. Se creará un ticket negativo que lo compensa y una factura de contado con la misma forma de pago. No se vuelve a cobrar ni se mueve el stock.') }}
             </p>
             <DatosFacturaTicketForm
               v-model="datosFacturaFinal"
@@ -3948,12 +3941,12 @@ onActivated(() => {
           </template>
           <p v-else>{{ traducir('Que tipo de documento es?') }}</p>
           <p v-if="clienteContado && !esTicketCerrado && !docDeEncargo && !hayLineaSobre" class="ok">
-            Cliente de contado (forma de pago
+            {{ traducir('Cliente de contado (forma de pago') }}
             <strong>{{ formaPagoCliente || '—' }}</strong>
-            con cobro de arqueo): no se puede cerrar como albaran.
+            {{ traducir('con cobro de arqueo): no se puede cerrar como albaran.') }}
           </p>
           <p v-if="!tieneDatosFactura && !esTicketCerrado" class="warn">
-            {{ faltanteDatosFactura() }} Solo Ticket o Presupuesto.
+            {{ faltanteDatosFactura() }} {{ traducir('Solo Ticket o Presupuesto.') }}
           </p>
           <div class="tipos">
             <label
@@ -3968,12 +3961,12 @@ onActivated(() => {
                 :disabled="t.codigo === 'T' && ticketDeshabilitado"
                 @change="tipoFinal = t.codigo"
               />
-              {{ t.label }} ({{ t.codigo }})
+              {{ traducir(t.label) }} ({{ t.codigo }})
             </label>
           </div>
           <div v-if="puedeDejarAdelanto" class="fpago-final">
             <p class="vale-dif-detalle">
-              Ya a cuenta {{ eurosFinal(adelantoFinal) }} € · Pendiente {{ eurosFinal(cobraAhoraFinal) }} €
+              {{ traducir('Ya a cuenta') }} {{ eurosFinal(adelantoFinal) }} {{ traducir('€ · Pendiente') }} {{ eurosFinal(cobraAhoraFinal) }} €
             </p>
             <label>
               {{ traducir('Adelanto') }}
@@ -3985,18 +3978,16 @@ onActivated(() => {
               />
             </label>
             <p v-if="adelantoParcial" class="ok">
-              Se anotan {{ eurosFinal(importeAdelantoNumero) }} € y el albarán queda pendiente.
-              El ticket está deshabilitado mientras deja un adelanto parcial.
+              {{ traducir('Se anotan') }} {{ eurosFinal(importeAdelantoNumero) }} {{ traducir('€ y el albarán queda pendiente. El ticket está deshabilitado mientras deja un adelanto parcial.') }}
             </p>
             <p v-else-if="adelantoExcede" class="warn">
-              El importe supera lo pendiente ({{ eurosFinal(cobraAhoraFinal) }} €).
+              {{ traducir('El importe supera lo pendiente (') }}{{ eurosFinal(cobraAhoraFinal) }} €).
             </p>
             <p v-else-if="adelantoCubrePendiente" class="warn">
-              Ese importe es todo lo pendiente. Elija Ticket para liquidarlo.
+              {{ traducir('Ese importe es todo lo pendiente. Elija Ticket para liquidarlo.') }}
             </p>
             <p v-else-if="adelantoFinal > 0.004 && cobraAhoraFinal > 0.004" class="ok">
-              Al entregar, elija Ticket: se cobran {{ eurosFinal(cobraAhoraFinal) }} €
-              y lo ya a cuenta no vuelve a entrar en la caja.
+              {{ traducir('Al entregar, elija Ticket: se cobran') }} {{ eurosFinal(cobraAhoraFinal) }} {{ traducir('€ y lo ya a cuenta no vuelve a entrar en la caja.') }}
             </p>
           </div>
           <div v-if="mostrarSelectorFpago || adelantoParcial" class="fpago-final">
@@ -4010,7 +4001,7 @@ onActivated(() => {
               </select>
             </label>
             <p v-if="!formasPagoContado.length" class="warn">
-              No hay formas de pago configuradas con cobro de arqueo.
+              {{ traducir('No hay formas de pago configuradas con cobro de arqueo.') }}
             </p>
 
             <div v-if="pedirNumeroValeFinal" class="vale-bloque">
@@ -4034,8 +4025,7 @@ onActivated(() => {
               <p v-if="valeAvisoFinal && valeCodigoFinal <= 0" class="warn">{{ valeAvisoFinal }}</p>
 
               <div v-if="valeCodigoFinal > 0 && diferenciaValeFinal <= 0.005" class="vale-ok">
-                Vale {{ valeCodigoFinal }} cubre toda la compra
-                ({{ Math.min(valeSaldoFinal, Number(totales.importe)).toFixed(2).replace('.', ',') }} €).
+                {{ traducir('Vale') }} {{ valeCodigoFinal }} {{ traducir('cubre toda la compra (') }}{{ Math.min(valeSaldoFinal, Number(totales.importe)).toFixed(2).replace('.', ',') }} €).
               </div>
 
               <div v-if="diferenciaValeFinal > 0.005" class="vale-diferencia">
@@ -4046,9 +4036,8 @@ onActivated(() => {
                   </strong>
                 </div>
                 <p class="vale-dif-detalle">
-                  Vale {{ valeCodigoFinal }}:
-                  {{ Math.min(valeSaldoFinal, Number(totales.importe)).toFixed(2).replace('.', ',') }} €
-                  · Total
+                  {{ traducir('Vale') }} {{ valeCodigoFinal }}:
+                  {{ Math.min(valeSaldoFinal, Number(totales.importe)).toFixed(2).replace('.', ',') }} {{ traducir('€ · Total') }}
                   {{ Number(totales.importe).toFixed(2).replace('.', ',') }} €
                 </p>
                 <label>
@@ -4069,9 +4058,9 @@ onActivated(() => {
 
             <div v-else-if="fpagoFinal && importeDocumentoFinal > 0.005 && !puedeDejarAdelanto" class="vale-bloque">
               <label>
-                Cuánto con esta forma
+                {{ traducir('Cuánto con esta forma') }}
                 <span class="vale-dif-detalle">
-                  Total {{ importeDocumentoFinal.toFixed(2).replace('.', ',') }} €
+                  {{ traducir('Total') }} {{ importeDocumentoFinal.toFixed(2).replace('.', ',') }} €
                 </span>
                 <input
                   v-model="importeParteFinal"
@@ -4103,19 +4092,18 @@ onActivated(() => {
             </div>
           </div>
           <p v-if="tipoFinal === 'A' && !esTicketCerrado && !puedeDejarAdelanto" class="ok">
-            El adelanto ya está en la caja. El resto queda pendiente hasta que se haga el ticket.
+            {{ traducir('El adelanto ya está en la caja. El resto queda pendiente hasta que se haga el ticket.') }}
           </p>
           <p v-if="tipoFinal === 'T' && adelantoFinal > 0.004" class="ok">
-            Total {{ eurosFinal(importeDocumentoFinal) }} € · A cuenta {{ eurosFinal(adelantoFinal) }} €
-            · Se cobra ahora {{ eurosFinal(cobraAhoraFinal) }} €
+            {{ traducir('Total') }} {{ eurosFinal(importeDocumentoFinal) }} {{ traducir('€ · A cuenta') }} {{ eurosFinal(adelantoFinal) }} {{ traducir('€ · Se cobra ahora') }} {{ eurosFinal(cobraAhoraFinal) }} €
           </p>
           <p v-if="tipoFinal === 'F' && !esTicketCerrado" class="warn">{{ traducir('Factura: el documento quedara bloqueado.') }}</p>
           <div v-if="puntosCanjeFinal && tipoFinal !== 'P' && !esTicketCerrado" class="vale-puntos">
             <strong>{{ traducir('Vale descuento por puntos') }}</strong>
             <span>
-              El cliente tiene {{ puntosCanjeFinal.puntos }} puntos. Puede descontar
+              {{ traducir('El cliente tiene') }} {{ puntosCanjeFinal.puntos }} {{ traducir('puntos. Puede descontar') }}
               {{ puntosCanjeFinal.euros.toFixed(2).replace('.', ',') }} €
-              ({{ puntosCanjeFinal.puntosUsables }} puntos) en esta venta.
+              ({{ puntosCanjeFinal.puntosUsables }} {{ traducir('puntos) en esta venta.') }}
             </span>
             <label>
               <input v-model="aplicarPuntosFinal" type="checkbox" />
@@ -4123,10 +4111,10 @@ onActivated(() => {
             </label>
           </div>
           <p v-if="tipoFinal === 'T'" class="ok">
-            Al finalizar podrá imprimir el ticket o enviarlo por email.
+            {{ traducir('Al finalizar podrá imprimir el ticket o enviarlo por email.') }}
           </p>
           <p v-else-if="!esTicketCerrado" class="ok">
-            Al finalizar podrá imprimir el documento o enviarlo por email.
+            {{ traducir('Al finalizar podrá imprimir el documento o enviarlo por email.') }}
           </p>
           <footer>
             <button type="button" @click="finalizarOpen = false">{{ traducir('Cancelar') }}</button>
@@ -4146,13 +4134,13 @@ onActivated(() => {
         <div class="modal-tipo modal-plantilla">
           <h3>{{ traducir('Crear plantilla periódica') }}</h3>
           <p class="ok">
-            Documento {{ ficha?.tipo }}/{{ ficha?.albaran }} — {{ ficha?.razonSocial || ficha?.cliente }}
+            {{ traducir('Documento') }} {{ ficha?.tipo }}/{{ ficha?.albaran }} — {{ ficha?.razonSocial || ficha?.cliente }}
           </p>
           <label>
             {{ traducir('Periodicidad') }}
             <select v-model.number="plantillaPeriodicaForm.presetPeriodicidad">
               <option v-for="p in PERIODICIDAD_PRESETS" :key="p.value" :value="p.value">
-                {{ p.label }}
+                {{ traducir(p.label) }}
               </option>
             </select>
           </label>
@@ -4170,7 +4158,7 @@ onActivated(() => {
           </label>
           <label class="check-plantilla">
             <input v-model="plantillaPeriodicaForm.marcarReferenciaPeriodico" type="checkbox" />
-            Marcar Referencia1 = PERIODICO si está vacía
+            {{ traducir('Marcar Referencia1 = PERIODICO si está vacía') }}
           </label>
           <footer>
             <button type="button" @click="cancelarPlantillaPeriodica">{{ traducir('Más tarde') }}</button>
@@ -4180,7 +4168,7 @@ onActivated(() => {
               :disabled="plantillaPeriodicaSaving"
               @click="confirmarPlantillaPeriodica"
             >
-              {{ plantillaPeriodicaSaving ? 'Guardando…' : 'Crear plantilla' }}
+              {{ plantillaPeriodicaSaving ? traducir('Guardando…') : traducir('Crear plantilla') }}
             </button>
           </footer>
         </div>
@@ -4212,7 +4200,7 @@ onActivated(() => {
     <VentaImpresionA4Modal
       ref="a4ModalRef"
       :open="a4Open"
-      :titulo="a4Prep?.titulo || 'Documento'"
+      :titulo="a4Prep?.titulo || traducir('Documento')"
       :plantilla="a4Prep?.plantilla ?? null"
       :datos="a4Prep?.datos ?? null"
       :datos-segundos="a4Prep?.datosSegundos ?? null"
@@ -4241,14 +4229,12 @@ onActivated(() => {
         <div class="modal-abono">
           <h3>{{ traducir('Generar abono') }}</h3>
           <p>
-            Desmarque las líneas que <strong>no</strong> quiera abonar. Se creará un albarán nuevo con
-            cantidades negativas, listo para pendientes de facturación.
+            {{ traducir('Desmarque las líneas que') }} <strong>{{ traducir('no') }}</strong> {{ traducir('quiera abonar. Se creará un albarán nuevo con cantidades negativas, listo para pendientes de facturación.') }}
           </p>
           <p v-if="abonosExistentes.length" class="hint abono-aviso">
-            Este documento ya tiene
-            {{ abonosExistentes.length === 1 ? 'un abono' : `${abonosExistentes.length} abonos` }}
-            ({{ abonosExistentes.map((a) => a.albaran).join(', ') }}).
-            Las líneas ya abonadas no se pueden volver a seleccionar.
+            {{ traducir('Este documento ya tiene') }}
+            {{ abonosExistentes.length === 1 ? traducir('un abono') : traducir('{valor} abonos', { valor: abonosExistentes.length }) }}
+            ({{ abonosExistentes.map((a) => a.albaran).join(', ') }}{{ traducir('). Las líneas ya abonadas no se pueden volver a seleccionar.') }}
           </p>
           <div class="abono-acciones">
             <button type="button" class="linkish" @click="seleccionarTodasAbono(true)">{{ traducir('Todas') }}</button>
@@ -4299,7 +4285,7 @@ onActivated(() => {
             {{ traducir('Observación (opcional)') }}
             <input v-model="abonoObservacion" type="text" maxlength="200" />
           </label>
-          <p class="hint">Seleccionadas: {{ abonoNroLins.length }}</p>
+          <p class="hint">{{ traducir('Seleccionadas:') }} {{ abonoNroLins.length }}</p>
           <footer>
             <button type="button" @click="abonoOpen = false">{{ traducir('Cancelar') }}</button>
             <button

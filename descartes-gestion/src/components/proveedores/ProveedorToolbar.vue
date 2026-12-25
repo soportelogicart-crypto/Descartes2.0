@@ -65,8 +65,8 @@ defineEmits<{
     </div>
 
     <div class="toolbar-group nav">
-      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) < 0" title="Primero" @click="$emit('primero')">|&lt;</button>
-      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" :title="traducir('Anterior')" @click="$emit('anterior')">&lt;</button>
+      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) < 0" :title="traducir('Primero')" @click="$emit('primero')">{{ traducir('|&lt;') }}</button>
+      <button type="button" class="nav-btn" :disabled="loading || (indice ?? -1) <= 0" :title="traducir('Anterior')" @click="$emit('anterior')">{{ traducir('&lt;') }}</button>
       <span class="nav-counter">
         {{ (indice ?? -1) >= 0 && total ? `${(indice ?? 0) + 1}/${total}` : `—/${total ?? 0}` }}
       </span>
@@ -77,16 +77,16 @@ defineEmits<{
         :disabled="loading || total === 0 || (indice ?? -1) < 0 || (indice ?? -1) >= (total ?? 1) - 1"
         @click="$emit('siguiente')"
       >
-        &gt;
+        {{ traducir('&gt;') }}
       </button>
       <button
         type="button"
         class="nav-btn"
-        title="Ultimo"
+        :title="traducir('Ultimo')"
         :disabled="loading || total === 0 || (indice ?? -1) < 0 || (indice ?? -1) >= (total ?? 1) - 1"
         @click="$emit('ultimo')"
       >
-        &gt;|
+        {{ traducir('&gt;|') }}
       </button>
     </div>
 

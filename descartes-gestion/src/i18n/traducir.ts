@@ -7,7 +7,7 @@ import { i18n } from './index'
  */
 export function traducir(
   texto: string | null | undefined,
-  params?: Record<string, string | number>,
+  params?: Record<string, string | number | boolean | null | undefined>,
 ): string {
   if (texto == null) return ''
   const s = String(texto)
@@ -16,7 +16,7 @@ export function traducir(
   const { t, te, locale } = i18n.global
   if (!te(clave)) return s
   if (locale.value === 'es' && !params) return s
-  return t(clave, params ?? {})
+  return t(clave, (params ?? {}) as Record<string, string | number>)
 }
 
 /** Equivalente a la antigua txMostrandoDe. */

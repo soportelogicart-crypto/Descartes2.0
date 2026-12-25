@@ -113,7 +113,7 @@ function rellenarDesdeTicket(detalle: VentaDetalle) {
 async function buscar() {
   const documento = Number(numero.value.trim())
   if (!Number.isInteger(documento) || documento <= 0) {
-    error.value = 'Introduzca el número del ticket ya cobrado'
+    error.value = traducir('Introduzca el número del ticket ya cobrado')
     return
   }
   loading.value = true
@@ -133,12 +133,12 @@ async function buscar() {
     })
     resultados.value = encontrados
     if (!encontrados.length) {
-      error.value = `No se ha encontrado un ticket cobrado con el número ${documento}`
+      error.value = traducir('No se ha encontrado un ticket cobrado con el número {documento}', { documento: documento })
     } else if (encontrados.length === 1) {
       await seleccionar(encontrados[0])
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo buscar el ticket')
+    error.value = extractApiError(e, traducir('No se pudo buscar el ticket'))
   } finally {
     loading.value = false
   }
@@ -150,21 +150,21 @@ async function seleccionar(resumen: VentaResumen) {
   try {
     const detalle = await obtenerVenta(resumen.empresa, resumen.tipo, resumen.albaran)
     if (texto(detalle.facturaTipo).toUpperCase() !== 'T' || Number(detalle.factura) <= 0) {
-      error.value = 'Ese documento no es un ticket cobrado'
+      error.value = traducir('Ese documento no es un ticket cobrado')
       return
     }
     if (Number(detalle.importe) <= 0) {
-      error.value = 'Solo se puede pasar a factura un ticket de venta'
+      error.value = traducir('Solo se puede pasar a factura un ticket de venta')
       return
     }
     ticket.value = detalle
     resultados.value = []
     rellenarDesdeTicket(detalle)
     if (yaConvertido.value) {
-      error.value = `Este ticket ya se pasó a la factura ${detalle.facturaConversion}`
+      error.value = traducir('Este ticket ya se pasó a la factura {facturaConversion}', { facturaConversion: detalle.facturaConversion })
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el ticket')
+    error.value = extractApiError(e, traducir('No se pudo cargar el ticket'))
   } finally {
     loading.value = false
   }
@@ -222,7 +222,7 @@ async function convertir() {
   const venta = ticket.value
   if (!venta || loading.value || yaConvertido.value) return
   if (!datosFiscalesOk.value) {
-    error.value = 'Para la factura hacen falta cliente, NIF válido y razón social'
+    error.value = traducir('Para la factura hacen falta cliente, NIF válido y razón social')
     return
   }
   loading.value = true
@@ -245,7 +245,7 @@ async function convertir() {
     }
     emit('convertido', { factura, ticketNegativo })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo pasar el ticket a factura')
+    error.value = extractApiError(e, traducir('No se pudo pasar el ticket a factura'))
   } finally {
     loading.value = false
   }
@@ -296,15 +296,15 @@ function euros(v: unknown): string {
               class="fila"
               @click="seleccionar(r)"
             >
-              <strong>Ticket {{ r.factura }}</strong>
-              <span>{{ r.fecha?.slice(0, 10) }} · {{ r.razonSocial || r.cliente || 'Sin cliente' }}</span>
+              <strong>{{ traducir('Ticket') }} {{ r.factura }}</strong>
+              <span>{{ r.fecha?.slice(0, 10) }} · {{ r.razonSocial || r.cliente || traducir('Sin cliente') }}</span>
               <span class="num">{{ euros(r.importe) }}</span>
             </button>
           </div>
 
           <template v-if="ticket">
             <section class="section">
-              <h3>Ticket {{ ticket.factura }}</h3>
+              <h3>{{ traducir('Ticket') }} {{ ticket.factura }}</h3>
               <dl class="resumen">
                 <div>
                   <dt>{{ traducir('Fecha') }}</dt>
@@ -320,8 +320,7 @@ function euros(v: unknown): string {
                 </div>
               </dl>
               <p class="nota">
-                El ticket se conserva. Se crea un ticket negativo que lo compensa y una factura de
-                contado con la misma forma de pago. No se vuelve a cobrar.
+                {{ traducir('El ticket se conserva. Se crea un ticket negativo que lo compensa y una factura de contado con la misma forma de pago. No se vuelve a cobrar.') }}
               </p>
             </section>
 
@@ -334,7 +333,7 @@ function euros(v: unknown): string {
           </template>
 
           <p v-if="error" class="error">{{ error }}</p>
-          <p v-else-if="loading" class="estado">Consultando…</p>
+          <p v-else-if="loading" class="estado">{{ traducir('Consultando…') }}</p>
         </div>
 
         <footer class="pie">

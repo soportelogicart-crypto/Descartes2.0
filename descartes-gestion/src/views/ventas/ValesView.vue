@@ -75,10 +75,10 @@ const avisoLimite = computed(() => {
   const datos = items.value.length
   const t = total.value
   if (t > datos && datos > 0) {
-    return `Mostrando ${datos} de ${t}. Acote la búsqueda con los filtros.`
+    return traducir('Mostrando {datos} de {t}. Acote la búsqueda con los filtros.', { datos: datos, t: t })
   }
   if (datos >= GRID_LIMITE_INICIAL) {
-    return `Mostrando los ${GRID_LIMITE_INICIAL} primeros. Acote la búsqueda con los filtros.`
+    return traducir('Mostrando los {GRID_LIMITE_INICIAL} primeros. Acote la búsqueda con los filtros.', { GRID_LIMITE_INICIAL: GRID_LIMITE_INICIAL })
   }
   return ''
 })
@@ -108,7 +108,7 @@ async function cargarOpciones() {
       .filter((t: Opt) => t.value !== '')
       .sort((a: Opt, b: Opt) => a.value.localeCompare(b.value, undefined, { numeric: true }))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar las tiendas')
+    error.value = extractApiError(e, traducir('No se pudieron cargar las tiendas'))
   } finally {
     loadingOpts.value = false
   }
@@ -132,7 +132,7 @@ async function cargar() {
     total.value = data.total
     seleccionados.value = new Set()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar vales')
+    error.value = extractApiError(e, traducir('No se pudieron cargar vales'))
   } finally {
     loading.value = false
   }
@@ -152,7 +152,7 @@ async function confirmarLiquidarLote() {
   if (!puedeEditar.value || liquidando.value) return
   const motivo = motivoOperador.value.trim()
   if (!motivo) {
-    error.value = 'Indique el motivo del operador'
+    error.value = traducir('Indique el motivo del operador')
     return
   }
   liquidando.value = true
@@ -175,7 +175,7 @@ async function confirmarLiquidarLote() {
     }
     await cargar()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo liquidar')
+    error.value = extractApiError(e, traducir('No se pudo liquidar'))
   } finally {
     liquidando.value = false
   }
@@ -186,7 +186,7 @@ async function imprimirVales(lista: Vale[]) {
   if (imprimiendo.value || !lista.length) return
   const puestoCodigo = String(puesto.puestoCodigo ?? '').trim()
   if (!puestoCodigo) {
-    error.value = 'Configure el puesto de este equipo para imprimir vales.'
+    error.value = traducir('Configure el puesto de este equipo para imprimir vales.')
     return
   }
   imprimiendo.value = true
@@ -205,7 +205,7 @@ async function imprimirVales(lista: Vale[]) {
     )
     msg.value = n === 1 ? 'Vale enviado a la impresora.' : `${n} vales enviados a la impresora.`
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir el vale')
+    error.value = extractApiError(e, traducir('No se pudo imprimir el vale'))
   } finally {
     imprimiendo.value = false
   }
@@ -233,7 +233,7 @@ onMounted(async () => {
       <div class="toolbar-title">
         <h2>{{ traducir('Liquidación de vales') }}</h2>
         <p class="hint">
-          Solo vales pendientes: regalo, compra y fidelización. Los movimientos de caja (I/S/P) no se listan aquí.
+          {{ traducir('Solo vales pendientes: regalo, compra y fidelización. Los movimientos de caja (I/S/P) no se listan aquí.') }}
         </p>
       </div>
     </div>
@@ -254,13 +254,13 @@ onMounted(async () => {
             <div class="fila-stack">
               <select v-model="filtros.empresa" class="fila-control" :disabled="loadingOpts">
                 <option value="">{{ traducir('Todas') }}</option>
-                <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ t.label }}</option>
+                <option v-for="t in tiendas" :key="t.value" :value="t.value">{{ traducir(t.label) }}</option>
               </select>
               <EntidadLookupField
                 v-model="filtros.empresa"
                 entidad="tiendas"
                 compact
-                titulo-modal="Buscar tienda"
+                :titulo-modal="traducir('Buscar tienda')"
               />
             </div>
           </div>
@@ -270,11 +270,11 @@ onMounted(async () => {
               v-model="filtros.cliente"
               entidad="clientes"
               compact
-              titulo-modal="Buscar cliente"
+              :titulo-modal="traducir('Buscar cliente')"
             />
           </div>
           <button type="submit" class="btn primary btn-buscar" :disabled="loading || loadingOpts">
-            {{ loading ? 'Buscando…' : 'Buscar' }}
+            {{ loading ? traducir('Buscando…') : traducir('Buscar') }}
           </button>
         </form>
       </aside>
@@ -292,7 +292,7 @@ onMounted(async () => {
             :disabled="!seleccionadosLista.length || loading"
             @click="abrirModalLiquidar"
           >
-            Liquidar seleccionados ({{ seleccionadosLista.length }})
+            {{ traducir('Liquidar seleccionados (') }}{{ seleccionadosLista.length }})
           </button>
           <button
             type="button"
@@ -300,7 +300,7 @@ onMounted(async () => {
             :disabled="!seleccionadosImprimir.length || loading || imprimiendo"
             @click="imprimirVales(seleccionadosImprimir)"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : `Imprimir seleccionados (${seleccionadosImprimir.length})` }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir seleccionados ({valor})', { valor: seleccionadosImprimir.length }) }}
           </button>
         </div>
 
@@ -311,17 +311,17 @@ onMounted(async () => {
                 <th class="col-check">
                   <input type="checkbox" :checked="todosMarcados" @change="toggleTodos" />
                 </th>
-                <th>Empresa</th>
-                <th class="num">Código</th>
-                <th>Cliente</th>
-                <th>Tipo</th>
-                <th class="num">Importe</th>
-                <th class="num">Saldo</th>
-                <th>Documento</th>
-                <th>Motivo op.</th>
-                <th>Fecha</th>
-                <th>Caducidad</th>
-                <th>Estado</th>
+                <th>{{ traducir('Empresa') }}</th>
+                <th class="num">{{ traducir('Código') }}</th>
+                <th>{{ traducir('Cliente') }}</th>
+                <th>{{ traducir('Tipo') }}</th>
+                <th class="num">{{ traducir('Importe') }}</th>
+                <th class="num">{{ traducir('Saldo') }}</th>
+                <th>{{ traducir('Documento') }}</th>
+                <th>{{ traducir('Motivo op.') }}</th>
+                <th>{{ traducir('Fecha') }}</th>
+                <th>{{ traducir('Caducidad') }}</th>
+                <th>{{ traducir('Estado') }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -351,15 +351,15 @@ onMounted(async () => {
                     type="button"
                     class="btn btn-fila"
                     :disabled="imprimiendo"
-                    title="Imprimir vale en la impresora de tickets del puesto"
+                    :title="traducir('Imprimir vale en la impresora de tickets del puesto')"
                     @click="imprimirVales([v])"
                   >
-                    Imprimir
+                    {{ traducir('Imprimir') }}
                   </button>
                 </td>
               </tr>
               <tr v-if="!loading && !items.length">
-                <td colspan="13">Sin vales pendientes</td>
+                <td colspan="13">{{ traducir('Sin vales pendientes') }}</td>
               </tr>
             </tbody>
           </table>
@@ -370,7 +370,7 @@ onMounted(async () => {
     <div v-if="modalLiquidar" class="modal-backdrop" @click.self="modalLiquidar = false">
       <form class="modal-panel" @submit.prevent="confirmarLiquidarLote">
         <h3>{{ traducir('Liquidar vales') }}</h3>
-        <p class="hint">{{ seleccionadosLista.length }} vale(s) seleccionado(s).</p>
+        <p class="hint">{{ seleccionadosLista.length }} {{ traducir('vale(s) seleccionado(s).') }}</p>
         <label class="modal-field">
           <span>{{ traducir('Motivo operador') }}</span>
           <input v-model="motivoOperador" maxlength="30" required autofocus />
@@ -384,7 +384,7 @@ onMounted(async () => {
             {{ traducir('Cancelar') }}
           </button>
           <button type="submit" class="btn primary" :disabled="liquidando">
-            {{ liquidando ? 'Liquidando…' : 'Confirmar' }}
+            {{ liquidando ? traducir('Liquidando…') : traducir('Confirmar') }}
           </button>
         </div>
       </form>

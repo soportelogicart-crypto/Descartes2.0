@@ -36,7 +36,7 @@ async function buscar() {
       familia: a.familia != null ? String(a.familia).trim() : '',
     }))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el listado')
+    error.value = extractApiError(e, traducir('No se pudo cargar el listado'))
     items.value = []
   } finally {
     loading.value = false
@@ -77,7 +77,7 @@ onMounted(() => {
         <input
           v-model="q"
           type="search"
-          placeholder="Buscar por codigo, descripcion..."
+          :placeholder="traducir('Buscar por codigo, descripcion...')"
           autofocus
           @keydown.enter.prevent="buscar"
         />
@@ -85,7 +85,7 @@ onMounted(() => {
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <p v-else class="hint">Clic en un articulo para abrir su ficha en una pestaña nueva.</p>
+      <p v-else class="hint">{{ traducir('Clic en un articulo para abrir su ficha en una pestaña nueva.') }}</p>
 
       <div class="table-wrap">
         <table>

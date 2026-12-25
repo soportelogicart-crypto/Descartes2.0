@@ -81,7 +81,7 @@ async function guardar() {
   mensaje.value = ''
   const ruta = rutaEdicion.value.trim()
   if (ruta && !probada.value) {
-    error.value = 'Pruebe la carpeta antes de guardar.'
+    error.value = traducir('Pruebe la carpeta antes de guardar.')
     return
   }
   guardando.value = true
@@ -113,7 +113,7 @@ async function elegirLocal() {
   if (res.cancelado || !res.rutaCompartida) return
   rutaEdicion.value = res.rutaCompartida
   mensaje.value =
-    `Carpeta de este PC: ${res.carpetaLocal}. ${res.message ?? ''} ` +
+    traducir('Carpeta de este PC: {carpetaLocal}. {message} ', { carpetaLocal: res.carpetaLocal, message: res.message ?? '' }) +
     'Después pulse Probar.'
 }
 
@@ -124,14 +124,13 @@ async function elegirLocal() {
     <RouterLink to="/configuracion" class="volver">{{ traducir('← Configuración') }}</RouterLink>
     <h2>{{ traducir('Carpeta compartida') }}</h2>
     <p class="intro">
-      Carpeta de documentos e imágenes para todos los PCs de esta instalación. Windows la publica en
-      el PC anfitrión y los demás PCs la abren por la red local.
+      {{ traducir('Carpeta de documentos e imágenes para todos los PCs de esta instalación. Windows la publica en el PC anfitrión y los demás PCs la abren por la red local.') }}
     </p>
 
     <p v-if="cargando">{{ traducir('Cargando…') }}</p>
     <template v-else>
       <p v-if="!carpeta" class="aviso">
-        Esta pantalla solo funciona en Descartes Electron, en el PC del puesto.
+        {{ traducir('Esta pantalla solo funciona en Descartes Electron, en el PC del puesto.') }}
       </p>
 
       <div class="panel">
@@ -140,14 +139,14 @@ async function elegirLocal() {
           <input
             v-model="rutaEdicion"
             maxlength="500"
-            placeholder="\\PC-CAJA\Descartes"
+            :placeholder="traducir('\\\\PC-CAJA\\Descartes')"
             :disabled="!carpeta"
           />
           <button type="button" :disabled="!carpeta || probando" @click="elegirLocal">
-            Elegir carpeta de este PC…
+            {{ traducir('Elegir carpeta de este PC…') }}
           </button>
           <button type="button" :disabled="!carpeta || probando || !rutaEdicion.trim()" @click="probar">
-            {{ probando ? 'Comprobando…' : 'Probar' }}
+            {{ probando ? traducir('Comprobando…') : traducir('Probar') }}
           </button>
           <button
             class="principal"
@@ -155,13 +154,11 @@ async function elegirLocal() {
             :disabled="!carpeta || guardando || (rutaEdicion.trim() !== '' && !probada)"
             @click="guardar"
           >
-            {{ guardando ? 'Guardando…' : 'Guardar' }}
+            {{ guardando ? traducir('Guardando…') : traducir('Guardar') }}
           </button>
         </div>
         <p class="nota">
-          En el PC anfitrión, la carpeta debe estar compartida en Windows con el mismo nombre y permiso
-          de escritura. En los demás PCs escriba la ruta a mano. No use letras de unidad (Z:): solo
-          existen en un PC. Para quitar la carpeta, borre la ruta y guarde.
+          {{ traducir('En el PC anfitrión, la carpeta debe estar compartida en Windows con el mismo nombre y permiso de escritura. En los demás PCs escriba la ruta a mano. No use letras de unidad (Z:): solo existen en un PC. Para quitar la carpeta, borre la ruta y guarde.') }}
         </p>
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="mensaje" class="ok">{{ mensaje }}</p>

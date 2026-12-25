@@ -126,7 +126,7 @@ defineExpose({ capturarHtmlFolio })
           <h3>{{ titulo }}</h3>
           <p class="meta">
             {{ traducir('Impresora por defecto:') }}
-            <strong>{{ impresoraNombre || '— (sin asignar en el puesto)' }}</strong>
+            <strong>{{ impresoraNombre || traducir('— (sin asignar en el puesto)') }}</strong>
           </p>
         </header>
         <div ref="previewHost" class="preview-scroll">
@@ -145,7 +145,7 @@ defineExpose({ capturarHtmlFolio })
             :disabled="!puedeImprimir || imprimiendo"
             @click="emit('imprimir')"
           >
-            {{ imprimiendo ? 'Imprimiendo…' : 'Imprimir' }}
+            {{ imprimiendo ? traducir('Imprimiendo…') : traducir('Imprimir') }}
           </button>
         </footer>
       </div>

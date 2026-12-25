@@ -78,7 +78,7 @@ const conImagenes = puedeUsarImagenesTeclado()
 
 const titulo = computed(() => {
   if (esGrupoColumna.value) {
-    return `GRUPO ${(props.boton?.posicion ?? 0) + 1} DE LA COLUMNA`
+    return traducir('GRUPO {posicion} DE LA COLUMNA', { posicion: (props.boton?.posicion ?? 0) + 1 })
   }
   return esNuevo.value ? 'NUEVO BOTÓN' : 'CONFIGURAR BOTÓN'
 })
@@ -177,10 +177,10 @@ async function buscarArticulo() {
       ambito: ambitoBusqueda.value,
     })
     if (!resultados.value.length) {
-      error.value = `Ningún artículo coincide con "${q}"`
+      error.value = traducir('Ningún artículo coincide con "{q}"', { q: q })
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo buscar el artículo')
+    error.value = extractApiError(e, traducir('No se pudo buscar el artículo'))
   } finally {
     buscando.value = false
   }
@@ -214,10 +214,10 @@ async function buscarClasificacion() {
       60
     )
     if (!clasificacionResultados.value.length) {
-      error.value = `Ninguna ${nombreClasificacion.value} coincide con "${clasificacionTexto.value.trim()}"`
+      error.value = traducir('Ninguna {valor} coincide con "{valor2}"', { valor: nombreClasificacion.value, valor2: clasificacionTexto.value.trim() })
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, `No se pudo buscar la ${nombreClasificacion.value}`)
+    error.value = extractApiError(e, traducir('No se pudo buscar la {valor}', { valor: nombreClasificacion.value }))
   } finally {
     buscandoClasificacion.value = false
   }
@@ -295,7 +295,7 @@ async function confirmar() {
   error.value = null
   if ((esGrupoColumna.value && tipo.value !== 'familia') || tipo.value === 'grupo') {
     if (sinEtiquetas() && !icono.value) {
-      error.value = 'Escriba el nombre del grupo o elija una imagen'
+      error.value = traducir('Escriba el nombre del grupo o elija una imagen')
       return
     }
     emit('guardar', asignacionBase('grupo'))
@@ -305,7 +305,7 @@ async function confirmar() {
   if (esClasificacion.value) {
     const c = clasificacionElegida.value
     if (!c) {
-      error.value = `Elija la ${nombreClasificacion.value} de la lista`
+      error.value = traducir('Elija la {valor} de la lista', { valor: nombreClasificacion.value })
       return
     }
     if (sinEtiquetas()) etiquetas.value = repartirEtiquetas(c.descripcion || c.codigo)
@@ -317,7 +317,7 @@ async function confirmar() {
   if (tipo.value === 'texto') {
     const t = texto.value.trim()
     if (!t) {
-      error.value = 'Escriba el texto que se añadirá al ticket'
+      error.value = traducir('Escriba el texto que se añadirá al ticket')
       return
     }
     if (sinEtiquetas()) etiquetas.value = repartirEtiquetas(t)
@@ -327,7 +327,7 @@ async function confirmar() {
 
   const q = codigo.value.trim()
   if (!q) {
-    error.value = 'Busque el artículo o teclee su código'
+    error.value = traducir('Busque el artículo o teclee su código')
     return
   }
   resolviendo.value = true
@@ -340,7 +340,7 @@ async function confirmar() {
       pedirPrecio: pedirPrecio.value,
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'Artículo no encontrado')
+    error.value = extractApiError(e, traducir('Artículo no encontrado'))
   } finally {
     resolviendo.value = false
   }
@@ -361,7 +361,7 @@ async function confirmar() {
             <button
               type="button"
               :class="{ activo: tipo === 'familia' }"
-              title="Muestra los productos de una familia, siempre al día"
+              :title="traducir('Muestra los productos de una familia, siempre al día')"
               @click="elegirTipo('familia')"
             >
               {{ traducir('FAMILIA') }}
@@ -369,8 +369,8 @@ async function confirmar() {
           </div>
 
           <p v-if="esGrupoColumna && tipo !== 'familia'" class="ayuda">
-            Los grupos de la columna izquierda abren su página de 14 botones.
-            {{ esNuevo ? 'Al guardar entrará en el grupo para rellenarlo.' : '' }}
+            {{ traducir('Los grupos de la columna izquierda abren su página de 14 botones.') }}
+            {{ esNuevo ? traducir('Al guardar entrará en el grupo para rellenarlo.') : '' }}
           </p>
 
           <div v-else-if="!esGrupoColumna" class="tipos">
@@ -381,7 +381,7 @@ async function confirmar() {
               type="button"
               :class="{ activo: tipo === 'grupo' }"
               :disabled="!puedeTenerGrupos && tipo !== 'grupo'"
-              :title="puedeTenerGrupos ? 'Grupo manual: usted elige sus botones' : 'No caben más grupos dentro de este'"
+              :title="puedeTenerGrupos ? traducir('Grupo manual: usted elige sus botones') : traducir('No caben más grupos dentro de este')"
               @click="elegirTipo('grupo')"
             >
               {{ traducir('GRUPO') }}
@@ -389,7 +389,7 @@ async function confirmar() {
             <button
               type="button"
               :class="{ activo: tipo === 'familia' }"
-              title="Muestra los productos de una familia, siempre al día"
+              :title="traducir('Muestra los productos de una familia, siempre al día')"
               @click="elegirTipo('familia')"
             >
               {{ traducir('FAMILIA') }}
@@ -397,7 +397,7 @@ async function confirmar() {
             <button
               type="button"
               :class="{ activo: tipo === 'subfamilia' }"
-              title="Muestra los productos de una subfamilia, siempre al día"
+              :title="traducir('Muestra los productos de una subfamilia, siempre al día')"
               @click="elegirTipo('subfamilia')"
             >
               {{ traducir('SUBFAMILIA') }}
@@ -410,23 +410,22 @@ async function confirmar() {
           <template v-if="esClasificacion">
             <p class="ayuda">
               <template v-if="tipo === 'familia'">
-                Al pulsar la tecla salen primero las subfamilias y dentro de cada una sus productos (si solo
-                hay una subfamilia, directamente los productos), ordenados por nombre.
+                {{ traducir('Al pulsar la tecla salen primero las subfamilias y dentro de cada una sus productos (si solo hay una subfamilia, directamente los productos), ordenados por nombre.') }}
               </template>
-              <template v-else>Al pulsar la tecla salen los productos de la subfamilia, ordenados por nombre.</template>
-              Si cambian los productos, la tecla se actualiza sola.
+              <template v-else>{{ traducir('Al pulsar la tecla salen los productos de la subfamilia, ordenados por nombre.') }}</template>
+              {{ traducir('Si cambian los productos, la tecla se actualiza sola.') }}
             </p>
             <div class="visor clasificacion">
               <template v-if="clasificacionElegida">
                 {{ clasificacionElegida.descripcion || clasificacionElegida.codigo }}
                 <small>({{ clasificacionElegida.codigo }})</small>
               </template>
-              <template v-else>Elija la {{ nombreClasificacion }}</template>
+              <template v-else>{{ traducir('Elija la') }} {{ nombreClasificacion }}</template>
             </div>
             <form class="buscador clasificacion" @submit.prevent="buscarClasificacion">
-              <input v-model="clasificacionTexto" type="text" placeholder="Código o nombre" />
+              <input v-model="clasificacionTexto" type="text" :placeholder="traducir('Código o nombre')" />
               <button type="submit" :disabled="buscandoClasificacion">
-                {{ buscandoClasificacion ? '…' : 'BUSCAR' }}
+                {{ buscandoClasificacion ? '…' : traducir('BUSCAR') }}
               </button>
             </form>
             <ul v-if="clasificacionResultados.length" class="resultados">
@@ -434,7 +433,7 @@ async function confirmar() {
                 <button type="button" @click="elegirClasificacion(c)">
                   <strong>{{ c.descripcion || c.codigo }}</strong>
                   <small>
-                    {{ c.codigo }}<template v-if="c.familiaDescripcion"> · Familia: {{ c.familiaDescripcion }}</template>
+                    {{ c.codigo }}<template v-if="c.familiaDescripcion"> {{ traducir('· Familia:') }} {{ c.familiaDescripcion }}</template>
                   </small>
                 </button>
               </li>
@@ -442,7 +441,7 @@ async function confirmar() {
           </template>
 
           <template v-if="!esGrupoColumna && tipo === 'articulo'">
-            <div class="visor">{{ codigo || 'Código de artículo' }}</div>
+            <div class="visor">{{ codigo || traducir('Código de artículo') }}</div>
 
             <form class="buscador" @submit.prevent="buscarArticulo">
               <select v-model="ambitoBusqueda" :aria-label="traducir('Buscar por')">
@@ -453,9 +452,9 @@ async function confirmar() {
                 <option value="subfamilia">{{ traducir('Subfamilia') }}</option>
                 <option value="agrupacion">{{ traducir('Agrupación') }}</option>
               </select>
-              <input v-model="textoBusqueda" type="text" placeholder="Código o descripción" />
+              <input v-model="textoBusqueda" type="text" :placeholder="traducir('Código o descripción')" />
               <button type="submit" :disabled="buscando || !textoBusqueda.trim()">
-                {{ buscando ? '…' : 'BUSCAR' }}
+                {{ buscando ? '…' : traducir('BUSCAR') }}
               </button>
             </form>
 
@@ -487,12 +486,12 @@ async function confirmar() {
           <template v-else-if="!esGrupoColumna && tipo === 'texto'">
             <label>
               {{ traducir('Texto que se añade al ticket') }}
-              <input v-model="texto" type="text" :maxlength="LARGO_TEXTO" placeholder="Ej.: SIN SAL" />
+              <input v-model="texto" type="text" :maxlength="LARGO_TEXTO" :placeholder="traducir('Ej.: SIN SAL')" />
             </label>
           </template>
 
           <p v-else-if="!esGrupoColumna && tipo === 'grupo'" class="ayuda">
-            Un grupo es otra página de 14 botones. {{ esNuevo ? 'Al guardar entrará en él para rellenarlo.' : '' }}
+            {{ traducir('Un grupo es otra página de 14 botones.') }} {{ esNuevo ? traducir('Al guardar entrará en él para rellenarlo.') : '' }}
           </p>
 
           <div class="disenyo">
@@ -504,7 +503,7 @@ async function confirmar() {
                 v-model="etiquetas[i - 1]"
                 type="text"
                 :maxlength="LARGO_ETIQUETA"
-                :placeholder="i === 1 ? 'Automático si se deja vacío' : ''"
+                :placeholder="i === 1 ? traducir('Automático si se deja vacío') : ''"
               />
             </div>
             <div class="previa-caja">
@@ -527,7 +526,7 @@ async function confirmar() {
                 type="button"
                 class="color sin-color"
                 :class="{ activo: !colorFondo }"
-                title="Sin color"
+                :title="traducir('Sin color')"
                 @click="elegirColor(null)"
               >
                 ✕
@@ -546,10 +545,10 @@ async function confirmar() {
             <div v-if="colorFondo" class="texto-color">
               <span>{{ traducir('Letra:') }}</span>
               <button type="button" :class="{ activo: colorTexto === '#000000' }" @click="colorTexto = '#000000'">
-                NEGRA
+                {{ traducir('NEGRA') }}
               </button>
               <button type="button" :class="{ activo: colorTexto === '#ffffff' }" @click="colorTexto = '#ffffff'">
-                BLANCA
+                {{ traducir('BLANCA') }}
               </button>
             </div>
           </div>
@@ -558,10 +557,10 @@ async function confirmar() {
             <span class="titulo-campo">{{ traducir('Imagen') }}</span>
             <div class="imagen">
               <template v-if="conImagenes">
-                <button type="button" @click="elegirImagen">ELEGIR IMAGEN…</button>
+                <button type="button" @click="elegirImagen">{{ traducir('ELEGIR IMAGEN…') }}</button>
                 <button v-if="icono" type="button" @click="icono = null">{{ traducir('QUITAR') }}</button>
               </template>
-              <small v-else>Las imágenes solo se ven en la aplicación de escritorio de la caja.</small>
+              <small v-else>{{ traducir('Las imágenes solo se ven en la aplicación de escritorio de la caja.') }}</small>
               <small v-if="icono" class="ruta" :title="icono">{{ icono }}</small>
             </div>
           </div>
@@ -590,7 +589,7 @@ async function confirmar() {
               v-if="!esNuevo"
               type="button"
               :disabled="resolviendo"
-              title="Después toque la casilla a la que lo quiere llevar"
+              :title="traducir('Después toque la casilla a la que lo quiere llevar')"
               @click="emit('mover')"
             >
               {{ traducir('MOVER') }}
@@ -600,7 +599,7 @@ async function confirmar() {
             {{ traducir('CANCELAR') }}
           </button>
           <button type="button" class="guardar" :disabled="resolviendo" @click="confirmar">
-            {{ resolviendo ? 'BUSCANDO…' : 'GUARDAR' }}
+            {{ resolviendo ? traducir('BUSCANDO…') : traducir('GUARDAR') }}
           </button>
         </footer>
       </section>

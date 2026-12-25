@@ -52,7 +52,7 @@ const indiceSeleccionado = ref(0)
 const mensaje = ref<string | null>(null)
 const confirmBorrarFichaOpen = ref(false)
 const avisoModalOpen = ref(false)
-const avisoModalTitulo = ref('Campo obligatorio')
+const avisoModalTitulo = ref(traducir('Campo obligatorio'))
 const avisoModalMensaje = ref('')
 const campoAvisoActual = ref<string | null>(null)
 const camposInvalidos = ref<string[]>([])
@@ -178,7 +178,7 @@ async function abrirFichaPorCodigo(codigo: string) {
     mensaje.value = null
     camposInvalidos.value = []
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -186,7 +186,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || fila.codigo == null || fila.codigo === '') {
-    mensaje.value = 'Seleccione una agrupacion existente'
+    mensaje.value = traducir('Seleccione una agrupacion existente')
     return
   }
   await abrirFichaPorCodigo(String(fila.codigo))
@@ -219,7 +219,7 @@ async function onGuardarFicha() {
     const label = AGRUPACION_CAMPOS_OBLIGATORIOS.find((c) => c.key === key)?.label ?? key
     const msg = validarAgrupacionObligatorios(ficha.value) ?? `El campo "${label}" es obligatorio.`
     mensaje.value = msg
-    mostrarAvisoModal('Campo obligatorio', msg, key)
+    mostrarAvisoModal(traducir('Campo obligatorio'), msg, key)
     return
   }
   camposInvalidos.value = []
@@ -229,35 +229,35 @@ async function onGuardarFicha() {
       (f) => String(f.codigo ?? '').trim().toLowerCase() === codigo.toLowerCase()
     )
     if (existe) {
-      const msg = `Ya existe una agrupacion con el codigo "${codigo}".`
+      const msg = traducir('Ya existe una agrupacion con el codigo "{codigo}".', { codigo: codigo })
       mensaje.value = msg
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
       return
     }
   }
   try {
     if (esNuevo.value) {
       const creado = await crear(payloadAgrupacion(ficha.value))
-      mensaje.value = 'Agrupacion creada correctamente'
+      mensaje.value = traducir('Agrupacion creada correctamente')
       await cargar()
       const idx = filas.value.findIndex((p) => String(p.codigo) === String(creado.codigo))
       if (idx >= 0) await abrirFicha(idx)
       else volverAlGrid()
     } else {
       await actualizar(codigo, payloadAgrupacion(ficha.value))
-      mensaje.value = 'Agrupacion actualizada'
+      mensaje.value = traducir('Agrupacion actualizada')
       await cargar()
       await abrirFichaPorCodigo(codigo)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo guardar la agrupacion')
+    const msg = extractApiError(e, traducir('No se pudo guardar la agrupacion'))
     mensaje.value = msg
     if (/ya existe|duplicad|codigo/i.test(msg)) {
-      mostrarAvisoModal('Codigo duplicado', msg, 'codigo')
+      mostrarAvisoModal(traducir('Codigo duplicado'), msg, 'codigo')
     } else {
-      mostrarAvisoModal('Error al guardar', msg)
+      mostrarAvisoModal(traducir('Error al guardar'), msg)
     }
   }
 }
@@ -283,11 +283,11 @@ async function confirmarBorrarFicha() {
   if (!ficha.value.codigo) return
   try {
     await eliminar(String(ficha.value.codigo))
-    mensaje.value = 'Agrupacion eliminada'
+    mensaje.value = traducir('Agrupacion eliminada')
     await cargar()
     volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -327,7 +327,7 @@ async function onUltimo() {
   <section class="agrupaciones-view">
     <h2>{{ traducir('Agrupaciones') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver agrupaciones.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver agrupaciones.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -337,7 +337,7 @@ async function onUltimo() {
         <div class="mantenimiento-listado">
         <div class="toolbar">
           <MantenimientoListadoButton
-            titulo="Agrupaciones"
+            :titulo="traducir('Agrupaciones')"
             :columnas="COLUMNAS_CODIGO_DESCRIPCION"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -380,8 +380,8 @@ async function onUltimo() {
         />
 
         <p class="hint">
-          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> y <strong>{{ traducir('Descripcion') }}</strong> escribiendo bajo cada columna. Doble clic o
-          <strong>{{ traducir('Ficha') }}</strong> abre el detalle.
+          {{ traducir('Filtra por') }} <strong>{{ traducir('Codigo') }}</strong> {{ traducir('y') }} <strong>{{ traducir('Descripcion') }}</strong> {{ traducir('escribiendo bajo cada columna. Doble clic o') }}
+          <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle.') }}
         </p>
         </div>
       </template>
@@ -422,10 +422,10 @@ async function onUltimo() {
 
             <div class="toolbar-group nav">
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha < 0" @click="onPrimero">
-                |&lt;
+                {{ traducir('|&lt;') }}
               </button>
               <button type="button" class="nav-btn" :disabled="loading || indiceFicha <= 0" @click="onAnterior">
-                &lt;
+                {{ traducir('&lt;') }}
               </button>
               <span class="nav-counter">{{ totalFicha ? indiceFicha + 1 : 0 }}/{{ totalFicha }}</span>
               <button
@@ -434,7 +434,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onSiguiente"
               >
-                &gt;
+                {{ traducir('&gt;') }}
               </button>
               <button
                 type="button"
@@ -442,7 +442,7 @@ async function onUltimo() {
                 :disabled="loading || totalFicha === 0 || indiceFicha < 0 || indiceFicha >= totalFicha - 1"
                 @click="onUltimo"
               >
-                &gt;|
+                {{ traducir('&gt;|') }}
               </button>
             </div>
 
@@ -498,15 +498,15 @@ async function onUltimo() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar agrupacion"
+        :title="traducir('Eliminar agrupacion')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="cancelarEliminar"
       />
       <ConfirmDialog
         :open="confirmBorrarFichaOpen"
-        title="Eliminar agrupacion"
-        message="Va a eliminar esta agrupacion de la base de datos. Esta accion no se puede deshacer."
+        :title="traducir('Eliminar agrupacion')"
+        :message="traducir('Va a eliminar esta agrupacion de la base de datos. Esta accion no se puede deshacer.')"
         @confirm="confirmarBorrarFicha"
         @cancel="confirmBorrarFichaOpen = false"
       />
@@ -514,7 +514,7 @@ async function onUltimo() {
         :open="avisoModalOpen"
         :title="avisoModalTitulo"
         :message="avisoModalMensaje"
-        confirm-label="Aceptar"
+        :confirm-label="traducir('Aceptar')"
         :danger="false"
         hide-cancel
         @confirm="cerrarAvisoModal"

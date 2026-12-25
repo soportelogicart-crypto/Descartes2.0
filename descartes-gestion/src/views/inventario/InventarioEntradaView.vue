@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
   actualizarRecuento,
@@ -99,7 +100,7 @@ async function cargarDatos(almacenObjetivo?: number) {
       hojaLineas.value = []
     }
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo cargar el inventario')
+    error.value = extractApiError(e, traducir('No se pudo cargar el inventario'))
   } finally {
     cargando.value = false
   }
@@ -174,7 +175,7 @@ const familias = computed(() => {
   const mapa = new Map<string, { codigo: string; nombre: string; pendientes: number; total: number }>()
   for (const p of productos.value) {
     const cod = p.familia || '__SIN__'
-    const nombre = p.familia ? `${p.familia} — ${p.familiaDescripcion || 'Sin nombre'}` : 'Sin familia'
+    const nombre = p.familia ? traducir('{codigo} — {nombre}', { codigo: p.familia, nombre: p.familiaDescripcion || traducir('Sin nombre') }) : traducir('Sin familia')
     const actual = mapa.get(cod) ?? { codigo: cod, nombre, pendientes: 0, total: 0 }
     actual.total += 1
     if (!p.inventariado) actual.pendientes += 1
@@ -233,7 +234,7 @@ async function guardarProducto(p: ProductoLista) {
   const raw = valorBorrador(p).replace(',', '.').trim()
   const num = raw === '' ? 0 : Number(raw)
   if (!Number.isFinite(num) || num < 0) {
-    error.value = `Cantidad no válida para ${p.articulo}`
+    error.value = traducir('Cantidad no válida para {articulo}', { articulo: p.articulo })
     return
   }
 
@@ -262,9 +263,9 @@ async function guardarProducto(p: ProductoLista) {
     delete copia[p.articulo]
     borradores.value = copia
 
-    mostrarAviso(`${p.articulo}: guardado ${formatearNumero(num)}`)
+    mostrarAviso(traducir('{articulo}: guardado {cantidad}', { articulo: p.articulo, cantidad: formatearNumero(num) }))
   } catch (e) {
-    error.value = extractApiError(e, `No se pudo guardar ${p.articulo}`)
+    error.value = extractApiError(e, traducir('No se pudo guardar {articulo}', { articulo: p.articulo }))
   } finally {
     guardandoCodigo.value = null
   }
@@ -296,7 +297,7 @@ async function abrirPreviaActualizacion() {
     previa.value = await obtenerPreviaRecuento(empresa.value, almacen.value)
   } catch (e) {
     previaAbierta.value = false
-    error.value = extractApiError(e, 'No se pudo calcular la regularización de stock')
+    error.value = extractApiError(e, traducir('No se pudo calcular la regularización de stock'))
   } finally {
     cargandoPrevia.value = false
   }
@@ -313,9 +314,9 @@ async function confirmarActualizacionStock() {
     confirmadosCero.value = new Set()
     borradores.value = {}
     await cargarDatos(almacen.value)
-    mostrarAviso(res.mensaje || 'Stock actualizado y movimiento de regularización generado')
+    mostrarAviso(res.mensaje || traducir('Stock actualizado y movimiento de regularización generado'))
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo actualizar el stock')
+    error.value = extractApiError(e, traducir('No se pudo actualizar el stock'))
   } finally {
     actualizandoStock.value = false
   }
@@ -327,14 +328,14 @@ async function confirmarActualizacionStock() {
     <header class="entrada-cabecera">
       <div class="cabecera-top">
         <div>
-          <h1 class="titulo">Entrada rápida de inventario</h1>
+          <h1 class="titulo">{{ traducir('Entrada rápida de inventario') }}</h1>
           <p class="subtitulo">
-            Introduce el recuento desde el terminal o el móvil.
-            {{ totalInventariados }} de {{ totalProductos }} inventariados ({{ porcentajeProgreso }}%).
+            {{ traducir('Introduce el recuento desde el terminal o el móvil.') }}
+            {{ totalInventariados }} {{ traducir('de') }} {{ totalProductos }} {{ traducir('inventariados (') }}{{ porcentajeProgreso }}%).
           </p>
         </div>
         <div class="almacen-wrap">
-          <label for="inv-almacen" class="campo-lbl">Almacén</label>
+          <label for="inv-almacen" class="campo-lbl">{{ traducir('Almacén') }}</label>
           <select id="inv-almacen" v-model.number="almacen" class="campo-select" @change="onCambiarAlmacen">
             <option v-for="a in almacenes" :key="a.codigo" :value="a.codigo">
               {{ a.codigo }} — {{ a.descripcion }}
@@ -346,7 +347,7 @@ async function confirmarActualizacionStock() {
             :disabled="!almacen || !recuentoLineas.length || actualizandoStock"
             @click="abrirPreviaActualizacion"
           >
-            Actualizar stock
+            {{ traducir('Actualizar stock') }}
           </button>
         </div>
       </div>
@@ -356,7 +357,7 @@ async function confirmarActualizacionStock() {
       </div>
 
       <div class="controles-fila">
-        <div class="filtro-tabs" role="tablist" aria-label="Mostrar productos">
+        <div class="filtro-tabs" role="tablist" :aria-label="traducir('Mostrar productos')">
           <button
             type="button"
             role="tab"
@@ -365,7 +366,7 @@ async function confirmarActualizacionStock() {
             :class="{ activo: filtroEstado === 'pendientes' }"
             @click="filtroEstado = 'pendientes'"
           >
-            Pendientes ({{ totalPendientes }})
+            {{ traducir('Pendientes (') }}{{ totalPendientes }})
           </button>
           <button
             type="button"
@@ -375,14 +376,14 @@ async function confirmarActualizacionStock() {
             :class="{ activo: filtroEstado === 'todos' }"
             @click="filtroEstado = 'todos'"
           >
-            Todos ({{ totalProductos }})
+            {{ traducir('Todos (') }}{{ totalProductos }})
           </button>
         </div>
 
-        <select v-model="filtroFamilia" class="campo-select familia-select" aria-label="Filtrar por familia">
-          <option value="">Todas las familias</option>
+        <select v-model="filtroFamilia" class="campo-select familia-select" :aria-label="traducir('Filtrar por familia')">
+          <option value="">{{ traducir('Todas las familias') }}</option>
           <option v-for="f in familias" :key="f.codigo" :value="f.codigo">
-            {{ f.nombre }} ({{ f.pendientes }} pend.)
+            {{ f.nombre }} ({{ f.pendientes }} {{ traducir('pend.)') }}
           </option>
         </select>
 
@@ -392,7 +393,7 @@ async function confirmarActualizacionStock() {
             v-model="busqueda"
             type="search"
             class="campo-input buscador-input"
-            placeholder="Buscar código, EAN o descripción…"
+            :placeholder="traducir('Buscar código, EAN o descripción…')"
             @keydown.enter.prevent="onBuscarEnter"
           />
           <button v-if="busqueda" type="button" class="btn-limpiar" @click="busqueda = ''">×</button>
@@ -403,14 +404,14 @@ async function confirmarActualizacionStock() {
       <p v-else-if="aviso" class="banner banner-ok">{{ aviso }}</p>
     </header>
 
-    <div v-if="cargando" class="estado-vacio">Cargando productos del almacén…</div>
+    <div v-if="cargando" class="estado-vacio">{{ traducir('Cargando productos del almacén…') }}</div>
 
     <div v-else-if="!productosFiltrados.length" class="estado-vacio">
       <template v-if="filtroEstado === 'pendientes' && totalProductos > 0 && !busqueda && !filtroFamilia">
-        Todos los productos de este almacén están inventariados.
+        {{ traducir('Todos los productos de este almacén están inventariados.') }}
       </template>
       <template v-else>
-        No hay productos que coincidan con el filtro actual.
+        {{ traducir('No hay productos que coincidan con el filtro actual.') }}
       </template>
     </div>
 
@@ -426,16 +427,16 @@ async function confirmarActualizacionStock() {
             <span class="codigo-badge">{{ p.articulo }}</span>
             <span v-if="p.ean" class="ean-txt">{{ p.ean }}</span>
             <span v-if="p.familia" class="fam-badge">{{ p.familia }}</span>
-            <span v-if="p.inventariado" class="estado-badge">Inventariado</span>
+            <span v-if="p.inventariado" class="estado-badge">{{ traducir('Inventariado') }}</span>
           </div>
           <div class="producto-desc">{{ p.descripcion }}</div>
           <div class="producto-cifras">
             <span class="cifra">
-              Stock actual: <strong>{{ formatearNumero(p.stockActual) }}</strong>
+              {{ traducir('Stock actual:') }} <strong>{{ formatearNumero(p.stockActual) }}</strong>
               <span v-if="p.unidad" class="unidad-txt">{{ p.unidad }}</span>
             </span>
             <span class="cifra" :class="{ 'cifra-contado': p.inventariado }">
-              Entrado: <strong>{{ formatearNumero(p.contado) }}</strong>
+              {{ traducir('Entrado:') }} <strong>{{ formatearNumero(p.contado) }}</strong>
             </span>
             <span
               v-if="p.inventariado"
@@ -445,7 +446,7 @@ async function confirmarActualizacionStock() {
                 'dif-neg': p.contado - p.stockActual < 0,
               }"
             >
-              Dif:
+              {{ traducir('Dif:') }}
               <strong>
                 {{ p.contado - p.stockActual > 0 ? '+' : '' }}{{ formatearNumero(p.contado - p.stockActual) }}
               </strong>
@@ -455,7 +456,7 @@ async function confirmarActualizacionStock() {
 
         <form class="producto-controles" @submit.prevent="guardarProducto(p)">
           <div class="stepper">
-            <button type="button" class="btn-step" aria-label="Restar 1" @click="ajustarPaso(p, -1)">−</button>
+            <button type="button" class="btn-step" :aria-label="traducir('Restar 1')" @click="ajustarPaso(p, -1)">−</button>
             <input
               :ref="(el) => setInputRef(p.articulo, el)"
               :value="valorBorrador(p)"
@@ -466,17 +467,17 @@ async function confirmarActualizacionStock() {
               :disabled="guardandoCodigo === p.articulo"
               @input="setBorrador(p.articulo, ($event.target as HTMLInputElement).value)"
             />
-            <button type="button" class="btn-step" aria-label="Sumar 1" @click="ajustarPaso(p, 1)">+</button>
+            <button type="button" class="btn-step" :aria-label="traducir('Sumar 1')" @click="ajustarPaso(p, 1)">+</button>
           </div>
 
           <button
             type="button"
             class="btn-sec"
-            title="Copiar el stock actual"
+            :title="traducir('Copiar el stock actual')"
             :disabled="guardandoCodigo === p.articulo"
             @click="copiarStock(p)"
           >
-            = Stock
+            {{ traducir('= Stock') }}
           </button>
 
           <button
@@ -484,40 +485,39 @@ async function confirmarActualizacionStock() {
             class="btn-guardar"
             :disabled="guardandoCodigo === p.articulo"
           >
-            {{ guardandoCodigo === p.articulo ? '…' : 'Guardar' }}
+            {{ guardandoCodigo === p.articulo ? '…' : traducir('Guardar') }}
           </button>
         </form>
       </article>
     </div>
 
     <div v-if="previaAbierta" class="modal-fondo" @click.self="previaAbierta = false">
-      <div class="modal-caja" role="dialog" aria-modal="true" aria-label="Regularización de stock">
-        <h2 class="modal-titulo">Actualizar stock (regularización)</h2>
-        <p v-if="cargandoPrevia" class="modal-texto">Calculando diferencias de stock…</p>
+      <div class="modal-caja" role="dialog" aria-modal="true" :aria-label="traducir('Regularización de stock')">
+        <h2 class="modal-titulo">{{ traducir('Actualizar stock (regularización)') }}</h2>
+        <p v-if="cargandoPrevia" class="modal-texto">{{ traducir('Calculando diferencias de stock…') }}</p>
         <template v-else-if="previa">
           <p class="modal-texto">
-            Se generará un movimiento de regularización de stock con los artículos inventariados:
-            <strong>{{ previa.resumen.conDiferencia }}</strong> con diferencia
-            ({{ formatearNumero(previa.resumen.unidades) }} uds., {{ previa.resumen.importe.toFixed(2) }} €).
+            {{ traducir('Se generará un movimiento de regularización de stock con los artículos inventariados:') }}
+            <strong>{{ previa.resumen.conDiferencia }}</strong> {{ traducir('con diferencia (') }}{{ formatearNumero(previa.resumen.unidades) }} {{ traducir('uds.,') }} {{ previa.resumen.importe.toFixed(2) }} €).
           </p>
           <div v-if="previa.lineas.length" class="previa-lista">
             <div v-for="l in previa.lineas.slice(0, 50)" :key="l.articulo" class="previa-item">
               <span class="previa-art">{{ l.articulo }} — {{ l.descripcion }}</span>
               <span class="previa-nums">
-                Stock {{ formatearNumero(l.stockReal) }} → {{ formatearNumero(l.contado) }}
+                {{ traducir('Stock') }} {{ formatearNumero(l.stockReal) }} → {{ formatearNumero(l.contado) }}
                 <strong :class="l.diferencia >= 0 ? 'dif-pos-txt' : 'dif-neg-txt'">
                   ({{ l.diferencia > 0 ? '+' : '' }}{{ formatearNumero(l.diferencia) }})
                 </strong>
               </span>
             </div>
             <p v-if="previa.lineas.length > 50" class="previa-mas">
-              …y {{ previa.lineas.length - 50 }} artículos más.
+              {{ traducir('…y') }} {{ previa.lineas.length - 50 }} {{ traducir('artículos más.') }}
             </p>
           </div>
-          <p v-else class="modal-texto">No hay diferencias respecto al stock actual.</p>
+          <p v-else class="modal-texto">{{ traducir('No hay diferencias respecto al stock actual.') }}</p>
           <div class="modal-acciones">
             <button type="button" class="btn-sec" :disabled="actualizandoStock" @click="previaAbierta = false">
-              Cancelar
+              {{ traducir('Cancelar') }}
             </button>
             <button
               type="button"
@@ -525,7 +525,7 @@ async function confirmarActualizacionStock() {
               :disabled="actualizandoStock"
               @click="confirmarActualizacionStock"
             >
-              {{ actualizandoStock ? 'Actualizando…' : 'Confirmar y regularizar stock' }}
+              {{ actualizandoStock ? traducir('Actualizando…') : traducir('Confirmar y regularizar stock') }}
             </button>
           </div>
         </template>

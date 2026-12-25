@@ -293,7 +293,7 @@ async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
     itemsTodos.value = items as TipoDescuentoItem[]
   } catch (e: unknown) {
     if (controller.signal.aborted) return
-    error.value = extractApiError(e, 'Error al cargar los tipos de descuento')
+    error.value = extractApiError(e, traducir('Error al cargar los tipos de descuento'))
     itemsTodos.value = []
     total.value = 0
   } finally {
@@ -312,7 +312,7 @@ function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const item = itemDeFila(filas.value[idx])
   if (!item) {
-    mensaje.value = 'Seleccione un tipo de descuento'
+    mensaje.value = traducir('Seleccione un tipo de descuento')
     return
   }
   aplicarForm(item)
@@ -400,11 +400,11 @@ async function confirmarEliminar() {
   if (!clave) return
   try {
     await api.delete('/api/mantenimiento/tipos-descuento', { params: clave })
-    mensaje.value = 'Tipo de descuento eliminado'
+    mensaje.value = traducir('Tipo de descuento eliminado')
     await cargar()
     if (vista.value === 'ficha') volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
@@ -413,19 +413,19 @@ function codigoForm(): string {
 }
 
 function validar(): string | null {
-  if (!form.tipoDescuento.trim()) return 'El tipo de descuento es obligatorio'
-  if (!form.fechaInicio) return 'La fecha de inicio es obligatoria'
+  if (!form.tipoDescuento.trim()) return traducir('El tipo de descuento es obligatorio')
+  if (!form.fechaInicio) return traducir('La fecha de inicio es obligatoria')
   if (form.tipo === 'AR') {
     if (nodosArbol.value.length === 0) {
-      return 'Marque al menos una macrofamilia, familia, subfamilia o artículo'
+      return traducir('Marque al menos una macrofamilia, familia, subfamilia o artículo')
     }
     if (nodosArbol.value.some((nodo) => !nodo.codigo.trim())) {
-      return 'No se puede asignar un nodo sin código. Marque la familia o el artículo.'
+      return traducir('No se puede asignar un nodo sin código. Marque la familia o el artículo.')
     }
   } else if (form.tipo !== '.' && !codigoForm()) {
-    return `Indique ${metaTipo.value?.label.toLowerCase() ?? 'el codigo'}`
+    return traducir('Indique {valor}', { valor: metaTipo.value?.label.toLowerCase() ?? traducir('el codigo') })
   }
-  if (form.fechaFin && form.fechaFin < form.fechaInicio) return 'La fecha final no puede ser anterior al inicio'
+  if (form.fechaFin && form.fechaFin < form.fechaInicio) return traducir('La fecha final no puede ser anterior al inicio')
   return null
 }
 
@@ -478,7 +478,7 @@ async function onGuardar() {
     await cargar()
     abrirFichaPorClave(data as Clave)
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar'))
   } finally {
     saving.value = false
   }
@@ -489,7 +489,7 @@ async function onGuardar() {
   <section class="tipos-descuento-view">
     <h2>{{ traducir('Tipo descuento') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver tipos de descuento.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver tipos de descuento.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -499,7 +499,7 @@ async function onGuardar() {
         <div class="listado-panel">
           <div class="toolbar">
             <MantenimientoListadoButton
-              titulo="Tipos de descuento"
+              :titulo="traducir('Tipos de descuento')"
               :columnas="columns"
               :filas="filas"
               @aviso="mensaje = $event"
@@ -539,8 +539,8 @@ async function onGuardar() {
           />
 
           <p class="hint">
-            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila
-            <strong>*</strong> crea con Nuevo.
+            {{ traducir('Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle. La fila') }}
+            <strong>*</strong> {{ traducir('crea con Nuevo.') }}
           </p>
         </div>
       </template>
@@ -595,18 +595,18 @@ async function onGuardar() {
                 {{ traducir('Tipo') }}
                 <select v-model="form.tipo" class="input-tipo" :disabled="soloLectura" @change="onTipoChange">
                   <option v-for="tipo in TIPOS" :key="tipo.value" :value="tipo.value">
-                    {{ tipo.value }} {{ tipo.label }}
+                    {{ tipo.value }} {{ traducir(tipo.label) }}
                   </option>
                 </select>
               </label>
               <label v-if="entidadCodigo" class="campo-codigo">
-                {{ metaTipo?.label }}
+                {{ traducir(metaTipo?.label) }}
                 <EntidadLookupField
                   v-model="form.codigo"
                   :entidad="entidadCodigo"
                   :readonly="soloLectura"
                   :max-length="18"
-                  :titulo-modal="`Buscar ${metaTipo?.label.toLowerCase()}`"
+                  :titulo-modal="traducir('Buscar {valor}', { valor: metaTipo?.label.toLowerCase() })"
                 />
               </label>
             </div>
@@ -616,9 +616,9 @@ async function onGuardar() {
               v-model="nodosArbol"
               class="arbol-descuento"
               modo="asignacion"
-              titulo-resumen="Aplicados"
-              texto-vacio="Ninguno: este descuento no afecta a ningún artículo del árbol."
-              titulo-quitar="Quitar"
+              :titulo-resumen="traducir('Aplicados')"
+              :texto-vacio="traducir('Ninguno: este descuento no afecta a ningún artículo del árbol.')"
+              :titulo-quitar="traducir('Quitar')"
               :readonly="soloLectura"
               :cargar="cargarArbolDescuento"
             />
@@ -683,7 +683,7 @@ async function onGuardar() {
                       entidad="articulos"
                       :readonly="soloLectura"
                       :max-length="18"
-                      titulo-modal="Buscar articulo"
+                      :titulo-modal="traducir('Buscar articulo')"
                     />
                   </label>
                   <div class="fila-campo">
@@ -704,13 +704,13 @@ async function onGuardar() {
 
                 <fieldset class="bloque">
                   <legend>{{ traducir('Tiendas excluidas') }}</legend>
-                  <p v-if="form.tiendas.length === 0" class="sin-tiendas">Ninguna: vale en todas las tiendas.</p>
+                  <p v-if="form.tiendas.length === 0" class="sin-tiendas">{{ traducir('Ninguna: vale en todas las tiendas.') }}</p>
                   <div v-for="(_tienda, indice) in form.tiendas" :key="indice" class="tienda">
                     <EntidadLookupField
                       v-model="form.tiendas[indice]"
                       entidad="tiendas"
                       :readonly="soloLectura"
-                      titulo-modal="Buscar tienda"
+                      :titulo-modal="traducir('Buscar tienda')"
                     />
                     <button
                       v-if="!soloLectura"
@@ -739,7 +739,7 @@ async function onGuardar() {
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar tipo de descuento"
+        :title="traducir('Eliminar tipo de descuento')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="confirmOpen = false"

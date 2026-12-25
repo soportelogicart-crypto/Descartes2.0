@@ -97,7 +97,7 @@ const tiendaLabel = computed(() => {
 
 const estadoLabel = computed(() => {
   const e = data.value?.estado
-  if (e === 'abierta_arqueada') return 'Abierta (arqueada)'
+  if (e === 'abierta_arqueada') return traducir('Abierta (arqueada)')
   if (e === 'cerrada') return 'Cerrada'
   if (e === 'abierta') return 'Abierta'
   return e ?? '—'
@@ -224,7 +224,7 @@ async function cargarOpciones() {
     }
     aplicarSesionDelPuesto()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar tiendas/puestos')
+    error.value = extractApiError(e, traducir('No se pudieron cargar tiendas/puestos'))
   } finally {
     loadingOpts.value = false
   }
@@ -273,9 +273,9 @@ async function cargar() {
   try {
     data.value = await obtenerArqueo(emp, pue, ses)
     initEntrados(data.value)
-    mensaje.value = `Arqueo actualizado: puesto ${pue}, sesión ${ses}.`
+    mensaje.value = traducir('Arqueo actualizado: puesto {pue}, sesión {ses}.', { pue: pue, ses: ses })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el arqueo')
+    error.value = extractApiError(e, traducir('No se pudo cargar el arqueo'))
     data.value = null
   } finally {
     loading.value = false
@@ -285,11 +285,11 @@ async function cargar() {
 function empezarIntroducir(repetir: boolean) {
   if (!data.value) return
   if (repetir && !puedeAbrirRepetir.value) {
-    error.value = 'No tiene permiso para repetir el arqueo'
+    error.value = traducir('No tiene permiso para repetir el arqueo')
     return
   }
   if (!repetir && !puedeAbrirIntroducir.value) {
-    error.value = 'No se puede introducir arqueo en esta sesion'
+    error.value = traducir('No se puede introducir arqueo en esta sesion')
     return
   }
   error.value = null
@@ -320,7 +320,7 @@ async function confirmarIntroducir() {
   const dif = totalesEdit.value.diferencia
   if (dif !== 0) {
     const ok = window.confirm(
-      `Hay una diferencia total de ${dif.toFixed(2)}. ¿Confirmar el arqueo igualmente?`
+      traducir('Hay una diferencia total de {toFixed}. ¿Confirmar el arqueo igualmente?', { toFixed: dif.toFixed(2) })
     )
     if (!ok) return
   }
@@ -346,7 +346,7 @@ async function confirmarIntroducir() {
     editando.value = false
     mensaje.value = forzar ? 'Arqueo repetido correctamente' : 'Arqueo introducido correctamente'
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el arqueo')
+    error.value = extractApiError(e, traducir('No se pudo guardar el arqueo'))
   } finally {
     saving.value = false
   }
@@ -408,19 +408,19 @@ async function confirmarCerrar() {
             ? `. Cobro ${res.traspaso.serie}-${res.traspaso.numeroCobro}.`
             : '.')
         : ''
-    mensaje.value = `Sesion ${ses} cerrada. Nueva sesion ${res.sesionNueva.sesion} abierta. Descuadre: ${res.descuadreEfectivo.toFixed(2)}${fp ? ` · Efectivo: ${fp}` : ''}.${asiento}`
+    mensaje.value = traducir('Sesion {ses} cerrada. Nueva sesion {sesion} abierta. Descuadre: {descuadre}{efectivo}.{asiento}', { ses: ses, sesion: res.sesionNueva.sesion, descuadre: res.descuadreEfectivo.toFixed(2), efectivo: fp ? traducir(' · Efectivo: {fp}', { fp: fp }) : '', asiento: asiento })
     if (salidaFisica && abreCajonCierre) {
       try {
         await abrirCajonPuesto(pue)
       } catch (e: unknown) {
         error.value = extractApiError(
           e,
-          'La sesión quedó cerrada, pero no se pudo abrir el cajón'
+          traducir('La sesión quedó cerrada, pero no se pudo abrir el cajón')
         )
       }
     }
   } catch (e: unknown) {
-    const msg = extractApiError(e, 'No se pudo cerrar la sesion')
+    const msg = extractApiError(e, traducir('No se pudo cerrar la sesion'))
     error.value = msg
     if (msg.toLowerCase().includes('sin movimientos') || msg.toLowerCase().includes('forzar')) {
       cierreForm.value.forzar = true
@@ -453,7 +453,7 @@ async function confirmarMovimiento() {
   const ses = Number(form.value.sesion)
   const importe = Number(movForm.value.importe) || 0
   if (!movForm.value.formaPago || importe <= 0) {
-    error.value = 'Indique forma de pago e importe > 0'
+    error.value = traducir('Indique forma de pago e importe > 0')
     return
   }
   saving.value = true
@@ -498,7 +498,7 @@ async function confirmarMovimiento() {
       mensaje.value = avisoTicket ? `${base}. ${avisoTicket}` : base
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo registrar el movimiento')
+    error.value = extractApiError(e, traducir('No se pudo registrar el movimiento'))
   } finally {
     saving.value = false
   }
@@ -667,7 +667,7 @@ td.num,th.num{text-align:right}
   const w = window.open('', '_blank', 'width=720,height=900')
   if (!w) {
     descargarBlob(new Blob([doc], { type: 'text/html;charset=utf-8' }), nombreInforme('html'))
-    mensaje.value = 'Popup bloqueado: se ha descargado el informe HTML'
+    mensaje.value = traducir('Popup bloqueado: se ha descargado el informe HTML')
     return
   }
   w.document.write(doc)
@@ -688,7 +688,7 @@ async function abrirInformePdf() {
     const blob = await descargarInformeArqueoPdf(emp, pue, ses)
     if (blob.type && blob.type.includes('json')) {
       const text = await blob.text()
-      let msg = 'Error al generar PDF'
+      let msg = traducir('Error al generar PDF')
       try {
         const j = JSON.parse(text) as { error?: string }
         if (j.error) msg = j.error
@@ -698,9 +698,9 @@ async function abrirInformePdf() {
       throw new Error(msg)
     }
     abrirPdf(blob, `Arqueo ${emp}/${pue}/${ses}`)
-    mensaje.value = 'PDF listo para previsualizar'
+    mensaje.value = traducir('PDF listo para previsualizar')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo generar el PDF')
+    error.value = extractApiError(e, traducir('No se pudo generar el PDF'))
   } finally {
     saving.value = false
   }
@@ -754,9 +754,9 @@ async function leerCajon() {
       const m = Array.from({ length: 20 }, (_, i) => Number(res.monedas?.[i]) || 0)
       monedasPorForma.value = { ...monedasPorForma.value, [forma]: m }
     }
-    mensaje.value = `Cajón leído: ${forma} = ${importe.toFixed(2)}. Revise y pulse Confirmar arqueo.`
+    mensaje.value = traducir('Cajón leído: {forma} = {toFixed}. Revise y pulse Confirmar arqueo.', { forma: forma, toFixed: importe.toFixed(2) })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo leer el cajón')
+    error.value = extractApiError(e, traducir('No se pudo leer el cajón'))
   } finally {
     saving.value = false
   }
@@ -771,7 +771,7 @@ async function abrirCajonManual() {
   try {
     mensaje.value = await abrirCajonPuesto(pue)
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo abrir el cajón')
+    error.value = extractApiError(e, traducir('No se pudo abrir el cajón'))
   } finally {
     saving.value = false
   }
@@ -827,7 +827,7 @@ async function imprimirTermica() {
     })
     mensaje.value = res.stub ? `Térmica (stub): ${res.message}` : res.message
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo imprimir en térmica')
+    error.value = extractApiError(e, traducir('No se pudo imprimir en térmica'))
   } finally {
     saving.value = false
   }
@@ -872,7 +872,7 @@ function exportarExcel() {
     new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
     nombreInforme('csv')
   )
-  mensaje.value = 'Excel (CSV) descargado'
+  mensaje.value = traducir('Excel (CSV) descargado')
 }
 
 onMounted(async () => {
@@ -890,7 +890,7 @@ onMounted(async () => {
       {{ traducir('Puesto de este equipo') }}
       <template v-if="puestoContexto.puestoCodigo">
         (<code>{{ puestoContexto.puestoCodigo }}</code>)</template
-      >. La tienda es la empresa de arqueo configurada en el puesto.
+      >{{ traducir('. La tienda es la empresa de arqueo configurada en el puesto.') }}
     </p>
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="mensaje" class="ok">{{ mensaje }}</p>
@@ -900,8 +900,8 @@ onMounted(async () => {
       <label class="campo-puesto">
         {{ traducir('Puesto') }}
         <select v-model="form.puesto" required :disabled="loadingOpts || !puestosAll.length || editando">
-          <option value="" disabled>— seleccionar —</option>
-          <option v-for="p in puestosAll" :key="p.value" :value="p.value">{{ p.label }}</option>
+          <option value="" disabled>{{ traducir('— seleccionar —') }}</option>
+          <option v-for="p in puestosAll" :key="p.value" :value="p.value">{{ traducir(p.label) }}</option>
         </select>
       </label>
       <label class="campo-tienda">
@@ -913,7 +913,7 @@ onMounted(async () => {
         <DecimalInput v-model="form.sesion" :empty-as-null="false" :integer="true" :required="true" :disabled="editando" />
       </label>
       <button type="submit" class="tool-btn primary" :disabled="loading || loadingOpts || editando">
-        {{ loading ? 'Consultando…' : 'Consultar' }}
+        {{ loading ? traducir('Consultando…') : traducir('Consultar') }}
       </button>
     </form>
 
@@ -949,7 +949,7 @@ onMounted(async () => {
           {{ traducir('Repetir arqueo') }}
         </button>
         <button v-if="editando" type="button" class="tool-btn primary" :disabled="saving" @click="confirmarIntroducir">
-          {{ saving ? 'Guardando…' : 'Confirmar Entrado' }}
+          {{ saving ? traducir('Guardando…') : traducir('Confirmar Entrado') }}
         </button>
         <button v-if="editando" type="button" class="tool-btn" :disabled="saving" @click="cancelarEdicion">{{ traducir('Cancelar') }}</button>
         <button
@@ -1024,9 +1024,9 @@ onMounted(async () => {
 
       <p class="total">
         {{ traducir('Acumulado:') }} <strong>{{ (data.totalAcumulado ?? data.totalArqueo).toFixed(2) }}</strong>
-        · Entrado:
+        {{ traducir('· Entrado:') }}
         <strong>{{ editando ? totalesEdit.entrado.toFixed(2) : (data.totalEntrado ?? 0).toFixed(2) }}</strong>
-        · Diferencia:
+        {{ traducir('· Diferencia:') }}
         <strong
           :class="{
             descuadre: (editando ? totalesEdit.diferencia : data.totalDiferencia ?? 0) !== 0,
@@ -1037,8 +1037,7 @@ onMounted(async () => {
         >
       </p>
       <p class="hint">
-        Acumulado = teórico (ventas + entradas − salidas). Entrado = recuento físico. Diferencia =
-        Entrado − Acumulado.
+        {{ traducir('Acumulado = teórico (ventas + entradas − salidas). Entrado = recuento físico. Diferencia = Entrado − Acumulado.') }}
       </p>
 
       <div class="grid-wrap">
@@ -1079,9 +1078,9 @@ onMounted(async () => {
 
       <div ref="printArea" class="print-only" aria-hidden="true">
         <h1>{{ traducir('Arqueo de caja') }}</h1>
-        <p class="meta">Empresa {{ data.empresa }} · Puesto {{ data.puesto }} · Sesion {{ data.sesion }}</p>
-        <p class="meta">Estado: {{ estadoLabel }} · Cajero: {{ data.cajeroArqueo || '—' }}</p>
-        <p class="meta">Inicio: {{ data.fechaInicio || '—' }} · Fin: {{ data.fechaFin || '—' }}</p>
+        <p class="meta">{{ traducir('Empresa') }} {{ data.empresa }} {{ traducir('· Puesto') }} {{ data.puesto }} {{ traducir('· Sesion') }} {{ data.sesion }}</p>
+        <p class="meta">{{ traducir('Estado:') }} {{ estadoLabel }} {{ traducir('· Cajero:') }} {{ data.cajeroArqueo || '—' }}</p>
+        <p class="meta">{{ traducir('Inicio:') }} {{ data.fechaInicio || '—' }} {{ traducir('· Fin:') }} {{ data.fechaFin || '—' }}</p>
         <table>
           <thead>
             <tr>
@@ -1103,8 +1102,8 @@ onMounted(async () => {
           </tbody>
         </table>
         <p class="tot">
-          Totales — Acumulado {{ (data.totalAcumulado ?? data.totalArqueo).toFixed(2) }} · Entrado
-          {{ (data.totalEntrado ?? 0).toFixed(2) }} · Diferencia
+          {{ traducir('Totales — Acumulado') }} {{ (data.totalAcumulado ?? data.totalArqueo).toFixed(2) }} {{ traducir('· Entrado') }}
+          {{ (data.totalEntrado ?? 0).toFixed(2) }} {{ traducir('· Diferencia') }}
           {{ (data.totalDiferencia ?? 0).toFixed(2) }}
         </p>
       </div>
@@ -1113,26 +1112,25 @@ onMounted(async () => {
 
     <!-- Modal cerrar sesión -->
     <div v-if="modalCerrar" class="modal-backdrop" @click.self="modalCerrar = false">
-      <div class="modal" role="dialog" aria-labelledby="cerrar-title">
+      <div class="modal" role="dialog" :aria-labelledby="traducir('cerrar-title')">
         <header class="modal-head">
           <h3 id="cerrar-title">{{ traducir('Cerrar sesión de caja') }}</h3>
           <button type="button" class="btn-close" :title="traducir('Cerrar')" @click="modalCerrar = false">×</button>
         </header>
         <form class="ficha-campos" @submit.prevent="confirmarCerrar">
         <p class="hint">
-          Descuadre efectivo (Entrado − Acumulado):
+          {{ traducir('Descuadre efectivo (Entrado − Acumulado):') }}
           <strong :class="{ descuadre: descuadrePreview !== 0 }">{{ descuadrePreview.toFixed(2) }}</strong>
         </p>
         <p class="hint">
-          Salida a banco y a siguiente sesión restan del Acumulado de la forma de efectivo elegida.
-          La salida a siguiente sesión se registra como entrada en la sesión nueva.
+          {{ traducir('Salida a banco y a siguiente sesión restan del Acumulado de la forma de efectivo elegida. La salida a siguiente sesión se registra como entrada en la sesión nueva.') }}
         </p>
         <label>
           {{ traducir('Forma de pago efectivo') }}
           <select v-model="cierreForm.formaPagoEfectivo" required>
             <option v-for="f in formasEfectivoCierre" :key="f.formaPago" :value="f.formaPago">
               {{ f.formaPago }} — {{ f.descripcion || '' }}
-              (entrado {{ Number(f.entrado || 0).toFixed(2) }})
+              {{ traducir('(entrado') }} {{ Number(f.entrado || 0).toFixed(2) }})
             </option>
           </select>
         </label>
@@ -1141,12 +1139,12 @@ onMounted(async () => {
           <DecimalInput v-model="cierreForm.salidaBanco" :empty-as-null="false" />
         </label>
         <label>
-          Salida a siguiente sesión (fondo inicial)
+          {{ traducir('Salida a siguiente sesión (fondo inicial)') }}
           <DecimalInput v-model="cierreForm.salidaSiguienteSesion" :empty-as-null="false" />
         </label>
         <label class="check">
           <input v-model="cierreForm.aplicarDescuadre" type="checkbox" />
-          Ajustar Acumulado al Entrado (aplicar descuadre)
+          {{ traducir('Ajustar Acumulado al Entrado (aplicar descuadre)') }}
         </label>
         <label v-if="cierreForm.forzar" class="check">
           <input v-model="cierreForm.forzar" type="checkbox" />
@@ -1155,7 +1153,7 @@ onMounted(async () => {
         <div class="modal-actions">
           <button type="button" class="tool-btn" :disabled="saving" @click="modalCerrar = false">{{ traducir('Cancelar') }}</button>
           <button type="submit" class="tool-btn primary" :disabled="saving">
-            {{ saving ? 'Cerrando…' : 'Confirmar cierre' }}
+            {{ saving ? traducir('Cerrando…') : traducir('Confirmar cierre') }}
           </button>
         </div>
         </form>
@@ -1164,30 +1162,27 @@ onMounted(async () => {
 
     <!-- Modal entrada/salida -->
     <div v-if="modalMov" class="modal-backdrop" @click.self="modalMov = false">
-      <div class="modal" role="dialog" aria-labelledby="mov-title">
+      <div class="modal" role="dialog" :aria-labelledby="traducir('mov-title')">
         <header class="modal-head">
-          <h3 id="mov-title">{{ movTipo === 'entrada' ? 'Entrada de caja' : 'Salida de caja' }}</h3>
+          <h3 id="mov-title">{{ movTipo === 'entrada' ? traducir('Entrada de caja') : traducir('Salida de caja') }}</h3>
           <button type="button" class="btn-close" :title="traducir('Cerrar')" @click="modalMov = false">×</button>
         </header>
         <form class="ficha-campos" @submit.prevent="confirmarMovimiento">
         <p class="hint">
           <template v-if="movTipo === 'entrada'">
-            Suma el importe al <strong>{{ traducir('Acumulado') }}</strong> (teórico). La columna Diferencia puede
-            ponerse en negativo hasta que cuente el dinero en Entrado. Al registrar se imprime un
-            comprobante en la impresora de tickets (vale regalo: con logo de tienda si existe).
+            {{ traducir('Suma el importe al') }} <strong>{{ traducir('Acumulado') }}</strong> {{ traducir('(teórico). La columna Diferencia puede ponerse en negativo hasta que cuente el dinero en Entrado. Al registrar se imprime un comprobante en la impresora de tickets (vale regalo: con logo de tienda si existe).') }}
           </template>
           <template v-else>
-            Resta el importe del <strong>{{ traducir('Acumulado') }}</strong>. No puede dejarlo por debajo de cero.
-            Al registrar se imprime un comprobante en la impresora de tickets.
+            {{ traducir('Resta el importe del') }} <strong>{{ traducir('Acumulado') }}</strong>{{ traducir('. No puede dejarlo por debajo de cero. Al registrar se imprime un comprobante en la impresora de tickets.') }}
           </template>
         </p>
         <label>
           {{ traducir('Tipo') }}
           <select v-if="movTipo === 'entrada'" v-model="movForm.subtipo" required>
-            <option v-for="o in OPCIONES_ENTRADA" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option v-for="o in OPCIONES_ENTRADA" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
           </select>
           <select v-else v-model="movForm.subtipo" required>
-            <option v-for="o in OPCIONES_SALIDA" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option v-for="o in OPCIONES_SALIDA" :key="o.value" :value="o.value">{{ traducir(o.label) }}</option>
           </select>
         </label>
         <label v-if="movTipo === 'entrada' && movForm.subtipo === 'R'">
@@ -1199,7 +1194,7 @@ onMounted(async () => {
           <select v-model="movForm.formaPago" required>
             <option v-for="f in formasMovimiento" :key="f.formaPago" :value="f.formaPago">
               {{ f.formaPago }} — {{ f.descripcion || '' }}
-              (acum. {{ Number(f.acumulado || 0).toFixed(2) }})
+              {{ traducir('(acum.') }} {{ Number(f.acumulado || 0).toFixed(2) }})
             </option>
           </select>
         </label>
@@ -1214,7 +1209,7 @@ onMounted(async () => {
         <div class="modal-actions">
           <button type="button" class="tool-btn" :disabled="saving" @click="modalMov = false">{{ traducir('Cancelar') }}</button>
           <button type="submit" class="tool-btn primary" :disabled="saving">
-            {{ saving ? 'Guardando…' : 'Registrar' }}
+            {{ saving ? traducir('Guardando…') : traducir('Registrar') }}
           </button>
         </div>
         </form>

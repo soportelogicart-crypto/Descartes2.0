@@ -221,7 +221,7 @@ async function cargar(q = serverQuery.value, meta?: { silent?: boolean }) {
     indiceSeleccionado.value = Math.min(indiceSeleccionado.value, Math.max(0, filas.value.length - 1))
   } catch (e: unknown) {
     if (controller.signal.aborted) return
-    error.value = extractApiError(e, 'Error al cargar ofertas')
+    error.value = extractApiError(e, traducir('Error al cargar ofertas'))
     filasTodas.value = []
     total.value = 0
   } finally {
@@ -242,7 +242,7 @@ async function abrirFicha(index?: number) {
   const idx = index ?? indiceSeleccionado.value
   const fila = filas.value[idx]
   if (!fila || fila._nuevo || !fila.articulo || !fila.proveedor) {
-    mensaje.value = 'Seleccione una oferta'
+    mensaje.value = traducir('Seleccione una oferta')
     return
   }
   try {
@@ -256,7 +256,7 @@ async function abrirFicha(index?: number) {
     vista.value = 'ficha'
     mensaje.value = null
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo cargar la ficha')
+    mensaje.value = extractApiError(e, traducir('No se pudo cargar la ficha'))
   }
 }
 
@@ -313,17 +313,17 @@ async function confirmarEliminar() {
     await api.delete(
       `/api/mantenimiento/oferta-proveedores/${encodeURIComponent(articulo)}/${encodeURIComponent(proveedor)}`
     )
-    mensaje.value = 'Oferta eliminada'
+    mensaje.value = traducir('Oferta eliminada')
     await cargar()
     if (vista.value === 'ficha') volverAlGrid()
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo eliminar')
+    mensaje.value = extractApiError(e, traducir('No se pudo eliminar'))
   }
 }
 
 async function onGuardar() {
   if (!String(form.articulo).trim() || !String(form.proveedor).trim()) {
-    mensaje.value = 'Articulo y proveedor son obligatorios'
+    mensaje.value = traducir('Articulo y proveedor son obligatorios')
     return
   }
   saving.value = true
@@ -332,7 +332,7 @@ async function onGuardar() {
     const payload = { ...form }
     if (esNuevo.value) {
       const { data } = await api.post('/api/mantenimiento/oferta-proveedores', payload)
-      mensaje.value = 'Oferta creada'
+      mensaje.value = traducir('Oferta creada')
       await cargar()
       const idx = filas.value.findIndex(
         (i) => i.articulo === data.articulo && i.proveedor === data.proveedor
@@ -344,14 +344,14 @@ async function onGuardar() {
         `/api/mantenimiento/oferta-proveedores/${encodeURIComponent(form.articulo)}/${encodeURIComponent(form.proveedor)}`,
         payload
       )
-      mensaje.value = 'Oferta actualizada'
+      mensaje.value = traducir('Oferta actualizada')
       await cargar()
       await abrirFicha(indiceSeleccionado.value)
     }
     modoEdicion.value = false
     esNuevo.value = false
   } catch (e: unknown) {
-    mensaje.value = extractApiError(e, 'No se pudo guardar')
+    mensaje.value = extractApiError(e, traducir('No se pudo guardar'))
   } finally {
     saving.value = false
   }
@@ -406,7 +406,7 @@ function numModel(key: keyof typeof form): number {
   <section class="ofertas-view">
     <h2>{{ traducir('Ofertas proveedores') }}</h2>
 
-    <p v-if="!puedeVer" class="error">No tiene permiso para ver ofertas de proveedores.</p>
+    <p v-if="!puedeVer" class="error">{{ traducir('No tiene permiso para ver ofertas de proveedores.') }}</p>
 
     <template v-else>
       <p v-if="mensaje" class="msg">{{ mensaje }}</p>
@@ -416,7 +416,7 @@ function numModel(key: keyof typeof form): number {
         <div class="listado-panel">
           <div class="toolbar">
             <MantenimientoListadoButton
-            titulo="Ofertas proveedores"
+            :titulo="traducir('Ofertas proveedores')"
             :columnas="columns"
             :filas="filas"
             @aviso="mensaje = $event"
@@ -456,8 +456,8 @@ function numModel(key: keyof typeof form): number {
           />
 
           <p class="hint">
-            Doble clic o <strong>{{ traducir('Ficha') }}</strong> abre el detalle. La fila
-            <strong>*</strong> crea con Nuevo.
+            {{ traducir('Doble clic o') }} <strong>{{ traducir('Ficha') }}</strong> {{ traducir('abre el detalle. La fila') }}
+            <strong>*</strong> {{ traducir('crea con Nuevo.') }}
           </p>
         </div>
       </template>
@@ -518,7 +518,7 @@ function numModel(key: keyof typeof form): number {
                       v-if="esNuevo"
                       type="button"
                       class="btn-lupa"
-                      title="Buscar articulo"
+                      :title="traducir('Buscar articulo')"
                       @click="buscarArticuloOpen = true"
                     >
                       <ToolIcon name="buscar" />
@@ -659,21 +659,21 @@ function numModel(key: keyof typeof form): number {
       <EntidadBuscarModal
         :open="buscarArticuloOpen"
         entidad="articulos"
-        titulo="Buscar articulo"
+        :titulo="traducir('Buscar articulo')"
         @seleccionar="onArticuloSeleccionado"
         @cerrar="buscarArticuloOpen = false"
       />
       <EntidadBuscarModal
         :open="buscarProveedorOpen"
         entidad="proveedores"
-        titulo="Buscar proveedor"
+        :titulo="traducir('Buscar proveedor')"
         @seleccionar="onProveedorSeleccionado"
         @cerrar="buscarProveedorOpen = false"
       />
 
       <ConfirmDialog
         :open="confirmOpen"
-        title="Eliminar oferta"
+        :title="traducir('Eliminar oferta')"
         :message="confirmMessage"
         @confirm="confirmarEliminar"
         @cancel="confirmOpen = false"

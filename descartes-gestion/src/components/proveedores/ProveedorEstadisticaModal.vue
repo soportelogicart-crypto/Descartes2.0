@@ -59,7 +59,7 @@ async function cargar() {
     datos.value = data as Estadistica
   } catch (e) {
     datos.value = null
-    error.value = extractApiError(e, 'No se pudo cargar la estadistica del proveedor')
+    error.value = extractApiError(e, traducir('No se pudo cargar la estadistica del proveedor'))
   } finally {
     loading.value = false
   }
@@ -132,7 +132,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
     <div class="modal">
       <header class="modal-header">
         <h3>
-          Estadistica — {{ proveedorCodigo }}
+          {{ traducir('Estadistica —') }} {{ proveedorCodigo }}
           <span v-if="proveedorNombre" class="nombre">{{ proveedorNombre }}</span>
         </h3>
         <div class="anio-nav">
@@ -159,7 +159,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               </thead>
               <tbody>
                 <tr v-for="fila in datos?.compras.meses ?? []" :key="`c-${fila.mes}`">
-                  <td>{{ MESES[fila.mes - 1] }}</td>
+                  <td>{{ traducir(MESES[fila.mes - 1]) }}</td>
                   <td class="num">{{ fmt(fila.importe) }}</td>
                 </tr>
               </tbody>
@@ -174,7 +174,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               <svg
                 :viewBox="`0 0 ${graficoCompras.ancho} ${graficoCompras.alto}`"
                 role="img"
-                :aria-label="`Compras mensuales de ${anio}`"
+                :aria-label="traducir('Compras mensuales de {anio}', { anio: anio })"
               >
                 <g class="ejes">
                   <line
@@ -192,7 +192,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
                     :y="marca.y + 3"
                     text-anchor="end"
                   >
-                    {{ marca.etiqueta }}
+                    {{ traducir(marca.etiqueta) }}
                   </text>
                 </g>
                 <g v-if="graficoCompras.hayDatos">
@@ -214,10 +214,10 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
                   :y="graficoCompras.y0 + 14"
                   text-anchor="middle"
                 >
-                  {{ barra.etiqueta }}
+                  {{ traducir(barra.etiqueta) }}
                 </text>
               </svg>
-              <p v-if="!graficoCompras.hayDatos" class="sin-datos">Sin compras en {{ anio }}</p>
+              <p v-if="!graficoCompras.hayDatos" class="sin-datos">{{ traducir('Sin compras en') }} {{ anio }}</p>
             </figure>
           </div>
         </section>
@@ -234,7 +234,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               </thead>
               <tbody>
                 <tr v-for="fila in datos?.ventas.meses ?? []" :key="`v-${fila.mes}`">
-                  <td>{{ MESES[fila.mes - 1] }}</td>
+                  <td>{{ traducir(MESES[fila.mes - 1]) }}</td>
                   <td class="num">{{ fmt(fila.importe) }}</td>
                 </tr>
               </tbody>
@@ -249,7 +249,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
               <svg
                 :viewBox="`0 0 ${graficoVentas.ancho} ${graficoVentas.alto}`"
                 role="img"
-                :aria-label="`Ventas mensuales de ${anio}`"
+                :aria-label="traducir('Ventas mensuales de {anio}', { anio: anio })"
               >
                 <g class="ejes">
                   <line
@@ -267,7 +267,7 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
                     :y="marca.y + 3"
                     text-anchor="end"
                   >
-                    {{ marca.etiqueta }}
+                    {{ traducir(marca.etiqueta) }}
                   </text>
                 </g>
                 <g v-if="graficoVentas.hayDatos">
@@ -289,18 +289,16 @@ const graficoVentas = computed(() => graficoDe(datos.value?.ventas))
                   :y="graficoVentas.y0 + 14"
                   text-anchor="middle"
                 >
-                  {{ barra.etiqueta }}
+                  {{ traducir(barra.etiqueta) }}
                 </text>
               </svg>
-              <p v-if="!graficoVentas.hayDatos" class="sin-datos">Sin ventas en {{ anio }}</p>
+              <p v-if="!graficoVentas.hayDatos" class="sin-datos">{{ traducir('Sin ventas en') }} {{ anio }}</p>
             </figure>
           </div>
         </section>
 
         <p class="hint">
-          Compras: acumulados de ProvCompras, la misma fuente que el legacy. Ventas: albaranes de
-          articulos cuyo ultimo proveedor es este (importe sin IVA ni recargo, con descuento de
-          cabecera y sin rectificativas).
+          {{ traducir('Compras: acumulados de ProvCompras, la misma fuente que el legacy. Ventas: albaranes de articulos cuyo ultimo proveedor es este (importe sin IVA ni recargo, con descuento de cabecera y sin rectificativas).') }}
         </p>
       </div>
     </div>

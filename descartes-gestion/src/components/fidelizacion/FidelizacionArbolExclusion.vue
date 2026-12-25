@@ -75,7 +75,7 @@ async function cargar(clave: string, nivel: string, codigo: string) {
     const pedir = props.cargar ?? arbolExclusionFidelizacion
     hijos.value.set(clave, await pedir(nivel, codigo))
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el árbol de artículos')
+    error.value = extractApiError(e, traducir('No se pudo cargar el árbol de artículos'))
   } finally {
     cargando.value.delete(clave)
   }
@@ -163,7 +163,7 @@ function etiqueta(n: { codigo: string; descripcion: string }): string {
             :disabled="readonly || fila.heredado"
             @change="marcar(fila, ($event.target as HTMLInputElement).checked)"
           />
-          <span class="nivel">{{ NIVELES[fila.nodo.tipo] }}</span>
+          <span class="nivel">{{ traducir(NIVELES[fila.nodo.tipo]) }}</span>
           <span class="texto">{{ etiqueta(fila.nodo) }}</span>
         </label>
         <span v-if="cargando.has(fila.clave)" class="nota">{{ traducir('Cargando…') }}</span>
@@ -177,7 +177,7 @@ function etiqueta(n: { codigo: string; descripcion: string }): string {
           v-else-if="fila.nodo.tipo === 'S' && (hijos.get(fila.clave)?.length ?? 0) >= MAX_ARTICULOS_NODO"
           class="nota"
         >
-          Solo los {{ MAX_ARTICULOS_NODO }} primeros
+          {{ traducir('Solo los') }} {{ MAX_ARTICULOS_NODO }} {{ traducir('primeros') }}
         </span>
       </div>
     </div>
@@ -188,7 +188,7 @@ function etiqueta(n: { codigo: string; descripcion: string }): string {
       <p v-if="model.length === 0" class="nota">{{ textoVacio }}</p>
       <ul v-else>
         <li v-for="e in model" :key="`${e.tipo}:${e.codigo}`">
-          <span class="nivel">{{ NIVELES[e.tipo] }}</span>
+          <span class="nivel">{{ traducir(NIVELES[e.tipo]) }}</span>
           <span class="texto">{{ etiqueta(e) }}</span>
           <button v-if="!readonly" type="button" class="quitar" :title="tituloQuitar" @click="quitar(e)">
             ✕

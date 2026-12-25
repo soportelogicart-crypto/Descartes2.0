@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, onMounted, ref } from 'vue'
 import {
   descargarFactusolVentas,
@@ -29,14 +30,14 @@ function euros(n: number): string {
 }
 
 function periodoDeLote(l: FactusolLote): string {
-  if (!l.desde && !l.hasta) return 'Todas las fechas'
-  return `${l.desde ?? '…'} a ${l.hasta ?? '…'}`
+  if (!l.desde && !l.hasta) return traducir('Todas las fechas')
+  return traducir('{desde} a {hasta}', { desde: l.desde ?? '…', hasta: l.hasta ?? '…' })
 }
 
 function tipoDeLote(l: FactusolLote): string {
-  if (l.modo === 'regenerar') return `Regenerado del lote ${l.loteOrigen ?? '?'}`
-  if (l.modo === 'todas') return 'Todas las ventas'
-  return 'Ventas nuevas'
+  if (l.modo === 'regenerar') return traducir('Regenerado del lote {lote}', { lote: l.loteOrigen ?? '?' })
+  if (l.modo === 'todas') return traducir('Todas las ventas')
+  return traducir('Ventas nuevas')
 }
 
 async function cargar() {
@@ -50,7 +51,7 @@ async function cargar() {
     resumen.value = r
     lotes.value = l
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo cargar el resumen')
+    error.value = extractApiError(e, traducir('No se pudo cargar el resumen'))
   } finally {
     cargando.value = false
   }
@@ -77,11 +78,11 @@ async function generar(params: FactusolVentasParams) {
     descargarBlob(blob, nombre)
     aviso.value =
       params.modo === 'lote'
-        ? `Generado ${nombre} con las mismas ventas del lote. No cambia el estado de las ventas.`
-        : `Generado ${nombre}. Las ventas incluidas quedan marcadas como exportadas.`
+        ? traducir('Generado {fichero} con las mismas ventas del lote. No cambia el estado de las ventas.', { fichero: nombre })
+        : traducir('Generado {fichero}. Las ventas incluidas quedan marcadas como exportadas.', { fichero: nombre })
     await cargar()
   } catch (e) {
-    error.value = extractApiError(e, 'No se pudo generar el fichero')
+    error.value = extractApiError(e, traducir('No se pudo generar el fichero'))
   } finally {
     exportando.value = false
   }
@@ -89,7 +90,7 @@ async function generar(params: FactusolVentasParams) {
 
 function exportar() {
   if (periodoInvalido.value) {
-    error.value = 'La fecha inicial es posterior a la final.'
+    error.value = traducir('La fecha inicial es posterior a la final.')
     return
   }
   void generar({
@@ -108,46 +109,43 @@ onMounted(() => void cargar())
 
 <template>
   <section class="fac">
-    <h2>Ventas para Factusol</h2>
+    <h2>{{ traducir('Ventas para Factusol') }}</h2>
     <p class="intro">
-      Exporta las ventas en un ZIP con <strong>FAC.xlsx</strong> (cabeceras de documento) y
-      <strong>LFA.xlsx</strong> (líneas), con el formato de importación de Factusol. Cada exportación queda
-      registrada: por defecto solo salen las ventas que todavía no se han exportado.
+      {{ traducir('Exporta las ventas en un ZIP con') }} <strong>{{ traducir('FAC.xlsx') }}</strong> {{ traducir('(cabeceras de documento) y') }}
+      <strong>{{ traducir('LFA.xlsx') }}</strong> {{ traducir('(líneas), con el formato de importación de Factusol. Cada exportación queda registrada: por defecto solo salen las ventas que todavía no se han exportado.') }}
     </p>
     <p class="intro">
-      Para importar en Factusol: descomprima el ZIP en una carpeta; en <em>Utilidades › Importaciones › Ficheros
-      .XLSX</em> indique esa carpeta, <strong>Fila inicial 2</strong> y active <em>Comprobar la estructura</em>.
-      Los clientes se envían con el código 1.
+      {{ traducir('Para importar en Factusol: descomprima el ZIP en una carpeta; en') }} <em>{{ traducir('Utilidades › Importaciones › Ficheros .XLSX') }}</em> {{ traducir('indique esa carpeta,') }} <strong>{{ traducir('Fila inicial 2') }}</strong> {{ traducir('y active') }} <em>{{ traducir('Comprobar la estructura') }}</em>{{ traducir('. Los clientes se envían con el código 1.') }}
     </p>
 
     <div class="bloque">
-      <h3>Periodo y estado</h3>
+      <h3>{{ traducir('Periodo y estado') }}</h3>
       <div class="fila">
         <label>
-          Desde
+          {{ traducir('Desde') }}
           <input v-model="desde" type="date" :disabled="cargando || exportando" />
         </label>
         <label>
-          Hasta
+          {{ traducir('Hasta') }}
           <input v-model="hasta" type="date" :disabled="cargando || exportando" />
         </label>
         <button type="button" class="btn" :disabled="cargando || exportando" @click="cargar">
-          {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+          {{ cargando ? traducir('Actualizando…') : traducir('Actualizar') }}
         </button>
       </div>
-      <p v-if="periodoInvalido" class="msg error" role="alert">La fecha inicial es posterior a la final.</p>
+      <p v-if="periodoInvalido" class="msg error" role="alert">{{ traducir('La fecha inicial es posterior a la final.') }}</p>
 
       <div v-if="resumen" class="tarjetas">
         <div class="tarjeta">
-          <span>Ventas</span>
+          <span>{{ traducir('Ventas') }}</span>
           <strong>{{ resumen.total }}</strong>
         </div>
         <div class="tarjeta ok">
-          <span>Exportadas</span>
+          <span>{{ traducir('Exportadas') }}</span>
           <strong>{{ resumen.exportadas }}</strong>
         </div>
         <div class="tarjeta" :class="{ pend: resumen.pendientes > 0 }">
-          <span>Pendientes</span>
+          <span>{{ traducir('Pendientes') }}</span>
           <strong>{{ resumen.pendientes }}</strong>
           <small>{{ euros(resumen.importePendiente) }}</small>
         </div>
@@ -155,26 +153,26 @@ onMounted(() => void cargar())
     </div>
 
     <div class="bloque">
-      <h3>Exportar</h3>
-      <div class="opciones" role="radiogroup" aria-label="Ventas a exportar">
+      <h3>{{ traducir('Exportar') }}</h3>
+      <div class="opciones" role="radiogroup" :aria-label="traducir('Ventas a exportar')">
         <label class="opcion">
           <input v-model="modo" type="radio" value="nuevas" :disabled="exportando" />
           <span>
-            <strong>Solo ventas no exportadas</strong>
-            <small>Recomendado. Las que ya salieron en un fichero anterior no se repiten.</small>
+            <strong>{{ traducir('Solo ventas no exportadas') }}</strong>
+            <small>{{ traducir('Recomendado. Las que ya salieron en un fichero anterior no se repiten.') }}</small>
           </span>
         </label>
         <label class="opcion">
           <input v-model="modo" type="radio" value="todas" :disabled="exportando" />
           <span>
-            <strong>Todas las ventas del periodo</strong>
-            <small>Incluye las ya exportadas. Útil para volver a generar un fichero completo.</small>
+            <strong>{{ traducir('Todas las ventas del periodo') }}</strong>
+            <small>{{ traducir('Incluye las ya exportadas. Útil para volver a generar un fichero completo.') }}</small>
           </span>
         </label>
       </div>
       <div class="acciones">
         <button type="button" class="btn primario" :disabled="exportando || periodoInvalido" @click="exportar">
-          {{ exportando ? 'Generando…' : 'Generar ZIP' }}
+          {{ exportando ? traducir('Generando…') : traducir('Generar ZIP') }}
         </button>
       </div>
     </div>
@@ -183,20 +181,20 @@ onMounted(() => void cargar())
     <p v-if="aviso" class="msg ok" role="status">{{ aviso }}</p>
 
     <div class="bloque">
-      <h3>Lotes generados</h3>
-      <p v-if="!lotes.length" class="gris-txt">Todavía no se ha generado ningún fichero.</p>
+      <h3>{{ traducir('Lotes generados') }}</h3>
+      <p v-if="!lotes.length" class="gris-txt">{{ traducir('Todavía no se ha generado ningún fichero.') }}</p>
       <div v-else class="tabla-wrap">
         <table class="lotes">
           <thead>
             <tr>
-              <th>Lote</th>
-              <th>Fecha</th>
-              <th>Usuario</th>
-              <th>Tipo</th>
-              <th>Periodo</th>
-              <th class="num">Documentos</th>
-              <th class="num">Líneas</th>
-              <th class="num">Importe</th>
+              <th>{{ traducir('Lote') }}</th>
+              <th>{{ traducir('Fecha') }}</th>
+              <th>{{ traducir('Usuario') }}</th>
+              <th>{{ traducir('Tipo') }}</th>
+              <th>{{ traducir('Periodo') }}</th>
+              <th class="num">{{ traducir('Documentos') }}</th>
+              <th class="num">{{ traducir('Líneas') }}</th>
+              <th class="num">{{ traducir('Importe') }}</th>
               <th></th>
             </tr>
           </thead>
@@ -212,7 +210,7 @@ onMounted(() => void cargar())
               <td class="num">{{ euros(l.importe) }}</td>
               <td>
                 <button type="button" class="btn pequeno" :disabled="exportando" @click="regenerar(l)">
-                  Regenerar
+                  {{ traducir('Regenerar') }}
                 </button>
               </td>
             </tr>
@@ -220,7 +218,7 @@ onMounted(() => void cargar())
         </table>
       </div>
       <p class="nota">
-        «Regenerar» vuelve a generar el mismo fichero del lote sin cambiar el estado de las ventas.
+        {{ traducir('«Regenerar» vuelve a generar el mismo fichero del lote sin cambiar el estado de las ventas.') }}
       </p>
     </div>
   </section>

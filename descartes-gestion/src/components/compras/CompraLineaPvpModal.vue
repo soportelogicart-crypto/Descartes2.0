@@ -51,7 +51,7 @@ async function cargar() {
       return Number(data[k] ?? (i === 0 ? data.precioVenta : 0) ?? 0) || 0
     })
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar el artículo')
+    error.value = extractApiError(e, traducir('No se pudo cargar el artículo'))
   } finally {
     loading.value = false
   }
@@ -71,7 +71,7 @@ async function guardar() {
     emit('guardado', props.codigo.trim())
     emit('cerrar')
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo guardar el PVP')
+    error.value = extractApiError(e, traducir('No se pudo guardar el PVP'))
   } finally {
     saving.value = false
   }
@@ -92,7 +92,7 @@ watch(
         <header>
           <h3>{{ traducir('Modificar precio de venta') }}</h3>
           <p class="sub">
-            {{ codigo }} — {{ descripcion || 'Artículo' }}
+            {{ codigo }} — {{ descripcion || traducir('Artículo') }}
           </p>
         </header>
 
@@ -114,7 +114,7 @@ watch(
           </thead>
           <tbody>
             <tr v-for="(_, i) in pvps" :key="i">
-              <td>PVP {{ i + 1 }}</td>
+              <td>{{ traducir('PVP') }} {{ i + 1 }}</td>
               <td class="num">
                 <DecimalInput
                   :model-value="margenDesdePrecio(pvps[i])"
@@ -133,7 +133,7 @@ watch(
         <footer>
           <button type="button" @click="emit('cerrar')">{{ traducir('Cancelar') }}</button>
           <button type="button" class="primary" :disabled="saving || loading" @click="guardar">
-            {{ saving ? 'Guardando…' : 'Guardar PVP' }}
+            {{ saving ? traducir('Guardando…') : traducir('Guardar PVP') }}
           </button>
         </footer>
       </div>

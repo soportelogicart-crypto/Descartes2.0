@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import { traducir } from '@/i18n/traducir'
 import ToolIcon from '@/components/common/ToolIcon.vue'
 
 const props = withDefaults(
@@ -74,15 +75,15 @@ function onOverlayClick() {
           <span class="header-icon" :class="{ danger }">
             <ToolIcon name="aviso" />
           </span>
-          <h3>{{ title }}</h3>
+          <h3>{{ traducir(title) }}</h3>
         </header>
-        <p class="message">{{ message }}</p>
+        <p class="message">{{ traducir(message) }}</p>
         <footer class="modal-footer">
           <button v-if="!hideCancel" ref="botonCancelar" type="button" class="btn-cancel" @click="emit('cancel')">
-            {{ cancelLabel }}
+            {{ traducir(cancelLabel) }}
           </button>
           <button type="button" class="btn-confirm" :class="{ danger }" @click="emit('confirm')">
-            {{ confirmLabel }}
+            {{ traducir(confirmLabel) }}
           </button>
         </footer>
       </div>

@@ -161,8 +161,8 @@ defineEmits<{
         :disabled="loading || puedeFinalizar === false"
         :title="
           puedeFinalizar === false
-            ? 'Indique cliente y al menos un artículo'
-            : 'Grabar la venta (se asigna el número) y tipificarla'
+            ? traducir('Indique cliente y al menos un artículo')
+            : traducir('Grabar la venta (se asigna el número) y tipificarla')
         "
         @click="$emit('finalizar')"
       >
@@ -244,7 +244,7 @@ defineEmits<{
         :disabled="loading || puedeNavegar === false || (indice ?? -1) < 0"
         @click="$emit('primero')"
       >
-        |&lt;
+        {{ traducir('|&lt;') }}
       </button>
       <button
         type="button"
@@ -252,7 +252,7 @@ defineEmits<{
         :disabled="loading || puedeNavegar === false || (indice ?? -1) <= 0"
         @click="$emit('anterior')"
       >
-        &lt;
+        {{ traducir('&lt;') }}
       </button>
       <span class="nav-counter">{{ total ? (indice ?? -1) + 1 : 0 }}/{{ total ?? 0 }}</span>
       <button
@@ -267,7 +267,7 @@ defineEmits<{
         "
         @click="$emit('siguiente')"
       >
-        &gt;
+        {{ traducir('&gt;') }}
       </button>
       <button
         type="button"
@@ -281,7 +281,7 @@ defineEmits<{
         "
         @click="$emit('ultimo')"
       >
-        &gt;|
+        {{ traducir('&gt;|') }}
       </button>
     </div>
 
@@ -343,15 +343,15 @@ defineEmits<{
         :disabled="loading || puedeFinalizar === false"
         :title="
           esTicketCerrado
-            ? 'Crear ticket negativo y factura de contado'
-            : etiquetaFinalizar || 'Finalizar: tipificar cuando el albaran tenga lineas'
+            ? traducir('Crear ticket negativo y factura de contado')
+            : etiquetaFinalizar || traducir('Finalizar: tipificar cuando el albaran tenga lineas')
         "
         @click="$emit('finalizar')"
       >
         <ToolIcon name="guardar" />
         <span>{{
           etiquetaFinalizar ||
-          (esTicketCerrado ? 'A factura' : modoEdicion ? 'Guardar y finalizar' : 'Finalizar')
+          (esTicketCerrado ? traducir('A factura') : modoEdicion ? traducir('Guardar y finalizar') : traducir('Finalizar'))
         }}</span>
       </button>
       <button

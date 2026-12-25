@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   parsearPrecio,
@@ -17,14 +18,14 @@ const precio = computed(() => parsearPrecio(texto.value))
 const nombre = computed(() => p.value?.descripcion || p.value?.codigo || '')
 
 const titulo = computed(() =>
-  hayTarifa1.value ? `Sin precio en la tarifa ${p.value?.tarifa}` : 'Artículo sin precio'
+  hayTarifa1.value ? traducir('Sin precio en la tarifa {tarifa}', { tarifa: p.value?.tarifa ?? '' }) : traducir('Artículo sin precio')
 )
 const explicacion = computed(() => {
   const t = p.value?.tarifa ?? 1
-  if (hayTarifa1.value) return `No tiene precio en la tarifa ${t}.`
+  if (hayTarifa1.value) return traducir('No tiene precio en la tarifa {tarifa}.', { tarifa: t })
   return t === 1
-    ? 'No tiene precio en la tarifa 1.'
-    : `No tiene precio en la tarifa ${t} ni en la tarifa 1.`
+    ? traducir('No tiene precio en la tarifa 1.')
+    : traducir('No tiene precio en la tarifa {tarifa} ni en la tarifa 1.', { tarifa: t })
 })
 
 function euros(n: number): string {
@@ -57,21 +58,21 @@ function cancelar() {
 
 <template>
   <div v-if="p" class="overlay" @keydown.esc.prevent="cancelar">
-    <section class="ventana" role="dialog" aria-modal="true" aria-labelledby="pp-titulo">
+    <section class="ventana" role="dialog" aria-modal="true" :aria-labelledby="traducir('pp-titulo')">
       <header id="pp-titulo" class="barra">{{ titulo }}</header>
       <div class="cuerpo">
         <p class="articulo">{{ nombre }}</p>
         <p class="texto">{{ explicacion }}</p>
         <p v-if="hayTarifa1" class="base">
-          Tarifa 1: <strong>{{ euros(p.precioTarifa1) }}</strong>
+          {{ traducir('Tarifa 1:') }} <strong>{{ euros(p.precioTarifa1) }}</strong>
         </p>
 
         <label class="campo">
           <span>
             {{
               hayTarifa1
-                ? `Otro precio para la tarifa ${p.tarifa}`
-                : `Precio para la tarifa ${p.tarifa}`
+                ? traducir('Otro precio para la tarifa {tarifa}', { tarifa: p.tarifa })
+                : traducir('Precio para la tarifa {tarifa}', { tarifa: p.tarifa })
             }}
           </span>
           <input
@@ -87,15 +88,15 @@ function cancelar() {
       </div>
       <footer class="pie">
         <button v-if="hayTarifa1" type="button" class="principal" @click="aplicarTarifa1">
-          Aplicar tarifa 1 ({{ euros(p.precioTarifa1) }})
+          {{ traducir('Aplicar tarifa 1 (') }}{{ euros(p.precioTarifa1) }})
         </button>
         <button type="button" :class="hayTarifa1 ? '' : 'principal'" :disabled="precio === null" @click="guardar">
-          Guardar en tarifa {{ p.tarifa }} y añadir
+          {{ traducir('Guardar en tarifa') }} {{ p.tarifa }} {{ traducir('y añadir') }}
         </button>
         <button v-if="!hayTarifa1" type="button" :disabled="precio === null" @click="soloEstaVez">
-          Añadir solo esta vez
+          {{ traducir('Añadir solo esta vez') }}
         </button>
-        <button type="button" class="cancelar" @click="cancelar">Cancelar</button>
+        <button type="button" class="cancelar" @click="cancelar">{{ traducir('Cancelar') }}</button>
       </footer>
     </section>
   </div>

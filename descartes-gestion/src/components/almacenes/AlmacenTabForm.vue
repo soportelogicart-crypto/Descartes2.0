@@ -95,7 +95,7 @@ function sectionClass(section: AlmacenSection) {
       v-if="Array.isArray(modelValue.tiendasVinculadas) && modelValue.tiendasVinculadas.length"
       class="tiendas-vinculadas"
     >
-      Tiendas vinculadas: {{ (modelValue.tiendasVinculadas as string[]).join(', ') }}
+      {{ traducir('Tiendas vinculadas:') }} {{ (modelValue.tiendasVinculadas as string[]).join(', ') }}
     </p>
   </div>
 </template>

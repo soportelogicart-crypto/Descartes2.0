@@ -60,9 +60,9 @@ function confirmar() {
   <Teleport to="body">
     <div v-if="open" class="overlay" role="dialog" aria-modal="true" @mousedown.self.prevent>
       <section class="ventana">
-        <header class="barra">{{ titulo ?? 'DESCRIPCIÓN DE LÍNEA' }}</header>
+        <header class="barra">{{ titulo ?? traducir('DESCRIPCIÓN DE LÍNEA') }}</header>
         <div class="cuerpo">
-          <p class="articulo">{{ subtitulo ?? `Artículo ${articulo}` }}</p>
+          <p class="articulo">{{ subtitulo ?? traducir('Artículo {articulo}', { articulo: articulo }) }}</p>
           <input
             ref="input"
             v-model="entrada"
@@ -94,7 +94,7 @@ function confirmar() {
               >
                 {{ traducir('MAYÚS') }}
               </button>
-              <button type="button" class="tecla espacio" @click="escribir(' ')">espacio</button>
+              <button type="button" class="tecla espacio" @click="escribir(' ')">{{ traducir('espacio') }}</button>
               <button type="button" class="tecla ancha" @click="entrada = entrada.slice(0, -1)">
                 ←
               </button>

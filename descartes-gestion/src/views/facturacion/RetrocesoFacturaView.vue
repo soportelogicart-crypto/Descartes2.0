@@ -58,7 +58,7 @@ async function cargarOpciones() {
     const emp = String(puestoContexto.empresaCodigo ?? '').trim()
     if (emp) form.value.empresa = emp
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudieron cargar opciones')
+    error.value = extractApiError(e, traducir('No se pudieron cargar opciones'))
   } finally {
     loadingOpts.value = false
   }
@@ -66,16 +66,16 @@ async function cargarOpciones() {
 
 async function consultar() {
   if (!puede('facturacion-retroceso', 'ver')) {
-    error.value = 'Sin permiso'
+    error.value = traducir('Sin permiso')
     return
   }
   if (!form.value.empresa.trim()) {
-    error.value = 'Indique la tienda'
+    error.value = traducir('Indique la tienda')
     return
   }
   const num = Number(String(form.value.factura).trim())
   if (!Number.isFinite(num) || num <= 0) {
-    error.value = 'Indique el nº de factura (o de albarán ya facturado)'
+    error.value = traducir('Indique el nº de factura (o de albarán ya facturado)')
     await enfocarFactura()
     return
   }
@@ -98,10 +98,10 @@ async function consultar() {
         preview.value.resueltoDesdeAlbaran != null
           ? ` (desde albarán ${preview.value.resueltoDesdeAlbaran})`
           : ''
-      mensaje.value = `Factura ${preview.value.facturaTipo}-${preview.value.factura}${desdeAlb} · ${preview.value.importe.toFixed(2)} € · se generará abono de ${(-preview.value.importe).toFixed(2)} €`
+      mensaje.value = traducir('Factura {facturaTipo}-{factura}{desdeAlb} · {toFixed} € · se generará abono de {toFixed2} €', { facturaTipo: preview.value.facturaTipo, factura: preview.value.factura, desdeAlb: desdeAlb, toFixed: preview.value.importe.toFixed(2), toFixed2: (-preview.value.importe).toFixed(2) })
     }
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo cargar la factura')
+    error.value = extractApiError(e, traducir('No se pudo cargar la factura'))
   } finally {
     loading.value = false
   }
@@ -109,19 +109,22 @@ async function consultar() {
 
 async function confirmar() {
   if (!puede('facturacion-retroceso', 'crear')) {
-    error.value = 'Sin permiso para rectificar'
+    error.value = traducir('Sin permiso para rectificar')
     return
   }
   if (!preview.value || !preview.value.puedeRetroceder) {
-    error.value = 'Consulte primero una factura válida'
+    error.value = traducir('Consulte primero una factura válida')
     return
   }
   if (
     !window.confirm(
-      `¿Crear abono rectificativo de la factura ${preview.value.facturaTipo}-${preview.value.factura}?\n\n` +
-        `• La factura original se conserva (sin saltos de numeración).\n` +
-        `• Se crea un abono (A) por ${(-preview.value.importe).toFixed(2)} €.\n` +
-        `• Los albaranes siguen ligados a la factura original.`
+      traducir('¿Crear abono rectificativo de la factura {facturaTipo}-{factura}?', { facturaTipo: preview.value.facturaTipo, factura: preview.value.factura }) +
+        '\n\n' +
+        traducir('• La factura original se conserva (sin saltos de numeración).') +
+        '\n' +
+        traducir('• Se crea un abono (A) por {importe} €.', { importe: (-preview.value.importe).toFixed(2) }) +
+        '\n' +
+        traducir('• Los albaranes siguen ligados a la factura original.')
     )
   ) {
     return
@@ -142,7 +145,7 @@ async function confirmar() {
     form.value.factura = ''
     await enfocarFactura()
   } catch (e: unknown) {
-    error.value = extractApiError(e, 'No se pudo crear la rectificativa')
+    error.value = extractApiError(e, traducir('No se pudo crear la rectificativa'))
   } finally {
     saving.value = false
   }
@@ -168,8 +171,7 @@ onMounted(async () => {
       <div>
         <h2>{{ traducir('Retroceso / rectificativa') }}</h2>
         <p class="hint">
-          Emite un <strong>{{ traducir('abono (factura rectificativa)') }}</strong> que anula la factura. La original
-          no se borra. Puede indicar el <strong>{{ traducir('nº de factura') }}</strong> o el de un
+          {{ traducir('Emite un') }} <strong>{{ traducir('abono (factura rectificativa)') }}</strong> {{ traducir('que anula la factura. La original no se borra. Puede indicar el') }} <strong>{{ traducir('nº de factura') }}</strong> {{ traducir('o el de un') }}
           <strong>{{ traducir('albarán ya facturado') }}</strong>.
         </p>
       </div>
@@ -204,7 +206,7 @@ onMounted(async () => {
         />
       </label>
       <button type="submit" class="btn" :disabled="loading || loadingOpts || saving">
-        {{ loading ? 'Consultando…' : 'Consultar' }}
+        {{ loading ? traducir('Consultando…') : traducir('Consultar') }}
       </button>
       <button type="button" class="btn" :disabled="loading || saving" @click="nuevaConsulta">
         {{ traducir('Nueva') }}
@@ -217,8 +219,8 @@ onMounted(async () => {
     <div v-if="resultado?.abono" class="post-ok">
       <p class="ok">
         {{ traducir('Abono creado:') }} <strong>{{ resultado.abono.facturaTipo }}-{{ resultado.abono.factura }}</strong>
-        ({{ resultado.abono.importe.toFixed(2) }} €) · Original
-        {{ resultado.facturaTipo }}-{{ resultado.factura }} conservada.
+        ({{ resultado.abono.importe.toFixed(2) }} {{ traducir('€) · Original') }}
+        {{ resultado.facturaTipo }}-{{ resultado.factura }} {{ traducir('conservada.') }}
       </p>
       <div class="post-actions">
         <button type="button" class="btn" @click="nuevaConsulta">{{ traducir('Rectificar otra') }}</button>
@@ -230,7 +232,7 @@ onMounted(async () => {
     <div v-if="preview" class="preview">
       <h3>{{ traducir('Vista previa') }}</h3>
       <p v-if="preview.resueltoDesdeAlbaran" class="aviso info">
-        Resuelto desde albarán {{ preview.resueltoDesdeAlbaran }} → factura
+        {{ traducir('Resuelto desde albarán') }} {{ preview.resueltoDesdeAlbaran }} {{ traducir('→ factura') }}
         {{ preview.facturaTipo }}-{{ preview.factura }}
       </p>
       <dl>
@@ -242,7 +244,7 @@ onMounted(async () => {
         <div><dt>{{ traducir('Estado') }}</dt><dd>{{ preview.estado || '—' }}</dd></div>
         <div>
           <dt>{{ traducir('Abono a crear') }}</dt>
-          <dd>A (importe {{ (-preview.importe).toFixed(2) }} €)</dd>
+          <dd>{{ traducir('A (importe') }} {{ (-preview.importe).toFixed(2) }} €)</dd>
         </div>
       </dl>
 
@@ -250,7 +252,7 @@ onMounted(async () => {
       <p v-if="preview.avisoCtb" class="aviso">{{ preview.avisoCtb }}</p>
       <p v-if="preview.bloqueada" class="aviso">{{ preview.mensajeBloqueo }}</p>
 
-      <h4>Albaranes de la factura ({{ preview.totales.albaranes }}) — no se liberan</h4>
+      <h4>{{ traducir('Albaranes de la factura (') }}{{ preview.totales.albaranes }}{{ traducir(') — no se liberan') }}</h4>
       <div v-if="preview.albaranes.length" class="grid-wrap">
         <table>
           <thead>
@@ -281,7 +283,7 @@ onMounted(async () => {
         :disabled="saving || !preview.puedeRetroceder"
         @click="confirmar"
       >
-        {{ saving ? 'Creando abono…' : 'Confirmar rectificativa' }}
+        {{ saving ? traducir('Creando abono…') : traducir('Confirmar rectificativa') }}
       </button>
     </div>
   </section>

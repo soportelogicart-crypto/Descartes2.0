@@ -831,7 +831,7 @@ defineExpose({
             type="button"
             class="pal-btn"
             :disabled="readonly || !puedeAnadir(item.type)"
-            :title="item.unico && !puedeAnadir(item.type) ? 'Ya existe en la plantilla' : item.nombre"
+            :title="item.unico && !puedeAnadir(item.type) ? traducir('Ya existe en la plantilla') : item.nombre"
             @click="anadirBloque(item.type)"
           >
             + {{ item.nombre }}

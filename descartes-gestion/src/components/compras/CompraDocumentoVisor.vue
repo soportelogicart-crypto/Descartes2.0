@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { traducir } from '@/i18n/traducir'
 import { onUnmounted, watch } from 'vue'
 
 const props = defineProps<{
@@ -26,12 +27,12 @@ const esPdf = () => (props.mime || '').includes('pdf') || (props.nombre || '').t
 <template>
   <aside v-if="url" class="visor-doc">
     <header class="visor-head">
-      <span class="visor-title">{{ nombre || 'Documento' }}</span>
-      <button type="button" class="visor-close" title="Cerrar visor" @click="emit('close')">×</button>
+      <span class="visor-title">{{ nombre || traducir('Documento') }}</span>
+      <button type="button" class="visor-close" :title="traducir('Cerrar visor')" @click="emit('close')">×</button>
     </header>
     <div class="visor-body">
-      <iframe v-if="esPdf()" :src="url" title="Vista previa PDF" />
-      <img v-else :src="url" :alt="nombre || 'Documento proveedor'" />
+      <iframe v-if="esPdf()" :src="url" :title="traducir('Vista previa PDF')" />
+      <img v-else :src="url" :alt="nombre || traducir('Documento proveedor')" />
     </div>
   </aside>
 </template>

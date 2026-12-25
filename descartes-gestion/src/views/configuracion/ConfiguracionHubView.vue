@@ -94,7 +94,7 @@ const opciones = [
 <template>
   <section class="config-hub">
     <h2>{{ traducir('Configuración') }}</h2>
-    <p class="intro">Elija una opción para configurar el sistema.</p>
+    <p class="intro">{{ traducir('Elija una opción para configurar el sistema.') }}</p>
 
     <div class="opciones">
       <component
@@ -105,7 +105,7 @@ const opciones = [
         class="opcion"
         :class="{ disabled: !op.disponible }"
       >
-        <h3>{{ op.titulo }}</h3>
+        <h3>{{ traducir(op.titulo) }}</h3>
         <p>{{ op.descripcion }}</p>
         <span v-if="!op.disponible" class="badge">{{ traducir('Próximamente') }}</span>
         <span v-else class="badge open">{{ traducir('Abrir') }}</span>

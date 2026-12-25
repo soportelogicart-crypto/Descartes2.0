@@ -64,7 +64,7 @@ function enviarEmail() {
       class="overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Imprimir o enviar documento"
+      :aria-label="traducir('Imprimir o enviar documento')"
       @click.self="emit('cancelar')"
     >
       <div class="modal">
@@ -113,7 +113,7 @@ function enviarEmail() {
               {{ traducir('Atrás') }}
             </button>
             <button type="submit" class="btn email" :disabled="procesando || !email.trim()">
-              {{ procesando ? 'Enviando…' : 'Enviar' }}
+              {{ procesando ? traducir('Enviando…') : traducir('Enviar') }}
             </button>
           </div>
         </form>

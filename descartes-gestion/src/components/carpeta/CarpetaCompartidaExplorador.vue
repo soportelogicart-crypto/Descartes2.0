@@ -137,7 +137,7 @@ function borrar(el: CarpetaCompartidaElemento) {
 
 <template>
   <div class="explorador">
-    <p v-if="!carpeta" class="aviso">Esta ventana solo funciona en Descartes Electron, en el PC del puesto.</p>
+    <p v-if="!carpeta" class="aviso">{{ traducir('Esta ventana solo funciona en Descartes Electron, en el PC del puesto.') }}</p>
     <template v-else>
       <nav v-if="!soloArchivos" class="migas">
         <button type="button" class="enlace" @click="irA(-1)">{{ traducir('Carpeta compartida') }}</button>
@@ -149,13 +149,13 @@ function borrar(el: CarpetaCompartidaElemento) {
 
       <div class="barra">
         <button type="button" :disabled="cargandoLista" @click="subirArchivos">
-          {{ soloArchivos ? 'Insertar archivos…' : 'Subir archivos…' }}
+          {{ soloArchivos ? traducir('Insertar archivos…') : traducir('Subir archivos…') }}
         </button>
         <template v-if="!soloArchivos">
           <input
             v-model="nombreNueva"
             maxlength="180"
-            placeholder="Nombre de la nueva carpeta"
+            :placeholder="traducir('Nombre de la nueva carpeta')"
             @keyup.enter="crearCarpeta"
           />
           <button type="button" :disabled="!nombreNueva.trim() || cargandoLista" @click="crearCarpeta">
@@ -198,7 +198,7 @@ function borrar(el: CarpetaCompartidaElemento) {
             </td>
           </tr>
           <tr v-if="!cargandoLista && visibles.length === 0">
-            <td colspan="4" class="vacio">{{ soloArchivos ? 'No hay archivos' : 'Carpeta vacía' }}</td>
+            <td colspan="4" class="vacio">{{ soloArchivos ? traducir('No hay archivos') : traducir('Carpeta vacía') }}</td>
           </tr>
         </tbody>
       </table>

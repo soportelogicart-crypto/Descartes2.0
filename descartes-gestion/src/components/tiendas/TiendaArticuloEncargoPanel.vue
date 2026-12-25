@@ -74,7 +74,7 @@ async function guardar() {
       pintar('Artículo por defecto guardado. El albarán llevará una línea con los rodillos del encargo.', 'ok')
     }
   } catch (e) {
-    pintar(extractApiError(e, 'No se pudo guardar el artículo'), 'error')
+    pintar(extractApiError(e, traducir('No se pudo guardar el artículo')), 'error')
   } finally {
     guardando.value = false
   }
@@ -90,21 +90,20 @@ async function quitar() {
   <section class="tienda-articulo-panel">
     <h3>{{ traducir('Artículo por defecto del encargo') }}</h3>
     <p class="hint">
-      Opcional. Si el código existe, al crear el encargo el albarán incluye una línea con tantas unidades como rodillos.
-      Si está vacío o el artículo no existe, el albarán no lleva ninguna línea.
+      {{ traducir('Opcional. Si el código existe, al crear el encargo el albarán incluye una línea con tantas unidades como rodillos. Si está vacío o el artículo no existe, el albarán no lleva ninguna línea.') }}
     </p>
     <div class="fila">
       <label>{{ traducir('Código') }}
         <input v-model="articulo" maxlength="18" :disabled="deshabilitado || !codigo || guardando" />
       </label>
       <button type="button" class="btn-primary" :disabled="guardando || deshabilitado || !codigo" @click="guardar">
-        {{ guardando ? 'Guardando…' : 'Guardar' }}
+        {{ guardando ? traducir('Guardando…') : traducir('Guardar') }}
       </button>
       <button type="button" :disabled="guardando || !articulo" @click="quitar">{{ traducir('Quitar') }}</button>
     </div>
     <p v-if="articulo && existe && descripcion" class="hint">{{ descripcion }}</p>
-    <p v-else-if="articulo && existe === false" class="hint falta">Ese artículo no está en el catálogo.</p>
-    <p v-if="!codigo || deshabilitado" class="hint mini">Guarde la tienda con un código antes de asignar el artículo.</p>
+    <p v-else-if="articulo && existe === false" class="hint falta">{{ traducir('Ese artículo no está en el catálogo.') }}</p>
+    <p v-if="!codigo || deshabilitado" class="hint mini">{{ traducir('Guarde la tienda con un código antes de asignar el artículo.') }}</p>
     <p v-if="aviso" class="aviso-local" :class="`aviso-local-${avisoTipo}`">{{ aviso }}</p>
   </section>
 </template>

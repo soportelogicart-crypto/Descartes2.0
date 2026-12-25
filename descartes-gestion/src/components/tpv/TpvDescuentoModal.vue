@@ -57,7 +57,7 @@ function confirmar() {
       <div class="cuerpo">
         <p class="articulo">{{ articulo }} · {{ descripcion }}</p>
         <div class="visor">
-          <span>DTO.</span>
+          <span>{{ traducir('DTO.') }}</span>
           <strong>{{ entrada || '0' }} %</strong>
         </div>
         <div class="pad">
@@ -72,7 +72,7 @@ function confirmar() {
           </button>
           <button type="button" class="btn num" @click="pulsar(',')">,</button>
           <button type="button" class="btn num" @click="entrada = entrada.slice(0, -1)">←</button>
-          <button type="button" class="btn limpiar" @click="entrada = ''">SIN DTO.</button>
+          <button type="button" class="btn limpiar" @click="entrada = ''">{{ traducir('SIN DTO.') }}</button>
         </div>
       </div>
       <footer class="pie">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { traducir } from '@/i18n/traducir'
 import { api } from '@/api/client'
 import {
   type EntidadLookupId,
@@ -125,7 +126,7 @@ function onBlur(raw: string) {
   void resolverEtiqueta(parseCodigo(raw))
 }
 
-const tituloBuscar = computed(() => props.tituloModal ?? `Buscar ${props.entidad.replace(/-/g, ' ')}`)
+const tituloBuscar = computed(() => traducir(props.tituloModal ?? traducir('Buscar {entidad}', { entidad: props.entidad.replace(/-/g, ' ') })))
 </script>
 
 <template>
